@@ -4285,7 +4285,7 @@ function renderNotifs(){
   if(_ntfTab==='activity'){ renderMyActivity(); return; }
   if(_ntfTab==='nearby'){
     const acts=_nearbyActivity();
-    if(!acts.length){ w.innerHTML=`<div class="empty"><div class="ei">📍</div><h4>주변이 조용해요</h4><p>내 주변 3km 안에 새 글이나 뜨는 곳이 생기면<br>여기서 알려드려요</p><div class="eacts"><button class="ebtn" onclick="history.back();setTimeout(()=>{goTab('home');setHomeScope('near');},80)">◎ 내 주변 보기</button></div></div>`; return; }
+    if(!acts.length){ w.innerHTML=''; return; }   // 주변 활동이 없으면 문구 없이 빈 칸
     w.innerHTML=acts.map(a=>`<div class="ntf-item" onclick="history.back();setTimeout(()=>{${a.onclick}},80)">
       <div class="ntf-icon ${a.cls}">${a.ico}</div>
       <div class="ntf-body"><div class="ntf-txt">${a.txt}</div><div class="ntf-time">${fmtTime(a.ts)}</div></div>
@@ -4360,13 +4360,14 @@ function _newsFollowedPosts(){
 }
 const _newsScore=p=>(p.likes||0)+((p.cmts&&p.cmts.length)||0)*2;
 // 전국 인기 개별 게시물(친구 글·핫플 묶음에 든 글 제외)
-function _hotPosts(excludeIds){
+function _hotPosts(excludeIds, keepFn){
   const now=Date.now();
   return S.visiblePosts()
     .filter(p=> !p.area && p.uid!==ME.id
       && !(p.kind==='moment' && (now-p.ts)>DAY)
       && !(excludeIds&&excludeIds.has(p.id))
-      && _validLatLng(p.lat,p.lng))
+      && _validLatLng(p.lat,p.lng)
+      && (!keepFn || keepFn(p)))
     .sort((a,b)=>_newsScore(b)-_newsScore(a)||b.ts-a.ts)
     .slice(0,14);
 }
@@ -4562,13 +4563,15 @@ function renderNewsFeed(targetEl){
   const inSec=new Set();
   popular.forEach(g=>g.posts.forEach(p=>inSec.add(p.id)));
   trending.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));   // 섹션 캐러셀에 실리는 글은 개별 중복 제외
-  // 내 주변 최근 글(3km · 48h) — 맨 위 흐름
-  const nearRecent = LOC ? S.visiblePosts().filter(p=> !p.area && p.uid!==ME.id && _validLatLng(p.lat,p.lng) && !inSec.has(p.id)
-      && (now-p.ts)<=2*DAY && !(p.kind==='moment'&&(now-p.ts)>DAY) && dist(LOC.lat,LOC.lng,p.lat,p.lng)<=3000).sort((a,b)=>b.ts-a.ts).slice(0,6) : [];
+  // 홈 피드 기본 = 내 위치 기준(반경 RADIUS 안). 다른 지역 글은 🔥핫플레이스·⭐인기명소 섹션('더보기')에서만 보인다.
+  const base = FEED_LOC || LOC;
+  const inLocal = p => !base || dist(base.lat,base.lng,p.lat,p.lng)<=RADIUS;
+  const nearRecent = S.visiblePosts().filter(p=> !p.area && _validLatLng(p.lat,p.lng) && !inSec.has(p.id)
+      && !(p.kind==='moment'&&(now-p.ts)>DAY) && inLocal(p)).sort((a,b)=>b.ts-a.ts).slice(0,12);
   const nearIds=new Set(nearRecent.map(p=>p.id));
-  const followed=_newsFollowedPosts().filter(p=>!inSec.has(p.id) && !nearIds.has(p.id));
+  const followed=_newsFollowedPosts().filter(p=>!inSec.has(p.id) && !nearIds.has(p.id) && inLocal(p));
   const used=new Set([...nearIds, ...followed.map(p=>p.id), ...inSec]);
-  const hotPosts=_hotPosts(used);              // 전국 인기 개별 글
+  const hotPosts=_hotPosts(used, inLocal);     // 내 주변 인기 글
 
   const items=_mixNewsItems(nearRecent.concat(followed), hotPosts, popular.slice(0,6), trending);
 
@@ -4578,8 +4581,10 @@ function renderNewsFeed(targetEl){
   if(!items.length){
     const e=document.createElement('div');
     e.className='empty'; e.style.padding='30px 16px';
-    e.innerHTML=`<div class="ei">🌍</div><h4>아직 전국에 뜨는 글이 없어요</h4><p>내 주변부터 둘러보거나<br>첫 글을 올려 지도를 채워보세요</p>
-      <div class="eacts"><button class="ebtn" onclick="setHomeScope('near')">◎ 내 주변 보기</button><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`;
+    const nextR = RADIUS_OPTS.find(o=>o.v>RADIUS);
+    const widen = nextR ? `<button class="ebtn" onclick="setRadius(${nextR.v})">${fmtR(nextR.v)}로 넓히기</button>` : '';
+    e.innerHTML=`<div class="ei">📍</div><h4>내 주변 ${fmtR(RADIUS)} 안에 아직 글이 없어요</h4><p>반경을 넓히거나<br>첫 글을 올려 지도를 채워보세요</p>
+      <div class="eacts">${widen}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`;
     feed.appendChild(e);
     return;
   }
@@ -6520,24 +6525,10 @@ function _renderCheckinError(){
 //   mode==='write' → 선택/체크인 후 이어서 핀 글쓰기로 연결. 그 외(홈 버튼 등) → 체크인만.
 // 모달을 먼저 '위치 확인 중' 상태로 열고, 실제 GPS를 잡은 뒤 근처 장소를 조회한다.
 function startCheckin(mode){
+  // 장소를 고르지 않고 지금 GPS 위치로 바로 체크인(장소명은 카카오 역지오코딩으로 자동). 핀 작성 모드면 체크인 후 이어서 글쓰기.
   if(_checkinInFlight) return;
-  _checkinMode = (mode==='write') ? 'write' : 'checkin';
-  _checkinGps=null; _checkinCand=[]; _checkinNearby=[];
-  const si=document.getElementById('ckSearchInp'); if(si) si.value='';
-  const sc=document.getElementById('ckSearchClr'); if(sc) sc.style.display='none';
-  openM('checkin');
-  document.getElementById('ckSub').textContent='현재 위치 근처 장소를 찾는 중이에요.';
-  _renderCheckinLoading('현재 위치를 확인하는 중…');
-  const proceed=(lat,lng)=>{ _checkinGps={lat,lng}; _renderCheckinLoading('근처 장소를 불러오는 중…'); _loadCheckinPlaces(lat,lng); };
-  if(!navigator.geolocation){
-    if(!_gpsReal && LOC) proceed(LOC.lat,LOC.lng); else _renderCheckinError();
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(
-    p=>proceed(p.coords.latitude, p.coords.longitude),          // 항상 실제 현재 위치
-    ()=>{ if(!_gpsReal && LOC) proceed(LOC.lat,LOC.lng); else _renderCheckinError(); },
-    {enableHighAccuracy:true, timeout:10000, maximumAge:0}
-  );
+  const m=(mode==='write')?'write':'checkin';
+  doCheckin((la,lo,pl,pid)=>_afterCheckin(m,la,lo,pl,pid));
 }
 // 현재 GPS 기준 근처 장소를 카테고리별로 모아(services.Places.categorySearch) 거리순 정렬해 표시.
 function _loadCheckinPlaces(lat,lng){
