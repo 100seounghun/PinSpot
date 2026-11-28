@@ -3341,7 +3341,9 @@ function renderFeed(){
     return;
   }
   // 전국 모드(기본): 내 주변 최근 + 친구 + 전국 인기 + 🔥핫플 섹션 + ⭐인기명소 섹션
-  if(_homeScope==='nation'){
+  // 홈 피드 구성은 하나: 내 위치(반경) 글 + 🔥hot·⭐popular 섹션(SVG). ◎(내 주변)도 같은 구성이고 라벨/뒤로만 다르다.
+  // 핀 탭 100m 포커스(_feedFocus)일 때만 아래 옛 반경 피드를 쓴다.
+  if(!_feedFocus){
     renderNewsFeed(wrap);
     if(homeMapReady) _homeSyncFirst();
     return;
