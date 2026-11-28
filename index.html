@@ -172,8 +172,8 @@ body.bars-hidden .new-posts-btn{top:10px}
 /* ── 카카오 지도 기본 UI(왼쪽 아래 'kakao' 로고 · '100m' 축척 · 저작권) 전 지도 공통 숨김 ──
    홈은 원래 아래 피드 패널이 이 자리를 덮어 안 보였을 뿐(별도 숨김 코드 없음). 여기서 전 지도에 명시적으로 숨긴다.
    지도 마커/오버레이(kov)는 div·svg만 쓰므로 아래에서 걸리는 건 카카오가 넣는 로고 링크/축척/저작권뿐이다. */
-#homeMap a, #newsMap a, #map a, #profMapEl a, #uprofMapEl a, #evtMapEl a, #evtFullMap a, #radiusMapEl a, #locPickMap a, #ckMapEl a,
-#homeMap [class*="scale"], #newsMap [class*="scale"], #map [class*="scale"], #profMapEl [class*="scale"], #uprofMapEl [class*="scale"], #evtMapEl [class*="scale"], #evtFullMap [class*="scale"], #radiusMapEl [class*="scale"], #locPickMap [class*="scale"], #ckMapEl [class*="scale"]{
+#srchMap a, #postMap a, #homeMap a, #newsMap a, #map a, #profMapEl a, #uprofMapEl a, #evtMapEl a, #evtFullMap a, #radiusMapEl a, #locPickMap a, #ckMapEl a,
+#srchMap [class*="scale"], #postMap [class*="scale"], #homeMap [class*="scale"], #newsMap [class*="scale"], #map [class*="scale"], #profMapEl [class*="scale"], #uprofMapEl [class*="scale"], #evtMapEl [class*="scale"], #evtFullMap [class*="scale"], #radiusMapEl [class*="scale"], #locPickMap [class*="scale"], #ckMapEl [class*="scale"]{
   display:none !important;
 }
 .home-collapse-handle{display:none;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;background:rgba(255,255,255,.96);color:var(--text);font-size:12px;font-weight:800;padding:9px 16px;border-radius:20px;box-shadow:0 3px 12px rgba(0,0,0,.22);border:none;cursor:pointer}
@@ -5531,6 +5531,29 @@ function updateRadiusDisplay(){
 // MAP (KAKAO)
 // ═══════════════════════════════════════════════
 function kll(lat,lng){ return new kakao.maps.LatLng(lat,lng); }
+
+// ── 카카오 지도 축척 막대("500m") 숨김 ──
+// 카카오 축척 요소엔 'scale' 같은 클래스가 없어서 CSS만으론 안 숨겨진다.
+// 지도 안에서 '숫자+m/km' 글자를 가진 작은 요소를 찾아, 아래쪽(bottom)에 붙은 컨트롤 칸째로 숨긴다.
+// 마커·오버레이는 top/left로 배치되므로 bottom 기준 컨트롤만 걸린다.
+const _SCALE_TXT=/^\d+(\.\d+)?\s?(m|km)$/i;
+const _MAP_ROOT_SEL='#homeMap,#newsMap,#map,#srchMap,#postMap,#profMapEl,#uprofMapEl,#evtMapEl,#evtFullMap,#radiusMapEl,#locPickMap,#ckMapEl';
+function _hideKakaoScale(){
+  document.querySelectorAll(_MAP_ROOT_SEL).forEach(root=>{
+    root.querySelectorAll('div,span').forEach(n=>{
+      if(n.children.length>0 || !_SCALE_TXT.test((n.textContent||'').trim())) return;
+      let a=n;
+      while(a && a!==root){
+        const st=a.style;
+        if(st && st.position==='absolute' && st.bottom && !st.top){ a.style.setProperty('display','none','important'); return; }
+        a=a.parentElement;
+      }
+    });
+  });
+}
+let _scaleRaf=0;
+new MutationObserver(()=>{ if(_scaleRaf) return; _scaleRaf=requestAnimationFrame(()=>{ _scaleRaf=0; _hideKakaoScale(); }); })
+  .observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 
 // ── 공용: 지도를 마커들이 화면에 꽉 차도록 줌/센터 자동 조정 ──
 // 모든 지도(홈/프로필/축제 등)에서 재사용해 "너무 넓게 보이는" 문제가 재발하지 않게 한다.
