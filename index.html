@@ -1241,6 +1241,9 @@ div:has(> .map-pulse-ring){pointer-events:none}
 /* ── ED MAP CLICKABLE ── */
 .ed-map-wrap{cursor:pointer}
 .ed-map-wrap:active{opacity:.9}
+/* 터치 영역 확대 — 모양은 그대로, 손가락이 닿는 범위만 넓힘(최소 약 40px) */
+.act-btn,.pc-more,.prof-cnt,.pstat.clickable{position:relative}
+.act-btn::after,.pc-more::after,.prof-cnt::after,.pstat.clickable::after{content:'';position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}
 </style>
 </head>
 <body>
