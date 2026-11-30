@@ -4560,22 +4560,23 @@ function renderNewsFeed(targetEl){
   const feed=targetEl||document.getElementById('newsFeed'); if(!feed) return;
   feed.innerHTML='';
   const now=Date.now();
-  const popular=_computeHotPlaces();           // ⭐ 인기 명소(누적)
-  const trending=_computeTrending();           // 🔥 핫플레이스(급증, 범위)
-  const inSec=new Set();
-  popular.forEach(g=>g.posts.forEach(p=>inSec.add(p.id)));
-  trending.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));   // 섹션 캐러셀에 실리는 글은 개별 중복 제외
+  // 섹션은 많이 쌓지 않는다: 🔥 hot 최대 2개 + ⭐ popular 최대 2개를 일반 글 사이사이에 끼운다(SVG: "피드 내리다 몇 개 내리면 핫 플레이스가 뜸").
+  const popular=_computeHotPlaces().slice(0,2);   // ⭐ 인기 명소(누적, 지점)
+  const trending=_computeTrending().slice(0,2);   // 🔥 핫플레이스(급증, 범위)
+  const inSec=new Set();                          // 섹션 캐러셀에 실제로 실리는 글만 일반 글에서 중복 제외
+  popular.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
+  trending.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   // 홈 피드 기본 = 내 위치 기준(반경 RADIUS 안). 다른 지역 글은 🔥핫플레이스·⭐인기명소 섹션('더보기')에서만 보인다.
   const base = FEED_LOC || LOC;
   const inLocal = p => !base || dist(base.lat,base.lng,p.lat,p.lng)<=RADIUS;
   const nearRecent = S.visiblePosts().filter(p=> !p.area && _validLatLng(p.lat,p.lng) && !inSec.has(p.id)
-      && !(p.kind==='moment'&&(now-p.ts)>DAY) && inLocal(p)).sort((a,b)=>b.ts-a.ts).slice(0,12);
+      && !(p.kind==='moment'&&(now-p.ts)>DAY) && inLocal(p)).sort((a,b)=>b.ts-a.ts).slice(0,30);
   const nearIds=new Set(nearRecent.map(p=>p.id));
   const followed=_newsFollowedPosts().filter(p=>!inSec.has(p.id) && !nearIds.has(p.id) && inLocal(p));
   const used=new Set([...nearIds, ...followed.map(p=>p.id), ...inSec]);
   const hotPosts=_hotPosts(used, inLocal);     // 내 주변 인기 글
 
-  const items=_mixNewsItems(nearRecent.concat(followed), hotPosts, popular.slice(0,6), trending);
+  const items=_mixNewsItems(nearRecent.concat(followed).concat(hotPosts), popular, trending);
 
   _newsHotPlaces=popular.slice(0,8);
   _newsList=items.filter(it=>it.type==='post').map(it=>it.data);
@@ -4631,16 +4632,20 @@ function _renderSubModeFeed(wrap){
 //   • 친구: 앞쪽(0~0.6)에 몰아 배치 → 위쪽 우선
 //   • 전국 인기글: 0.12~1.0 전 구간(아래로 갈수록 비중↑)
 //   • 핫플레이스: 0.22~1.0에 고르게 뿌려 중간~아래에 섞임
-function _mixNewsItems(friends, hot, places, trending){
-  const items=[];
-  const F=friends.length, H=hot.length, P=places.length, T=(trending||[]).length;
-  friends.forEach((p,i)=>items.push({type:'post', data:p, pos:(i/F)*0.60}));
-  hot.forEach((p,j)=>items.push({type:'post', data:p, pos:0.12+(j/H)*0.88}));
-  // 🔥 핫플레이스: "피드 내리다 몇 개 내리면" — 첫 섹션은 3~4번째 카드 뒤, 이후 아래로 고르게
-  (trending||[]).forEach((g,k)=>items.push({type:'hot', data:g, pos:0.10+(k/Math.max(1,T))*0.70}));
-  // ⭐ 인기 명소: 핫플 다음부터 아래로 고르게
-  places.forEach((g,k)=>items.push({type:'popular', data:g, pos:0.26+(k/Math.max(1,P))*0.74}));
-  items.sort((a,b)=>a.pos-b.pos);   // Array.sort는 안정 정렬 → 같은 위치는 삽입 순서 유지
+function _mixNewsItems(posts, places, trending){
+  // 일반 글(내 주변)이 피드의 중심. 3번째 글 뒤에 🔥 hot, 이후 4개마다 ⭐popular → 🔥hot → ⭐popular 순으로 끼운다.
+  // 글이 모자라면 남은 섹션은 맨 아래에 붙인다.
+  const secs=[]; const T=trending||[], P=places||[];
+  for(let i=0;i<Math.max(T.length,P.length);i++){
+    if(T[i]) secs.push({type:'hot', data:T[i]});
+    if(P[i]) secs.push({type:'popular', data:P[i]});
+  }
+  const items=[]; let si=0;
+  posts.forEach((p,i)=>{
+    items.push({type:'post', data:p});
+    if(si<secs.length && (i===2 || (i>2 && (i-2)%4===0))) items.push(secs[si++]);
+  });
+  while(si<secs.length) items.push(secs[si++]);
   return items;
 }
 // 핫플레이스 묶음 카드 — 장소명·게시물 수·대표 사진 미리보기(3~4장)
