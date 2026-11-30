@@ -6696,11 +6696,9 @@ function _renderHomeModeLabel(){
     const em=_homeSub.type==='hot'?'🔥':'⭐';
     lbl.innerHTML=`<span class="hml-em">${em}</span>${_homeSub.type==='hot'?'핫 플레이스':'인기 명소'} · ${esc(_homeSub.g.name||'')}`;
     lbl.style.display='inline-flex'; ck.style.display='none'; back.style.display='flex';
-  } else if(_homeScope==='near'){
-    lbl.innerHTML=`<span class="hml-em">◎</span>내 주변 ${fmtR(RADIUS)}`;
-    lbl.style.display='inline-flex'; ck.style.display='none'; back.style.display='flex';
   } else {
-    lbl.style.display='none'; ck.style.display='inline-flex'; back.style.display='none';
+    // SVG: 평소(◎ 내 주변 포함) 지도 좌상단은 항상 [체크인] 버튼. 라벨·뒤로가기는 핫플/명소 '더보기' 안에서만.
+    ck.style.display='inline-flex'; lbl.style.display='none'; back.style.display='none';
   }
 }
 // 전국 ↔ 내 주변 전환
