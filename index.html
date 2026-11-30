@@ -6735,11 +6735,14 @@ function homeEnterSubMode(type, key){
   const g=_hotPlaceCache[key]; if(!g){ toast('장소 정보를 불러올 수 없어요'); return; }
   _homeSub={type, g};
   _pushHistory({type:'homeSub'});
-  const home=document.getElementById('s-home'); if(home) home.scrollTop=0;
+  const home=document.getElementById('s-home');
+  _homeScrollBeforeSub = home ? home.scrollTop : 0;   // 뒤로 오면 보던 자리로 돌려놓기 위해 기억
+  if(home) home.scrollTop=0;
   _homeActiveKey=null; _homeActive=null; _popActiveId=null;
   _renderHomeModeLabel();
   renderFeed();
 }
+let _homeScrollBeforeSub=0;
 function homeExitSubMode(fromHistory){
   if(_homeSub){
     _homeSub=null;
@@ -6747,6 +6750,12 @@ function homeExitSubMode(fromHistory){
     _homeActiveKey=null; _homeActive=null;
     _renderHomeModeLabel();
     renderFeed();
+    // 더보기 들어가기 전에 보던 자리로 복원(사진이 늦게 로드돼 높이가 변할 수 있어 두 번 맞춘다)
+    const y=_homeScrollBeforeSub, home=document.getElementById('s-home');
+    if(home && y>0){
+      const restore=()=>{ home.scrollTop=y; if(typeof _onHomeFeedScroll==='function') _onHomeFeedScroll(); };
+      requestAnimationFrame(restore); setTimeout(restore,200);
+    }
     return;
   }
   if(_homeScope==='near'){ setHomeScope('nation'); }   // 내 주변 → 전국으로 복귀
