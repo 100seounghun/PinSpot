@@ -1032,6 +1032,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .srch-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:rgba(255,255,255,.92);border-radius:14px;padding:12px 16px;font-size:13px;color:var(--text2);text-align:center;line-height:1.5;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 #s-search.has-place .srch-hint{display:none!important}
 .srch-body{background:var(--bg);flex:1 0 auto}
+#s-search:not(.has-place) .srch-body{display:none}   /* 장소를 고르기 전엔 지도가 화면 전체(SVG) — 아래 빈 패널 없음 */
 .sp-head{background:#fff;padding:12px 14px 10px;border-bottom:1px solid var(--border)}
 .sp-name-row{display:flex;align-items:center;gap:10px}
 .sp-name{flex:1;min-width:0;font-size:17px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1353,7 +1354,6 @@ div:has(> .map-pulse-ring){pointer-events:none}
       <button class="srch-clear" id="srchClear" onclick="clearSearch()" style="display:none">✕</button>
     </div>
     <div class="srch-ac" id="srchAc" style="display:none"></div>
-    <div class="srch-hint" id="srchHint">지역이나 장소 이름을 검색하면<br>지도에 장소로 표시돼요</div>
   </div>
   <div class="srch-body" id="srchBody"></div>
 </div>
