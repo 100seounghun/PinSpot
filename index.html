@@ -9269,11 +9269,14 @@ function pickSrchAc(i){
 function searchSubmit(){
   if(_srchAcItems.length){ const first=_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0]; pickSrchAc(_srchAcItems.indexOf(first)); }
 }
-function clearSearch(){
+let _srchPlaceHist=false;   // 장소 페이지가 히스토리 항목을 하나 쓰고 있는지
+function clearSearch(fromHistory){
   const inp=document.getElementById('srchInp'); if(inp) inp.value='';
   _srchQ=''; _srchPlace=null; _hideSrchAc();
   document.getElementById('srchClear').style.display='none';
   _srchShowMapOnly();
+  // ✕로 직접 닫았으면 쌓아둔 히스토리 항목도 소비(안 그러면 뒤로가기가 한 번 헛돎)
+  if(_srchPlaceHist && fromHistory!==true){ _srchPlaceHist=false; try{ history.back(); }catch(e){} }
 }
 // 공간 층위 결과: 그 지역의 축제/가볼만한곳/핫플·명소를 '장소 목록'으로 — 지도엔 전부 핀, 아래엔 목록. 하나 고르면 장소 페이지.
 function _openSpaceResults(it){
@@ -9319,6 +9322,8 @@ function fitMapToPoints(mapObj, pts, maxLevel){
 }
 // 장소 페이지(검색 탭 안) — 지도 240px + 핀 1개, 아래 [이름 / 기본정보 · 🔖↗♡ / 여기서 체크인] + 이 장소의 피드
 function openSearchPlace(pl){
+  // 뒤로가기 = 장소 페이지 닫고 검색 화면으로(다른 탭으로 튕기지 않게)
+  if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; if(_srchPlace) clearSearch(true); }); }
   _srchPlace=pl;
   const inp=document.getElementById('srchInp'); if(inp && pl.name) inp.value=pl.name;
   document.getElementById('srchClear').style.display='block';
