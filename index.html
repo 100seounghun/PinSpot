@@ -4271,7 +4271,7 @@ function _nearbyActivity(){
   const now=Date.now(), out=[];
   const near=(lat,lng,r)=>_validLatLng(lat,lng)&&dist(LOC.lat,LOC.lng,lat,lng)<=r;
   // 🔥 요새 뜨는 곳이 내 주변에
-  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:(g.posts[0]&&g.posts[0].ts)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>이(가) 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${g.key}');goTab('home')`}); });
+  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>이(가) 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${g.key}');goTab('home')`}); });
   // 새 글(48h, 3km) — 모먼트는 '지금', 핀은 '새 기록'
   S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&near(p.lat,p.lng,3000)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>b.ts-a.ts).slice(0,12)
     .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(p.place||'근처')}에 ${p.kind==='moment'?'지금 모먼트':'핀'}을 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
@@ -4361,6 +4361,10 @@ function _newsFollowedPosts(){
     .sort((a,b)=>b.ts-a.ts);
 }
 const _newsScore=p=>(p.likes||0)+((p.cmts&&p.cmts.length)||0)*2;
+// '뜨는 정도' = (1 + 반응 점수) × 시간 감쇠. halfDays일마다 절반으로 줄어든다.
+//  • 핫(3일): 지금 반응이 몰리는 글이 위로, 오래된 글은 빠르게 내려간다.
+//  • 인기 명소(30일): 오래 쌓인 인기글이 위에 있되, 아주 오래된 글만 계속 앞자리를 차지하지 않게 한다. 반응 0인 새 글도 완전히 묻히지 않는다.
+const _decayRank=(p,halfDays)=>(1+_newsScore(p))*Math.pow(0.5,Math.max(0,Date.now()-p.ts)/(halfDays*DAY));
 // 전국 인기 개별 게시물(친구 글·핫플 묶음에 든 글 제외)
 function _hotPosts(excludeIds, keepFn){
   const now=Date.now();
@@ -4404,7 +4408,7 @@ function _computeHotPlaces(){
   });
   const list=Object.keys(groups).map(k=>{
     const ps=groups[k].posts;
-    ps.sort((a,b)=>_newsScore(b)-_newsScore(a)||b.ts-a.ts);
+    ps.sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
     const lat=ps.reduce((s,p)=>s+p.lat,0)/ps.length;
     const lng=ps.reduce((s,p)=>s+p.lng,0)/ps.length;
     return {key:k, name:groups[k].name, lat, lng, count:ps.length, posts:ps};
@@ -4440,7 +4444,7 @@ function _computeTrending(){
     // 대표 이름: 글의 장소명 다수결 → 없으면 글 첫 단어(동네명이 보통 첫 단어) 다수결
     const cnt={}; members.forEach(p=>{ const k=(p.place||'').trim()||((p.txt||'').trim().split(/\s+/)[0]||''); if(k&&k.length<=14) cnt[k]=(cnt[k]||0)+1; });
     const name=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'';
-    clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:members.sort((a,b)=>b.ts-a.ts), count:members.length, act7, prev, delta:act7-prev});
+    clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:members.sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts), count:members.length, act7, prev, delta:act7-prev});
   });
   const list=clusters
     .filter(c=>c.act7>=4 && (c.prev===0 || c.act7>=c.prev*1.5))   // 급증 또는 새로 생긴 활동
@@ -4613,10 +4617,10 @@ function _renderSubModeFeed(wrap){
   wrap.innerHTML='';
   const now=Date.now();
   let posts=(g.posts||[]).filter(p=>!(p.kind==='moment'&&(now-p.ts)>DAY));
-  if(sub.type==='hot'){ // 범위 안 전체(최신 → 인기)
-    posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&dist(g.lat,g.lng,p.lat,p.lng)<=(g.radius||HOT_RANGE_M)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>b.ts-a.ts);
+  if(sub.type==='hot'){ // 범위 안 글을 '뜨는 정도' 순으로
+    posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&dist(g.lat,g.lng,p.lat,p.lng)<=(g.radius||HOT_RANGE_M)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
   } else {
-    posts=posts.slice().sort((a,b)=>_newsScore(b)-_newsScore(a)||b.ts-a.ts);
+    posts=posts.slice().sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
   }
   const head=document.createElement('div'); head.className='hp-sub-head';
   head.innerHTML=`<span class="hp-tag ${sub.type==='hot'?'hot':'pop'}">${sub.type==='hot'?'🔥 hot':'⭐ popular'}</span><span>${esc(g.name||(sub.type==='hot'?'요새 뜨는 곳':'인기 명소'))}</span><span class="n">게시물 ${posts.length}개</span>`;
@@ -4669,7 +4673,7 @@ function _mkHotPlaceCard(g){
     }
     thumbHtml=`<div class="hp-thumbs" style="grid-template-columns:repeat(${n},1fr)">${cells}</div>`;
   }
-  const latest=g.posts[0], sub=(latest&&(latest.txt||'').trim().slice(0,28))||'지금 사람들이 모이는 곳';
+  const latest=g.posts.slice().sort((a,b)=>b.ts-a.ts)[0], sub=(latest&&(latest.txt||'').trim().slice(0,28))||'지금 사람들이 모이는 곳';
   el.innerHTML=`
     <div class="hp-head">
       <span class="hp-flame">🔥</span>
