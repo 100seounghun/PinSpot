@@ -1247,6 +1247,9 @@ div:has(> .map-pulse-ring){pointer-events:none}
 /* 모먼트: 위치는 체크인으로만 — 지도 검색·탭으로 위치 바꾸기 숨김 */
 .mk-map-wrap.ck-only .mk-map-search{display:none}
 .mk-map-wrap.ck-only .mk-map-tap{pointer-events:none}
+.hp-tag.fest{color:#DB2777}
+.hp-fest-empty{padding:12px 16px 14px;font-size:13px;color:var(--text2)}
+.hp-fest-empty button{border:none;background:none;color:var(--brand-strong);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;padding:0}
 </style>
 </head>
 <body>
@@ -4452,7 +4455,7 @@ function _computeHotPlaces(){
     return {key:k, name:groups[k].name, lat, lng, count:ps.length, posts:ps};
   }).filter(g=>g.count>=HOT_MIN).sort((a,b)=>b.count-a.count);
   // 캐시 갱신 — 인기 명소(pid:/nm:) 항목만 교체. 핫플레이스(hot:) 항목은 _computeTrending이 관리.
-  Object.keys(_hotPlaceCache).forEach(k=>{ if(!k.startsWith('hot:')) delete _hotPlaceCache[k]; });
+  Object.keys(_hotPlaceCache).forEach(k=>{ if(!k.startsWith('hot:')&&!k.startsWith('fest:')) delete _hotPlaceCache[k]; });
   list.forEach(g=>_hotPlaceCache[g.key]=g);
   return list;
 }
@@ -4516,6 +4519,17 @@ function _mkHotSection(g, type){
       <span class="hp-act">활동 <b>+${fmtCount(g.act7||g.count||0)}</b></span>
       <button class="hp-more" onclick="homeEnterSubMode('hot','${g.key}')">게시물<br>더보기</button>
     </div>`;
+  } else if(type==='fest'){
+    const ev=g.ev||{}, base=FEED_LOC||LOC;
+    const dd = ev.dday==null?'':(ev.dday<=0?'진행중':`D-${ev.dday}`);
+    const dm = base?fmtR(Math.round(dist(base.lat,base.lng,g.lat,g.lng))):'';
+    head=`<div class="hp-sec-head">
+      <span class="hp-tag fest">🎪 festival</span>
+      <span class="hp-sec-name">${esc(g.name||'축제')}<small>${[ev.date,dd,dm].filter(Boolean).map(esc).join(' · ')}</small></span>
+      <button class="hp-more" onclick="homeEnterSubMode('fest','${g.key}')">게시물<br>더보기</button>
+    </div>
+    <button class="hp-info-toggle" onclick="toggleFestInfo(this,'${g.key}')">기본정보 <span class="car">▼</span></button>
+    <div class="hp-info" style="display:none"></div>`;
   } else {
     const st=_groupStats(g);
     head=`<div class="hp-sec-head">
@@ -4529,7 +4543,8 @@ function _mkHotSection(g, type){
   }
   const slides=posts.map(p=>`<div class="hp-slide" data-pid="${p.id}"></div>`).join('');
   const dots=posts.map((_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
-  sec.innerHTML=head+`<div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
+  const emptyRow = (type==='fest' && !posts.length) ? `<div class="hp-fest-empty">아직 글이 없어요 · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>` : '';
+  sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
   sec.querySelectorAll('.hp-slide').forEach((sl,i)=>{
     const card=mkCard(posts[i]); delete card.dataset.lat; delete card.dataset.lng;
@@ -4548,6 +4563,24 @@ function _hpCardsScroll(el){
   sec.dataset.curPid=slide.dataset.pid;
   clearTimeout(_hpScrollT);
   _hpScrollT=setTimeout(()=>{ if(_homeActive && _homeActive.g && (sec.dataset.hot===_homeActive.g.key||sec.dataset.popular===_homeActive.g.key)){ _homeActiveKey=null; _setHomeActive(_activeFromEl(sec), false); } },120);
+}
+// 축제 기본정보 — 기간·장소·소개(펼침)
+function toggleFestInfo(btn,key){
+  const sec=btn.closest('.hp-sec'), box=sec&&sec.querySelector('.hp-info'); if(!box) return;
+  const open=box.style.display==='none';
+  box.style.display=open?'block':'none'; btn.classList.toggle('open',open);
+  if(open && !box.dataset.filled){
+    box.dataset.filled='1';
+    const g=_hotPlaceCache[key], ev=(g&&g.ev)||{};
+    const row=(k,v)=>v?`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`:'';
+    box.innerHTML=row('기간',esc(ev.date||''))+row('장소',esc(ev.place||''))+row('소개',esc((ev.desc||'').slice(0,120)))+row('게시물',`${g?g.count:0}개`);
+  }
+}
+// 축제 섹션 '첫 글 쓰기' — 그 축제 장소를 글 위치로(핀). 모먼트는 체크인이 필요하므로 핀으로 연다.
+function _festWrite(key){
+  const g=_hotPlaceCache[key]; if(!g) return;
+  goTab('post'); setPostKind('pin'); postScope='spot';
+  postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:null}; updateLocTxt();
 }
 // 인기 명소 '기본정보' — 주소·분류·전화·홈페이지(카카오 장소 상세) + 축제/장소면 개요. 열 때 한 번 채운다.
 function toggleHpInfo(btn, key){
@@ -4608,7 +4641,15 @@ function renderNewsFeed(targetEl, opts){
   const inRegionG = g => !RG || dist(RG.lat,RG.lng,g.lat,g.lng)<=RG.radius;
   const popular=catKeep?[]:_computeHotPlaces().filter(inRegionG).slice(0,2);   // ⭐ 인기 명소(누적, 지점)
   const trending=catKeep?[]:_computeTrending().filter(inRegionG).slice(0,2);   // 🔥 핫플레이스(급증, 범위)
+  // 🎪 축제: 홈은 내 위치 5km(또는 반경) 안, 지역 피드는 그 지역 안. 종류(카페·맛집) 필터 땐 생략.
+  const fBase = RG ? {lat:RG.lat,lng:RG.lng} : (FEED_LOC||LOC);
+  const fests = catKeep ? [] : _computeFestivals(fBase, RG ? RG.radius*1.5 : Math.max(RADIUS,5000));
+  // 같은 곳이 축제 기간에 핫·인기 조건도 채우면 축제 섹션으로만(겹침 방지)
+  const nearFest = g => fests.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=(g.radius||300));
+  for(let i=popular.length-1;i>=0;i--) if(nearFest(popular[i])) popular.splice(i,1);
+  for(let i=trending.length-1;i>=0;i--) if(nearFest(trending[i])) trending.splice(i,1);
   const inSec=new Set();                          // 섹션 캐러셀에 실제로 실리는 글만 일반 글에서 중복 제외
+  fests.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   popular.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   trending.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   // 홈 피드 기본 = 내 위치 기준(반경 RADIUS 안). 다른 지역 글은 🔥핫플레이스·⭐인기명소 섹션('더보기')에서만 보인다.
@@ -4623,7 +4664,7 @@ function renderNewsFeed(targetEl, opts){
   const used=new Set([...nearIds, ...followed.map(p=>p.id), ...inSec]);
   const hotPosts=_hotPosts(used, inLocal);     // 내 주변 인기 글
 
-  const items=_mixNewsItems(nearRecent.concat(followed).concat(hotPosts), popular, trending);
+  const items=_mixNewsItems(nearRecent.concat(followed).concat(hotPosts), popular, trending, fests);
 
   _newsHotPlaces=popular.slice(0,8);
   _newsList=items.filter(it=>it.type==='post').map(it=>it.data);
@@ -4654,6 +4695,7 @@ function renderNewsFeed(targetEl, opts){
     if(it.type==='reco'){ frag.appendChild(_newsRecoBlock(followed.length===0)); return; }
     if(it.type==='hot'){ frag.appendChild(_mkHotSection(it.data,'hot')); return; }
     if(it.type==='popular'){ frag.appendChild(_mkHotSection(it.data,'popular')); return; }
+    if(it.type==='fest'){ frag.appendChild(_mkHotSection(it.data,'fest')); return; }
     frag.appendChild(mkCard(it.data));
   });
   feed.appendChild(frag);
@@ -4670,7 +4712,7 @@ function _renderSubModeFeed(wrap){
     posts=posts.slice().sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
   }
   const head=document.createElement('div'); head.className='hp-sub-head';
-  head.innerHTML=`<span class="hp-tag ${sub.type==='hot'?'hot':'pop'}">${sub.type==='hot'?'🔥 hot':'⭐ popular'}</span><span>${esc(g.name||(sub.type==='hot'?'요새 뜨는 곳':'인기 명소'))}</span><span class="n">게시물 ${posts.length}개</span>`;
+  head.innerHTML=`<span class="hp-tag ${sub.type==='hot'?'hot':sub.type==='fest'?'fest':'pop'}">${sub.type==='hot'?'🔥 hot':sub.type==='fest'?'🎪 festival':'⭐ popular'}</span><span>${esc(g.name||(sub.type==='hot'?'요새 뜨는 곳':'인기 명소'))}</span><span class="n">게시물 ${posts.length}개</span>`;
   wrap.appendChild(head);
   if(!posts.length){
     wrap.innerHTML+=`<div class="empty"><div class="ei">🗺️</div><h4>이 범위엔 아직 글이 없어요</h4><div class="eacts"><button class="ebtn" onclick="homeExitSubMode()">‹ 돌아가기</button></div></div>`;
@@ -4683,12 +4725,33 @@ function _renderSubModeFeed(wrap){
 //   • 친구: 앞쪽(0~0.6)에 몰아 배치 → 위쪽 우선
 //   • 전국 인기글: 0.12~1.0 전 구간(아래로 갈수록 비중↑)
 //   • 핫플레이스: 0.22~1.0에 고르게 뿌려 중간~아래에 섞임
-function _mixNewsItems(posts, places, trending){
+// 🎪 축제 섹션 — 게시물이 없어도 플랫폼이 피드에 끼워 넣는다(핫·인기와 같은 섹션 모양).
+//   진행 중이거나 30일 안에 열리는 축제만, 기준 위치에서 가까운 순. 그 장소 주변(300m)·이름이 맞는 글이 캐러셀로 붙는다.
+function _computeFestivals(base, radius){
+  const src=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS);
+  const now=Date.now();
+  const isFest=ev=> ev.dday!=null || ev.typeId==='15';
+  return (src||[]).filter(ev=>_validLatLng(ev.lat,ev.lng) && isFest(ev) && (ev.dday==null || ev.dday<=30)
+      && (!base || dist(base.lat,base.lng,ev.lat,ev.lng)<=radius))
+    .sort((a,b)=>(base?dist(base.lat,base.lng,a.lat,a.lng)-dist(base.lat,base.lng,b.lat,b.lng):0)||((a.dday??99)-(b.dday??99)))
+    .slice(0,2).map(ev=>{
+      const tn=(ev.title||'').replace(/\s+/g,'').toLowerCase();
+      const posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(now-p.ts)>DAY)
+          && (dist(ev.lat,ev.lng,p.lat,p.lng)<=300 || (tn && ((p.place||'')+(p.txt||'')).replace(/\s+/g,'').toLowerCase().includes(tn))))
+        .sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
+      const g={key:'fest:'+ev.id, name:ev.title, lat:ev.lat, lng:ev.lng, posts, count:posts.length, ev};
+      _hotPlaceCache[g.key]=g;
+      return g;
+    });
+}
+function _mixNewsItems(posts, places, trending, fests){
   // 일반 글(내 주변)이 피드의 중심. 3번째 글 뒤에 🔥 hot, 이후 4개마다 ⭐popular → 🔥hot → ⭐popular 순으로 끼운다.
   // 글이 모자라면 남은 섹션은 맨 아래에 붙인다.
   const secs=[]; const T=trending||[], P=places||[];
-  for(let i=0;i<Math.max(T.length,P.length);i++){
+  const F=fests||[];
+  for(let i=0;i<Math.max(T.length,P.length,F.length);i++){
     if(T[i]) secs.push({type:'hot', data:T[i]});
+    if(F[i]) secs.push({type:'fest', data:F[i]});
     if(P[i]) secs.push({type:'popular', data:P[i]});
   }
   const items=[]; let si=0;
@@ -6147,7 +6210,7 @@ function refreshHomeMapPins(force){
   } else if(a.type==='popular'){
     // 인기 명소 = 한 위치에 쌓인 곳 → 핀 1개 + ⭐
     const g=a.g;
-    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'pin',{onclick:`openPlaceDetail('${g.key}')`,title:esc(g.name||''),star:true,active:true},7));
+    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'pin',{onclick:`openPlaceDetail('${g.key}')`,title:esc(g.name||''),star:!String(g.key||'').startsWith('fest:'),active:true},7));   // ⭐는 인기 명소에만(축제 핀엔 X)
   }
 }
 // 범위형 핫플레이스 반경(스펙: 반경 1km)
@@ -6755,8 +6818,8 @@ function _renderHomeModeLabel(){
   if(!lbl||!ck||!back) return;
   if(_homeSub){
     const rg=_homeSub.type==='region';
-    const em=rg?'📍':(_homeSub.type==='hot'?'🔥':'⭐');
-    lbl.innerHTML=rg?`<span class="hml-em">${em}</span>${esc(_homeSub.g.name||'')}${_homeSub.g.cat?' '+esc(_homeSub.g.cat):''}`:`<span class="hml-em">${em}</span>${_homeSub.type==='hot'?'핫 플레이스':'인기 명소'} · ${esc(_homeSub.g.name||'')}`;
+    const em=rg?'📍':(_homeSub.type==='hot'?'🔥':_homeSub.type==='fest'?'🎪':'⭐');
+    lbl.innerHTML=rg?`<span class="hml-em">${em}</span>${esc(_homeSub.g.name||'')}${_homeSub.g.cat?' '+esc(_homeSub.g.cat):''}`:`<span class="hml-em">${em}</span>${_homeSub.type==='hot'?'핫 플레이스':_homeSub.type==='fest'?'축제':'인기 명소'} · ${esc(_homeSub.g.name||'')}`;
     lbl.style.display='inline-flex'; ck.style.display='none'; back.style.display='flex';
   } else {
     // SVG: 평소(◎ 내 주변 포함) 지도 좌상단은 항상 [체크인] 버튼. 라벨·뒤로가기는 핫플/명소 '더보기' 안에서만.
