@@ -7936,8 +7936,11 @@ function _openMapApp(appUrl, webUrl){
 // ═══════════════════════════════════════════════
 // DEMO DATA
 // ═══════════════════════════════════════════════
+let _demoSeed=20261214;
+function _demoRnd(){ _demoSeed=(_demoSeed*1664525+1013904223)>>>0; return _demoSeed/4294967296; }
 function addDemo(silent){
   if(!LOC){ if(!silent) toast('위치 정보가 없어요. 위치를 설정한 후 다시 시도해주세요.'); return; }
+  _demoSeed=20261214;   // 데모는 기기와 상관없이 항상 같은 모양(위치 흔들림·문구 선택 고정)
   const now=Date.now(), H=3600000, MIN=60000;
   // 작성자 풀 — d1~d7은 팔로잉/프로필 목록(_DEMO_USERS)과 연동되므로 id/이름/색 유지, d8~d12는 다양성용.
   const U={
@@ -8025,7 +8028,7 @@ function addDemo(silent){
   const demoUids=new Set(uKeys);   // 재시드 시 옛 데모(플래그 없던 것 포함) 정리용
   let posts=S.posts().filter(p=> !p._demo && !p._meDemo && !p._festDemo && !demoUids.has(p.uid));
   let idx=0, added=0;
-  const jit=(m)=>(Math.random()-0.5)*2*m;
+  const jit=(m)=>(_demoRnd()-0.5)*2*m;
   Object.keys(DATA).forEach(hk=>{
     const [cLat,cLng]=HOODS[hk].c, coslat=Math.cos(cLat*Math.PI/180);
     const rLat=HOODS[hk].r/111000, rLng=HOODS[hk].r/(111000*coslat);
@@ -8076,7 +8079,7 @@ function addDemo(silent){
     const p={
       id:uid(), uid:ME.id, uname:ME.name, col:ME.col,
       txt:d.t, imgs, kind,
-      lat:d.lat+(Math.random()-.5)*0.003, lng:d.lng+(Math.random()-.5)*0.003, ts,
+      lat:d.lat+(_demoRnd()-.5)*0.003, lng:d.lng+(_demoRnd()-.5)*0.003, ts,
       likes:d.l, likedBy:[], cmts:[], views:_seedViews(d.l, i*13+3), _meDemo:true
     };
     if(d.ar){ p.area=true; }
@@ -8133,7 +8136,7 @@ function addDemo(silent){
       posts.push({
         id:uid(), uid:uk, uname:u.name, col:u.col,
         txt:`${v.name} ${HP_TXT[hidx%HP_TXT.length]}`, imgs, kind:'pin',
-        lat:v.lat+(Math.random()-.5)*0.0008, lng:v.lng+(Math.random()-.5)*0.0008,
+        lat:v.lat+(_demoRnd()-.5)*0.0008, lng:v.lng+(_demoRnd()-.5)*0.0008,
         ts, likes:8+(hidx*13)%40, likedBy:[], cmts, place:v.name, views:_seedViews(8+(hidx*13)%40, hidx*7+11), _demo:true
       });
       added++;
@@ -8212,7 +8215,7 @@ function addFestivalStoryDemos(){
 // Auto-seed demo posts on every entry so they survive localStorage wipes
 // (private mode, ngrok domain rotation, manual data clear, etc.).
 // Only seeds when no demo content exists — never wipes user interactions.
-const DEMO_VER='v12';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신
+const DEMO_VER='v13';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신
 function ensureDemoPosts(){
   const posts=S.posts();
   const oldUids=new Set(['d1','d2','d3','d4','d5','d6','d7']);   // 옛 데모(플래그 없던 것)도 감지
