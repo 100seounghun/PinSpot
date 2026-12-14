@@ -3566,9 +3566,10 @@ const IC_CMT_ROUND='<svg class="ic ic-cmt" viewBox="0 0 24 24"><path d="M12 3.5a
 // 헤더 우측 액션(SVG 스펙 순서): 저장 · 공유 · 좋아요 n
 function _postActionsHtml(p){
   const liked=p.likedBy&&p.likedBy.includes(ME.id);
-  return `<button class="act-btn bm-btn${_postBookmarkOn(p)?' saved':''}" data-pid="${p.id}" onclick="postBookmarkTap('${p.id}',event)" aria-label="저장">
+  // 모먼트는 저장 없음(24시간 뒤 사라지는 글이라 '저장 = 장소 저장'이 헷갈림, 2026-12-15 결정)
+  return `${p.kind==='moment'?'':`<button class="act-btn bm-btn${_postBookmarkOn(p)?' saved':''}" data-pid="${p.id}" onclick="postBookmarkTap('${p.id}',event)" aria-label="저장">
         ${IC_BM}
-      </button>
+      </button>`}
       <button class="act-btn act-share" onclick="sharePost('${p.id}',event)" aria-label="공유">
         ${IC_SHARE}
       </button>
