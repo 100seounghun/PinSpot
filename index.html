@@ -1250,6 +1250,13 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .hp-tag.fest{color:#DB2777}
 .hp-fest-empty{padding:12px 16px 14px;font-size:13px;color:var(--text2)}
 .hp-fest-empty button{border:none;background:none;color:var(--brand-strong);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;padding:0}
+.mloc-inp{width:100%;font-size:16px;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;font-family:inherit;outline:none}
+.mloc-inp:focus{border-color:var(--brand-strong)}
+.mloc-list{margin-top:10px;max-height:46vh;overflow-y:auto}
+.mloc-item{padding:12px 4px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.mloc-item b{font-size:14px}.mloc-item small{font-size:12px;color:var(--text2)}
+.mloc-cur{padding:10px 4px;font-size:13px;color:var(--text2)}
+.mloc-gps{margin-top:12px;width:100%;padding:12px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-weight:700;font-family:inherit;cursor:pointer;color:var(--text2)}
 </style>
 </head>
 <body>
@@ -1279,6 +1286,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
   <h2>내 주변 이야기를<br>지금 바로 확인해보세요</h2>
   <p>PinSpot은 현재 위치를 기반으로<br>반경 내 게시물을 실시간으로 보여줍니다.<br>위치 정보는 이 기기에만 저장됩니다.</p>
   <button class="btn-pri" onclick="reqLoc()">위치 허용하고 시작하기</button>
+  <button class="btn-sec" onclick="openManualLoc()">위치 직접 고르기</button>
   <button class="btn-sec" onclick="demoLoc()">데모 모드로 시작 (서울 강남)</button>
 </div>
 
@@ -1859,6 +1867,11 @@ div:has(> .map-pulse-ring){pointer-events:none}
             <div class="s-txt"><div class="t">내 주변 반경</div><div class="sub">◎를 길게 눌러도 바꿀 수 있어요</div></div>
             <span class="s-val" id="settR">1km</span><span class="s-arr">›</span>
           </div>
+          <div class="s-row" onclick="openManualLoc()">
+            <div class="s-ico" style="background:var(--primary-l)">📍</div>
+            <div class="s-txt"><div class="t">내 위치 직접 고르기</div><div class="sub" id="settMloc">GPS가 안 될 때 동네를 직접 지정</div></div>
+            <span class="s-arr">›</span>
+          </div>
         </div>
 
         <!-- 데모(아직 데모니까) -->
@@ -2003,6 +2016,22 @@ div:has(> .map-pulse-ring){pointer-events:none}
     <div class="m-body">
       <div class="r-map-wrap"><div id="radiusMapEl"></div></div>
       <div class="r-opts" id="rOpts"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 내 위치 직접 고르기(GPS가 막혔을 때) ═══════════ -->
+<div class="overlay" id="mo-mloc" style="z-index:1001" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">내 위치 직접 고르기</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body">
+      <input class="mloc-inp" id="mlocInp" type="text" placeholder="동네·역·아파트 이름 (예: 부평역)" autocomplete="off" oninput="_mlocSearch(this.value)">
+      <div class="mloc-list" id="mlocList"></div>
+      <button class="mloc-gps" id="mlocGps" onclick="clearManualLoc()" style="display:none">GPS 위치 쓰기로 되돌리기</button>
     </div>
   </div>
 </div>
@@ -2759,6 +2788,8 @@ function reqLoc(){
         if(!_locReqInFlight) return;
         _finishLocReq();
         const denied = err && err.code === 1;  // PERMISSION_DENIED
+        const ml=S.g('manualLoc',null);
+        if(ml){ LOC={lat:ml.lat,lng:ml.lng}; _gpsReal=false; boot(); toast(`📍 직접 고른 위치(${ml.name})로 시작해요`); return; }
         toast(denied ? '위치 권한이 거부되어 데모 모드로 시작합니다.'
                      : '위치를 가져올 수 없어 데모 모드로 시작합니다.');
         demoLoc();
@@ -2786,6 +2817,49 @@ function _setLocBtnPending(pending){
 }
 
 function demoLoc(){ LOC={lat:37.5172,lng:127.0473}; _gpsReal=false; boot(); }
+// ── 내 위치 직접 고르기 ── GPS가 막힌 환경(PC 브라우저·권한 거부)용. 고른 위치는 기억해 두고 다음에 열 때 바로 그 위치로 시작.
+let _mlocT=null, _mlocRes=[];
+function openManualLoc(){
+  const inp=document.getElementById('mlocInp'); if(inp) inp.value='';
+  const m=S.g('manualLoc',null);
+  document.getElementById('mlocList').innerHTML=m?`<div class="mloc-cur">지금: <b>${esc(m.name||'직접 고른 위치')}</b></div>`:'';
+  document.getElementById('mlocGps').style.display=m?'block':'none';
+  openM('mloc');
+  setTimeout(()=>{ try{ inp.focus(); }catch(e){} },250);
+}
+function _mlocSearch(v){
+  clearTimeout(_mlocT); const q=(v||'').trim(); const box=document.getElementById('mlocList');
+  if(q.length<2){ box.innerHTML=''; return; }
+  _mlocT=setTimeout(()=>{
+    const done=(list)=>{ _mlocRes=list;
+      box.innerHTML=list.length?list.map((r,i)=>`<div class="mloc-item" onclick="pickManualLoc(${i})"><b>${esc(r.name)}</b><small>${esc(r.addr||'')}</small></div>`).join('')
+        :'<div class="mloc-cur">찾는 곳이 없어요. 다른 이름으로 검색해 보세요.</div>'; };
+    if(typeof kakao==='undefined'||!kakao.maps||!kakao.maps.services){ done([]); return; }
+    try{ new kakao.maps.services.Places().keywordSearch(q,(d,st)=>{
+      done(st===kakao.maps.services.Status.OK?d.slice(0,8).map(x=>({name:x.place_name,addr:x.address_name,lat:+x.y,lng:+x.x})):[]); }); }catch(e){ done([]); }
+  },250);
+}
+function pickManualLoc(i){
+  const r=_mlocRes[i]; if(!r) return;
+  S.s('manualLoc',{lat:r.lat,lng:r.lng,name:r.name});
+  history.back();
+  _applyManualLoc(r, true);
+  toast(`📍 내 위치를 '${r.name}'(으)로 정했어요`);
+}
+function clearManualLoc(){
+  S.s('manualLoc',null); history.back();
+  toast('다음부터 GPS 위치를 써요. 지금 위치를 다시 가져올게요');
+  if(typeof reqLoc==='function'){ const lp=document.getElementById('locPrompt'); if(lp && lp.style.display!=='none') return; }
+  if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p=>_applyManualLoc({lat:p.coords.latitude,lng:p.coords.longitude},false),()=>{},{timeout:10000});
+}
+function _applyManualLoc(r, manual){
+  const fresh=!ME || document.getElementById('locPrompt').style.display!=='none';
+  LOC={lat:r.lat,lng:r.lng}; _gpsReal=!manual; FEED_LOC=null; _feedFocus=null;
+  if(fresh){ boot(); return; }
+  if(homeMapObj){ homeMapObj.setCenter(kll(LOC.lat,LOC.lng)); }
+  goTab('home'); renderFeed(); if(typeof refreshHomeMapPins==='function') refreshHomeMapPins(true);
+  const el=document.getElementById('settMloc'); if(el) el.textContent=manual?('지금: '+r.name):'GPS가 안 될 때 동네를 직접 지정';
+}
 
 function boot(){
   ME = S.g('me', null);
@@ -9726,6 +9800,8 @@ function sendDM(){
   },800+Math.random()*1200);
 }
 
+// 직접 고른 위치가 저장돼 있으면 시작 화면 없이 그 위치로 바로 시작
+window.addEventListener('load',()=>{ const m=S.g('manualLoc',null); if(m && _validLatLng(m.lat,m.lng) && !LOC){ LOC={lat:m.lat,lng:m.lng}; _gpsReal=false; boot(); } });
 // ESC / back button — routes through history so the stack stays in sync
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && _backStack.length>0) history.back();
