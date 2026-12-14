@@ -1263,6 +1263,13 @@ div:has(> .map-pulse-ring){pointer-events:none}
 #s-search.from-card .srch-back{display:flex;position:absolute;top:10px;left:10px;z-index:8;width:38px;height:38px;border:none;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:24px;line-height:1;align-items:center;justify-content:center;cursor:pointer;color:var(--text);padding-bottom:3px}
 .sac-act{font-size:12px;font-weight:800;color:var(--brand-strong);background:var(--brand-tint);border-radius:10px;padding:2px 8px;flex-shrink:0}
 .sac-act.hot{color:#EF4444;background:#FEECEC}
+.map-bub{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--brand-strong);border-radius:16px;padding:4px 6px 4px 10px;box-shadow:0 2px 10px rgba(0,0,0,.16);font-size:12px;white-space:nowrap;max-width:240px}
+.map-bub b{font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.map-bub.tap{cursor:pointer}
+.map-bub .mb-n{font-weight:800;color:var(--brand-strong)}
+.map-bub .mb-th{display:flex}.map-bub .mb-th img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;margin-left:-7px;background:#eee}
+.map-bub .mb-th img:first-child{margin-left:0}
+.map-bub:not(.tap){padding-right:10px}
 </style>
 </head>
 <body>
@@ -3720,9 +3727,13 @@ function mkCard(p, opts){
     const n=_validLatLng(p.lat,p.lng)?_otherPostsHere(p):0;
     if(n>0){ s.textContent=`${nm} · 글 ${n}`; s.classList.add('tap'); s.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, isPlace?null:nm+' 근처'); }; }
     sub.insertBefore(s, sub.firstChild); };
-  if(p._locLabel) showLoc(p._locLabel,false);
-  else if(p.place && !_isAddrName(p.place)) showLoc(p.place,true);
-  else _dongName(p.lat, p.lng, nm=>showLoc(nm,false));
+  // 카드에는 위치를 쓰지 않는다(2026-12-15): 위치는 지도의 말풍선이 보여준다(지도 = 어디).
+  //   지도가 없는 곳(글 상세)에서만 위치 줄을 보여준다.
+  if(opts && opts.showLoc){
+    if(p._locLabel) showLoc(p._locLabel,false);
+    else if(p.place && !_isAddrName(p.place)) showLoc(p.place,true);
+    else _dongName(p.lat, p.lng, nm=>showLoc(nm,false));
+  }
   return el;
 }
 
@@ -5073,6 +5084,24 @@ function _activeFromEl(el){
 }
 function _activeKey(a){ return a?(a.type+':'+(a.p?a.p.id:'')+':'+(a.g?a.g.key:'')):'-'; }
 // 활성 대상이 바뀌면 지도를 거기로. post/popular = 선호 스케일로 그 점 중심, hot = 범위가 다 보이게.
+// 지도 말풍선 — 지금 보고 있는 카드의 위치 이름 + 같은 위치 다른 글 수(+N) + 그 글들 사진 작게. 누르면 그 위치의 장소 페이지.
+let _homeBubble=null, _srchBubble=null;
+function _mapPostBubble(mapRef, p, old){
+  if(old){ try{ old.setMap(null); }catch(e){} }
+  if(!mapRef || !p || !_validLatLng(p.lat,p.lng)) return null;
+  const named=_realPlaceName(p.place);
+  const others=_postsAtPlace({name:named?p.place:'', lat:p.lat, lng:p.lng, placeId:named?(p.placeId||null):null}).filter(x=>x.id!==p.id);
+  const thumbs=others.map(x=>(x.imgs&&x.imgs[0])||x.img).filter(Boolean).slice(0,3);
+  const el=document.createElement('div'); el.className='map-bub'+(others.length?' tap':'');
+  const nameEl=document.createElement('b'); nameEl.textContent=named?p.place:(_isAddrName(p.place||'')&&_dongFromAddr(p.place))||'…'; el.appendChild(nameEl);
+  if(!named && !(_isAddrName(p.place||'')&&_dongFromAddr(p.place))) _dongName(p.lat,p.lng,nm=>{ if(nm) nameEl.textContent=nm; });
+  if(others.length){
+    const n=document.createElement('span'); n.className='mb-n'; n.textContent='+'+others.length; el.appendChild(n);
+    if(thumbs.length){ const t=document.createElement('span'); t.className='mb-th'; thumbs.forEach(src=>{ const i=document.createElement('img'); i.src=src; i.alt=''; t.appendChild(i); }); el.appendChild(t); }
+    el.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, named?null:(nameEl.textContent+' 근처')); };
+  }
+  return new kakao.maps.CustomOverlay({map:mapRef, position:kll(p.lat,p.lng), content:el, yAnchor:2.05, zIndex:9});
+}
 function _homeFocusActive(a, instant){
   if(!homeMapObj || !a) return;
   const lat=a.p?a.p.lat:a.g.lat, lng=a.p?a.p.lng:a.g.lng;
@@ -5086,6 +5115,8 @@ function _homeFocusActive(a, instant){
     const c=kll(lat,lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
   }
   refreshHomeMapPins();
+  // 일반 글 카드일 때만 말풍선(🔥·⭐·🎪 섹션은 섹션 머리에 이름이 이미 있음)
+  _homeBubble=_mapPostBubble(homeMapObj, (a.p && !a.g)?a.p:null, _homeBubble);
 }
 function _setHomeActive(a, instant){
   const k=_activeKey(a);
@@ -5211,7 +5242,7 @@ function openDetail(id){
   p.views=(p.views||0)+1; S.setPosts(posts);   // 상세 열람 = 조회 1 증가
   const body=document.getElementById('detailBody');
   body.innerHTML='';
-  const card=mkCard(p);
+  const card=mkCard(p,{showLoc:true});   // 상세엔 지도가 없으니 위치 줄을 보여준다
   const pb=card.querySelector('.pc-body'); if(pb){ pb.classList.remove('clamp'); const m=pb.querySelector('.pc-more'); if(m) m.remove(); }   // 상세에선 글 전체
   body.appendChild(card);
   const ch=document.createElement('div');
@@ -9616,7 +9647,8 @@ function _srchRegionFollow(){
   _drawMyLoc(srchMapObj, srchMapMarkers);
   const lat=+el.dataset.lat, lng=+el.dataset.lng; if(!_validLatLng(lat,lng)) return;
   const p=el.dataset.pid?S.posts().find(x=>x.id===el.dataset.pid):null;
-  if(p) srchMapMarkers.push(_placePostPin(srchMapObj,p,true,`openDetail('${p.id}')`,7));
+  if(p){ srchMapMarkers.push(_placePostPin(srchMapObj,p,true,`openDetail('${p.id}')`,7)); _srchBubble=_mapPostBubble(srchMapObj,p,_srchBubble); }
+  else if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }
   else { const g=_hotPlaceCache[el.dataset.hot||el.dataset.popular]; srchMapMarkers.push(_placePin(srchMapObj,lat,lng,'pin',{active:true,title:esc((g&&g.name)||''),hot:!!el.dataset.hot,star:!!el.dataset.popular&&!String(el.dataset.popular).startsWith('fest:')},7)); }
   srchMapObj.panTo(kll(lat,lng));
 }
