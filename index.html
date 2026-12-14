@@ -1258,6 +1258,9 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .mloc-cur{padding:10px 4px;font-size:13px;color:var(--text2)}
 .mloc-gps{margin-top:12px;width:100%;padding:12px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-weight:700;font-family:inherit;cursor:pointer;color:var(--text2)}
 .pc-loc.tap{cursor:pointer}.pc-loc.tap::after{content:' ›';opacity:.6}
+#s-search .srch-back{display:none}
+#s-search.from-card .srch-bar,#s-search.from-card .srch-ac{display:none!important}
+#s-search.from-card .srch-back{display:flex;position:absolute;top:10px;left:10px;z-index:8;width:38px;height:38px;border:none;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:24px;line-height:1;align-items:center;justify-content:center;cursor:pointer;color:var(--text);padding-bottom:3px}
 </style>
 </head>
 <body>
@@ -1372,6 +1375,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
       <button class="srch-clear" id="srchClear" onclick="clearSearch()" style="display:none">✕</button>
     </div>
     <div class="srch-ac" id="srchAc" style="display:none"></div>
+    <button class="srch-back" onclick="history.back()" aria-label="뒤로">‹</button>
   </div>
   <div class="srch-body" id="srchBody"></div>
 </div>
@@ -3647,7 +3651,12 @@ function _dongName(lat, lng, cb){
   });
 }
 // 카드의 장소 이름 탭 → 검색 탭의 장소 페이지(상세 모달·시트가 열려 있으면 닫고 이동)
+// 장소 이름이 주소처럼 생겼으면(예: '인천 부평구 부평동 54-4') 동네 이름만 뽑는다. 못 뽑으면 '' → 좌표로 동네 조회.
+const _ADDR_RE=/^(서울|인천|부산|대구|광주|대전|울산|세종|경기|강원|충청|충북|충남|전라|전북|전남|경상|경북|경남|제주)\S*\s/;
+function _isAddrName(nm){ return !!nm && _ADDR_RE.test(nm.trim()); }
+function _dongFromAddr(nm){ const m=nm.match(/\(([^)]*?(동|가|읍|면|리))\)/) || nm.match(/(\S+(동|가|읍|면))(?=\s|$)/); return m?m[1]:''; }
 function _openPlaceFromCard(p, altName){
+  _srchFromCard=true;
   document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });
   goTab('search');
   setTimeout(()=>openSearchPlace({type:'place', name:altName||p.place, lat:p.lat, lng:p.lng, placeId:p.placeId||null, cat:null}),120);
@@ -3702,12 +3711,14 @@ function mkCard(p, opts){
   _bindLongPress(el, ()=>openPostMenu(p.id));
   // 작성자·시간 옆에 장소명 표시. 저장된 p.place가 있으면 그대로, 없으면 좌표 → 동네 이름으로 대체.
   const sub=el.querySelector('.pc-sub');
+  if(p.place && _isAddrName(p.place)){ const dg=_dongFromAddr(p.place); if(dg) p={...p, _locLabel:dg}; }
   const showLoc=(nm,isPlace)=>{ if(!nm||!sub) return; const s=document.createElement('span'); s.className='pc-loc'; s.textContent=nm;
     // 장소 이름을 누르면 그 장소 페이지(지도 + 이 장소의 다른 게시물)로
     // 위치 이름을 누르면 그 위치의 장소 페이지(지도 + 같은 위치의 다른 게시물)로. 장소명 없으면 동네 이름으로.
     if(_validLatLng(p.lat,p.lng)){ s.classList.add('tap'); s.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, isPlace?null:nm+' 근처'); }; }
     sub.insertBefore(s, sub.firstChild); };
-  if(p.place) showLoc(p.place,true);
+  if(p._locLabel) showLoc(p._locLabel,false);
+  else if(p.place && !_isAddrName(p.place)) showLoc(p.place,true);
   else _dongName(p.lat, p.lng, nm=>showLoc(nm,false));
   return el;
 }
@@ -9447,7 +9458,7 @@ function _localAcItems(q){
   }
   // 앱 안 장소 — 글의 place 이름, 핫플/명소 이름
   const seen=new Set(); const names={};
-  S.visiblePosts().forEach(p=>{ const nm=(p.place||'').trim(); if(!nm) return; const key=nm.replace(/\s+/g,'').toLowerCase(); if(!key.includes(qn)) return; (names[key]=names[key]||{name:nm,lat:0,lng:0,n:0,placeId:p.placeId||null}); names[key].n++; names[key].lat+=p.lat; names[key].lng+=p.lng; });
+  S.visiblePosts().forEach(p=>{ const nm=(p.place||'').trim(); if(!nm||_isAddrName(nm)) return; const key=nm.replace(/\s+/g,'').toLowerCase(); if(!key.includes(qn)) return; (names[key]=names[key]||{name:nm,lat:0,lng:0,n:0,placeId:p.placeId||null}); names[key].n++; names[key].lat+=p.lat; names[key].lng+=p.lng; });
   Object.values(names).sort((a,b)=>b.n-a.n).slice(0,4).forEach(o=>{ items.push({type:'place', name:o.name, lat:o.lat/o.n, lng:o.lng/o.n, placeId:o.placeId, sub:`게시물 ${o.n}개`, em:'📍', inApp:true}); seen.add(o.name.replace(/\s+/g,'').toLowerCase()); });
   return items;
 }
@@ -9503,8 +9514,8 @@ function searchSubmit(){
   if(_srchAcItems.length){ const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0]; pickSrchAc(_srchAcItems.indexOf(first)); }
 }
 // ── 지역 피드(검색 탭 안) ── 지도 240px(위, 고정) + 그 지역의 홈 같은 피드(게시물·🔥·🎪·⭐). 탭 이동 없음.
-let _srchRegion=null, _srchRegionPin='';
-function _srchEnsureHist(){ if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; if(_srchPlace||_srchRegion) clearSearch(true); }); } }
+let _srchRegion=null, _srchRegionPin='', _srchFromCard=false;
+function _srchEnsureHist(){ if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; const fc=_srchFromCard; if(_srchPlace||_srchRegion) clearSearch(true); if(fc) setTimeout(()=>history.back(),30); }); } }   // 카드에서 왔으면 원래 탭으로
 function _renderSearchRegion(rg){
   _srchEnsureHist();
   _srchRegion=rg; _srchPlace=null; _srchRegionPin='';
@@ -9559,6 +9570,7 @@ let _srchPlaceHist=false;   // 장소 페이지가 히스토리 항목을 하나
 function clearSearch(fromHistory){
   const inp=document.getElementById('srchInp'); if(inp) inp.value='';
   _srchQ=''; _srchPlace=null; _srchRegion=null; _hideSrchAc();
+  _srchFromCard=false; document.getElementById('s-search').classList.remove('from-card');
   document.getElementById('srchClear').style.display='none';
   _srchShowMapOnly();
   // ✕로 직접 닫았으면 쌓아둔 히스토리 항목도 소비(안 그러면 뒤로가기가 한 번 헛돎)
@@ -9612,6 +9624,8 @@ function openSearchPlace(pl){
   _srchEnsureHist();
   _srchRegion=null;
   _srchPlace=pl;
+  // 카드의 위치를 눌러 들어온 경우: 검색창 대신 뒤로 버튼만(검색하러 온 게 아니므로)
+  document.getElementById('s-search').classList.toggle('from-card', !!_srchFromCard);
   const inp=document.getElementById('srchInp'); if(inp && pl.name) inp.value=pl.name;
   document.getElementById('srchClear').style.display='block';
   _hideSrchAc();
