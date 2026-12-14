@@ -4624,12 +4624,6 @@ function renderNewsFeed(targetEl, opts){
   const hotPosts=_hotPosts(used, inLocal);     // 내 주변 인기 글
 
   const items=_mixNewsItems(nearRecent.concat(followed).concat(hotPosts), popular, trending);
-  // 지역 검색: 그 지역의 축제·행사 카드를 피드 4번째 자리쯤에 한 번 끼운다(종류 필터가 있을 땐 생략)
-  if(RG && !catKeep){
-    const nm=(RG.name||'').replace(/\s+/g,'').toLowerCase();
-    const evs=EVENTS.filter(e=> dist(RG.lat,RG.lng,e.lat,e.lng)<=RG.radius*1.5 || (nm && ((e.place||'')+(e.title||'')).replace(/\s+/g,'').toLowerCase().includes(nm)));
-    if(evs.length) items.splice(Math.min(4,items.length),0,{type:'evt', data:evs});
-  }
 
   _newsHotPlaces=popular.slice(0,8);
   _newsList=items.filter(it=>it.type==='post').map(it=>it.data);
@@ -4660,7 +4654,6 @@ function renderNewsFeed(targetEl, opts){
     if(it.type==='reco'){ frag.appendChild(_newsRecoBlock(followed.length===0)); return; }
     if(it.type==='hot'){ frag.appendChild(_mkHotSection(it.data,'hot')); return; }
     if(it.type==='popular'){ frag.appendChild(_mkHotSection(it.data,'popular')); return; }
-    if(it.type==='evt'){ frag.appendChild(mkEvtCarousel(it.data, RG&&RG.name)); return; }
     frag.appendChild(mkCard(it.data));
   });
   feed.appendChild(frag);
