@@ -82,4 +82,4 @@ SVG에 없는 걸 넣고 싶으면 먼저 물어본다. 아래 "화면별 구조
 
 - 큰 작업 전 `git add -A && git commit` 먼저. 작업 하나 끝나면 `/compact`. 명령은 하나씩.
 - 검증: 문법체크(node Function) + Playwright 스모크(카카오 모의 SDK로 지도 경로까지).
-- **미리보기 아티팩트**(대화창 옆, 어느 기기서든): 수정·푸시 후 `python3 tools/build_preview.py` → `.preview/index.html`을 아티팩트 slug `39b0398d-7484-425e-b33e-5c0eaf0b9a24`(https://claude.ai/artifact/88ApBj71eGxbQSLzRydRJB)로 재게시. 보안정책상 카카오 지도·외부 사진은 안 뜸(회색) → 지도 동작은 실제 사이트에서 확인.
+- **미리보기 아티팩트**(대화창 옆, 어느 기기서든): 수정·푸시 후 `python3 tools/build_preview.py` → `.preview/index.html`을 아티팩트 slug `39b0398d-7484-425e-b33e-5c0eaf0b9a24`(https://claude.ai/artifact/88ApBj71eGxbQSLzRydRJB)로 재게시. 카카오 SDK는 `tools/kakao_preview_shim.js`(좌표대로 핀·원·동네이름, 끌기·확대 동작, 도로 그림은 없음), 데모 사진은 생성 그림으로 바꿔 넣음. 실제 지도 모양·카카오 검색 결과는 실제 사이트에서 확인.
