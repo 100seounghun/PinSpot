@@ -73,7 +73,7 @@ window.addEventListener('error', function(ev){
 
   --red:#EF4444;--green:#22C55E;
   --brand-mine:#FF3B30;   /* 소유 상태(내가 남긴 글) 표시용 빨강 — 콘텐츠 종류가 아니라 '내 것' 여부 */
-  --hh:56px;--th:66px;
+  --hh:56px;--th:50px;
   --r8:8px;--r12:12px;--r16:16px;
 }
 html{height:100%}
@@ -141,12 +141,12 @@ body.bars-hidden .new-posts-btn{top:10px}
 /* 탭 아이콘: 인라인 SVG(currentColor) → CSS 색만으로 활성/비활성 표현 */
 .tb .ti{display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary);transition:color .2s,transform .2s}
 .tb .ti svg{width:24px;height:24px;display:block}
-.tb .tl{font-size:10px;font-weight:600;color:var(--text-secondary);transition:color .2s}
+.tb .tl{display:none}   /* 탭 글자 숨김 — 아이콘만(바를 낮게) */
 .tb.active .ti{color:var(--brand-strong);transform:scale(1.08)}
 .tb.active .tl{color:var(--brand-strong)}
 /* 만들기(SVG 스펙): 보라색 두드러지지 않게 — 외곽선 보라, 안은 흰색, 플러스는 보라 */
-.tb.fab .fab-c{width:46px;height:46px;background:#fff;border:2.5px solid var(--brand-strong);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--brand-strong);box-shadow:0 3px 12px rgba(122,34,168,.18);transition:transform .2s}
-.tb.fab .fab-c svg{width:26px;height:26px;display:block}
+.tb.fab .fab-c{width:40px;height:40px;background:#fff;border:2.5px solid var(--brand-strong);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--brand-strong);box-shadow:0 3px 12px rgba(122,34,168,.18);transition:transform .2s}
+.tb.fab .fab-c svg{width:23px;height:23px;display:block}
 .tb.fab:active .fab-c{transform:scale(.88)}
 
 /* ── SCREENS ── */
