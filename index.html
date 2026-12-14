@@ -9478,6 +9478,7 @@ const _AC_KEEP_NAME=/지하철|전철|기차역|여행|관광|명소|거리,골�
 function _acKeepKakao(p, cat){
   if(cat==='카페') return p.category_group_code==='CE7';
   if(cat==='맛집') return p.category_group_code==='FD6';
+  if(/카지노|숙박|모텔|호텔|부동산|병원|의원/.test(p.category_name||'')) return false;
   return _AC_KEEP_CODES.has(p.category_group_code) || _AC_KEEP_NAME.test(p.category_name||'');
 }
 const _shortAddr=a=>(a||'').split(/\s+/).slice(0,2).join(' ');
@@ -9491,7 +9492,8 @@ function _kakaoAc(q){
       .map(p=>({type:'place', name:p.place_name, lat:+p.y, lng:+p.x, placeId:p.id||null, cat:_placeCategory(p), address:p.road_address_name||p.address_name||'', url:p.place_url||null,
         sub:[_placeCategory(p), _shortAddr(p.address_name)].filter(Boolean).join(' · '), em:'📍'}));
     const regions=loc.filter(i=>i.type==='region');
-    let places=loc.filter(i=>i.type==='place').concat(kk);
+    const dd=new Set();   // 같은 이름 중복 제거(앱 장소가 먼저 남음)
+    let places=loc.filter(i=>i.type==='place').concat(kk).filter(it=>{ const k=it.name.replace(/\s+/g,'').toLowerCase(); if(dd.has(k)) return false; dd.add(k); return true; });
     places.forEach((it,i)=>{ const a=_acActivity(it.lat,it.lng); it.act=a.n; it.hot=a.hot; it._i=i; });
     places.sort((x,y)=>((y.act>0)-(x.act>0)) || (x._i-y._i));     // 같은 대표 장소면 앱 활동 있는 곳이 위로
     _renderSrchAc(regions.concat(places).slice(0,10)); };
@@ -9502,7 +9504,14 @@ function _kakaoAc(q){
       const ps=new kakao.maps.services.Places();
       // 카페·맛집 검색만 내 위치(지도 중심) 근처 우선, 나머지는 위치 제한 없이(강남 → 서울 강남역이 먼저)
       const opts=cat&&LOC?{location:kll(LOC.lat,LOC.lng), size:15}:{size:15};
-      ps.keywordSearch(q,(data,status)=>{ const d=(status===kakao.maps.services.Status.OK&&data)?data:[]; _srchKakaoCache[q]=d; render(d); }, opts);
+      const OK=kakao.maps.services.Status.OK, base=q.replace(/(카페|맛집)\s*$/,'').trim();
+      ps.keywordSearch(q,(data,status)=>{
+        const d=(status===OK&&data)?data:[];
+        if(cat || /역$/.test(base)){ _srchKakaoCache[q]=d; render(d); return; }
+        // 지역명만 쳤을 때: 'OO역'도 찾아 지하철역을 맨 앞에(네이버·카카오처럼 '강남 → 강남역')
+        ps.keywordSearch(base+'역',(d2,st2)=>{ const st=((st2===OK&&d2)?d2:[]).filter(p=>p.category_group_code==='SW8').slice(0,2);
+          const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _srchKakaoCache[q]=all; render(all); },{size:5});
+      }, opts);
     }catch(e){ render([]); }
   });
   setTimeout(()=>{ if(_srchQ===q && !_srchKakaoCache[q]) render([]); }, 4000);   // 카카오 미로딩 시에도 로컬 항목은 보이게
