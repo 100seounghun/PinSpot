@@ -4676,7 +4676,7 @@ function renderNewsFeed(targetEl, opts){
     const widen = nextR ? `<button class="ebtn" onclick="setRadius(${nextR.v})">${fmtR(nextR.v)}로 넓히기</button>` : '';
     if(RG){
       e.innerHTML=`<div class="ei">📍</div><h4>${esc(RG.name)}${RG.cat?' '+esc(RG.cat):''} 게시물이 아직 없어요</h4><p>다른 지역을 검색하거나<br>첫 글을 올려 보세요</p>
-        <div class="eacts"><button class="ebtn" onclick="homeExitSubMode()">‹ 돌아가기</button><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`;
+        <div class="eacts"><button class="ebtn" onclick="clearSearch()">‹ 돌아가기</button><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`;
     } else
     e.innerHTML=`<div class="ei">📍</div><h4>내 주변 ${fmtR(RADIUS)} 안에 아직 글이 없어요</h4><p>반경을 넓히거나<br>첫 글을 올려 지도를 채워보세요</p>
       <div class="eacts">${widen}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`;
@@ -6850,6 +6850,7 @@ function setHomeScope(s){
 }
 // 서브모드 진입(핫플/명소 '게시물 더보기') — 피드는 그 범위 안 게시물만, 지도는 범위/핀, 좌상단 라벨 + 우상단 뒤로
 function homeEnterSubMode(type, key){
+  if(CURTAB==='search' && _srchRegion){ _srchEnterSub(type,key); return; }   // 검색 탭 지역 피드 안에서는 탭 이동 없이
   const g=_hotPlaceCache[key]; if(!g){ toast('장소 정보를 불러올 수 없어요'); return; }
   _homeSub={type, g};
   _pushHistory({type:'homeSub'});
@@ -9402,8 +9403,7 @@ function pickSrchAc(i){
 function _openRegionFeed(it){
   const go=(c)=>{
     const lat=c?c.lat:(LOC?LOC.lat:37.5665), lng=c?c.lng:(LOC?LOC.lng:126.978);
-    clearSearch(true);
-    homeEnterRegion(it.region, lat, lng, it.cat, 3000);
+    _renderSearchRegion({name:it.region, lat, lng, cat:it.cat||null, radius:3000, key:'rg:'+it.region});
   };
   let done=false; const once=c=>{ if(done) return; done=true; go(c); };
   _whenKakao(()=>{
@@ -9415,10 +9415,63 @@ function _openRegionFeed(it){
 function searchSubmit(){
   if(_srchAcItems.length){ const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0]; pickSrchAc(_srchAcItems.indexOf(first)); }
 }
+// ── 지역 피드(검색 탭 안) ── 지도 240px(위, 고정) + 그 지역의 홈 같은 피드(게시물·🔥·🎪·⭐). 탭 이동 없음.
+let _srchRegion=null, _srchRegionPin='';
+function _srchEnsureHist(){ if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; if(_srchPlace||_srchRegion) clearSearch(true); }); } }
+function _renderSearchRegion(rg){
+  _srchEnsureHist();
+  _srchRegion=rg; _srchPlace=null; _srchRegionPin='';
+  const inp=document.getElementById('srchInp'); if(inp) inp.value=rg.name+(rg.cat?' '+rg.cat:'');
+  document.getElementById('srchClear').style.display='block';
+  _hideSrchAc(); try{ inp.blur(); }catch(e){}
+  const scr=document.getElementById('s-search'); scr.classList.add('has-place'); scr.scrollTop=0;
+  const body=document.getElementById('srchBody');
+  body.innerHTML=`<div class="sp-head"><div class="sp-name-row"><span class="sp-name">📍 ${esc(rg.name)}${rg.cat?' '+esc(rg.cat):''}</span></div></div><div id="srchRegionFeed"></div>`;
+  renderNewsFeed(document.getElementById('srchRegionFeed'),{region:rg});
+  if(srchMapObj){ setTimeout(()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius))); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionFollow(); },150); }
+  _bindSrchRegionScroll();
+}
+// 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
+function _srchEnterSub(type,key){
+  const g=_hotPlaceCache[key]; if(!g||!_srchRegion) return;
+  const rg=_srchRegion;
+  pushScreen(()=>{ if(_srchRegion===rg) _renderSearchRegionBody(rg); });
+  const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
+  const prev=_homeSub; _homeSub={type,g}; try{ _renderSubModeFeed(feed); } finally { _homeSub=prev; }
+  feed.querySelectorAll('.empty .ebtn').forEach(b=>{ if((b.getAttribute('onclick')||'').includes('homeExitSubMode')) b.setAttribute('onclick','history.back()'); });
+  document.getElementById('s-search').scrollTop=0;
+  _srchRegionPin=''; _srchRegionFollow();
+}
+function _renderSearchRegionBody(rg){
+  const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
+  renderNewsFeed(feed,{region:rg}); _srchRegionPin=''; _srchRegionFollow();
+}
+// 스크롤 → 지도가 지금 보는 카드/섹션 위치로(핀 1개)
+function _srchRegionFollow(){
+  if(!_srchRegion || !srchMapObj) return;
+  const wrap=document.getElementById('srchMapWrap'), lim=wrap?wrap.getBoundingClientRect().bottom+30:0;
+  const els=[...document.querySelectorAll('#srchRegionFeed > [data-lat]')];
+  const el=els.find(e=>e.getBoundingClientRect().bottom>lim) || els[0]; if(!el) return;
+  const k=(el.dataset.pid||el.dataset.hot||el.dataset.popular||'')+'';
+  if(k===_srchRegionPin) return; _srchRegionPin=k;
+  srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0;
+  _drawMyLoc(srchMapObj, srchMapMarkers);
+  const lat=+el.dataset.lat, lng=+el.dataset.lng; if(!_validLatLng(lat,lng)) return;
+  const p=el.dataset.pid?S.posts().find(x=>x.id===el.dataset.pid):null;
+  if(p) srchMapMarkers.push(_placePostPin(srchMapObj,p,true,`openDetail('${p.id}')`,7));
+  else { const g=_hotPlaceCache[el.dataset.hot||el.dataset.popular]; srchMapMarkers.push(_placePin(srchMapObj,lat,lng,'pin',{active:true,title:esc((g&&g.name)||''),hot:!!el.dataset.hot,star:!!el.dataset.popular&&!String(el.dataset.popular).startsWith('fest:')},7)); }
+  srchMapObj.panTo(kll(lat,lng));
+}
+let _srchRegionScrollBound=false, _srchRegionRAF=0;
+function _bindSrchRegionScroll(){
+  if(_srchRegionScrollBound) return; _srchRegionScrollBound=true;
+  const scr=document.getElementById('s-search');
+  scr.addEventListener('scroll',()=>{ if(!_srchRegion||_srchRegionRAF) return; _srchRegionRAF=requestAnimationFrame(()=>{ _srchRegionRAF=0; _srchRegionFollow(); }); },{passive:true});
+}
 let _srchPlaceHist=false;   // 장소 페이지가 히스토리 항목을 하나 쓰고 있는지
 function clearSearch(fromHistory){
   const inp=document.getElementById('srchInp'); if(inp) inp.value='';
-  _srchQ=''; _srchPlace=null; _hideSrchAc();
+  _srchQ=''; _srchPlace=null; _srchRegion=null; _hideSrchAc();
   document.getElementById('srchClear').style.display='none';
   _srchShowMapOnly();
   // ✕로 직접 닫았으면 쌓아둔 히스토리 항목도 소비(안 그러면 뒤로가기가 한 번 헛돎)
@@ -9469,7 +9522,8 @@ function fitMapToPoints(mapObj, pts, maxLevel){
 // 장소 페이지(검색 탭 안) — 지도 240px + 핀 1개, 아래 [이름 / 기본정보 · 🔖↗♡ / 여기서 체크인] + 이 장소의 피드
 function openSearchPlace(pl){
   // 뒤로가기 = 장소 페이지 닫고 검색 화면으로(다른 탭으로 튕기지 않게)
-  if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; if(_srchPlace) clearSearch(true); }); }
+  _srchEnsureHist();
+  _srchRegion=null;
   _srchPlace=pl;
   const inp=document.getElementById('srchInp'); if(inp && pl.name) inp.value=pl.name;
   document.getElementById('srchClear').style.display='block';
