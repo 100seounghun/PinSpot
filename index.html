@@ -9759,7 +9759,6 @@ function _renderSearchPlace(){
       </div>
       <div class="sp-acts">
         <button class="hp-info-toggle" onclick="toggleSpInfo(this)">기본정보 <span class="car">▼</span></button>
-        <button class="sp-btn" onclick="checkinAtSearchPlace()">✓ 여기서 체크인</button>
         <button class="sp-btn${saved?' on':''}" onclick="toggleSaveSearchPlace(this)">${saved?'🔖 저장됨':'🔖 저장'}</button>
         <button class="sp-btn" onclick="writeAtSearchPlace()">+ 글쓰기</button>
       </div>
@@ -9770,12 +9769,12 @@ function _renderSearchPlace(){
   } else {
     const list=document.createElement('div'); posts.forEach(p=>list.appendChild(mkCard(p))); body.appendChild(list);
   }
-  // 지도: 핀 1개(명소면 ⭐). 핀을 한 번 더 탭하면 여기서 체크인(스펙).
+  // 지도: 핀 1개(명소면 ⭐). 체크인은 지금 있는 곳에서만 하므로 장소 페이지엔 체크인 없음(2026-12-15).
   if(srchMapObj){
     srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0;
     _drawMyLoc(srchMapObj, srchMapMarkers);
     const isPop=_computeHotPlaces().some(x=>x.key===g.key);
-    srchMapMarkers.push(_placePin(srchMapObj,pl.lat,pl.lng,'pin',{onclick:'checkinAtSearchPlace()',title:esc(pl.name||'')+' · 탭하면 여기서 체크인',active:true,star:isPop},7));
+    srchMapMarkers.push(_placePin(srchMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:isPop},7));
     // 지도 칸이 240px로 줄어드는 애니메이션(.25s)이 끝난 뒤 다시 맞춰야 핀이 가운데(검색창 아래)에 보인다
     const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(_mapScalePref); srchMapObj.setCenter(kll(pl.lat,pl.lng)); };
     setTimeout(fit,80); setTimeout(fit,320);
