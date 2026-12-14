@@ -3716,9 +3716,9 @@ function mkCard(p, opts){
   const sub=el.querySelector('.pc-sub');
   if(p.place && _isAddrName(p.place)){ const dg=_dongFromAddr(p.place); if(dg) p={...p, _locLabel:dg}; }
   const showLoc=(nm,isPlace)=>{ if(!nm||!sub) return; const s=document.createElement('span'); s.className='pc-loc'; s.textContent=nm;
-    // 장소 이름을 누르면 그 장소 페이지(지도 + 이 장소의 다른 게시물)로
-    // 위치 이름을 누르면 그 위치의 장소 페이지(지도 + 같은 위치의 다른 게시물)로. 장소명 없으면 동네 이름으로.
-    if(_validLatLng(p.lat,p.lng)){ s.classList.add('tap'); s.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, isPlace?null:nm+' 근처'); }; }
+    // 같은 위치에 다른 글이 있으면 '· 글 n ›'을 붙이고, 누르면 그 위치의 장소 페이지(지도 + 같은 위치 글)로. 없으면 그냥 이름만.
+    const n=_validLatLng(p.lat,p.lng)?_otherPostsHere(p):0;
+    if(n>0){ s.textContent=`${nm} · 글 ${n}`; s.classList.add('tap'); s.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, isPlace?null:nm+' 근처'); }; }
     sub.insertBefore(s, sub.firstChild); };
   if(p._locLabel) showLoc(p._locLabel,false);
   else if(p.place && !_isAddrName(p.place)) showLoc(p.place,true);
@@ -9691,15 +9691,26 @@ function openSearchPlace(pl){
   _hideSrchAc();
   _renderSearchPlace();
 }
+// '같은 위치'의 글(카드 위치 옆 '글 n'과 장소 페이지가 같은 기준을 쓴다)
+//  · 장소 이름이 있으면 → 같은 장소(이름·장소ID)의 글 + 이름 없는 글 중 50m 안
+//  · 이름이 없으면(동네 이름·주소뿐) → 50m 안의 글 (GPS 좌표가 사람마다 조금씩 달라서)
+//  · 지금 보이는 글만(남에겐 사라진 24시간 지난 모먼트 제외)
+const SAME_SPOT_M=50;
+const _realPlaceName=nm=>!!nm && !_isAddrName(nm) && !/근처$/.test(nm.trim()) && nm.trim()!=='저장한 장소';
 function _postsAtPlace(pl){
-  const now=Date.now(), nm=(pl.name||'').replace(/\s+/g,'').toLowerCase();
+  const now=Date.now(), named=_realPlaceName(pl.name), nm=named?pl.name.replace(/\s+/g,'').toLowerCase():'';
   return S.visiblePosts().filter(p=>{
     if(p.area||!_validLatLng(p.lat,p.lng)) return false;
     if(p.kind==='moment'&&(now-p.ts)>DAY) return false;
     if(pl.placeId && p.placeId && p.placeId===pl.placeId) return true;
-    if(nm && (p.place||'').replace(/\s+/g,'').toLowerCase()===nm) return true;
-    return dist(pl.lat,pl.lng,p.lat,p.lng)<=120;
+    if(named && (p.place||'').replace(/\s+/g,'').toLowerCase()===nm) return true;
+    if(named && _realPlaceName(p.place)) return false;          // 다른 장소 이름이 붙은 글은 섞지 않음
+    return dist(pl.lat,pl.lng,p.lat,p.lng)<=SAME_SPOT_M;
   }).sort((a,b)=>_newsScore(b)-_newsScore(a)||b.ts-a.ts);
+}
+function _otherPostsHere(p){
+  const named=_realPlaceName(p.place);
+  return _postsAtPlace({name:named?p.place:'', lat:p.lat, lng:p.lng, placeId:named?(p.placeId||null):null}).filter(x=>x.id!==p.id).length;
 }
 function _renderSearchPlace(){
   const pl=_srchPlace; if(!pl) return;
