@@ -4717,13 +4717,15 @@ function _newsRecoBlock(emptyState){
   return sec;
 }
 function newsFollowUser(id,name){
-  if(_uprofFollowed.has(id)) return;
-  _uprofFollowed.add(id); _saveFollowing();
+  // 팔로우 ↔ 팔로잉 토글. 버튼 모양이 바로 바뀌어야 눌렀다는 걸 알 수 있다.
+  const was=_uprofFollowed.has(id);
+  if(was) _uprofFollowed.delete(id); else _uprofFollowed.add(id);
+  _saveFollowing();
+  const btn=document.getElementById('nrf-'+id);
+  if(btn){ btn.textContent=was?'팔로우':'팔로잉'; btn.classList.toggle('following',!was); }
   const stFg=document.getElementById('stFg');
   if(stFg){ const{following:meFg}=fakeFollowStats(ME.id); stFg.textContent=fmtCount(meFg+_uprofFollowed.size); }
-  toast(`${name} 님을 팔로우했어요! 🎉`);
-  renderNewsFeed();                 // 친구 글이 위로 올라오도록 재구성
-  setTimeout(()=>{ if(newsMapObj){ refreshNewsMapPins(); _newsFollowFocus(); } },60);
+  toast(was?`${name} 님 팔로우를 취소했어요`:`${name} 님을 팔로우했어요! 🎉`);
 }
 
 function newsCenterMe(){
