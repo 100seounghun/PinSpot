@@ -5352,6 +5352,8 @@ function renderProfSaved(tl){
         <button class="hp-info-toggle" onclick="toggleSvInfo(this,'${sp.id}')">기본정보 <span class="car">▼</span></button>
         <div class="hp-info" style="display:none"></div>`;
       el.querySelector('.hp-sec-name').addEventListener('click',()=>focusSavedPlace(sp.id));
+      // 이름 없이 저장된 장소(장소명 없는 모먼트) → 동네 이름으로 보여준다
+      if(!sp.name || sp.name==='저장한 장소'){ _dongName(sp.lat,sp.lng,nm=>{ if(!nm) return; const t=el.querySelector('.hp-sec-name'); if(t&&t.firstChild) t.firstChild.textContent=nm+' 근처'; }); }   // 표시만(저장 키는 그대로 — 🔖 상태 매칭 유지)
       frag.appendChild(el);
     });
     lp.forEach(p=>{ const w=document.createElement('div'); w.appendChild(mkCard(p)); frag.appendChild(w); });
