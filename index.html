@@ -9495,7 +9495,8 @@ function _kakaoAc(q){
     const dd=new Set();   // 같은 이름 중복 제거(앱 장소가 먼저 남음)
     let places=loc.filter(i=>i.type==='place').concat(kk).filter(it=>{ const k=it.name.replace(/\s+/g,'').toLowerCase(); if(dd.has(k)) return false; dd.add(k); return true; });
     places.forEach((it,i)=>{ const a=_acActivity(it.lat,it.lng); it.act=a.n; it.hot=a.hot; it._i=i; });
-    places.sort((x,y)=>((y.act>0)-(x.act>0)) || (x._i-y._i));     // 같은 대표 장소면 앱 활동 있는 곳이 위로
+    const isSt=it=>/지하철|전철/.test(it.cat||'')?1:0;
+    places.sort((x,y)=>(isSt(y)-isSt(x)) || ((y.act>0)-(x.act>0)) || (x._i-y._i));     // 역이 맨 앞, 그다음 앱 활동 있는 곳
     _renderSrchAc(regions.concat(places).slice(0,10)); };
   if(_srchKakaoCache[q]){ render(_srchKakaoCache[q]); return; }
   _whenKakao(()=>{
