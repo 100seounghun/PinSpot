@@ -1257,6 +1257,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .mloc-item b{font-size:14px}.mloc-item small{font-size:12px;color:var(--text2)}
 .mloc-cur{padding:10px 4px;font-size:13px;color:var(--text2)}
 .mloc-gps{margin-top:12px;width:100%;padding:12px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-weight:700;font-family:inherit;cursor:pointer;color:var(--text2)}
+.pc-loc.tap{cursor:pointer}.pc-loc.tap::after{content:' ›';opacity:.6}
 </style>
 </head>
 <body>
@@ -3039,7 +3040,7 @@ function focusCheckin(id, mapKey){
 function savedPlaces(){ return S.g('savedPlaces',[]); }
 function savedPosts(){ return S.g('savedPosts',[]); }
 // 장소 동일성 키: place_id가 있으면 place_id, 없으면 좌표(≈1m)+이름으로 판단.
-function _placeSaveKey(o){ return o.placeId ? ('id:'+o.placeId) : ('xy:'+(+o.lat).toFixed(5)+','+(+o.lng).toFixed(5)+':'+(o.name||'')); }
+function _placeSaveKey(o){ return o.placeId ? ('id:'+o.placeId) : ('xy:'+(+o.lat).toFixed(5)+','+(+o.lng).toFixed(5)); }   // 이름은 표시용이라 키에서 뺌(동네명으로 바뀌어도 같은 장소)
 function isPlaceSaved(o){ if(!o) return false; const k=_placeSaveKey(o); return savedPlaces().some(s=>_placeSaveKey(s)===k); }
 // 장소 저장 토글. 저장되면 true, 해제되면 false 반환.
 function togglePlaceSave(o){
@@ -3646,10 +3647,10 @@ function _dongName(lat, lng, cb){
   });
 }
 // 카드의 장소 이름 탭 → 검색 탭의 장소 페이지(상세 모달·시트가 열려 있으면 닫고 이동)
-function _openPlaceFromCard(p){
+function _openPlaceFromCard(p, altName){
   document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });
   goTab('search');
-  setTimeout(()=>openSearchPlace({type:'place', name:p.place, lat:p.lat, lng:p.lng, placeId:p.placeId||null, cat:null}),120);
+  setTimeout(()=>openSearchPlace({type:'place', name:altName||p.place, lat:p.lat, lng:p.lng, placeId:p.placeId||null, cat:null}),120);
 }
 function mkCard(p, opts){
   opts=opts||{};
@@ -3703,10 +3704,11 @@ function mkCard(p, opts){
   const sub=el.querySelector('.pc-sub');
   const showLoc=(nm,isPlace)=>{ if(!nm||!sub) return; const s=document.createElement('span'); s.className='pc-loc'; s.textContent=nm;
     // 장소 이름을 누르면 그 장소 페이지(지도 + 이 장소의 다른 게시물)로
-    if(isPlace && _validLatLng(p.lat,p.lng)){ s.style.cursor='pointer'; s.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p); }; }
+    // 위치 이름을 누르면 그 위치의 장소 페이지(지도 + 같은 위치의 다른 게시물)로. 장소명 없으면 동네 이름으로.
+    if(_validLatLng(p.lat,p.lng)){ s.classList.add('tap'); s.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, isPlace?null:nm+' 근처'); }; }
     sub.insertBefore(s, sub.firstChild); };
   if(p.place) showLoc(p.place,true);
-  else _dongName(p.lat, p.lng, showLoc);
+  else _dongName(p.lat, p.lng, nm=>showLoc(nm,false));
   return el;
 }
 
@@ -5361,7 +5363,10 @@ function renderProfSaved(tl){
   tl.innerHTML=''; tl.appendChild(frag);
 }
 function focusSavedPlace(id){ const sp=savedPlaces().find(x=>x.id===id); if(sp&&profMapObj){ profMapObj.panTo(kll(sp.lat,sp.lng)); } }
-function openSavedPlacePosts(id){ const sp=savedPlaces().find(x=>x.id===id); if(!sp) return; goTab('search'); setTimeout(()=>openSearchPlace({type:'place',name:sp.name,lat:sp.lat,lng:sp.lng,placeId:sp.placeId||null,cat:sp.cat||null}),120); }
+function openSavedPlacePosts(id){ const sp=savedPlaces().find(x=>x.id===id); if(!sp) return; goTab('search');
+  const go=(nm)=>setTimeout(()=>openSearchPlace({type:'place',name:nm,lat:sp.lat,lng:sp.lng,placeId:sp.placeId||null,cat:sp.cat||null}),120);
+  if(!sp.name||sp.name==='저장한 장소') _dongName(sp.lat,sp.lng,nm=>go(nm?nm+' 근처':'저장한 장소')); else go(sp.name);
+}
 function toggleSvInfo(btn,id){
   const box=btn.parentElement.querySelector('.hp-info'); if(!box) return;
   const open=box.style.display==='none'; box.style.display=open?'block':'none'; btn.classList.toggle('open',open);
@@ -9510,7 +9515,7 @@ function _renderSearchRegion(rg){
   const body=document.getElementById('srchBody');
   body.innerHTML=`<div class="sp-head"><div class="sp-name-row"><span class="sp-name">📍 ${esc(rg.name)}${rg.cat?' '+esc(rg.cat):''}</span></div></div><div id="srchRegionFeed"></div>`;
   renderNewsFeed(document.getElementById('srchRegionFeed'),{region:rg});
-  if(srchMapObj){ setTimeout(()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius))); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionFollow(); },150); }
+  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius))); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); }; setTimeout(fit,150); setTimeout(fit,330); }
   _bindSrchRegionScroll();
 }
 // 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
@@ -9654,7 +9659,9 @@ function _renderSearchPlace(){
     _drawMyLoc(srchMapObj, srchMapMarkers);
     const isPop=_computeHotPlaces().some(x=>x.key===g.key);
     srchMapMarkers.push(_placePin(srchMapObj,pl.lat,pl.lng,'pin',{onclick:'checkinAtSearchPlace()',title:esc(pl.name||'')+' · 탭하면 여기서 체크인',active:true,star:isPop},7));
-    setTimeout(()=>{ srchMapObj.relayout(); srchMapObj.setLevel(_mapScalePref); srchMapObj.setCenter(kll(pl.lat,pl.lng)); },80);
+    // 지도 칸이 240px로 줄어드는 애니메이션(.25s)이 끝난 뒤 다시 맞춰야 핀이 가운데(검색창 아래)에 보인다
+    const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(_mapScalePref); srchMapObj.setCenter(kll(pl.lat,pl.lng)); };
+    setTimeout(fit,80); setTimeout(fit,320);
   }
   const sc=document.getElementById('s-search'); if(sc) sc.scrollTop=0;
 }
