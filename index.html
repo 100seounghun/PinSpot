@@ -5925,6 +5925,8 @@ function _focusHomeMapOn(lat,lng){
 // ─── 홈 지도 전체화면 확장(피드 최상단에서 아래로 당기면 확장, 피드 올리면 복귀) ───
 let homeMapExpanded=false;
 function expandHomeMap(){
+  // 홈 지도 펼침 + 위 검색창은 쓰지 않는다(2026-12-14 결정: 검색은 검색 탭 하나로, 기기마다 동작 달라지던 원인).
+  return;
   if(homeMapExpanded) return;
   homeMapExpanded=true;
   document.getElementById('s-home').classList.add('map-expanded');
