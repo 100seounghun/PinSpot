@@ -3029,7 +3029,10 @@ function postBookmarkTap(id, e){
     _refreshBookmarkBtns(id);      // 아이콘 채움/비움 동기화
     _pulseBookmarkBtns(id);        // + 팝 애니메이션
   } else {
-    openPostBookmarkChoice(id);
+    // 핀 글 = 탭 한 번에 게시물 바로 저장/해제(시트 없음). 장소 저장은 장소 페이지의 [저장] 버튼이 담당.
+    togglePostSave(id);
+    _refreshBookmarkBtns(id);
+    _pulseBookmarkBtns(id);
   }
 }
 // ── 저장 목록(컬렉션) ── 기본 목록 'default'("저장됨") + 사용자가 이름 지은 목록들.
