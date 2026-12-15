@@ -1323,6 +1323,10 @@ div:has(> .map-pulse-ring){pointer-events:none}
 /* 작은 버튼 터치 영역 넓히기(모양 그대로) */
 #srchClear,.hp-info-toggle,.cmt-more,.dt-more,[onclick^="openPostMenu(activeDetailPid"],[onclick^="openCmtMenu"]{position:relative}
 #srchClear::after,.hp-info-toggle::after,[onclick^="openPostMenu(activeDetailPid"]::after,[onclick^="openCmtMenu"]::after{content:'';position:absolute;left:-10px;right:-10px;top:-12px;bottom:-12px}
+/* 글자가 없으면 보내기 버튼을 흐리게(눌러도 반응 없는 이유가 보이게) */
+.cmt-inp:placeholder-shown + .cmt-send, .chat-inp:placeholder-shown + .chat-send{opacity:.35}
+/* 입력칸 글자 16px 이상 — 아이폰에서 입력할 때 화면이 확대되는 것 방지 */
+#hmsInp,#srchInp,#chatInp,#flSearch,#cmtInp,#ckSearchInp,#lpSearchInp,#epName,#epBio{font-size:16px}
 </style>
 </head>
 <body>
@@ -1389,7 +1393,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
              onfocus="onHomeSearchFocus()"
              oninput="onHomeSearchInput(this.value)"
              oncompositionend="onHomeSearchInput(this.value)"
-             onkeydown="if(event.key==='Enter'){event.preventDefault();homeSearchPlace(true);}">
+             onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();homeSearchPlace(true);}">
       <button class="hms-clear" id="hmsClear" onclick="clearHomeSearch()" style="display:none">✕</button>
     </div>
     <div class="home-map-results" id="homeMapResults"></div>
@@ -1433,7 +1437,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
       <input class="srch-inp" id="srchInp" type="text" placeholder="검색 (지역 · 축제 · 가볼만한곳 · 장소 이름)"
              autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
              oninput="onSearchInput(this.value)" onfocus="onSearchInput(this.value)"
-             onkeydown="if(event.key==='Enter'){event.preventDefault();searchSubmit();}">
+             onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();searchSubmit();}">
       <button class="srch-clear" id="srchClear" onclick="clearSearch()" style="display:none">✕</button>
     </div>
     <div class="srch-ac" id="srchAc" style="display:none"></div>
@@ -1695,7 +1699,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
   </div>
   <div class="chat-msgs" id="chatMsgs"></div>
   <div class="chat-inp-row">
-    <input class="chat-inp" id="chatInp" type="text" placeholder="메시지 입력…" maxlength="300" onkeydown="if(event.key==='Enter')sendDM()">
+    <input class="chat-inp" id="chatInp" type="text" placeholder="메시지 입력…" maxlength="300" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendDM()">
     <button class="chat-send" onclick="sendDM()">↑</button>
   </div>
 </div>
@@ -2109,7 +2113,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
     <div class="cmt-list" id="cmtList"></div>
     <div class="cmt-input-row">
       <div class="av s" id="cmtAv"></div>
-      <input type="text" class="cmt-inp" id="cmtInp" placeholder="댓글 달기…" maxlength="200" onkeydown="if(event.key==='Enter')sendCmt()">
+      <input type="text" class="cmt-inp" id="cmtInp" placeholder="댓글 달기…" maxlength="200" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendCmt()">
       <button class="cmt-send" onclick="sendCmt()">↑</button>
     </div>
   </div>
@@ -2265,7 +2269,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
       <div class="lp-search">
         <input id="lpSearchInp" type="text" placeholder="장소 검색 또는 지도를 길게 눌러 핀 꽂기" autocomplete="off"
           autocorrect="off" autocapitalize="off" spellcheck="false"
-          oninput="lpSearchDebounced()" oncompositionend="lpSearchDebounced()" onkeydown="if(event.key==='Enter'){event.preventDefault();lpSearchPlaces();}">
+          oninput="lpSearchDebounced()" oncompositionend="lpSearchDebounced()" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();lpSearchPlaces();}">
         <button type="button" onclick="lpSearchPlaces()">🔍</button>
       </div>
       <div class="lp-results" id="lpResults"></div>
@@ -3443,7 +3447,7 @@ function goTab(tab, _pushHist=true){
   const t=document.getElementById('tb-'+tab);
   if(t) t.classList.add('active');
   CURTAB=tab;
-  document.getElementById('hdrTitle').textContent=HDR_TITLES[tab]||'PinSpot';
+  document.getElementById('hdrTitle').textContent='PinSpot';   // 모든 탭에서 로고 고정(SVG 초안, 12-15)
   const cv=document.getElementById('chatView');
   if(cv&&cv.classList.contains('open')&&tab!=='messages') cv.classList.remove('open');
   if(tab==='home'){ setTimeout(()=>{ initHomeMap(); if(homeMapObj) homeMapObj.relayout(); },80); }
@@ -5353,7 +5357,7 @@ function openDetail(id){
 function renderProfile(){
   if(!ME) return;
   setAvatar(document.getElementById('profAv'),ME,'m');
-  if(CURTAB==='profile'){ const ht=document.getElementById('hdrTitle'); if(ht) ht.textContent='프로필'; }
+
   const nmEl=document.getElementById('profName'); if(nmEl) nmEl.textContent=ME.name;
   document.getElementById('profId').textContent='@'+ME.id.replace('u_','user');
   const bioEl=document.getElementById('profBio');
@@ -9527,7 +9531,7 @@ function uiAsk(msg, opt){
     ov.querySelector('.ua-no').onclick=()=>done(inp?null:false);
     ov.querySelector('.ua-ok').onclick=()=>done(inp?inp.value:true);
     ov.onclick=e=>{ if(e.target===ov) done(inp?null:false); };
-    if(inp) inp.onkeydown=e=>{ if(e.key==='Enter') done(inp.value); };
+    if(inp) inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) done(inp.value); };
     document.body.appendChild(ov); if(inp) setTimeout(()=>inp.focus(),50);
   });
 }
