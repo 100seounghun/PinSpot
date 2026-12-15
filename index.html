@@ -1071,7 +1071,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .cb.me{background:var(--primary);color:#fff;border-bottom-right-radius:5px}
 .cb.them{background:#fff;color:var(--text);border:1px solid var(--border);border-bottom-left-radius:5px}
 .cb-time{font-size:10px;color:var(--text3)}
-.chat-inp-row{display:flex;gap:8px;padding:10px 14px;padding-bottom:calc(var(--th) + env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--border);background:#fff;flex-shrink:0}
+.chat-inp-row{display:flex;gap:8px;padding:10px 14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--border);background:#fff;flex-shrink:0}   /* 채팅에선 탭 바가 없으므로 그 자리만큼 띄우지 않는다 */
 .chat-inp{flex:1;border:2px solid var(--border);border-radius:22px;padding:9px 16px;font-size:14px;outline:none;font-family:inherit;transition:border .2s;color:var(--text)}
 .chat-inp:focus{border-color:var(--primary)}
 .chat-send{background:var(--primary);border:none;border-radius:50%;width:38px;height:38px;cursor:pointer;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s}
@@ -1320,6 +1320,9 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .ui-ask .ua-ok{background:var(--brand-strong);color:#fff}
 .ui-ask .ua-ok.danger{background:#EF4444}
 .pc-body{cursor:pointer}
+/* 작은 버튼 터치 영역 넓히기(모양 그대로) */
+#srchClear,.hp-info-toggle,.cmt-more,.dt-more,[onclick^="openPostMenu(activeDetailPid"],[onclick^="openCmtMenu"]{position:relative}
+#srchClear::after,.hp-info-toggle::after,[onclick^="openPostMenu(activeDetailPid"]::after,[onclick^="openCmtMenu"]::after{content:'';position:absolute;left:-10px;right:-10px;top:-12px;bottom:-12px}
 </style>
 </head>
 <body>
@@ -5765,7 +5768,10 @@ function saveProf(){
   ME.name=n; ME.bio=document.getElementById('epBio').value.trim(); ME.pic=_epPic||null;
   try{ S.s('me',ME); }
   catch(err){ toast('저장 공간이 부족해요. 사진을 제거해 주세요.'); return; }
-  closeM('editprof'); renderProfile();
+  // 이름을 바꾸면 내가 쓴 글·댓글의 이름도 같이 바꾼다
+  try{ const ps=S.posts(); let ch=false; ps.forEach(p=>{ if(p.uid===ME.id&&p.uname!==n){ p.uname=n; ch=true; } (p.cmts||[]).forEach(c=>{ if(c.uid===ME.id&&c.uname!==n){ c.uname=n; ch=true; } }); }); if(ch) S.setPosts(ps); }catch(e){}
+  if(document.getElementById('mo-editprof').classList.contains('on')) history.back(); else closeM('editprof');   // 뒤로가기 기록도 같이 정리
+  renderProfile();
   const pfa=document.getElementById('pfAv'); if(pfa) setAvatar(pfa,ME);
   const pfn=document.getElementById('pfName'); if(pfn) pfn.textContent=ME.name;
   const sub=document.getElementById('setProfSub'); if(sub) sub.textContent=ME.name+(ME.bio?' · '+ME.bio:'');
