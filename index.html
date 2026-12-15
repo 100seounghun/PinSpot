@@ -1309,6 +1309,17 @@ div:has(> .map-pulse-ring){pointer-events:none}
 #s-post .mk-photo-empty{width:72px;height:72px;border-radius:12px;background:#F1F1F4;justify-content:center;gap:0;color:var(--text2)}
 #s-post .mk-photo-empty .mk-photo-ico{font-size:24px;line-height:1}
 #s-post .mk-photo-empty small{font-size:11px;font-weight:700;color:var(--text2)}
+.ui-ask{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.ui-ask .ua-box{background:#fff;border-radius:18px;padding:20px 18px 14px;width:100%;max-width:320px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.ui-ask .ua-msg{font-size:15px;line-height:1.5;color:var(--text);white-space:pre-line;font-weight:600}
+.ui-ask .ua-inp{width:100%;margin-top:12px;font-size:16px;padding:11px 12px;border:1.5px solid var(--border);border-radius:12px;font-family:inherit;outline:none}
+.ui-ask .ua-inp:focus{border-color:var(--brand-strong)}
+.ui-ask .ua-btns{display:flex;gap:8px;margin-top:16px}
+.ui-ask .ua-btns button{flex:1;padding:12px;border-radius:12px;border:none;font-size:14.5px;font-weight:800;font-family:inherit;cursor:pointer}
+.ui-ask .ua-no{background:#F1F1F4;color:var(--text)}
+.ui-ask .ua-ok{background:var(--brand-strong);color:#fff}
+.ui-ask .ua-ok.danger{background:#EF4444}
+.pc-body{cursor:pointer}
 </style>
 </head>
 <body>
@@ -1552,7 +1563,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
           <span class="prof-cnt" onclick="setProfMode('checkin')"><b id="stCks">0</b> 체크인</span>
         </div>
         <div class="prof-row2">
-          <span class="pstat clickable" onclick="openMeFollowList('followers')"><b id="stFr">0</b> 팔로우</span>
+          <span class="pstat clickable" onclick="openMeFollowList('followers')"><b id="stFr">0</b> 팔로워</span>
           <span class="pstat clickable" onclick="openMeFollowList('following')"><b id="stFg">0</b> 팔로잉</span>
           <span class="prof-id" id="profId"></span>
         </div>
@@ -1871,10 +1882,6 @@ div:has(> .map-pulse-ring){pointer-events:none}
             <div class="s-ico" style="background:var(--primary-l)">🧭</div>
             <div class="s-txt"><div class="t">위치</div><div class="sub" id="setPermLoc">확인 중…</div></div>
             <span class="s-arr">›</span>
-          </div>
-          <div class="s-row" style="cursor:default">
-            <div class="s-ico" style="background:var(--primary-l)">📷</div>
-            <div class="s-txt"><div class="t">카메라·사진</div><div class="sub">글 쓸 때 사진을 고르면 그때 브라우저가 물어봐요</div></div>
           </div>
           <div class="s-row" onclick="requestNotifPermission()">
             <div class="s-ico" style="background:var(--primary-l)">🔔</div>
@@ -2914,6 +2921,7 @@ function _applyManualLoc(r, manual){
 
 function boot(){
   ME = S.g('me', null);
+  setTimeout(()=>{ try{ _dedupeMyCheckins(); }catch(e){} },800);
   RADIUS = S.g('radius', 1000);
   if(!RADIUS_OPTS.some(o=>o.v===RADIUS)) RADIUS=1000;   // 옵션에서 빠진 값(예: 예전 5km)이 저장돼 있으면 기본값으로
   if(!ME){
@@ -3227,16 +3235,16 @@ function bmkToggleIn(lid){
   _refreshBookmarkBtns(id);
   _pulseBookmarkBtns(id);
 }
-function bmkNewList(){
-  const name=prompt('새 저장 목록 이름', '');
+async function bmkNewList(){
+  const name=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'});
   if(name===null) return;
   const o=createSavedList(name);
   if(!o){ toast('목록 이름을 입력해주세요'); return; }
   _renderBmkSheet();
   bmkToggleIn(o.id);   // 만들자마자 거기에 저장
 }
-function bmkDeleteList(lid){
-  if(!confirm(`'${_bmkListName(lid)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`)) return;
+async function bmkDeleteList(lid){
+  if(!await uiAsk(`'${_bmkListName(lid)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`,{ok:'삭제',danger:true})) return;
   deleteSavedList(lid); _renderBmkSheet(); _refreshBookmarkBtns(_bmkPid);
 }
 // (하위 호환) 예전 2버튼 시트 호출부
@@ -3641,7 +3649,7 @@ function _postFootHtml(p){
 function _postBodyHtml(p){
   const t=(p.txt||'').trim(); if(!t) return '';
   const long = t.length>26 || t.includes('\n');
-  return `<div class="pc-body${long?' clamp':''}"><div class="pc-txt">${esc(t)}</div>${long?`<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>`:''}</div>`;
+  return `<div class="pc-body${long?' clamp':''}" onclick="if(!this.closest('#mo-detail'))openDetail('${p.id}')"><div class="pc-txt">${esc(t)}</div>${long?`<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>`:''}</div>`;
 }
 function togglePostBody(btn,ev){
   if(ev) ev.stopPropagation();
@@ -3807,7 +3815,7 @@ function updateLocTxt(){
   if(postKind==='moment' && !(postLoc&&postLoc.ck) && postScope!=='area'){ el.textContent='체크인한 곳이 여기에 표시돼요'; if(tag) tag.style.display='none'; _updateSubBtn(); _updatePostMap(); return; }
   if(tag){ tag.textContent = custom?'변경 ›':'지도에서 변경 ›'; tag.style.color='var(--text2)'; }
   // 좌표 대신 장소명 그대로, 없으면 좌표를 역지오코딩한 동네 이름(예: "부평동"). 실패 시에만 좌표로 폴백.
-  if(name){ el.textContent=name; }
+  if(name){ el.textContent=name; el._locToken='name:'+name; }   // 늦게 온 동네 이름 응답이 장소명을 덮지 않게
   else {
     el.textContent='위치 확인 중…';
     const token=lat.toFixed(5)+','+lng.toFixed(5); el._locToken=token;
@@ -3907,15 +3915,17 @@ function _renderCkPlaceList(){
   const box=document.getElementById('ckPlaceList');
   if(!box) return;
   const seen=new Set(), items=[];
+  const onlyRecent = postKind==='moment';   // 모먼트는 최근 24시간 체크인만(지금 있는 곳의 글이므로)
   checkinsOf(ME&&ME.id).slice().sort((a,b)=>b.ts-a.ts).forEach(c=>{
+    if(onlyRecent && Date.now()-c.ts>DAY) return;
     const key=(c.place||'')+'@'+c.lat.toFixed(4)+','+c.lng.toFixed(4);   // 같은 장소 중복 제거
     if(seen.has(key)) return; seen.add(key); items.push(c);
   });
   if(!items.length){
-    box.innerHTML='<div class="ckplace-empty">아직 체크인한 장소가 없어요.<br>지도에서 ✓ 체크인해 보세요.</div>';
+    box.innerHTML=onlyRecent?'<div class="ckplace-empty">최근 24시간 안에 체크인한 곳이 없어요.<br>위의 「지금 위치 체크인하고 쓰기」를 눌러 주세요.</div>':'<div class="ckplace-empty">아직 체크인한 장소가 없어요.<br>지도에서 ✓ 체크인해 보세요.</div>';
     return;
   }
-  box.innerHTML=items.map(c=>`<div class="ckplace-item" id="cpi-${c.id}"><button class="cpi-main" onclick="pickCkPlace('${c.id}')"><span class="cpi-ico">✓</span><span class="cpi-txt"><span class="cpi-name">${esc(c.place||'여기')}</span><span class="cpi-time">${fmtTime(c.ts)} · <span class="cpi-hint">탭: 지도에서 보기 · 한 번 더: 여기로 설정</span></span></span></button></div>`).join('');
+  box.innerHTML=items.map(c=>`<div class="ckplace-item" id="cpi-${c.id}"><button class="cpi-main" onclick="pickCkPlace('${c.id}')"><span class="cpi-ico">✓</span><span class="cpi-txt"><span class="cpi-name">${esc(c.place||'여기')}</span><span class="cpi-time">${fmtTime(c.ts)} 체크인<span class="cpi-hint"></span></span></span></button></div>`).join('');
 }
 // 체크인 목록 탭(SVG): 처음 탭 → 지도에 위치 표시(미리보기) / 한 번 더(또는 더블탭) → 그곳을 글 위치로 설정
 let _ckPreviewId=null;
@@ -5308,6 +5318,7 @@ function openFavEvent(sid){ if(!_openEventBySid(sid)) toast('축제 정보를 �
 let activeDetailPid=null;
 function openDetail(id){
   const posts=S.posts(), p=posts.find(x=>x.id===id); if(!p) return;
+  if(p.kind==='moment' && (Date.now()-p.ts)>DAY && !(ME&&p.uid===ME.id)){ toast('24시간이 지나 사라진 모먼트예요'); return; }
   activeDetailPid=id;
   p.views=(p.views||0)+1; S.setPosts(posts);   // 상세 열람 = 조회 1 증가
   const body=document.getElementById('detailBody');
@@ -5621,6 +5632,7 @@ function highlightProfPin(pid){
 // 내 프로필 게시물: 한 번 탭 → 지도 이동+핀 강조 / 더블탭 → 상세 페이지
 let _profTapT=null, _profTapId=null;
 function profPostTap(pid){
+  highlightProfPin(pid); openDetail(pid); return;   // 한 번 탭 = 지도 표시 + 글 열기(12-15)
   if(_profTapId===pid && _profTapT){          // 두 번째 탭(더블탭)
     clearTimeout(_profTapT); _profTapT=null; _profTapId=null;
     openDetail(pid);
@@ -6774,8 +6786,11 @@ function _checkinMarkerHtml(c){
 // placeId: 카카오 장소를 골라 체크인하면 그 place_id(문자열), 좌표만 찍으면 null.
 // 기존(placeId 없이 저장된) 체크인과의 하위 호환을 위해 항상 ||null 로 정규화해 읽는다.
 function _saveCheckin(lat,lng,place,placeId,cb){
-  const list=S.g('checkins',[]);
-  const c={id:'ci_'+uid(), uid:(ME&&ME.id)||null, lat, lng, place:place||null, placeId:placeId||null, ts:Date.now()};
+  let list=S.g('checkins',[]);
+  // 같은 곳 체크인은 1개만: 내 체크인 중 같은 장소(장소ID·이름 같거나 50m 안)는 지우고 지금 시각으로 새로 남긴다
+  const me=(ME&&ME.id)||null, nm=(place||'').replace(/\s+/g,'');
+  list=list.filter(x=>!(x.uid===me && ((placeId&&x.placeId===placeId) || (nm&&(x.place||'').replace(/\s+/g,'')===nm&&dist(lat,lng,x.lat,x.lng)<=300) || dist(lat,lng,x.lat,x.lng)<=50)));
+  const c={id:'ci_'+uid(), uid:me, lat, lng, place:place||null, placeId:placeId||null, ts:Date.now()};
   list.push(c);
   S.s('checkins',list);
   if(homeMapObj){ refreshHomeMapPins(); homeMapObj.panTo(kll(lat,lng)); }
@@ -8558,8 +8573,8 @@ function ensureDemoPosts(){
   if(LOC) S.s('demoVer',DEMO_VER);  // 실제 시드된 경우에만 버전 기록
 }
 
-function clearAll(){
-  if(!confirm('모든 데이터를 초기화할까요?\n게시물·알림·프로필·설정이 모두 삭제되고 앱이 초기 상태로 돌아갑니다. 이 작업은 되돌릴 수 없어요.')) return;
+async function clearAll(){
+  if(!await uiAsk('모든 데이터를 초기화할까요?\n게시물·알림·프로필·설정이 모두 삭제되고 앱이 초기 상태로 돌아갑니다. 이 작업은 되돌릴 수 없어요.',{ok:'초기화',danger:true})) return;
   localStorage.clear();   // localStorage 전체 리셋
   toast('데이터가 초기화됐어요. 앱을 다시 시작합니다…');
   setTimeout(()=>location.reload(),500);
@@ -8637,9 +8652,9 @@ function openSavedLists(reuse){
     return `<div class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">🔖</div><div class="s-txt"><div class="t">${esc(l.name)}</div><div class="sub">게시물 ${np} · 장소 ${npl}</div></div>${l.id!=='default'?`<button class="seg-opt" style="padding:6px 10px;font-size:12px" onclick="slRename('${l.id}')">이름</button><button class="seg-opt" style="padding:6px 10px;font-size:12px;color:var(--red)" onclick="slDelete('${l.id}')">삭제</button>`:'<span class="s-val">기본</span>'}</div>`; }).join('');
   if(!reuse) openM('savedlists');
 }
-function slNewList(){ const n=prompt('새 저장 목록 이름',''); if(n===null) return; if(!createSavedList(n)){ toast('이름을 입력해주세요'); return; } openSavedLists(true); }
-function slRename(id){ const l=S.g('savedLists',[]); const o=l.find(x=>x.id===id); if(!o) return; const n=prompt('목록 이름', o.name); if(n===null||!n.trim()) return; o.name=n.trim(); S.s('savedLists',l); openSavedLists(true); }
-function slDelete(id){ if(!confirm(`'${_bmkListName(id)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`)) return; deleteSavedList(id); openSavedLists(true); }
+async function slNewList(){ const n=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'}); if(n===null) return; if(!createSavedList(n)){ toast('이름을 입력해주세요'); return; } openSavedLists(true); }
+async function slRename(id){ const l=S.g('savedLists',[]); const o=l.find(x=>x.id===id); if(!o) return; const n=await uiAsk('목록 이름',{input:o.name,ok:'저장'}); if(n===null||!n.trim()) return; o.name=n.trim(); S.s('savedLists',l); openSavedLists(true); }
+async function slDelete(id){ if(!await uiAsk(`'${_bmkListName(id)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`,{ok:'삭제',danger:true})) return; deleteSavedList(id); openSavedLists(true); }
 // 앱/웹사이트 권한 — 브라우저 권한 상태 표시 + 재요청
 function _refreshPermLabels(){
   const lp=document.getElementById('setPermLoc'), np=document.getElementById('setPermNtf');
@@ -8669,9 +8684,9 @@ function openLegal(kind){
   openM('legal');
 }
 // 계정 삭제 — 앱스토어 심사 요건. 지금(로컬 전용)은 전체 초기화와 동일하게 동작, 백엔드 붙으면 서버 계정 삭제 API 호출로 교체.
-function deleteAccount(){
-  if(!confirm('정말 계정을 삭제할까요?\n내 글·체크인·저장 기록이 모두 지워지고 되돌릴 수 없어요.')) return;
-  if(!confirm('마지막 확인이에요. 계정을 삭제합니다.')) return;
+async function deleteAccount(){
+  if(!await uiAsk('정말 계정을 삭제할까요?\n내 글·체크인·저장 기록이 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
+  if(!await uiAsk('마지막 확인이에요. 계정을 삭제합니다.',{ok:'계정 삭제',danger:true})) return;
   localStorage.clear();
   toast('계정이 삭제됐어요.');
   setTimeout(()=>location.reload(),600);
@@ -8773,9 +8788,9 @@ function submitReport(reason){
   setTimeout(()=>toast('신고가 접수됐어요. 검토 후 조치할게요.'),80);
 }
 // 차단 / 해제
-function blockUser(uid_, name){
+async function blockUser(uid_, name){
   if(uid_===ME.id) return;
-  if(!confirm(`${name||'이 사용자'}님을 차단할까요?\n이 사람의 글과 댓글이 더 이상 보이지 않아요. 설정에서 언제든 해제할 수 있어요.`)) return;
+  if(!await uiAsk(`${name||'이 사용자'}님을 차단할까요?\n이 사람의 글과 댓글이 더 이상 보이지 않아요. 설정에서 언제든 해제할 수 있어요.`,{ok:'차단',danger:true})) return;
   const b=S.g('blocked',[]); if(!b.includes(uid_)) b.push(uid_); S.s('blocked',b);
   toast('차단했어요');
   _rerenderAfterBlock();
@@ -9435,8 +9450,8 @@ function openDMFromProf(){
   history.back();
 }
 
-function delPost(id){
-  if(!confirm('게시물을 삭제할까요?')) return;
+async function delPost(id){
+  if(!await uiAsk('게시물을 삭제할까요?',{ok:'삭제',danger:true})) return;
   S.setPosts(S.posts().filter(p=>p.id!==id));
   renderFeed(); renderProfile();
   if(mapReady) refreshMapPins();
@@ -9493,6 +9508,22 @@ function openAvatarViewer(el){
 }
 function closeImgViewer(){ document.getElementById('imgViewer').classList.remove('on'); }
 
+// 앱 안 확인창/입력창(브라우저 기본 confirm·prompt 대체) — Promise로 결과 반환
+function uiAsk(msg, opt){
+  opt=opt||{};
+  return new Promise(res=>{
+    const ov=document.createElement('div'); ov.className='ui-ask';
+    ov.innerHTML=`<div class="ua-box"><div class="ua-msg"></div>${opt.input!==undefined?'<input class="ua-inp" maxlength="30">':''}<div class="ua-btns"><button class="ua-no">취소</button><button class="ua-ok${opt.danger?' danger':''}"></button></div></div>`;
+    ov.querySelector('.ua-msg').textContent=msg; ov.querySelector('.ua-ok').textContent=opt.ok||'확인';
+    const inp=ov.querySelector('.ua-inp'); if(inp){ inp.value=opt.input||''; inp.placeholder=opt.placeholder||''; }
+    const done=v=>{ ov.remove(); res(v); };
+    ov.querySelector('.ua-no').onclick=()=>done(inp?null:false);
+    ov.querySelector('.ua-ok').onclick=()=>done(inp?inp.value:true);
+    ov.onclick=e=>{ if(e.target===ov) done(inp?null:false); };
+    if(inp) inp.onkeydown=e=>{ if(e.key==='Enter') done(inp.value); };
+    document.body.appendChild(ov); if(inp) setTimeout(()=>inp.focus(),50);
+  });
+}
 function openM(id){ document.getElementById('mo-'+id).classList.add('on'); _pushHistory({type:'modal',id}); }
 function closeM(id){
   document.getElementById('mo-'+id)&&document.getElementById('mo-'+id).classList.remove('on');
@@ -9552,13 +9583,22 @@ function onSearchInput(v){
 }
 function _hideSrchAc(){ const ac=document.getElementById('srchAc'); if(ac){ ac.style.display='none'; ac.innerHTML=''; } }
 // ① 공간 층위 + 앱 안 장소(글이 쌓인 곳·핫플·명소)
+const _regionPt={};   // 지역 이름 → {lat,lng}(확인됨) | false(없는 지역)
+const _regionOf=q=>q.replace(/(카페|맛집|축제|행사|가볼만한곳|가볼만한 곳|핫플레이스|핫플|명소)\s*$/,'').trim();
+function _markRegion(q, data, stations){
+  const base=_regionOf(q); if(base.length<2 || _regionPt[base]) return;
+  const bn=base.replace(/\s+/g,'');
+  const hit=(stations&&stations[0]) || (data||[]).find(p=>(p.address_name||'').replace(/\s+/g,'').includes(bn)) || (data||[]).find(p=>(p.place_name||'').replace(/\s+/g,'').startsWith(bn) && (_AC_KEEP_CODES.has(p.category_group_code)||_AC_KEEP_NAME.test(p.category_name||'')));
+  _regionPt[base]=hit?{lat:+hit.y,lng:+hit.x}:false;
+}
 function _localAcItems(q){
   const qn=q.replace(/\s+/g,'').toLowerCase();
   const items=[];
   // ① 지역 층위 — 지역명 → 그 지역 피드, 종류(카페·맛집)까지 치면 그 종류 글만. 종류를 안 쳤으면 카페·맛집 줄을 제안.
   const catM=q.match(/(카페|맛집)\s*$/);
   const region=q.replace(/(카페|맛집|축제|행사|가볼만한곳|가볼만한 곳|핫플레이스|핫플|명소)\s*$/,'').trim();
-  if(region.length>=2){
+  // 지역 줄은 카카오가 '실제 있는 지역'으로 확인해 준 뒤에만 보여준다(_regionPt) — 'ㅁㄴㅇㄹ 지역 피드' 같은 줄 방지
+  if(region.length>=2 && _regionPt[region]){
     items.push({type:'region', region, cat:null, label:`${region} 지역 피드`, sub:'게시물 · 인기 · 축제', em:'🗺️'});
     (catM?[catM[1]]:['카페','맛집']).forEach(c=>items.push({type:'region', region, cat:c, label:`${region} ${c}`, sub:`${c} 게시물`, em:c==='카페'?'☕':'🍽️'}));
     items.push({type:'fests', region, label:`${region} 축제·행사`, sub:'축제별 게시물', em:'🎪'});
@@ -9596,7 +9636,7 @@ const _shortAddr=a=>(a||'').split(/\s+/).slice(0,2).join(' ');
 // ③ 카카오 장소 자동완성 — 위치 제한 없이 정확도(유명도) 순, 거른 뒤 로컬 항목 뒤에. 활동 있는 곳이 위로, 전체 10줄.
 function _kakaoAc(q){
   const catM=q.match(/(카페|맛집)\s*$/), cat=catM?catM[1]:null;
-  const render=(data)=>{ if(_srchQ!==q || _srchPicked) return;   // 이미 골랐으면(엔터·탭) 늦게 온 결과로 목록을 다시 띄우지 않음
+  const render=(data)=>{ if(_srchQ!==q) return; const submit=(_srchSubmitQ===q); if(_srchPicked && !submit) return;   // 이미 골랐으면 늦게 온 결과로 목록을 다시 띄우지 않음(엔터 대기 중이면 예외)
     const loc=_localAcItems(q);
     const seen=new Set(loc.filter(i=>i.type==='place').map(i=>i.name.replace(/\s+/g,'').toLowerCase()));
     const kk=(data||[]).filter(p=>_acKeepKakao(p,cat) && !seen.has((p.place_name||'').replace(/\s+/g,'').toLowerCase()))
@@ -9608,7 +9648,9 @@ function _kakaoAc(q){
     places.forEach((it,i)=>{ const a=_acActivity(it.lat,it.lng); it.act=a.n; it.hot=a.hot; it._i=i; });
     const isSt=it=>/지하철|전철/.test(it.cat||'')?1:0;
     places.sort((x,y)=>(isSt(y)-isSt(x)) || ((y.act>0)-(x.act>0)) || (x._i-y._i));     // 역이 맨 앞, 그다음 앱 활동 있는 곳
-    _renderSrchAc(regions.concat(places).slice(0,10)); };
+    const list=regions.concat(places).slice(0,10);
+    if(submit){ _srchSubmitQ=null; _srchAcItems=list; _pickFirstOrNone(); return; }
+    _renderSrchAc(list); };
   if(_srchKakaoCache[q]){ render(_srchKakaoCache[q]); return; }
   _whenKakao(()=>{
     try{
@@ -9619,10 +9661,10 @@ function _kakaoAc(q){
       const OK=kakao.maps.services.Status.OK, base=q.replace(/(카페|맛집)\s*$/,'').trim();
       ps.keywordSearch(q,(data,status)=>{
         const d=(status===OK&&data)?data:[];
-        if(cat || /역$/.test(base)){ _srchKakaoCache[q]=d; render(d); return; }
+        if(cat || /역$/.test(base)){ _markRegion(q,d,/역$/.test(base)?d.filter(p=>p.category_group_code==='SW8'):null); _srchKakaoCache[q]=d; render(d); return; }
         // 지역명만 쳤을 때: 'OO역'도 찾아 지하철역을 맨 앞에(네이버·카카오처럼 '강남 → 강남역')
         ps.keywordSearch(base+'역',(d2,st2)=>{ const st=((st2===OK&&d2)?d2:[]).filter(p=>p.category_group_code==='SW8').slice(0,2);
-          const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _srchKakaoCache[q]=all; render(all); },{size:5});
+          const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _markRegion(q,d,st); _srchKakaoCache[q]=all; render(all); },{size:5});
       }, opts);
     }catch(e){ render([]); }
   });
@@ -9652,23 +9694,22 @@ function pickSrchAc(i){
 }
 // 지역 검색 확정 → 지역 중심을 카카오로 찾아 홈 같은 지역 피드를 연다
 function _openRegionFeed(it){
-  const go=(c)=>{
-    const lat=c?c.lat:(LOC?LOC.lat:37.5665), lng=c?c.lng:(LOC?LOC.lng:126.978);
-    _renderSearchRegion({name:it.region, lat, lng, cat:it.cat||null, radius:3000, key:'rg:'+it.region, mode:it.mode||null, one:it.one||null});
-  };
-  let done=false; const once=c=>{ if(done) return; done=true; go(c); };
-  if(it.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===it.one); if(ev){ once({lat:ev.lat,lng:ev.lng}); return; } }
-  _whenKakao(()=>{
-    try{ new kakao.maps.services.Places().keywordSearch(it.region,(d,st)=>{ once((st===kakao.maps.services.Status.OK&&d&&d[0])?{lat:+d[0].y,lng:+d[0].x}:null); }); }
-    catch(e){ once(null); }
-  });
-  setTimeout(()=>once(null), 2500);
+  const open=c=>_renderSearchRegion({name:it.region, lat:c.lat, lng:c.lng, cat:it.cat||null, radius:3000, key:'rg:'+it.region, mode:it.mode||null, one:it.one||null});
+  if(it.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===it.one); if(ev){ open({lat:ev.lat,lng:ev.lng}); return; } }
+  const c=_regionPt[it.region];
+  if(!c){ toast('찾는 지역이 없어요'); return; }   // 없는 지역이면 내 위치 글을 그 이름으로 보여주지 않는다
+  open(c);
 }
-let _srchPicked=false;
+let _srchPicked=false, _srchSubmitQ=null;
+function _pickFirstOrNone(){
+  const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0];
+  if(first) pickSrchAc(_srchAcItems.indexOf(first)); else toast('찾는 곳이 없어요. 다른 이름으로 검색해 보세요');
+}
 function searchSubmit(){
+  if(!_srchQ) return;
   _srchPicked=true; _hideSrchAc(); try{ document.getElementById('srchInp').blur(); }catch(e){}
-  if(!_srchAcItems.length && _srchQ) _srchAcItems=_localAcItems(_srchQ);   // 자동완성이 뜨기 전에 엔터를 쳐도 바로 지역 피드로
-  if(_srchAcItems.length){ const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0]; pickSrchAc(_srchAcItems.indexOf(first)); }
+  if(_srchKakaoCache[_srchQ]){ _srchSubmitQ=_srchQ; clearTimeout(_srchAcT); _kakaoAc(_srchQ); return; }   // 결과가 이미 있으면 바로
+  _srchSubmitQ=_srchQ; clearTimeout(_srchAcT); _kakaoAc(_srchQ);                                           // 아직이면 받아온 뒤 첫 결과로
 }
 // ── 지역 피드(검색 탭 안) ── 지도 240px(위, 고정) + 그 지역의 홈 같은 피드(게시물·🔥·🎪·⭐). 탭 이동 없음.
 let _srchRegion=null, _srchRegionPin='', _srchFromCard=false;
@@ -9874,7 +9915,8 @@ function toggleSaveSearchPlace(btn){
 }
 function writeAtSearchPlace(){
   const pl=_srchPlace; if(!pl) return;
-  goTab('post'); postScope='spot'; postLoc={lat:pl.lat,lng:pl.lng,name:pl.name,placeId:pl.placeId||null}; updateLocTxt();
+  goTab('post'); setPostKind('pin');   // 장소에 대해 쓰는 글 = 핀(모먼트는 체크인해야 하므로)
+  postScope='spot'; postLoc={lat:pl.lat,lng:pl.lng,name:pl.name,placeId:pl.placeId||null}; updateLocTxt();
   toast('📍 '+pl.name+' 위치로 설정했어요');
 }
 // (하위 호환) 옛 호출부
@@ -10006,6 +10048,13 @@ function sendDM(){
   },800+Math.random()*1200);
 }
 
+// 예전에 중복으로 쌓인 내 체크인 정리(같은 곳은 가장 최근 것 1개만)
+function _dedupeMyCheckins(){
+  const list=S.g('checkins',[]), me=ME&&ME.id; if(!me||!list.length) return;
+  const mine=list.filter(c=>c.uid===me).sort((a,b)=>b.ts-a.ts), keep=[];
+  mine.forEach(c=>{ const nm=(c.place||'').replace(/\s+/g,''); if(!keep.some(k=>(c.placeId&&k.placeId===c.placeId)||(nm&&(k.place||'').replace(/\s+/g,'')===nm&&dist(c.lat,c.lng,k.lat,k.lng)<=300)||dist(c.lat,c.lng,k.lat,k.lng)<=50)) keep.push(c); });
+  if(keep.length!==mine.length) S.s('checkins', list.filter(c=>c.uid!==me).concat(keep));
+}
 // 직접 고른 위치가 저장돼 있으면 시작 화면 없이 그 위치로 바로 시작
 window.addEventListener('load',()=>{ const m=S.g('manualLoc',null); if(m && _validLatLng(m.lat,m.lng) && !LOC){ LOC={lat:m.lat,lng:m.lng}; _gpsReal=false; boot(); } });
 // ESC / back button — routes through history so the stack stays in sync
