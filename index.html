@@ -1278,6 +1278,12 @@ div:has(> .map-pulse-ring){pointer-events:none}
 }
 .hp-cards-wrap{position:relative}
 @media (hover:hover) and (pointer:fine){ .hp-cards-wrap:hover .pc-imgs-nav{opacity:1} }
+.hp-fest-hero{position:relative;margin:4px 16px 14px;border-radius:14px;overflow:hidden;background:#eee;aspect-ratio:4/3}
+.hp-fest-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.hp-fest-hero.noimg img{display:none}
+.hp-fest-hero .hfh-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-size:13px}
+.hp-fest-hero .hfh-bar button{border:none;background:#fff;color:var(--brand-strong);font-weight:800;font-size:13px;border-radius:16px;padding:6px 12px;cursor:pointer;font-family:inherit}
+.fest-ov{white-space:normal;line-height:1.5}
 </style>
 </head>
 <body>
@@ -4666,7 +4672,12 @@ function _mkHotSection(g, type){
   }
   const slides=posts.map(p=>`<div class="hp-slide" data-pid="${p.id}"></div>`).join('');
   const dots=posts.map((_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
-  const emptyRow = (type==='fest' && !posts.length) ? `<div class="hp-fest-empty">아직 글이 없어요 · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>` : '';
+  // 축제에 글이 없으면: 관광공사 대표 사진을 크게(끌림) + '첫 글 쓰기'. 사진도 없으면 한 줄만.
+  const fImg = type==='fest' && g.ev && g.ev.img;
+  const emptyRow = (type==='fest' && !posts.length)
+    ? (fImg ? `<div class="hp-fest-hero"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('noimg')"><div class="hfh-bar"><span>아직 글이 없어요</span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div>`
+            : `<div class="hp-fest-empty">아직 글이 없어요 · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`)
+    : '';
   sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
   sec.querySelectorAll('.hp-slide').forEach((sl,i)=>{
@@ -4696,7 +4707,16 @@ function toggleFestInfo(btn,key){
     box.dataset.filled='1';
     const g=_hotPlaceCache[key], ev=(g&&g.ev)||{};
     const row=(k,v)=>v?`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`:'';
-    box.innerHTML=row('기간',esc(ev.date||''))+row('장소',esc(ev.place||''))+row('소개',esc((ev.desc||'').slice(0,120)))+row('게시물',`${g?g.count:0}개`);
+    const dd=ev.dday==null?'':(ev.ongoing||ev.dday<=0?' (진행 중)':` (D-${ev.dday})`);
+    const desc=(ev.desc && ev.desc!==ev.place && !/공공데이터 기준/.test(ev.desc))?ev.desc:'';
+    const draw=(ov,urls)=>{ box.innerHTML=row('기간',ev.date?esc(ev.date)+dd:'')+row('장소',esc(ev.place||''))+row('전화',esc(ev.tel||''))
+      +row('소개',ov?`<span class="fest-ov">${esc(ov.length>220?ov.slice(0,220)+'…':ov)}</span>`:(desc?esc(desc):''))
+      +row('홈페이지',urls&&urls[0]?`<a href="${esc(urls[0])}" target="_blank" rel="noopener">${esc(urls[0].replace(/^https?:\/\//,'').slice(0,40))}</a>`:'')
+      +row('게시물',`${g?g.count:0}개`); };
+    draw('',null);
+    // 관광공사 상세(소개글·홈페이지)는 펼칠 때 한 번 불러온다
+    if(ev.contentid && typeof _fetchTourDetail==='function'){ box.insertAdjacentHTML('beforeend','<div class="row"><span class="k"></span><span class="v" style="color:var(--text2)">소개 불러오는 중…</span></div>');
+      _fetchTourDetail(ev.contentid).then(d=>draw(d.overview,d.urls)).catch(()=>draw('',null)); }
   }
 }
 // 축제 섹션 '첫 글 쓰기' — 그 축제 장소를 글 위치로(핀). 모먼트는 체크인이 필요하므로 핀으로 연다.
