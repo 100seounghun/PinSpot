@@ -1289,6 +1289,26 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .hp-fest-hero .hfh-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-size:13px}
 .hp-fest-hero .hfh-bar button{border:none;background:#fff;color:var(--brand-strong);font-weight:800;font-size:13px;border-radius:16px;padding:6px 12px;cursor:pointer;font-family:inherit}
 .fest-ov{white-space:normal;line-height:1.5}
+/* ── 글쓰기 정리(12-15): 상자 최소화 ── */
+#s-post .mk-top{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 8px;background:#fff}
+#s-post .mk-seg{display:flex;background:#F1F1F4;border-radius:12px;padding:3px}
+#s-post .mk-seg button{border:none;background:none;padding:7px 14px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--text2);font-family:inherit;cursor:pointer}
+#s-post .mk-seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+#s-post .mk-post{border:none;background:var(--brand-strong);color:#fff;font-weight:800;font-size:14px;border-radius:18px;padding:8px 18px;font-family:inherit;cursor:pointer}
+#s-post .mk-post:disabled{opacity:.35;cursor:not-allowed}
+#s-post .mk-hint{font-size:12px;color:var(--text2);margin:0 2px 12px}
+#s-post .mk-ck-row{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+#s-post .mk-ck-now{flex:1;min-width:0;text-align:left;border:none;border-radius:12px;background:#F6F3FA;color:var(--brand-strong);padding:12px 14px;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s-post .mk-ck-now.done{background:#F6F3FA;color:var(--brand-strong);border:none}
+#s-post .mk-ck-list{flex:0 0 auto;border:none;background:none;color:var(--text2);font-size:13px;font-weight:700;padding:8px 4px;display:flex;gap:4px;align-items:center;width:auto}
+#s-post .mk-map-wrap.ck-only{display:none}
+#s-post .mk-compose{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+#s-post .mk-compose .av{flex:0 0 auto}
+#s-post .mk-compose textarea.pta{flex:1;border:none;padding:6px 0;min-height:110px;margin:0;font-size:16px;background:transparent}
+#s-post .mk-photo{border:none;background:none;min-height:0;padding:0;justify-content:flex-start;margin-top:6px}
+#s-post .mk-photo-empty{width:72px;height:72px;border-radius:12px;background:#F1F1F4;justify-content:center;gap:0;color:var(--text2)}
+#s-post .mk-photo-empty .mk-photo-ico{font-size:24px;line-height:1}
+#s-post .mk-photo-empty small{font-size:11px;font-weight:700;color:var(--text2)}
 </style>
 </head>
 <body>
@@ -1435,8 +1455,13 @@ div:has(> .map-pulse-ring){pointer-events:none}
      [종류 설명 바: ⚡ 모먼트 / 📌 핀] → [지금 위치 체크인][체크인 목록] → 지도(위에 검색창으로 위치 설정) → 글 → 사진(탭=카메라/갤러리) → 게시 -->
 <div class="scr" id="s-post">
   <div class="pc-wrap">
-    <!-- ① 종류 설명 바(탭하면 모먼트↔핀 전환 선택지가 펼쳐짐) -->
-    <button class="mk-kind-bar" id="mkKindBar" onclick="toggleKindPick()"></button>
+    <!-- ① 맨 위 한 줄: [⚡ 모먼트 | 📌 핀] 전환 + [게시] (12-15 정리: 상자 줄이고 인스타·스레드식) -->
+    <div class="mk-top">
+      <div class="mk-seg"><button id="segMoment" onclick="setPostKind('moment')">⚡ 모먼트</button><button id="segPin" onclick="setPostKind('pin')">📌 핀</button></div>
+      <button class="mk-post" id="subBtn" onclick="doPost()" disabled>게시</button>
+    </div>
+    <div class="mk-hint" id="mkHint"></div>
+    <button class="mk-kind-bar" id="mkKindBar" onclick="toggleKindPick()" style="display:none"></button>
     <div class="pk-toggle" id="pkToggle" style="display:none">
       <button class="pk-opt active" id="pkMoment" onclick="setPostKind('moment');toggleKindPick(false)">
         <span class="pk-t">⚡ 모먼트</span><span class="pk-s">24시간 동안 보여지고, 그 뒤엔 내 프로필에만 남아요</span>
@@ -1450,7 +1475,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
     <div class="mk-ck-row" id="ckPlaceWrap">
       <button class="mk-ck-now" id="ckWriteBtn" onclick="checkinAndWritePin()">✓ 지금 위치<br>체크인</button>
       <button class="ckplace-toggle mk-ck-list" id="ckPlaceToggle" onclick="toggleCkPlaceList()">
-        <span>📍 체크인 목록</span><span class="ckplace-caret" id="ckPlaceCaret">▾</span>
+        <span>체크인 목록</span><span class="ckplace-caret" id="ckPlaceCaret">▾</span>
       </button>
     </div>
     <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
@@ -1465,25 +1490,18 @@ div:has(> .map-pulse-ring){pointer-events:none}
       </div>
       <div class="mk-map-tap" onclick="openLocPicker()"></div>
     </div>
-    <!-- ④ 글 -->
+    <!-- ④ 글: 아바타 옆에 테두리 없이 -->
+    <div class="mk-compose"><div class="av s" id="pfAv"></div><span id="pfName" style="display:none">사용자</span>
     <textarea class="pta" id="pta" placeholder="글" maxlength="500" oninput="onPta()" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)"></textarea>
+    </div>
     <div class="char-c" id="charC">0 / 500</div>
     <!-- ⑤ 사진: 탭하면 카메라/갤러리 -->
     <div class="mk-photo" id="mkPhoto" onclick="if(!event.target.closest('.img-thumb,.img-rm,.img-add'))openPhotoPick()">
-      <div class="mk-photo-empty" id="mkPhotoEmpty"><span class="mk-photo-ico">📷</span><span>사진</span><small>탭해서 바로 찍거나 갤러리에서 고르기</small></div>
+      <div class="mk-photo-empty" id="mkPhotoEmpty"><span class="mk-photo-ico">＋</span><small>사진</small></div>
       <div class="img-prev-wrap" id="imgPrevWrap" style="display:none"></div>
     </div>
     <input type="file" id="fileIn" accept="image/*" multiple style="display:none" onchange="onFileIn(event)">
     <input type="file" id="fileCam" accept="image/*" capture="environment" style="display:none" onchange="onFileIn(event)">
-    <div class="form-foot">
-      <div class="user-row" style="margin:0">
-        <div class="av s" id="pfAv"></div>
-        <div><div class="uname" id="pfName" style="font-size:13px">사용자</div></div>
-      </div>
-      <button class="sub-btn" id="subBtn" onclick="doPost()" disabled>
-        <span>📌</span>게시하기
-      </button>
-    </div>
   </div>
 </div>
 
@@ -3820,7 +3838,7 @@ function _updateSubBtn(){
   if(btn) btn.disabled=!hasContent||lock;
   // 잠금 상태 표시 — 글·사진 영역을 흐리게, 안내는 글 칸 placeholder 한 줄로
   const ta=document.getElementById('pta'), ph=document.getElementById('mkPhoto'), mw=document.getElementById('mkMapWrap');
-  if(ta){ ta.readOnly=lock; ta.placeholder=lock?'먼저 위에서 체크인해 주세요':'글'; ta.style.opacity=lock?.55:1; }
+  if(ta){ ta.readOnly=lock; ta.placeholder=lock?'먼저 위에서 체크인해 주세요':(postKind==='moment'?'지금 여기 어때요?':'이곳을 소개해 주세요'); ta.style.opacity=lock?.55:1; }
   if(ph){ ph.style.opacity=lock?.55:1; ph.style.pointerEvents=lock?'none':''; }
   if(mw) mw.classList.toggle('ck-only', postKind==='moment');
 }
@@ -3840,7 +3858,8 @@ function _refreshPinEligibility(){
   // '지금 위치 체크인하고 글쓰기' 버튼: 이 지점 모드 + 아직 미인증일 때만(인증 경로 제시)
   const ckBtn=document.getElementById('ckWriteBtn');
   if(ckBtn){ const done = (postKind==='moment') ? !!(postLoc&&postLoc.ck) : verified;
-    ckBtn.innerHTML = done ? '✓ 여기<br>체크인됨' : '✓ 지금 위치<br>체크인'; ckBtn.classList.toggle('done',done); }
+    const nm=(postLoc&&postLoc.ck&&postLoc.name)||'';
+    ckBtn.textContent = done ? `📍 ${nm||'여기'} ✓ 체크인됨` : '📍 지금 위치 체크인하고 쓰기'; ckBtn.classList.toggle('done',done); }
   // [지금 위치 체크인][체크인 목록] 행: 이 지점(정확 위치) 모드에서 노출
   const ckWrap=document.getElementById('ckPlaceWrap');
   if(ckWrap){
@@ -4200,8 +4219,11 @@ function setPostKind(k){
 }
 // ① 종류 설명 바(SVG: "모먼트에 대한 설명") — 탭하면 모먼트/핀 선택지 펼침
 function _renderKindBar(){
-  const bar=document.getElementById('mkKindBar'); if(!bar) return;
   const m=postKind==='moment';
+  const sm=document.getElementById('segMoment'), sp=document.getElementById('segPin'), hint=document.getElementById('mkHint');
+  if(sm) sm.classList.toggle('on',m); if(sp) sp.classList.toggle('on',!m);
+  if(hint) hint.textContent=m?'지금 있는 곳에 체크인하고 올려요 · 24시간 뒤 사라져요':'어디든 올릴 수 있어요 · 지도에 계속 남아요';
+  const bar=document.getElementById('mkKindBar'); if(!bar) return;
   bar.innerHTML=`<span class="mkb-em">${m?'⚡':'📌'}</span><b>${m?'모먼트':'핀'}</b><span class="mkb-sub">${m?'24시간 동안 보여지고, 그 뒤엔 내 프로필에만 남아요':'지도에 영구적으로 남는 기록이에요'}</span><span class="mkb-car">▾</span>`;
 }
 function toggleKindPick(force){
