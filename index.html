@@ -1270,6 +1270,14 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .map-bub .mb-th{display:flex}.map-bub .mb-th img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;margin-left:-7px;background:#eee}
 .map-bub .mb-th img:first-child{margin-left:0}
 .map-bub:not(.tap){padding-right:10px}
+.pc-imgs-nav{display:none}
+@media (hover:hover) and (pointer:fine){
+  .pc-imgs-nav{display:flex;position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 1px 6px rgba(0,0,0,.25);font-size:22px;line-height:1;align-items:center;justify-content:center;cursor:pointer;color:#222;opacity:0;transition:opacity .15s;z-index:3;padding-bottom:3px}
+  .pc-imgs-nav.prev{left:8px}.pc-imgs-nav.next{right:8px}
+  .pc-imgs:hover .pc-imgs-nav{opacity:1}
+}
+.hp-cards-wrap{position:relative}
+@media (hover:hover) and (pointer:fine){ .hp-cards-wrap:hover .pc-imgs-nav{opacity:1} }
 </style>
 </head>
 <body>
@@ -3622,9 +3630,23 @@ function _postImgsHtml(p){
   if(imgs.length===1) return `<img class="pc-img" src="${imgs[0]}" alt="" onclick="openImgViewer(this.src)">`;
   const slides=imgs.map(s=>`<img class="pc-img" src="${s}" alt="" onclick="openImgViewer(this.src)">`).join('');
   const dots=imgs.map((_,i)=>`<span class="pid${i===0?' on':''}"></span>`).join('');
-  return `<div class="pc-imgs"><div class="pc-imgs-scroll" onscroll="_pcImgScroll(this)">${slides}</div><div class="pc-imgs-count">1/${imgs.length}</div><div class="pc-imgs-dots">${dots}</div></div>`;
+  // 컴퓨터(마우스)에서는 사진 위에 마우스를 올리면 ‹ › 화살표가 보인다(폰은 손가락으로 넘김 — 화살표 안 보임)
+  return `<div class="pc-imgs"><div class="pc-imgs-scroll" onscroll="_pcImgScroll(this)">${slides}</div><div class="pc-imgs-count">1/${imgs.length}</div><div class="pc-imgs-dots">${dots}</div>`
+    +(imgs.length<2?'</div>':`<button class="pc-imgs-nav prev" onclick="_pcImgNav(this,-1,event)" aria-label="이전 사진">‹</button><button class="pc-imgs-nav next" onclick="_pcImgNav(this,1,event)" aria-label="다음 사진">›</button></div>`);
 }
 // 캐러셀 스크롤 → 현재 몇 번째인지 카운터·점 갱신
+function _hpCardsNav(btn,dir,e){
+  if(e) e.stopPropagation();
+  const sc=btn.parentElement.querySelector('.hp-cards'); if(!sc) return;
+  const card=sc.firstElementChild; const w=card?card.getBoundingClientRect().width+parseFloat(getComputedStyle(sc).columnGap||getComputedStyle(sc).gap||0):sc.clientWidth;
+  sc.scrollBy({left:dir*w, behavior:'smooth'});
+}
+function _pcImgNav(btn,dir,e){
+  if(e) e.stopPropagation();
+  const sc=btn.parentElement.querySelector('.pc-imgs-scroll'); if(!sc) return;
+  const w=sc.clientWidth; const i=Math.round(sc.scrollLeft/w)+dir;
+  sc.scrollTo({left:Math.max(0,i)*w, behavior:'smooth'});
+}
 function _pcImgScroll(el){
   const w=el.clientWidth||1, n=el.children.length;
   const i=Math.max(0,Math.min(n-1,Math.round(el.scrollLeft/w)));
@@ -4645,7 +4667,7 @@ function _mkHotSection(g, type){
   const slides=posts.map(p=>`<div class="hp-slide" data-pid="${p.id}"></div>`).join('');
   const dots=posts.map((_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
   const emptyRow = (type==='fest' && !posts.length) ? `<div class="hp-fest-empty">아직 글이 없어요 · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>` : '';
-  sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
+  sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
   sec.querySelectorAll('.hp-slide').forEach((sl,i)=>{
     const card=mkCard(posts[i]); delete card.dataset.lat; delete card.dataset.lng;
