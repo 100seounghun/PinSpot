@@ -9513,6 +9513,7 @@ function _srchShowMapOnly(){
   if(srchMapObj){ srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0; _drawMyLoc(srchMapObj, srchMapMarkers); setTimeout(()=>srchMapObj.relayout(),60); }
 }
 function onSearchInput(v){
+  _srchPicked=false;   // 다시 타이핑하면 자동완성 다시 허용
   _srchQ=(v||'').trim();
   document.getElementById('srchClear').style.display=_srchQ?'block':'none';
   const hint=document.getElementById('srchHint'); if(hint) hint.style.display=_srchQ?'none':'block';
@@ -9567,7 +9568,7 @@ const _shortAddr=a=>(a||'').split(/\s+/).slice(0,2).join(' ');
 // ③ 카카오 장소 자동완성 — 위치 제한 없이 정확도(유명도) 순, 거른 뒤 로컬 항목 뒤에. 활동 있는 곳이 위로, 전체 10줄.
 function _kakaoAc(q){
   const catM=q.match(/(카페|맛집)\s*$/), cat=catM?catM[1]:null;
-  const render=(data)=>{ if(_srchQ!==q) return;
+  const render=(data)=>{ if(_srchQ!==q || _srchPicked) return;   // 이미 골랐으면(엔터·탭) 늦게 온 결과로 목록을 다시 띄우지 않음
     const loc=_localAcItems(q);
     const seen=new Set(loc.filter(i=>i.type==='place').map(i=>i.name.replace(/\s+/g,'').toLowerCase()));
     const kk=(data||[]).filter(p=>_acKeepKakao(p,cat) && !seen.has((p.place_name||'').replace(/\s+/g,'').toLowerCase()))
@@ -9601,6 +9602,7 @@ function _kakaoAc(q){
 }
 let _srchAcItems=[];
 function _renderSrchAc(items){
+  if(_srchPicked){ _hideSrchAc(); return; }   // 이미 결과를 골랐으면 목록을 다시 띄우지 않음
   items.forEach(it=>{ if(it.type==='place' && it.act===undefined){ const a=_acActivity(it.lat,it.lng); it.act=a.n; it.hot=a.hot; } });
   _srchAcItems=items;
   const ac=document.getElementById('srchAc'); if(!ac) return;
@@ -9613,7 +9615,7 @@ function _renderSrchAc(items){
 }
 function pickSrchAc(i){
   const it=_srchAcItems[i]; if(!it) return;
-  _hideSrchAc();
+  _srchPicked=true; _hideSrchAc();
   try{ document.getElementById('srchInp').blur(); }catch(e){}
   if(it.type==='space'){ _openSpaceResults(it); return; }
   if(it.type==='region'){ _openRegionFeed(it); return; }
@@ -9634,7 +9636,10 @@ function _openRegionFeed(it){
   });
   setTimeout(()=>once(null), 2500);
 }
+let _srchPicked=false;
 function searchSubmit(){
+  _srchPicked=true; _hideSrchAc(); try{ document.getElementById('srchInp').blur(); }catch(e){}
+  if(!_srchAcItems.length && _srchQ) _srchAcItems=_localAcItems(_srchQ);   // 자동완성이 뜨기 전에 엔터를 쳐도 바로 지역 피드로
   if(_srchAcItems.length){ const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0]; pickSrchAc(_srchAcItems.indexOf(first)); }
 }
 // ── 지역 피드(검색 탭 안) ── 지도 240px(위, 고정) + 그 지역의 홈 같은 피드(게시물·🔥·🎪·⭐). 탭 이동 없음.
