@@ -1247,6 +1247,11 @@ div:has(> .map-pulse-ring){pointer-events:none}
 /* 모먼트: 위치는 체크인으로만 — 지도 검색·탭으로 위치 바꾸기 숨김 */
 .mk-map-wrap.ck-only .mk-map-search{display:none}
 .mk-map-wrap.ck-only .mk-map-tap{pointer-events:none}
+/* 모먼트: 지도 없이 체크인한 곳 이름만(위치는 체크인으로 정해지므로 지도로 고를 일이 없음, 12-15) */
+.mk-map-wrap.ck-only{height:auto;background:none;overflow:visible}
+.mk-map-wrap.ck-only #postMap,.mk-map-wrap.ck-only .mk-map-tap{display:none}
+.mk-map-wrap.ck-only .mk-map-loc{position:static;box-shadow:none;border:1.5px solid var(--border);cursor:default}
+.mk-map-wrap.ck-only #locRowTag{display:none}
 .hp-tag.fest{color:#DB2777}
 .hp-fest-empty{padding:12px 16px 14px;font-size:13px;color:var(--text2)}
 .hp-fest-empty button{border:none;background:none;color:var(--brand-strong);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;padding:0}
@@ -3916,7 +3921,7 @@ function viewCkPlaceOnMap(id){
 function pickCkPlace(id){
   const c=S.g('checkins',[]).find(x=>x.id===id);
   if(!c) return;
-  if(_ckPreviewId!==id){
+  if(false && _ckPreviewId!==id){   // (예전) 첫 탭 미리보기 → 두 번째 탭 선택. 이제 한 번 탭 = 바로 선택 + 목록 닫힘(12-15)
     _ckPreviewId=id;
     document.querySelectorAll('.ckplace-item.previewing').forEach(e=>e.classList.remove('previewing'));
     const row=document.getElementById('cpi-'+id); if(row) row.classList.add('previewing');
@@ -4191,6 +4196,7 @@ function setPostKind(k){
   document.getElementById('pkPin').classList.toggle('active',k==='pin');
   _renderKindBar();
   updateLocTxt();   // 종류에 따라 위치 문구·잠금 상태가 달라지므로 항상 다시 그린다
+  if(k!=='moment' && postMapObj) setTimeout(()=>{ postMapObj.relayout(); _updatePostMap(); },60);   // 모먼트→핀 전환 시 숨었던 지도 다시 맞춤
 }
 // ① 종류 설명 바(SVG: "모먼트에 대한 설명") — 탭하면 모먼트/핀 선택지 펼침
 function _renderKindBar(){
@@ -8460,9 +8466,9 @@ function addDemo(silent){
 function _seedDemoCheckins(now, H){
   let ck=S.g('checkins',[]).filter(c=>!c._demo);
   const mine=[
-    {lat:LOC.lat,       lng:LOC.lng,       place:'부평역',          h:1},
-    {lat:LOC.lat+0.004, lng:LOC.lng+0.003, place:'부평 문화의거리', h:20},
-    {lat:LOC.lat-0.005, lng:LOC.lng+0.006, place:'부평공원',        h:70},
+    {lat:37.4895,       lng:126.7235,      place:'부평역',          h:1},    // 실제 좌표(이름과 위치가 맞게)
+    {lat:37.4920,       lng:126.7228,      place:'부평 문화의거리', h:20},
+    {lat:37.4997,       lng:126.7097,      place:'부평공원',        h:70},
     {lat:37.4979,       lng:127.0276,      place:'강남역',          h:5},
     {lat:37.5446,       lng:127.0560,      place:'성수동 카페거리', h:30},
     {lat:37.5563,       lng:126.9236,      place:'홍대입구역',      h:52}
@@ -8471,7 +8477,7 @@ function _seedDemoCheckins(now, H){
   // 타인(프로필 체크인 마커 확인용)
   const others=[
     {uid:'d1', lat:37.4981, lng:127.0271, place:'강남역',          h:24},
-    {uid:'d3', lat:LOC.lat+0.003, lng:LOC.lng-0.002, place:'부평 문화의거리', h:33},
+    {uid:'d3', lat:37.4922, lng:126.7231, place:'부평 문화의거리', h:33},
     {uid:'d6', lat:37.5560, lng:126.9240, place:'홍대입구역',      h:44}
   ];
   others.forEach((c,i)=> ck.push({id:'cio_'+i+'_'+uid(), uid:c.uid, lat:c.lat, lng:c.lng, place:c.place, ts:now-Math.round(c.h*H), _demo:true}));
@@ -8519,7 +8525,7 @@ function addFestivalStoryDemos(){
 // Auto-seed demo posts on every entry so they survive localStorage wipes
 // (private mode, ngrok domain rotation, manual data clear, etc.).
 // Only seeds when no demo content exists — never wipes user interactions.
-const DEMO_VER='v14';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신
+const DEMO_VER='v15';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신
 function ensureDemoPosts(){
   const posts=S.posts();
   const oldUids=new Set(['d1','d2','d3','d4','d5','d6','d7']);   // 옛 데모(플래그 없던 것)도 감지
