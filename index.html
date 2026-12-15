@@ -570,6 +570,8 @@ textarea.pta:focus{border-color:var(--primary)}
 .hp-act b{color:#EF4444}
 .hp-stats{display:inline-flex;gap:9px;font-size:12px;font-weight:700;color:var(--text2);white-space:nowrap;flex-shrink:0}
 .hp-stats .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;vertical-align:-2px;margin-right:2px}
+.hp-stats .ic-pm{width:14px;height:14px;vertical-align:-2px;margin-right:2px}
+.hp-stats .ic-pm .pm-h{fill:none;stroke:currentColor;stroke-width:1.3}
 .hp-more{border:1.5px solid var(--text);background:#fff;border-radius:10px;padding:4px 9px;font-size:11px;font-weight:800;line-height:1.25;text-align:center;color:var(--text);cursor:pointer;font-family:inherit;flex-shrink:0;white-space:nowrap}
 .hp-more:active{background:var(--bg)}
 .hp-info-toggle{display:inline-flex;align-items:center;gap:4px;margin:0 14px 8px;border:none;background:none;padding:0;font-size:12.5px;font-weight:700;color:var(--text2);cursor:pointer;font-family:inherit}
@@ -1323,8 +1325,16 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .ih-name b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
 .ih-sub{margin-top:3px;font-size:12.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ih-sub:empty{display:none}
-.ih-stats{margin-top:7px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:var(--text3)}
-.ih-stats .hp-stats{color:var(--text3)}
+.ih-stats{margin-top:9px;display:flex;align-items:center;gap:16px}
+.ih-st{display:inline-flex;align-items:center;gap:4px;border:none;background:none;padding:0;font-size:13px;font-weight:700;color:var(--text2);font-family:inherit;position:relative}
+button.ih-st{cursor:pointer}
+button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;bottom:-10px}
+.ih-st .ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.ih-st .ic-pm{width:19px;height:19px;vertical-align:0}
+.ih-st .ic-pm .pm-h{fill:none;stroke:currentColor;stroke-width:1.3}
+.ih-pm.on{color:var(--primary)}
+.ih-pm.on .ic-pm .pm-h{fill:currentColor}
+.ih-cnt{margin-left:auto;font-size:12px;font-weight:700;color:var(--text3)}
 .ih-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .ih-acts a.sp-btn{text-decoration:none;display:inline-block}
 .ih-desc{margin-top:10px;font-size:13px;line-height:1.55;color:var(--text2);cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1622,16 +1632,6 @@ div:has(> .map-pulse-ring){pointer-events:none}
     </div>
   </div>
   <div class="prof-map-wrap" id="profMapWrap"><div id="profMapEl"></div>
-    <!-- 우상단: 지도 설정(스케일 · 게시물/체크인/저장 표시) -->
-    <button class="prof-map-set-btn" id="profMapSetBtn" onclick="toggleProfMapSettings()" title="지도 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="8" cy="18" r="2" fill="#fff"/></svg></button>
-    <div class="prof-map-settings" id="profMapSettings" style="display:none">
-      <div class="pms-row">
-        <button class="pms-tog on" data-k="posts" onclick="toggleProfMapKind('posts',this)">게시물</button>
-        <button class="pms-tog on" data-k="checkins" onclick="toggleProfMapKind('checkins',this)">체크인</button>
-        <button class="pms-tog on" data-k="saved" onclick="toggleProfMapKind('saved',this)">저장</button>
-      </div>
-      <div class="pms-scale"><span>스케일</span><input type="range" id="profScaleInp" min="1" max="9" step="1" oninput="setProfMapLevel(+this.value)"><span id="profScaleLbl"></span></div>
-    </div>
     <button class="home-loc-btn" onclick="centerProfMap()" title="내 위치로 이동">◎</button>
   </div>
   <!-- 세그먼트: 지도 아래 한 줄(SVG) -->
@@ -1966,6 +1966,17 @@ div:has(> .map-pulse-ring){pointer-events:none}
               <button class="seg-opt" data-v="none" onclick="setDmAllow('none')">받지 않기</button>
             </div>
           </div>
+        </div>
+
+        <!-- 프로필 지도에 보일 것(예전엔 프로필 지도 오른쪽 위 버튼) -->
+        <div class="s-label">프로필 지도에 보일 것</div>
+        <div class="s-card">
+          <label class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">📌</div><div class="s-txt"><div class="t">내 게시물</div></div>
+            <span class="s-switch"><input type="checkbox" id="setPmPosts" onchange="setProfMapKind('posts',this.checked)"><span class="s-track"></span><span class="s-thumb"></span></span></label>
+          <label class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">✓</div><div class="s-txt"><div class="t">체크인</div></div>
+            <span class="s-switch"><input type="checkbox" id="setPmCheckins" onchange="setProfMapKind('checkins',this.checked)"><span class="s-track"></span><span class="s-thumb"></span></span></label>
+          <label class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">♡</div><div class="s-txt"><div class="t">핀마크한 곳</div></div>
+            <span class="s-switch"><input type="checkbox" id="setPmSaved" onchange="setProfMapKind('saved',this.checked)"><span class="s-track"></span><span class="s-thumb"></span></span></label>
         </div>
 
         <!-- 위치 반경 -->
@@ -3011,6 +3022,8 @@ function _runDeepLink(){
   try{ params = new URLSearchParams(location.search); }catch(e){ return; }
   const postId = params.get('post');
   const festId = params.get('festival');
+  const placeNm = params.get('place'), ll=(params.get('ll')||'').split(',').map(Number);
+  if(placeNm && ll.length===2 && _validLatLng(ll[0],ll[1])){ setTimeout(()=>openPlacePage({name:placeNm, lat:ll[0], lng:ll[1]}),400); return; }   // 장소 공유 링크 → 장소 페이지
   if(postId){
     const p = S.posts().find(x=>x.id===postId);
     if(p) openDetail(postId);
@@ -4739,7 +4752,7 @@ function _mkHotSection(g, type){
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">⭐ popular</span>
       <span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>게시물 ${g.count}개</small></span>
-      <span class="hp-stats"><span>${IC_BM}${fmtCount(st.saves)}</span><span>${IC_SHARE}${fmtCount(st.shares)}</span><span>${IC_HEART}${fmtCount(st.likes)}</span></span>
+      <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves)}</span><span>${IC_SHARE}${fmtCount(st.shares)}</span><span>${IC_HEART}${fmtCount(st.likes)}</span></span>
       <button class="hp-more" onclick="openPopularPlace('${g.key}')">게시물<br>더보기</button>
     </div>`;
   }
@@ -4924,14 +4937,23 @@ function renderNewsFeed(targetEl, opts){
 //  이름 / 한 줄 설명(분류·주소 또는 기간·장소) / 숫자(북마크·공유·좋아요·게시물) / [핀마크][글쓰기][전화][홈페이지] / 소개 두 줄(누르면 펼침)
 function _infoHead(o){
   const st=o.stats||{saves:0,shares:0,likes:0};
+  // 숫자 줄 = 카드의 [북마크·공유·하트]와 같은 모양. 장소라서 맨 앞은 북마크 대신 핀마크(누르면 핀마크/해제), 공유는 누르면 공유 창. 하트는 이곳 글들이 받은 좋아요 합(표시만).
   return `<div class="ih" id="${o.id}">
     <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
     <div class="ih-sub">${esc(o.sub||'')}</div>
-    <div class="ih-stats"><span class="hp-stats"><span>${IC_BM}${fmtCount(st.saves)}</span><span>${IC_SHARE}${fmtCount(st.shares)}</span><span>${IC_HEART}${fmtCount(st.likes)}</span></span><span>게시물 ${o.count||0}개</span></div>
-    <div class="ih-acts"><button class="sp-btn${o.saved?' on':''}" onclick="${o.onSave}">${IC_PM}${o.saved?'핀마크됨':'핀마크'}</button><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button></div>
+    <div class="ih-stats">
+      <button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM}<span>${fmtCount(st.saves+(o.saved?1:0))}</span></button>
+      <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}<span>${fmtCount(st.shares)}</span></button>
+      <span class="ih-st">${IC_HEART}<span>${fmtCount(st.likes)}</span></span>
+      <span class="ih-cnt">게시물 ${o.count||0}개</span>
+    </div>
+    <div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button></div>
     <div class="ih-desc" onclick="this.classList.toggle('open')"></div>
   </div>`;
 }
+// 핀마크 버튼(숫자 줄 맨 앞) 상태 반영 — 켜지면 하트가 채워지고 숫자 +1
+function _ihPmPaint(btn,on){ if(!btn) return; btn.classList.toggle('on',on); const n=+btn.dataset.n||0; const sp=btn.querySelector('span'); if(sp) sp.textContent=fmtCount(n+(on?1:0)); }
+function _sharePlace(name,lat,lng){ const link=_appBaseUrl()+'?place='+encodeURIComponent(name)+'&ll='+(+lat).toFixed(5)+','+(+lng).toFixed(5); openShareSheet({title:'PinSpot 장소', text:`📍 ${name} — PinSpot에서 이곳의 글 보기\n${link}`, url:link}); }
 // 늦게 오는 정보(주소·전화·홈페이지·소개)를 채운다
 function _infoHeadFill(id, d){
   const root=document.getElementById(id); if(!root||!d) return;
@@ -4945,14 +4967,15 @@ function _festIsSaved(g){ return isPlaceSaved({placeId:null, lat:g.lat, lng:g.ln
 function festPinmark(btn,key){
   const g=_hotPlaceCache[key]; if(!g) return;
   const on=togglePlaceSave({placeId:null, lat:g.lat, lng:g.lng, name:g.name, cat:'축제'});
-  if(btn){ btn.classList.toggle('on',on); btn.innerHTML=IC_PM+(on?'핀마크됨':'핀마크'); }
+  _ihPmPaint(btn,on);
 }
+function festShare(key){ const g=_hotPlaceCache[key]; if(g) _sharePlace(g.name,g.lat,g.lng); }
 function _festHead(g, count){
   const ev=g.ev||{};
   const dd=ev.dday==null?'':((ev.ongoing||ev.dday<=0)?'진행 중':`D-${ev.dday}`);
   const id='ih-'+Math.random().toString(36).slice(2,8);
   const html=_infoHead({id, tag:'<span class="hp-tag fest">🎪</span>', name:g.name||'축제', sub:[ev.date,dd,ev.place].filter(Boolean).join(' · '),
-    stats:_groupStats(g), count, saved:_festIsSaved(g), onSave:`festPinmark(this,'${g.key}')`, onWrite:`_festWrite('${g.key}')`});
+    stats:_groupStats(g), count, saved:_festIsSaved(g), onSave:`festPinmark(this,'${g.key}')`, onShare:`festShare('${g.key}')`, onWrite:`_festWrite('${g.key}')`});
   const local=(ev.desc && ev.desc!==ev.place && !/공공데이터 기준/.test(ev.desc))?ev.desc:'';
   setTimeout(()=>{
     _infoHeadFill(id,{phone:ev.tel||'', desc:local});
@@ -5596,7 +5619,7 @@ function renderProfSaved(tl){
         el.innerHTML=`<div class="hp-sec-head">
             <span class="hp-tag pop" style="color:var(--primary)">${IC_PM}</span>
             <span class="hp-sec-name">${esc(sp.name)}<small>${sp.cat?esc(sp.cat):'핀마크한 곳'}</small></span>
-            <span class="hp-stats"><span>${IC_BM}${fmtCount(st.saves)}</span><span>${IC_SHARE}${fmtCount(st.shares)}</span><span>${IC_HEART}${fmtCount(st.likes)}</span></span>
+            <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves)}</span><span>${IC_SHARE}${fmtCount(st.shares)}</span><span>${IC_HEART}${fmtCount(st.likes)}</span></span>
             <button class="hp-more" onclick="openSavedPlacePosts('${sp.id}')">게시물<br>더보기</button>
           </div>`;
         el.querySelector('.hp-sec-name').addEventListener('click',()=>focusSavedPlace(sp.id));
@@ -5698,6 +5721,7 @@ function _syncProfMapSettingsUI(){
   const inp=document.getElementById('profScaleInp'); if(inp) inp.value=_profMapLevel;
   const lbl=document.getElementById('profScaleLbl'); if(lbl) lbl.textContent=_profMapLevel<=3?'가깝게':_profMapLevel<=6?'보통':'멀리';
 }
+function setProfMapKind(k,on){ _profMapShow[k]=!!on; S.s('profMapShow',_profMapShow); if(document.getElementById('s-profile').classList.contains('active')) initProfMapAll(); }
 function toggleProfMapKind(k,btn){ _profMapShow[k]=_profMapShow[k]===false; S.s('profMapShow',_profMapShow); if(btn) btn.classList.toggle('on',_profMapShow[k]!==false); initProfMapAll(); }
 function setProfMapLevel(v){ _profMapLevel=Math.max(1,Math.min(9,+v||5)); S.s('profMapLevel',_profMapLevel); if(profMapObj) profMapObj.setLevel(_profMapLevel); _syncProfMapSettingsUI(); }
 
@@ -8739,6 +8763,7 @@ function openSettingsModal(){
   // 알림 토글 상태(기본 ON) — 발견형(주변·저장한 곳 근처)이 핵심이라 기본 켬
   const _tg=(id,key)=>{ const el=document.getElementById(id); if(el) el.checked = S.g('set_'+key,1)!=0; };
   _tg('setNtfNearby','ntfNearby'); _tg('setNtfSavedNear','ntfSavedNear');
+  [['setPmPosts','posts'],['setPmCheckins','checkins'],['setPmSaved','saved']].forEach(([id,k])=>{ const el=document.getElementById(id); if(el) el.checked=_profMapShow[k]!==false; });
   // SVG 설정 항목들 초기 표시
   const an=document.getElementById('setAcctName'); if(an&&ME) an.textContent=ME.name;
   const ai=document.getElementById('setAcctId'); if(ai&&ME) ai.textContent='@'+ME.id.replace('u_','user');
@@ -10055,7 +10080,7 @@ function _renderSearchPlace(){
   const saved=isPlaceSaved({placeId:pl.placeId||null, lat:pl.lat, lng:pl.lng, name:pl.name});
   const body=document.getElementById('srchBody');
   body.innerHTML=_infoHead({id:'spHead', name:pl.name||'장소', sub:[pl.cat,_shortAddr(pl.address)].filter(Boolean).join(' · '),
-    stats:st, count:posts.length, saved, onSave:'toggleSaveSearchPlace(this)', onWrite:'writeAtSearchPlace()'});
+    stats:st, count:posts.length, saved, onSave:'toggleSaveSearchPlace(this)', onShare:'shareSearchPlace()', onWrite:'writeAtSearchPlace()'});
   if(pl.url) _infoHeadFill('spHead',{url:pl.url, urlLabel:'카카오맵'});
   // 분류·주소·전화는 카카오에서 찾아 채운다(이 장소를 보고 있는 동안만)
   if(!/ 근처$/.test(pl.name||'')) _placeBasicData(g, d=>{ if(_srchPlace!==pl) return;
@@ -10077,6 +10102,7 @@ function _renderSearchPlace(){
   }
   const sc=document.getElementById('s-search'); if(sc) sc.scrollTop=0;
 }
+function shareSearchPlace(){ const pl=_srchPlace; if(pl) _sharePlace(pl.name,pl.lat,pl.lng); }
 function toggleSpInfo(btn){
   const box=document.getElementById('spInfo'); if(!box) return;
   const open=box.style.display==='none'; box.style.display=open?'block':'none'; btn.classList.toggle('open',open);
@@ -10091,7 +10117,7 @@ function checkinAtSearchPlace(){
 function toggleSaveSearchPlace(btn){
   const pl=_srchPlace; if(!pl) return;
   const on=togglePlaceSave({placeId:pl.placeId||null, lat:pl.lat, lng:pl.lng, name:pl.name, cat:pl.cat||null});
-  if(btn){ btn.classList.toggle('on',on); btn.innerHTML=IC_PM+(on?'핀마크됨':'핀마크'); }
+  _ihPmPaint(btn,on);
 }
 function writeAtSearchPlace(){
   const pl=_srchPlace; if(!pl) return;
