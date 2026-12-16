@@ -1355,7 +1355,10 @@ div:has(> .map-pulse-ring){pointer-events:none}
 #s-post .mk-map-wrap.ck-only.has-ck .mk-map-loc{display:none}
 /* 장소·축제 공용 정보 머리(이름 / 한 줄 설명 / 숫자 / 버튼 / 소개 두 줄) */
 .ih{background:#fff;padding:12px 14px 12px;border-bottom:1px solid var(--border)}
-.ih-name{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800;color:var(--text)}
+.ih-top{display:flex;align-items:center;gap:14px}
+.ih-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800;color:var(--text)}
+.ih-box{margin-top:10px}
+.ih-more .car{font-size:10px;color:var(--text3)}
 .ih-name b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
 .ih-sub{margin-top:3px;font-size:12.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ih-sub:empty{display:none}
@@ -1820,6 +1823,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   </div>
   <div class="prof-map-wrap" id="uprofMapWrap"><div id="uprofMapEl"></div>
     <button class="home-loc-btn" onclick="centerUprofMap()" title="내 위치로 이동">◎</button>
+    <button class="map-opt-btn" onclick="toggleMapOpt('uprof')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
   </div>
   <!-- 내 프로필과 같은 모양: [게시물][체크인] 칸 + 사진 격자(누르면 글이 죽 이어지고 지도가 따라감). 저장 칸은 본인만 -->
   <div class="prof-seg" id="uprofSeg">
@@ -5017,29 +5021,42 @@ function renderNewsFeed(targetEl, opts){
 // 서브모드 피드(핫플/명소 '게시물 더보기'): 그 범위 안 게시물만, 일반 카드로. 상단에 작은 헤더(이름 · N개).
 // 장소·축제 공용 정보 머리 — 장소 페이지와 축제 피드가 같은 모양을 쓴다.
 //  이름 / 한 줄 설명(분류·주소 또는 기간·장소) / 숫자(북마크·공유·좋아요·게시물) / [핀마크][글쓰기][전화][홈페이지] / 소개 두 줄(누르면 펼침)
+const _ihData={};   // 머리별 '정보 더보기' 내용(주소·전화·홈페이지·소개 등) — 늦게 오는 정보도 여기에 합쳐 다시 그림
 function _infoHead(o){
   const st=o.stats||{saves:0,shares:0,likes:0};
-  const nav=o.nav&&_validLatLng(o.nav.lat,o.nav.lng)?o.nav:null;
-  const km=(nav&&LOC)?dist(LOC.lat,LOC.lng,nav.lat,nav.lng):null;
-  const dtxt=km==null?'':(km<1000?Math.round(km/10)*10+'m':(km/1000).toFixed(km<10000?1:0)+'km');
-  const navJs=nav?`_navTo('${esc(nav.name||o.name||'').replace(/'/g,"\\'")}',${nav.lat},${nav.lng})`:'';
-  const meta=[o.visit?`방문 인증 ${fmtCount(o.visit)}명`:'', o.week?`이번 주 글 ${fmtCount(o.week)}개`:''].filter(Boolean).join(' · ');
-  // 순서: 이름 → 분류·거리 → 주소(누르면 길찾기) → 누르는 숫자 줄(핀마크·공유·하트) → 방문 인증·이번 주 글 → 버튼(글쓰기·길찾기·전화·카카오맵/홈페이지) → 소개 두 줄
-  return `<div class="ih" id="${o.id}" data-dist="${dtxt}">
-    <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
-    <div class="ih-sub">${esc([o.sub,dtxt].filter(Boolean).join(' · '))}</div>
-    <div class="ih-addr"${navJs?` onclick="${navJs}"`:''}>${esc(o.addr||'')}</div>
-    <div class="ih-stats">
+  _ihData[o.id]={addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
+  // 모양(12-16 사용자 결정): 이름 옆에 핀마크(숫자)·공유 / 한 줄(분류 · 게시물 수) / [글쓰기][정보 더보기] — 주소·전화·홈페이지·소개는 '정보 더보기' 안에. 하트·거리는 없음.
+  // 지역(plain)은 장소가 아니라서 이름과 한 줄만.
+  const sub=o.plain ? [o.sub, `게시물 ${o.count||0}개`, o.week?`이번 주 ${fmtCount(o.week)}개`:''].filter(Boolean).join(' · ')
+                    : [o.sub, `게시물 ${o.count||0}개`].filter(Boolean).join(' · ');
+  return `<div class="ih" id="${o.id}">
+    <div class="ih-top">
+      <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
       ${o.plain?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM}<span>${fmtCount(st.saves+(o.saved?1:0))}</span></button>
-      <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}<span>${fmtCount(st.shares)}</span></button>`}
-      <span class="ih-st">${IC_HEART}<span>${fmtCount(st.likes)}</span></span>
-      <span class="ih-cnt">게시물 ${o.count||0}개</span>
+      <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}</button>`}
     </div>
-    <div class="ih-meta">${meta}</div>
-    <div class="ih-acts">${o.plain?'':`<button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button>`}${navJs?`<button class="sp-btn" onclick="${navJs}">길찾기</button>`:''}</div>
-    <div class="ih-desc" onclick="this.classList.toggle('open')"></div>
+    <div class="ih-sub">${esc(sub)}</div>
+    ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button><button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
+    <div class="hp-info ih-box" style="display:none"></div>`}
   </div>`;
 }
+function _ihToggleMore(id,btn){
+  const root=document.getElementById(id); if(!root) return; const box=root.querySelector('.ih-box'); if(!box) return;
+  const open=box.style.display==='none'; box.style.display=open?'block':'none';
+  if(btn){ btn.classList.toggle('on',open); btn.innerHTML=(open?'정보 접기 <span class="car">▴</span>':'정보 더보기 <span class="car">▾</span>'); }
+  if(open) _ihRenderMore(id);
+}
+function _ihRenderMore(id){
+  const root=document.getElementById(id), d=_ihData[id]; if(!root||!d) return; const box=root.querySelector('.ih-box'); if(!box) return;
+  const row=(k,v)=>v?`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`:'';
+  const meta=[d.visit?`방문 인증 ${fmtCount(d.visit)}명`:'', d.week?`이번 주 글 ${fmtCount(d.week)}개`:''].filter(Boolean).join(' · ');
+  box.innerHTML = row('주소', (d.addr?esc(d.addr):'')+(d.nav?`${d.addr?' · ':''}<a href="javascript:void 0" onclick="_ihNav('${id}')">길찾기</a>`:''))
+    + row('전화', d.phone?`<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`:'')
+    + row(d.urlLabel||'홈페이지', d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${d.urlLabel==='카카오맵'?'카카오맵에서 보기':'열기'}</a>`:'')
+    + row('활동', meta) + row('소개', d.desc?esc(d.desc):'')
+    || '<div class="row"><span class="v">아직 정보가 없어요</span></div>';
+}
+function _ihNav(id){ const d=_ihData[id]; if(d&&d.nav) _navTo(d.nav.name, d.nav.lat, d.nav.lng); }
 // 길찾기 — 카카오맵에서 그 장소까지
 function _navTo(name,lat,lng){ window.open(`https://map.kakao.com/link/to/${encodeURIComponent(name||'목적지')},${lat},${lng}`,'_blank','noopener'); }
 // 이 장소에서 방문 인증한 사람 수 · 최근 7일 글 수
@@ -5049,13 +5066,10 @@ function _ihPmPaint(btn,on){ if(!btn) return; btn.classList.toggle('on',on); con
 function _sharePlace(name,lat,lng){ const link=_appBaseUrl()+'?place='+encodeURIComponent(name)+'&ll='+(+lat).toFixed(5)+','+(+lng).toFixed(5); openShareSheet({title:'PinSpot 장소', text:`📍 ${name} — PinSpot에서 이곳의 글 보기\n${link}`, url:link}); }
 // 늦게 오는 정보(주소·전화·홈페이지·소개)를 채운다
 function _infoHeadFill(id, d){
-  const root=document.getElementById(id); if(!root||!d) return;
-  if(d.sub) root.querySelector('.ih-sub').textContent=[d.sub, root.dataset.dist].filter(Boolean).join(' · ');
-  if(d.addr) root.querySelector('.ih-addr').textContent=d.addr;
-  const acts=root.querySelector('.ih-acts'); acts.querySelectorAll('a.sp-btn').forEach(a=>a.remove());
-  if(d.phone) acts.insertAdjacentHTML('beforeend',`<a class="sp-btn" href="tel:${esc(d.phone)}">전화</a>`);
-  if(d.url) acts.insertAdjacentHTML('beforeend',`<a class="sp-btn" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.urlLabel||'홈페이지')}</a>`);
-  if(d.desc) root.querySelector('.ih-desc').textContent=d.desc;
+  const root=document.getElementById(id), cur=_ihData[id]; if(!root||!cur||!d) return;
+  Object.keys(d).forEach(k=>{ if(d[k]) cur[k]=d[k]; });
+  if(d.sub){ cur.cat=d.sub; const sub=root.querySelector('.ih-sub'); if(sub && !cur.plain) sub.textContent=[cur.cat, `게시물 ${cur.count}개`].filter(Boolean).join(' · '); }
+  const box=root.querySelector('.ih-box'); if(box && box.style.display!=='none') _ihRenderMore(id);
 }
 function _festIsSaved(g){ return isPlaceSaved({placeId:null, lat:g.lat, lng:g.lng, name:g.name}); }
 function festPinmark(btn,key){
@@ -5603,7 +5617,8 @@ let _profMode='posts';
 let _profMapShow=S.g('profMapShow',{posts:true,checkins:true,saved:true});   // (예전 설정 — 이제 _mapShow가 대신함)
 // ── 지도에 보일 것(홈·검색·프로필 지도 공용) — 켜고 끄는 건 '표시'뿐, 기록은 그대로 ──
 let _mapShow=Object.assign({checkins:true,saved:true,bookmarks:true}, S.g('mapShow',null)||{checkins:_profMapShow.checkins!==false, saved:_profMapShow.saved!==false});
-const _MAPOPT_WRAP={home:'homeMapWrap', srch:'srchMapWrap', prof:'profMapWrap'};
+const _MAPOPT_WRAP={home:'homeMapWrap', srch:'srchMapWrap', prof:'profMapWrap', uprof:'uprofMapWrap'};
+let _uprofCkShow=true;   // 다른 사람 프로필 지도에서 그 사람 체크인 보이기(그 화면에서만)
 // 내 표시(체크인·핀마크·북마크)를 지도에 그린다. o.ok(lat,lng)=그릴지, o.ckTap(c)=체크인 핀 눌렀을 때, o.wrap(ov,lat,lng)=배열에 넣을 모양
 function _drawMyMarks(mapObj, arr, o){
   if(!mapObj) return; o=o||{};
@@ -5631,6 +5646,8 @@ function _closeMapOpt(){ ['mapOptRow','mapOptPanel'].forEach(id=>{ const e=docum
 function _renderMapOptRow(){
   const row=document.getElementById('mapOptRow'); if(!row) return;
   const b=(k,ic,l)=>`<button class="mo-rb${_mapShow[k]!==false?' on':''}" onclick="setMapShow('${k}')" title="${l}" aria-label="${l}" aria-pressed="${_mapShow[k]!==false}">${ic}</button>`;
+  // 다른 사람 프로필: 그 사람 체크인만 켜고 끔(핀마크는 본인만 보는 것이라 없음)
+  if(row.dataset.w==='uprof'){ row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button><button class="mo-rb${_uprofCkShow?' on':''}" onclick="_uprofCkShow=!_uprofCkShow;_renderMapOptRow();if(uprofMapObj)initUprofMap(_uprofCurList)" title="체크인" aria-label="체크인">${IC_CKPIN}</button>`; return; }
   row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button>`
     + b('checkins',IC_CKPIN,'내 체크인') + b('saved',IC_PM,'핀마크');
 }
@@ -5640,7 +5657,7 @@ function toggleMapOptPanel(){
   const el=document.createElement('div'); el.id='mapOptPanel'; el.className='map-opt-panel'; el.dataset.w=row.dataset.w;
   row.parentNode.appendChild(el); _renderMapOpt();
 }
-function _mapOptLevel(w){ try{ const m=w==='home'?homeMapObj:w==='prof'?profMapObj:srchMapObj; if(m&&m.getLevel) return m.getLevel(); }catch(e){} return w==='prof'?_profMapLevel:_mapScalePref; }
+function _mapOptLevel(w){ try{ const m=w==='home'?homeMapObj:w==='prof'?profMapObj:w==='uprof'?uprofMapObj:srchMapObj; if(m&&m.getLevel) return m.getLevel(); }catch(e){} return w==='prof'?_profMapLevel:_mapScalePref; }
 function _renderMapOpt(){
   const el=document.getElementById('mapOptPanel'); if(!el) return;
   const w=el.dataset.w, lv=Math.max(1,Math.min(9,_mapOptLevel(w)));
@@ -5657,6 +5674,7 @@ function setMapOptLevel(v){
   const el=document.getElementById('mapOptPanel'); if(!el) return; const w=el.dataset.w; v=Math.max(1,Math.min(9,+v||4));
   if(w==='home'){ setMapScalePref(v); if(homeMapObj) homeMapObj.setLevel(v); }
   else if(w==='prof'){ _profMapLevel=v; S.s('profMapLevel',v); if(profMapObj) profMapObj.setLevel(v); }
+  else if(w==='uprof'){ if(uprofMapObj) uprofMapObj.setLevel(v); }
   else if(srchMapObj) srchMapObj.setLevel(v);
   const l=document.getElementById('moLvl'); if(l) l.textContent=v<=3?'가깝게':v<=6?'보통':'멀리';
 }
@@ -9746,7 +9764,7 @@ function initUprofMap(posts){
       uprofMapMarkers.push({ov,pid:p.id,lat:p.lat,lng:p.lng,img:_postImgs(p).length>0,p});
     });
     // 이 사용자의 체크인 마커 + 동네별 티어 뱃지
-    if(_curUserProf) _addCheckinOverlays(uprofMapObj, uprofMapMarkers, _curUserProf.uid, 'uprof');
+    if(_curUserProf && _uprofCkShow) _addCheckinOverlays(uprofMapObj, uprofMapMarkers, _curUserProf.uid, 'uprof');
     // 초기 위치: 가장 최근 게시물(리스트 맨 앞) 중심으로 가깝게. 스크롤 시 해당 게시물로 따라감.
     centerMapOnRecent(uprofMapObj, (posts||[]).map(p=>({lat:p.lat,lng:p.lng})), {level:4, fallback:LOC, emptyLevel:6, label:'상대 프로필'});
   });
