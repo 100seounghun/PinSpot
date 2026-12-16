@@ -1,7 +1,39 @@
 # PinSpot — Claude Code 작업 지침
 
-GPS 기반 하이퍼로컬 소셜 앱. 단일 `index.html`(CSS·HTML·JS 한 파일), localStorage 프로토타입, GitHub Pages 배포.
+GPS 기반 하이퍼로컬 소셜 앱. `index.html`(화면 뼈대) + `css/app.css`(모양) + `js/01…16-*.js`(동작), localStorage 프로토타입, GitHub Pages 배포. 파일 구성과 여러 대화가 나눠 일하는 법은 아래 '파일 지도'.
 백엔드(Supabase) 이관 예정. 이 파일의 원칙은 코드보다 우선한다 — 코드가 원칙과 어긋나면 코드가 틀린 것.
+
+## 파일 지도 · 여러 대화가 동시에 일하는 법 (12-16)
+
+앱은 한 파일이었던 것을 **순서 그대로 잘라** 담았다. 겉모습·동작은 같다.
+
+| 파일 | 들어 있는 것 | 주로 맡는 대화 |
+|---|---|---|
+| `index.html` | 화면 뼈대(HTML)·창(모달) 틀·설정 화면 글자. 맨 아래에 js 파일 목록 | 코드 수정 (디자인은 글자·순서만) |
+| `css/app.css` | 색·글자·버튼·여백 등 모양 전부 | **디자인** |
+| `js/01-core.js` | 전역 상태(ME·LOC·CURTAB…) | 코드 수정 |
+| `js/02-festival-data.js` | 축제 데이터 가져오기(공공데이터 API·견본 축제) | **축제** |
+| `js/03-base.js` | 저장(`S`)·위치·거리·체크인·북마크/핀마크 | 코드 수정 |
+| `js/04-feed.js` | 하단 탭 이동(`goTab`·`_tabFresh`·`_syncScr`)·홈 피드·카드(`mkCard`)·장소 열기(`openPlacePage`) | 코드 수정 |
+| `js/05-write.js` | 글쓰기·체크인 버튼·사진 편집 | 코드 수정 |
+| `js/06-social.js` | 좋아요·댓글·알림, 홈 피드의 🔥·⭐·🎪 묶음, 장소·축제 정보 머리(`_infoHead`), 축제 피드(`openFest`) | 코드 수정 / 축제(축제 부분) |
+| `js/07-profile.js` | 글 상세·내 프로필·지도 점 세 개 버튼(`toggleMapOpt`) | 코드 수정 |
+| `js/08-map.js` | 반경·카카오 지도·지도 한 장(`_SM`)·핀 그리기(`_placePin`)·홈 지도·핫플 더보기(`homeEnterSubMode`) | 코드 수정 |
+| `js/09-locpick-festival.js` | 위치 고르기 창, 축제 카드·(옛) 축제 창 | 코드 수정 / 축제 |
+| `js/10-demo.js` | 견본 글·체크인 만들기 | 코드 수정 |
+| `js/11-settings.js` | 설정 창·신고·차단 | 코드 수정 |
+| `js/12-festival-screen.js` | 축제 전체 화면 | **축제** |
+| `js/13-people.js` | 팔로우 목록·다른 사람 프로필 | 코드 수정 |
+| `js/14-helpers.js` | 아바타·창 열기(`openM`)·확인 창(`uiAsk`) 등 공용 도구 | 코드 수정 |
+| `js/15-search.js` | 검색 탭·장소 찾기 엔진·지역 피드·장소 화면(`_placeRender`) | 코드 수정 |
+| `js/16-messages.js` | 메시지, 뒤로가기 처리(맨 끝) | 코드 수정 |
+
+- 파일 이름은 대략이다(옛 순서대로 잘라서 섞인 곳이 있음). 함수 위치는 `grep -n "function 이름" js/*.js`로 찾는다.
+- **js 파일은 번호 순서로 읽힌다.** 순서를 바꾸지 말 것. 파일 맨 바깥에서 바로 실행되는 코드가 뒤 번호 파일의 함수를 부르면 안 된다(함수 안에서 부르는 건 괜찮다). 새 파일을 만들면 `index.html` 맨 아래 목록에 `<script src="js/NN-이름.js?v=…">`를 넣는다.
+- `css/app.css`에 SVG 그라데이션을 가리키는 `url(#…)` 규칙을 넣지 말 것(주소가 틀어진다) — 그런 규칙은 `index.html`의 작은 `<style>` 안에.
+- 화면에 보이는 글자·아이콘은 js 파일 안의 HTML 조각에 있는 것이 많다. 디자인 대화가 그것을 고칠 땐 그 줄만 고치고, 동작(함수)은 건드리지 않는다.
+- **여러 대화가 동시에 일할 때**: 시작할 때 `git pull`, 올릴 때 `python3 tools/stamp.py` → `git add -A && git commit` → `git pull --rebase` → push. 겹쳐서 멈추면 상대가 올린 내용을 살린 채 내 수정을 그 위에 다시 얹는다(상대 것을 지우지 않는다). `CLAUDE.md`는 자기가 정한 부분만 고친다. 맡은 파일 밖을 고쳐야 하면 먼저 사용자에게 말한다.
+- 대화끼리는 서로 한 말을 모른다 — 새로 정한 규칙은 반드시 이 파일에 적는다.
 
 ## ⚠️ 화면 구조의 단일 소스 = 사용자가 그린 SVG 와이어프레임 (2026-11-02)
 
@@ -111,7 +143,7 @@ SVG에 없는 걸 넣고 싶으면 먼저 물어본다. 아래 "화면별 구조
 ## 작업 방식
 
 - 큰 작업 전 `git add -A && git commit` 먼저. 작업 하나 끝나면 `/compact`. 명령은 하나씩.
-- 검증: 문법체크(node Function) + Playwright 스모크(카카오 모의 SDK로 지도 경로까지).
+- 검증: 문법체크(`for f in js/*.js; do node --check $f; done`) + Playwright 스모크(`python3 tools/build_preview.py` 후 `.preview/index.html`을 연다 — 카카오 모의 SDK로 지도 경로까지).
 - **전체 점검**(12-16): `/tmp/qa/audit.py` 방식 — 화면 44가지를 360px로 열어 ① 버튼·메뉴에 남은 이모지 ② 잘린 글자·화면 밖으로 나간 것 ③ 너무 작은 버튼 ④ 다음 행동 버튼 없는 빈 화면을 찾고, 화면 그림을 모아 눈으로 본다. 고장·정한 규칙 위반은 묻지 않고 고치고, 무엇을 보여줄지 같은 취향 문제는 짧은 목록으로만 묻는다.
-- **올릴 때마다 설정 화면 맨 아래 `#appVer`("버전 12-16 21:48")의 시각을 지금 시각(한국 시간)으로 바꾼다** — 사용자가 새 버전이 떴는지 확인하는 용도. 답변에도 그 시각을 적는다.
-- **미리보기 아티팩트**(대화창 옆, 어느 기기서든): 수정·푸시 후 `python3 tools/build_preview.py` → `.preview/index.html`을 아티팩트 slug `39b0398d-7484-425e-b33e-5c0eaf0b9a24`(https://claude.ai/artifact/88ApBj71eGxbQSLzRydRJB)로 재게시. 카카오 SDK는 `tools/kakao_preview_shim.js`(좌표대로 핀·원·동네이름, 끌기·확대 동작, 도로 그림은 없음), 데모 사진은 생성 그림으로 바꿔 넣음. 실제 지도 모양·카카오 검색 결과는 실제 사이트에서 확인.
+- **올리기 직전에 `python3 tools/stamp.py`** — 설정 화면 맨 아래 `#appVer`의 시각과 css·js 주소 뒤 `?v=` 값을 지금 시각(한국 시간)으로 바꾼다(`?v=`가 바뀌어야 휴대폰이 새 파일을 받는다). 사용자가 새 버전이 떴는지 확인하는 용도이니 답변에도 그 시각을 적는다.
+- **미리보기 아티팩트**(대화창 옆, 어느 기기서든): 수정·푸시 후 `python3 tools/build_preview.py`(나뉜 css·js를 한 파일로 다시 붙임) → `.preview/index.html`을 아티팩트 slug `39b0398d-7484-425e-b33e-5c0eaf0b9a24`(https://claude.ai/artifact/88ApBj71eGxbQSLzRydRJB)로 재게시. 카카오 SDK는 `tools/kakao_preview_shim.js`(좌표대로 핀·원·동네이름, 끌기·확대 동작, 도로 그림은 없음), 데모 사진은 생성 그림으로 바꿔 넣음. 실제 지도 모양·카카오 검색 결과는 실제 사이트에서 확인.
