@@ -43,6 +43,7 @@ function goTab(tab, _pushHist=true){
 function _ptrInd(){ let el=document.getElementById('ptrInd'); if(!el){ el=document.createElement('div'); el.id='ptrInd'; el.style.display='none'; document.body.appendChild(el); } return el; }
 function homeRefresh(){
   _feedFocus=null;
+  if(typeof _feedMixReroll==='function') _feedMixReroll();   // 새로고침하면 묶음(hot·popular·festival) 순서를 다시 섞는다
   // 쌓인 화면을 닫고 기록을 되감은 뒤에 홈이 켜진다 — 맨 위로 올리기까지 그 안에서 해야 한다(숨은 화면은 스크롤이 안 먹음)
   _tabFresh(()=>{
     goTab('home');

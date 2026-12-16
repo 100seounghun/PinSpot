@@ -377,7 +377,8 @@ function _radiusToLevel(r){
   if(r<=500) return 4;
   if(r<=1000) return 5;
   if(r<=3000) return 6;
-  return 7;
+  if(r<=5000) return 7;
+  return 8;
 }
 function initHomeMap(){
   _whenKakao(function(){

@@ -355,7 +355,7 @@ function _mkHotSection(g, type){
   } else if(type==='fest'){
     const ev=g.ev||{};
     head=`<div class="hp-sec-head">
-      <span class="hp-tag fest">🎪 festival</span>
+      <span class="hp-tag fest">🎪 ${g.near?'내 주변 축제':'festival'}</span>
       <span class="hp-sec-name">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>
       <button class="hp-more" onclick="homeEnterSubMode('fest','${g.key}')">게시물<br>더보기</button>
     </div>`;
@@ -485,9 +485,15 @@ function renderNewsFeed(targetEl, opts){
   const inRegionG = g => !RG || dist(RG.lat,RG.lng,g.lat,g.lng)<=RG.radius;
   const popular=catKeep?[]:_computeHotPlaces().filter(inRegionG).slice(0,2);   // ⭐ 인기 명소(누적, 지점)
   const trending=catKeep?[]:_computeTrending().filter(inRegionG).slice(0,2);   // 🔥 핫플레이스(급증, 범위)
-  // 🎪 축제: 홈은 내 위치 5km(또는 반경) 안, 지역 피드는 그 지역 안. 종류(카페·맛집) 필터 땐 생략.
+  // 🎪 축제(12-17 사용자 결정): 축제 하나 = 묶음 하나, 최대 2개를 글 사이에 떨어뜨려 넣는다.
+  //   홈: 내 위치 10km(FEST_NEAR_M) 안에 있으면 그 축제들('내 주변 축제'), 없으면 가까운 순으로 다른 축제('festival').
+  //   지역 피드는 그 지역 안. 종류(카페·맛집) 필터 땐 생략.
   const fBase = RG ? {lat:RG.lat,lng:RG.lng} : (FEED_LOC||LOC);
-  const fests = catKeep ? [] : _computeFestivals(fBase, RG ? RG.radius*1.5 : Math.max(RADIUS,5000));
+  let fests = catKeep ? [] : _computeFestivals(fBase, RG ? RG.radius*1.5 : FEST_NEAR_M);
+  if(!RG && !catKeep){
+    if(fests.length) fests.forEach(g=>{ g.near=true; });
+    else if(fBase) fests = _computeFestivals(fBase, Infinity);
+  }
   // 같은 곳이 축제 기간에 핫·인기 조건도 채우면 축제 섹션으로만(겹침 방지)
   const nearFest = g => fests.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=(g.radius||300));
   for(let i=popular.length-1;i>=0;i--) if(nearFest(popular[i])) popular.splice(i,1);
@@ -692,16 +698,34 @@ function openFest(id){
   if(CURTAB!=='home' && !(CURTAB==='search'&&_srchRegion)) goTab('home');
   homeEnterSubMode('fest',key);
 }
+let _feedMixSeed=Math.floor(Math.random()*1e9);
+function _feedMixReroll(){ _feedMixSeed=Math.floor(Math.random()*1e9); }
+function _mixSecOrder(secs){
+  let x=(_feedMixSeed||1)>>>0; const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
+  const pool=secs.slice();
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  // 같은 종류가 붙지 않게: 매번 '직전과 다른 종류' 중 남은 수가 가장 많은 종류를 먼저 꺼낸다(섞인 순서는 유지)
+  const out=[]; let last=null;
+  while(pool.length){
+    const cnt={}; pool.forEach(s=>{ cnt[s.type]=(cnt[s.type]||0)+1; });
+    const max=Math.max(...Object.values(cnt));
+    let k=pool.findIndex(s=>s.type!==last && cnt[s.type]===max && max>Math.ceil((pool.length)/2));   // 한 종류가 절반을 넘으면 그것부터
+    if(k<0) k=pool.findIndex(s=>s.type!==last);
+    if(k<0) k=0;
+    const s=pool.splice(k,1)[0]; out.push(s); last=s.type;
+  }
+  return out;
+}
 function _mixNewsItems(posts, places, trending, fests){
   // 일반 글(내 주변)이 피드의 중심. 3번째 글 뒤에 🔥 hot, 이후 4개마다 ⭐popular → 🔥hot → ⭐popular 순으로 끼운다.
   // 글이 모자라면 남은 섹션은 맨 아래에 붙인다.
-  const secs=[]; const T=trending||[], P=places||[];
+  // 묶음 순서는 섞는다(12-17 사용자 결정) — 늘 hot→festival→popular 순서로 나오지 않게.
+  //   · 순서는 _feedMixSeed로 정해져서, 좋아요 등으로 피드를 다시 그려도 그대로다. 새로고침(홈 탭 다시 누르기)·앱을 다시 열면 바뀐다.
+  //   · 같은 종류가 연달아 나오지 않게 한다(축제 2개가 붙지 않도록).
+  let secs=[]; const T=trending||[], P=places||[];
   const F=fests||[];
-  for(let i=0;i<Math.max(T.length,P.length,F.length);i++){
-    if(T[i]) secs.push({type:'hot', data:T[i]});
-    if(F[i]) secs.push({type:'fest', data:F[i]});
-    if(P[i]) secs.push({type:'popular', data:P[i]});
-  }
+  T.forEach(d=>secs.push({type:'hot', data:d})); F.forEach(d=>secs.push({type:'fest', data:d})); P.forEach(d=>secs.push({type:'popular', data:d}));
+  secs=_mixSecOrder(secs);
   const items=[]; let si=0;
   posts.forEach((p,i)=>{
     items.push({type:'post', data:p});
