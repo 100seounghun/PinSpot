@@ -18,7 +18,6 @@ const TOUR_API_URL     = 'https://apis.data.go.kr/B551011/KorService2/searchFest
 const TOUR_DETAIL_URL  = 'https://apis.data.go.kr/B551011/KorService2/detailCommon2'; // 공식 홈페이지 등 상세정보
 const TOUR_LOCLIST_URL = 'https://apis.data.go.kr/B551011/KorService2/locationBasedList2'; // 위치 기반 관광정보 조회
 const FESTIVAL_MAX     = 40; // 배너에 표시할 가까운 축제 최대 개수
-const FEST_BACK_DAYS   = 150;          // 이만큼 전에 시작한 축제부터 받아온다(오래 하는 축제가 빠지지 않게)
 const FEST_AHEAD_DAYS  = 30;           // 이만큼 안에 시작하는 축제까지 보여준다
 const FEST_CACHE_MS    = 3*3600*1000;  // 받아온 목록을 기기에 3시간 넣어 둔다(하루 호출 횟수 제한을 아끼려고)
 // '가볼 만한 곳' 규모 필터: 사진 없는 후보는 개요(overview) 길이로 큰 곳/작은 곳을 가른다.
@@ -86,8 +85,9 @@ function _daysUntil(d){
 // 기기에 잠깐 저장해 두려면 Date 객체가 없어야 해서. 걸러내기·Date 변환은 _festPrep 이 한다.
 async function fetchTourFestivals(){
   const today=new Date(); today.setHours(0,0,0,0);
-  // eventStartDate: 오래 전에 시작해 아직 하는 축제(겨울 빛축제 등)도 잡히게 넉넉히 앞에서부터.
-  const from=new Date(today.getTime()-FEST_BACK_DAYS*86400000);
+  // eventStartDate=오늘 → '아직 안 끝난 축제'(진행 중 + 예정)가 전국 단위로 온다. 12-16 실제 응답으로 확인:
+  //  오늘 이전에 시작해 아직 하는 축제도 들어 있고, 끝난 축제는 없다. 전국 60건 안팎이라 한 번에 다 받는다.
+  const from=today;
   const params=new URLSearchParams({
     serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot',
     _type:'json', numOfRows:'1000', pageNo:'1', arrange:'A', // A: 제목순(사진 없는 축제도 빠지지 않게 — O/Q/R은 사진 없는 것을 뺀다)
