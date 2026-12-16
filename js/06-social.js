@@ -353,12 +353,10 @@ function _mkHotSection(g, type){
       <button class="hp-more" onclick="homeEnterSubMode('hot','${g.key}')">게시물<br>더보기</button>
     </div>`;
   } else if(type==='fest'){
-    const ev=g.ev||{}, base=FEED_LOC||LOC;
-    const dd = ev.dday==null?'':(ev.dday<=0?'진행중':`D-${ev.dday}`);
-    const dm = base?fmtR(Math.round(dist(base.lat,base.lng,g.lat,g.lng))):'';
+    const ev=g.ev||{};
     head=`<div class="hp-sec-head">
       <span class="hp-tag fest">🎪 festival</span>
-      <span class="hp-sec-name">${esc(g.name||'축제')}<small>${[ev.date,dd,dm].filter(Boolean).map(esc).join(' · ')}</small></span>
+      <span class="hp-sec-name">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>
       <button class="hp-more" onclick="homeEnterSubMode('fest','${g.key}')">게시물<br>더보기</button>
     </div>`;
   } else {
@@ -606,11 +604,23 @@ function festPinmark(btn,key){
   _ihPmPaint(btn,on);
 }
 function festShare(key){ const g=_hotPlaceCache[key]; if(g) _sharePlace(g.name,g.lat,g.lng); }
+// 축제 기간 한 줄(12-16): '진행 중 · 12월 22일까지' / '3일 뒤 시작 · 12.20 – 12.22' / '오늘 마지막 날'. 날짜 정보가 없으면 빈 글자.
+//  거리는 넣지 않는다(지도로 알 수 있음 — 사용자 결정). 피드의 축제 묶음과 축제 피드 머리가 같이 쓴다.
+function _festWhen(ev){
+  if(!ev || ev.dday==null) return '';
+  const md=r=>{ const m=/^(\d{4})(\d{2})(\d{2})$/.exec(r||''); return m?{m:+m[2], d:+m[3], t:new Date(+m[1],+m[2]-1,+m[3]).getTime()}:null; };
+  const e=md(ev.ed), t0=new Date(); t0.setHours(0,0,0,0);
+  if(ev.ongoing || ev.dday<=0){
+    if(e){ const left=Math.round((e.t-t0.getTime())/86400000); if(left<0) return ''; if(left===0) return '오늘 마지막 날'; return `진행 중 · ${e.m}월 ${e.d}일까지`; }
+    return ev.date?`진행 중 · ${ev.date}`:'진행 중';
+  }
+  const head=ev.dday===1?'내일 시작':`${ev.dday}일 뒤 시작`;
+  return ev.date?`${head} · ${ev.date}`:head;
+}
 function _festHead(g, count){
   const ev=g.ev||{};
-  const dd=ev.dday==null?'':((ev.ongoing||ev.dday<=0)?'진행 중':`D-${ev.dday}`);
   const id='ih-'+Math.random().toString(36).slice(2,8);
-  const html=_infoHead({id, tag:'<span class="hp-tag fest">🎪</span>', name:g.name||'축제', sub:[ev.date,dd].filter(Boolean).join(' · '), addr:ev.place||'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(g.posts)),
+  const html=_infoHead({id, tag:'<span class="hp-tag fest">🎪</span>', name:g.name||'축제', sub:_festWhen(ev)||ev.date||'', addr:ev.place||'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(g.posts)),
     stats:_groupStats(g), count, saved:_festIsSaved(g), onSave:`festPinmark(this,'${g.key}')`, onShare:`festShare('${g.key}')`, onWrite:`_festWrite('${g.key}')`});
   const local=(ev.desc && ev.desc!==ev.place && !/공공데이터 기준/.test(ev.desc))?ev.desc:'';
   setTimeout(()=>{

@@ -228,6 +228,7 @@ function finalizeEvents(parsed){
     return {
       id:'fst'+i, title:e.title, place:e.place||'장소 미정',
       date:_fmtEvtDate(e.sdRaw,e.edRaw),
+      sd:e.sdRaw||'', ed:e.edRaw||'',   // 시작·끝 날짜(YYYYMMDD) — '12월 22일까지' 같은 기간 한 줄(_festWhen)에 쓴다
       emoji:EVT_EMOJIS[h%EVT_EMOJIS.length],
       grad:EVT_GRADS[h%EVT_GRADS.length],
       lat:e.lat, lng:e.lng,
