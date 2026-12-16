@@ -859,7 +859,7 @@ textarea.pta:focus{border-color:var(--primary)}
 .loc-row-custom{background:var(--primary-l);border:1.5px solid var(--primary)}
 
 /* ── IMAGE VIEWER ── */
-#imgViewer{position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:900;display:none;align-items:center;justify-content:center}
+#imgViewer{position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:4000;display:none;align-items:center;justify-content:center}
 #imgViewer.on{display:flex}
 #imgViewer img{max-width:100%;max-height:100%;object-fit:contain}
 /* 사진이 없는 아바타(이모지·이니셜)를 크게 볼 때의 원형 뷰 */
@@ -867,7 +867,7 @@ textarea.pta:focus{border-color:var(--primary)}
 #imgViewer .iv-close{position:absolute;top:18px;right:18px;background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 
 /* ── TOAST ── */
-#toast{position:fixed;bottom:calc(var(--th) + 14px);left:50%;transform:translateX(-50%) translateY(12px);background:#1E293B;color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;font-weight:500;z-index:999;opacity:0;transition:all .28s;pointer-events:none;white-space:nowrap;max-width:300px;text-align:center}
+#toast{position:fixed;bottom:calc(var(--th) + 14px);left:50%;transform:translateX(-50%) translateY(12px);background:#1E293B;color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;font-weight:500;z-index:6000;opacity:0;transition:all .28s;pointer-events:none;white-space:nowrap;max-width:300px;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* ── EVENT BANNER ── */
@@ -3463,7 +3463,21 @@ function ini(n){ return (n||'?').charAt(0).toUpperCase() }
 // TAB NAVIGATION
 // ═══════════════════════════════════════════════
 const HDR_TITLES={home:'PinSpot',map:'지도',post:'글 쓰기',notifications:'소식',search:'검색',messages:'메시지',profile:'프로필'};
+// 쓰던 글 — 글자나 사진이 있으면 '쓰던 글', 없으면 고른 위치·체크인만 있는 빈 상태
+function _postDraftHas(){ const t=document.getElementById('pta'); return !!((t&&t.value||'').trim()) || (typeof selImgs!=='undefined' && selImgs.length>0); }
+function _postDraftClear(){
+  const t=document.getElementById('pta'); if(t) t.value='';
+  const c=document.getElementById('charC'); if(c) c.textContent='0 / 500';
+  try{ rmImg(); }catch(e){}
+  postLoc=null; postScope='spot'; _ckPreviewId=null;
+  try{ _collapseCkPlaceList(); updateLocTxt(); _updateSubBtn(); }catch(e){}
+}
 function goTab(tab, _pushHist=true){
+  // 글쓰기 화면을 떠날 때: 쓰던 글(글자·사진)이 있으면 남겨둘지 묻고, 없으면 고른 위치·체크인을 조용히 처음 상태로
+  if(CURTAB==='post' && tab!=='post'){
+    if(_postDraftHas()) uiAsk('쓰던 글이 있어요. 남겨둘까요?\n남겨두면 글쓰기 화면에 그대로 있어요.',{ok:'남겨두기', no:'지우기', dismiss:true}).then(keep=>{ if(!keep){ _postDraftClear(); toast('쓰던 글을 지웠어요'); } });
+    else _postDraftClear();
+  }
   if(typeof closePlaceInfo==='function') closePlaceInfo();   // 장소 정보 시트 닫기
   if(typeof _resetBars==='function') _resetBars();           // 탭 전환 시 헤더·탭바 표시 상태로 복귀
   if(_pushHist && tab!==CURTAB) _pushHistory({type:'tab', tab:CURTAB});
@@ -5471,7 +5485,7 @@ function sendDetailCmt(){
   const b=document.getElementById('detailBody'); if(b) b.scrollTop=b.scrollHeight;
 }
 function openDetail(id, rerender){
-  const posts=S.posts(), p=posts.find(x=>x.id===id); if(!p) return;
+  const posts=S.posts(), p=posts.find(x=>x.id===id); if(!p){ if(!rerender) toast('삭제됐거나 지금은 볼 수 없는 게시물이에요'); return; }
   if(p.kind==='moment' && (Date.now()-p.ts)>DAY && !(ME&&p.uid===ME.id)){ toast('24시간이 지나 사라진 모먼트예요'); return; }
   activeDetailPid=id;
   if(!rerender){ p.views=(p.views||0)+1; S.setPosts(posts); }   // 상세 열람 = 조회 1 증가
@@ -9489,6 +9503,8 @@ const _uprofFollowed=new Set();
 //   fallback = {uname, col} — 게시물이 없는 상대(예: 채팅 데모 상대)의 프로필을 열 때 사용.
 //   fallback 이 없고 게시물도 없으면 예전처럼 토스트 후 리턴.
 function openUserProf(uid, fallback){
+  // 창(알림·글 상세 등) 안에서 사람을 누르면: 창을 닫고 그 사람 프로필로(안 닫으면 프로필이 창 뒤에 열려 안 보임)
+  document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });
   if(uid===ME.id){ goTab('profile'); return; }
   const posts=S.posts().filter(p=>p.uid===uid).sort((a,b)=>b.ts-a.ts);
   if(!posts.length && !fallback){ toast('이 사용자의 게시물이 없어요.'); return; }
@@ -9780,17 +9796,19 @@ function uiAsk(msg, opt){
   return new Promise(res=>{
     const ov=document.createElement('div'); ov.className='ui-ask';
     ov.innerHTML=`<div class="ua-box"><div class="ua-msg"></div>${opt.input!==undefined?'<input class="ua-inp" maxlength="30">':''}<div class="ua-btns"><button class="ua-no">취소</button><button class="ua-ok${opt.danger?' danger':''}"></button></div></div>`;
-    ov.querySelector('.ua-msg').textContent=msg; ov.querySelector('.ua-ok').textContent=opt.ok||'확인';
+    ov.querySelector('.ua-msg').textContent=msg; ov.querySelector('.ua-ok').textContent=opt.ok||'확인'; if(opt.no) ov.querySelector('.ua-no').textContent=opt.no;
     const inp=ov.querySelector('.ua-inp'); if(inp){ inp.value=opt.input||''; inp.placeholder=opt.placeholder||''; }
     const done=v=>{ ov.remove(); res(v); };
     ov.querySelector('.ua-no').onclick=()=>done(inp?null:false);
     ov.querySelector('.ua-ok').onclick=()=>done(inp?inp.value:true);
-    ov.onclick=e=>{ if(e.target===ov) done(inp?null:false); };
+    ov.onclick=e=>{ if(e.target===ov) done(opt.dismiss!==undefined?opt.dismiss:(inp?null:false)); };   // 바깥을 누르면 취소(dismiss 값을 주면 그 값)
     if(inp) inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) done(inp.value); };
     document.body.appendChild(ov); if(inp) setTimeout(()=>inp.focus(),50);
   });
 }
-function openM(id){ document.getElementById('mo-'+id).classList.add('on'); _pushHistory({type:'modal',id}); }
+// 나중에 연 창이 항상 맨 위에 온다. (예전엔 창들이 같은 높이라, 알림 창에서 글을 열면 글이 알림 창 '뒤'에 열려 아무 일도 없는 것처럼 보였음)
+let _moZ=1002;
+function openM(id){ const el=document.getElementById('mo-'+id); if(!document.querySelector('.overlay.on')) _moZ=1002; el.style.zIndex=++_moZ; /* 1002부터: 옆에서 밀려 나오는 화면(남의 프로필 820·채팅)보다도 위 */ el.classList.add('on'); _pushHistory({type:'modal',id}); }
 function closeM(id){
   document.getElementById('mo-'+id)&&document.getElementById('mo-'+id).classList.remove('on');
   if(id==='comment') document.getElementById('cmtInp').value='';
