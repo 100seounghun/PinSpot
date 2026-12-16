@@ -487,10 +487,10 @@ textarea.pta:focus{border-color:var(--primary)}
 .char-c.warn{color:var(--red)}
 /* 첨부 사진 미리보기 — 썸네일 가로 스트립(최대 10장) */
 .img-prev-wrap{margin-top:10px;display:none;flex-wrap:wrap;gap:8px;align-items:center}
-.img-thumb{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;flex:0 0 auto}
+.img-thumb{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;flex:0 0 auto}
 .img-thumb img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
 .img-thumb .img-rm{position:absolute;top:3px;right:3px;width:20px;height:20px;font-size:11px}
-.img-thumb .img-recrop{position:absolute;left:0;bottom:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;text-align:center;padding:2px 0;pointer-events:none;letter-spacing:.2px}
+.img-thumb .img-recrop{position:absolute;left:26px;bottom:0;right:26px;border-radius:6px 6px 0 0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;text-align:center;padding:2px 0;pointer-events:none;letter-spacing:.2px}
 .img-add{width:64px;height:80px;border-radius:10px;border:1.5px dashed var(--border);background:var(--bg);color:var(--text2);font-size:26px;line-height:1;cursor:pointer;flex:0 0 auto;font-family:inherit}
 .img-add:active{background:#fff}
 .img-count{font-size:12px;color:var(--text2);font-weight:700;margin-left:2px}
@@ -798,14 +798,36 @@ textarea.pta:focus{border-color:var(--primary)}
 .crop-title{font-size:15px;font-weight:800}
 .crop-title #cropIndex{color:#9aa0aa;font-weight:700;font-size:13px;margin-left:5px}
 .crop-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden;padding:6px 0}
-.crop-frame{position:relative;width:min(84vw,340px);aspect-ratio:1/1;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+.crop-frame{position:relative;width:min(84vw,340px);aspect-ratio:1/1;flex:0 0 auto;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
 #cropImg{position:absolute;left:0;top:0;transform-origin:center center;will-change:transform;-webkit-user-drag:none;user-select:none;pointer-events:none;max-width:none}
 .crop-grid{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;background-image:linear-gradient(rgba(255,255,255,.45) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.45) 1px,transparent 1px);background-size:100% 33.333%,33.333% 100%}
 .crop-frame.grabbing .crop-grid{opacity:1}
-.crop-controls{display:flex;align-items:center;gap:12px;padding:16px 26px 6px;flex-shrink:0}
+.crop-controls{display:flex;align-items:center;gap:12px;padding:12px 26px 4px;flex-shrink:0}
 .crop-controls input[type=range]{flex:1;accent-color:#ffb34d;height:4px}
 .crop-zoom-ico{color:#fff;font-size:17px;width:14px;text-align:center;line-height:1}
-.crop-hint{text-align:center;color:#8a8a92;font-size:12px;padding:8px 16px calc(16px + env(safe-area-inset-bottom));flex-shrink:0}
+.crop-hint{text-align:center;color:#8a8a92;font-size:12px;padding:6px 16px 0;flex-shrink:0}
+.crop-panel{flex:0 0 132px;height:132px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.crop-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px}
+.crop-ratios{display:flex;gap:8px}
+.crop-ratios button,.crop-rot{height:34px;padding:0 14px;border-radius:17px;border:1px solid #3a3a42;background:none;color:#e8e8ec;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.crop-ratios button.on{background:#fff;color:#111;border-color:#fff}
+.crop-ratios button:disabled{opacity:.38;cursor:default}
+.crop-filters{display:flex;gap:10px;overflow-x:auto;padding:0 18px;scrollbar-width:none}
+.crop-filters::-webkit-scrollbar{display:none}
+.cf-item{flex:0 0 auto;background:none;border:none;padding:0;color:#b9b9c2;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cf-th{width:64px;height:64px;border-radius:10px;background:#222 center/cover no-repeat;border:2px solid transparent;display:block}
+.cf-item.on{color:#fff}
+.cf-item.on .cf-th{border-color:#ffb34d}
+.crop-adj{display:flex;align-items:center;gap:12px;padding:5px 24px;color:#e8e8ec;font-size:13px;font-weight:700}
+.crop-adj span{flex:0 0 34px}
+.crop-adj input[type=range]{flex:1;accent-color:#ffb34d;height:4px}
+.crop-adj-reset{align-self:flex-end;margin:2px 22px 0;background:none;border:none;color:#9aa0aa;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;padding:6px 2px}
+.crop-tabs{display:flex;flex-shrink:0;border-top:1px solid #24242a;padding-bottom:env(safe-area-inset-bottom)}
+.crop-tabs button{flex:1;height:48px;background:none;border:none;color:#8a8a92;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+.crop-tabs button.on{color:#fff}
+.img-thumb .img-mv{position:absolute;bottom:0;width:26px;height:24px;border:none;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1;font-family:inherit;cursor:pointer;padding:0;z-index:2}
+.img-thumb .img-mv.l{left:0;border-radius:0 8px 0 0}
+.img-thumb .img-mv.r{right:0;border-radius:8px 0 0 0}
 
 /* ── RADIUS MODAL ── */
 .r-opts{padding:12px}
@@ -2098,7 +2120,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 21:35</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 21:48</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -2349,12 +2371,12 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   </div>
 </div>
 
-<!-- ═══════════ 1:1 사진 크롭 에디터(첨부 사진마다) ═══════════ -->
+<!-- ═══════════ 사진 편집(첨부 사진마다): 자르기(비율·회전·확대) / 필터 / 보정 ═══════════ -->
 <div class="overlay" id="mo-crop">
   <div class="crop-modal">
     <div class="crop-head">
       <button class="crop-cancel" onclick="cropCancel()">취소</button>
-      <span class="crop-title">사진 자르기<span id="cropIndex"></span></span>
+      <span class="crop-title">사진 편집<span id="cropIndex"></span></span>
       <button class="crop-next" id="cropNextBtn" onclick="cropConfirm()">완료</button>
     </div>
     <div class="crop-stage" id="cropStage">
@@ -2363,12 +2385,30 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
         <div class="crop-grid"></div>
       </div>
     </div>
-    <div class="crop-controls">
+    <div class="crop-panel" id="cropPanelCrop">
+      <div class="crop-row">
+        <div class="crop-ratios" id="cropRatios"></div>
+        <button class="crop-rot" onclick="cropRotate()" aria-label="90도 회전"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>회전</span></button>
+      </div>
+      <div class="crop-controls">
       <span class="crop-zoom-ico">−</span>
       <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" oninput="cropZoomSlider(this.value)">
       <span class="crop-zoom-ico">＋</span>
+      </div>
+      <div class="crop-hint" id="cropHint">끌어서 위치 이동 · 두 손가락이나 아래 막대로 확대</div>
     </div>
-    <div class="crop-hint">드래그로 위치 이동 · 두 손가락(또는 슬라이더)으로 확대 · 1:1 고정</div>
+    <div class="crop-panel" id="cropPanelFilter" style="display:none"><div class="crop-filters" id="cropFilters"></div></div>
+    <div class="crop-panel" id="cropPanelAdjust" style="display:none">
+      <label class="crop-adj"><span>밝기</span><input type="range" id="cropAdjB" min="0.6" max="1.4" step="0.01" value="1" oninput="cropAdj('b',this.value)"></label>
+      <label class="crop-adj"><span>대비</span><input type="range" id="cropAdjC" min="0.6" max="1.4" step="0.01" value="1" oninput="cropAdj('c',this.value)"></label>
+      <label class="crop-adj"><span>채도</span><input type="range" id="cropAdjS" min="0" max="2" step="0.01" value="1" oninput="cropAdj('s',this.value)"></label>
+      <button class="crop-adj-reset" onclick="cropAdjReset()">처음으로</button>
+    </div>
+    <div class="crop-tabs" id="cropTabs">
+      <button class="on" data-t="crop" onclick="cropTab('crop')">자르기</button>
+      <button data-t="filter" onclick="cropTab('filter')">필터</button>
+      <button data-t="adjust" onclick="cropTab('adjust')">보정</button>
+    </div>
   </div>
 </div>
 
@@ -3786,8 +3826,9 @@ function _postImgs(p){ return (p.imgs&&p.imgs.length)?p.imgs:(p.img?[p.img]:[]);
 function _postImgsHtml(p){
   const imgs=_postImgs(p);
   if(!imgs.length) return '';
-  if(imgs.length===1) return `<img class="pc-img" src="${imgs[0]}" alt="" onclick="_imgTap(this,event)">`;
-  const slides=imgs.map(s=>`<img class="pc-img" src="${s}" alt="" onclick="_imgTap(this,event)">`).join('');
+  const ar=(p.ir>=0.5 && p.ir<=2) ? ` style="aspect-ratio:${+p.ir}"` : '';   // 사진 비율(없으면 1:1)
+  if(imgs.length===1) return `<img class="pc-img"${ar} src="${imgs[0]}" alt="" onclick="_imgTap(this,event)">`;
+  const slides=imgs.map(s=>`<img class="pc-img"${ar} src="${s}" alt="" onclick="_imgTap(this,event)">`).join('');
   const dots=imgs.map((_,i)=>`<span class="pid${i===0?' on':''}"></span>`).join('');
   // 컴퓨터(마우스)에서는 사진 위에 마우스를 올리면 ‹ › 화살표가 보인다(폰은 손가락으로 넘김 — 화살표 안 보임)
   return `<div class="pc-imgs"><div class="pc-imgs-scroll" onscroll="_pcImgScroll(this)">${slides}</div><div class="pc-imgs-count">1/${imgs.length}</div><div class="pc-imgs-dots">${dots}</div>`
@@ -3994,6 +4035,8 @@ function mkCard(p, opts){
 // ═══════════════════════════════════════════════
 // POST CREATE
 // ═══════════════════════════════════════════════
+let selEdit=[];             // selImgs와 나란히 — 다시 편집할 때 쓰는 원본과 편집 값({src, st})
+let _postRatio=1;           // 이 글 사진의 비율(가로÷세로). 첫 사진에서 정하고 나머지 사진은 따라간다
 let selImgs=[];              // 첨부 사진(다운스케일된 dataURL) 배열 — 최대 MAX_IMGS장
 const MAX_IMGS=10;
 function updateLocTxt(){
@@ -4215,7 +4258,8 @@ function onFileIn(e){
 let _cropQueue=[], _cropState=null, _cropEditIndex=-1;
 let _cropTotal=0, _cropDone=0, _cropBaseLen=0, _cropCommitted=false;
 let _cropPtrs=new Map(), _cropPinch=null, _cropListenersReady=false;
-const CROP_OUT_W=1080, CROP_OUT_H=1080;   // 1:1 결과 해상도
+const CROP_OUT_W=1080;   // 결과 가로 해상도(세로는 비율에 따라)
+let _cropLastRk='1';
 
 // 새로 첨부한 사진들을 순서대로 크롭
 function _startCropQueue(list){
@@ -4233,7 +4277,8 @@ function recropAt(i){
   _cropQueue=[]; _cropTotal=1; _cropDone=0;
   _cropEditIndex=i; _cropCommitted=false; _cropBaseLen=selImgs.length;
   openM('crop');
-  _loadCropImage(selImgs[i]);
+  const m=selEdit[i];
+  if(m&&m.src) _loadCropImage(m.src, m.st); else _loadCropImage(selImgs[i]);
 }
 function _cropInitListeners(){
   if(_cropListenersReady) return; _cropListenersReady=true;
@@ -4252,30 +4297,129 @@ function _cropWhenFrameSized(cb,tries){
   if(tries>25) return;
   requestAnimationFrame(()=>_cropWhenFrameSized(cb,tries+1));
 }
-function _loadCropImage(src){
+// ── 필터: CSS filter 기본 함수만 쓴다(밝기→대비→채도→세피아→흑백) — 화면 미리보기와 저장 결과가 같은 계산이 되도록
+const _FX_PRESETS=[
+  {k:'none',   n:'원본',   b:1,    c:1,    s:1,    sp:0,   g:0},
+  {k:'vivid',  n:'선명',   b:1.02, c:1.15, s:1.3,  sp:0,   g:0},
+  {k:'warm',   n:'따뜻',   b:1.04, c:1.02, s:1.15, sp:.28, g:0},
+  {k:'calm',   n:'차분',   b:1.05, c:.94,  s:.72,  sp:0,   g:0},
+  {k:'vintage',n:'빈티지', b:1.06, c:.9,   s:.9,   sp:.5,  g:0},
+  {k:'deep',   n:'진하게', b:.95,  c:1.28, s:1.1,  sp:0,   g:0},
+  {k:'mono',   n:'흑백',   b:1.02, c:1.12, s:1,    sp:0,   g:1}
+];
+function _fxParams(fx){ const p=_FX_PRESETS.find(x=>x.k===fx.p)||_FX_PRESETS[0]; return {b:p.b*fx.b, c:p.c*fx.c, s:p.s*fx.s, sp:p.sp, g:p.g}; }
+function _fxCss(fx){ const q=_fxParams(fx); return `brightness(${q.b}) contrast(${q.c}) saturate(${q.s}) sepia(${q.sp}) grayscale(${q.g})`; }
+function _fxIsNone(fx){ return fx.p==='none' && fx.b===1 && fx.c===1 && fx.s===1; }
+function _fxApply(ctx,w,h,fx){
+  const q=_fxParams(fx), im=ctx.getImageData(0,0,w,h), d=im.data, cl=v=>v<0?0:v>255?255:v;
+  const S=q.s, a=1-q.sp, e=1-q.g, doS=Math.abs(S-1)>1e-3, doSp=q.sp>1e-3, doG=q.g>1e-3, off=127.5*(1-q.c);
+  for(let i=0;i<d.length;i+=4){
+    let r=cl(d[i]*q.b), g=cl(d[i+1]*q.b), b=cl(d[i+2]*q.b);
+    r=cl(r*q.c+off); g=cl(g*q.c+off); b=cl(b*q.c+off);
+    if(doS){ const R=r,G=g,B=b;
+      r=cl((0.213+0.787*S)*R+(0.715-0.715*S)*G+(0.072-0.072*S)*B);
+      g=cl((0.213-0.213*S)*R+(0.715+0.285*S)*G+(0.072-0.072*S)*B);
+      b=cl((0.213-0.213*S)*R+(0.715-0.715*S)*G+(0.072+0.928*S)*B); }
+    if(doSp){ const R=r,G=g,B=b;
+      r=cl((0.393+0.607*a)*R+(0.769-0.769*a)*G+(0.189-0.189*a)*B);
+      g=cl((0.349-0.349*a)*R+(0.686+0.314*a)*G+(0.168-0.168*a)*B);
+      b=cl((0.272-0.272*a)*R+(0.534-0.534*a)*G+(0.131+0.869*a)*B); }
+    if(doG){ const R=r,G=g,B=b;
+      r=cl((0.2126+0.7874*e)*R+(0.7152-0.7152*e)*G+(0.0722-0.0722*e)*B);
+      g=cl((0.2126-0.2126*e)*R+(0.7152+0.2848*e)*G+(0.0722-0.0722*e)*B);
+      b=cl((0.2126-0.2126*e)*R+(0.7152-0.7152*e)*G+(0.0722+0.9278*e)*B); }
+    d[i]=r; d[i+1]=g; d[i+2]=b;
+  }
+  ctx.putImageData(im,0,0);
+}
+// 원본을 90도씩 돌린 그림(회전 0이면 그대로)
+function _rotSrc(src, rot, cb){
+  if(!rot){ cb(src); return; }
+  const im=new Image();
+  im.onload=()=>{ try{
+    const w=im.naturalWidth, h=im.naturalHeight, q=rot%4, cv=document.createElement('canvas');
+    cv.width=(q%2)?h:w; cv.height=(q%2)?w:h;
+    const c=cv.getContext('2d'); c.translate(cv.width/2,cv.height/2); c.rotate(q*Math.PI/2); c.drawImage(im,-w/2,-h/2);
+    cb(cv.toDataURL('image/jpeg',0.92));
+  }catch(e){ cb(src); } };
+  im.onerror=()=>cb(src);
+  im.src=src;
+}
+// 비율은 글 한 개에 하나 — 첫 사진(또는 한 장뿐인 사진)에서만 고를 수 있다
+function _cropCanPickRatio(){ return _cropEditIndex>=0 ? (_cropEditIndex===0 && selImgs.length===1) : selImgs.length===0; }
+// 자르는 틀의 크기를 비율에 맞춰 잡는다(화면에 다 들어오게)
+function _cropLayoutFrame(r, cb, tries){
+  tries=tries||0;
+  const stg=document.getElementById('cropStage'), f=document.getElementById('cropFrame');
+  if(stg && f && stg.clientWidth>0 && stg.clientHeight>60){
+    let fw=Math.min(stg.clientWidth*0.9,340), fh=fw/r; const mh=stg.clientHeight-12;
+    if(fh>mh){ fh=mh; fw=fh*r; }
+    fw=Math.round(fw); fh=Math.round(fh);
+    f.style.width=fw+'px'; f.style.height=fh+'px'; f.style.aspectRatio='auto';
+    cb(fw,fh); return;
+  }
+  if(tries>30) return;
+  requestAnimationFrame(()=>_cropLayoutFrame(r,cb,tries+1));
+}
+// st = 편집 값({rot 회전 횟수, fx 필터·보정, rk 비율('1'|'45'|'orig'), f·tx·ty 확대와 위치}) — 다시 편집할 때 넘어온다
+function _loadCropImage(src, st){
   if(!src){ _finishCrop(); return; }
-  const stImg=new Image();
-  stImg.onload=()=>{
-    _cropWhenFrameSized((fw,fh)=>{
+  st=st||{};
+  const rot=(st.rot||0)%4, fx=Object.assign({p:'none',b:1,c:1,s:1}, st.fx||{});
+  _rotSrc(src, rot, (disp)=>{
+    const stImg=new Image();
+    stImg.onload=()=>{
       const iw=stImg.naturalWidth||stImg.width, ih=stImg.naturalHeight||stImg.height;
       if(!iw||!ih){ toast('사진을 불러오지 못했어요.'); _cropSkip(); return; }
-      // 프레임을 최소로 덮는 기본 배율(cover). f(사용자 확대)≥1.
-      const baseScale=Math.max(fw/iw, fh/ih);
-      _cropState={src, iw, ih, fw, fh, baseScale, dispBaseW:iw*baseScale, dispBaseH:ih*baseScale, f:1, tx:0, ty:0};
-      const img=document.getElementById('cropImg');
-      img.src=src;
-      img.style.width=_cropState.dispBaseW+'px';
-      img.style.height=_cropState.dispBaseH+'px';
-      img.style.left=((fw-_cropState.dispBaseW)/2)+'px';
-      img.style.top=((fh-_cropState.dispBaseH)/2)+'px';
-      _clampCrop(); _applyCropTransform();
-      const zi=document.getElementById('cropZoom'); if(zi) zi.value=1;
-      _updateCropLabel();
-    });
-  };
-  stImg.onerror=()=>{ toast('사진을 불러오지 못했어요.'); _cropSkip(); };
-  stImg.src=src;
+      const rk=_cropCanPickRatio() ? (st.rk||_cropLastRk||'1') : 'lock';
+      const r = rk==='lock' ? (_postRatio||1) : rk==='45' ? 0.8 : rk==='orig' ? Math.max(0.8,Math.min(1.91,iw/ih)) : 1;
+      _cropLayoutFrame(r,(fw,fh)=>{
+        const baseScale=Math.max(fw/iw, fh/ih);   // 틀을 빈틈없이 덮는 기본 배율
+        const s=_cropState={src:disp, orig:src, rot, rk, r, fx, iw, ih, fw, fh, baseScale, dispBaseW:iw*baseScale, dispBaseH:ih*baseScale, f:1, tx:0, ty:0, thumb:null};
+        if(st.f){ s.f=Math.max(1,Math.min(4,st.f)); s.tx=(st.tx||0)*fw; s.ty=(st.ty||0)*fh; }
+        const img=document.getElementById('cropImg');
+        img.src=disp;
+        img.style.width=s.dispBaseW+'px';
+        img.style.height=s.dispBaseH+'px';
+        img.style.left=((fw-s.dispBaseW)/2)+'px';
+        img.style.top=((fh-s.dispBaseH)/2)+'px';
+        img.style.filter=_fxCss(fx);
+        _clampCrop(); _applyCropTransform();
+        const zi=document.getElementById('cropZoom'); if(zi) zi.value=s.f;
+        try{ const t=document.createElement('canvas'), k=96/Math.min(iw,ih); t.width=Math.round(iw*k); t.height=Math.round(ih*k); t.getContext('2d').drawImage(stImg,0,0,t.width,t.height); s.thumb=t.toDataURL('image/jpeg',0.7); }catch(e){ s.thumb=disp; }
+        _updateCropLabel(); _cropRenderTools();
+      });
+    };
+    stImg.onerror=()=>{ toast('사진을 불러오지 못했어요.'); _cropSkip(); };
+    stImg.src=disp;
+  });
 }
+// 아래 도구(비율·필터·보정)를 지금 사진 상태대로 그린다
+function _cropRenderTools(){
+  const s=_cropState; if(!s) return;
+  const can=_cropCanPickRatio(), rb=document.getElementById('cropRatios');
+  if(rb) rb.innerHTML=[['1','1:1'],['45','4:5'],['orig','원본']].map(([k,n])=>`<button class="${(can?s.rk===k:false)?'on':''}" ${can?'':'disabled'} onclick="setCropRatio('${k}')">${n}</button>`).join('');
+  const hint=document.getElementById('cropHint'); if(hint) hint.textContent=can?'끌어서 위치 이동 · 두 손가락이나 아래 막대로 확대':'비율은 첫 사진을 따라가요 · 끌어서 위치 이동';
+  const fb=document.getElementById('cropFilters');
+  if(fb) fb.innerHTML=_FX_PRESETS.map(p=>`<button class="cf-item${s.fx.p===p.k?' on':''}" onclick="setCropFx('${p.k}')"><span class="cf-th" style="background-image:url(${s.thumb||''});filter:${_fxCss({p:p.k,b:1,c:1,s:1})}"></span><span>${p.n}</span></button>`).join('');
+  [['cropAdjB','b'],['cropAdjC','c'],['cropAdjS','s']].forEach(([id,k])=>{ const e=document.getElementById(id); if(e) e.value=s.fx[k]; });
+}
+function cropTab(t){
+  [['crop','cropPanelCrop'],['filter','cropPanelFilter'],['adjust','cropPanelAdjust']].forEach(([k,id])=>{ const e=document.getElementById(id); if(e) e.style.display=(k===t)?'flex':'none'; });
+  document.querySelectorAll('#cropTabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+}
+function setCropRatio(rk){
+  const s=_cropState; if(!s || !_cropCanPickRatio() || s.rk===rk) return;
+  _cropLastRk=rk; _loadCropImage(s.orig,{rot:s.rot, fx:s.fx, rk});
+}
+function cropRotate(){
+  const s=_cropState; if(!s) return;
+  _loadCropImage(s.orig,{rot:(s.rot+1)%4, fx:s.fx, rk:s.rk==='lock'?undefined:s.rk});
+}
+function _cropFxPaint(){ const s=_cropState; if(!s) return; const img=document.getElementById('cropImg'); if(img) img.style.filter=_fxCss(s.fx); }
+function setCropFx(k){ const s=_cropState; if(!s) return; s.fx.p=k; _cropFxPaint(); document.querySelectorAll('#cropFilters .cf-item').forEach((b,i)=>b.classList.toggle('on', _FX_PRESETS[i].k===k)); }
+function cropAdj(key,v){ const s=_cropState; if(!s) return; s.fx[key]=parseFloat(v); _cropFxPaint(); }
+function cropAdjReset(){ const s=_cropState; if(!s) return; s.fx.b=1; s.fx.c=1; s.fx.s=1; _cropFxPaint(); _cropRenderTools(); }
 function _cropSkip(){ if(_cropQueue.length){ _loadCropImage(_cropQueue.shift()); } else { _finishCrop(); } }
 function _updateCropLabel(){
   const idx=document.getElementById('cropIndex'), btn=document.getElementById('cropNextBtn');
@@ -4365,24 +4509,29 @@ function _renderCropCanvas(){
     if(sx<0) sx=0; if(sy<0) sy=0;
     if(sx+sW>s.iw) sx=s.iw-sW; if(sy+sH>s.ih) sy=s.ih-sH;
     const im=document.getElementById('cropImg');
-    const cv=document.createElement('canvas'); cv.width=CROP_OUT_W; cv.height=CROP_OUT_H;
-    const ctx=cv.getContext('2d');
+    const outH=Math.round(CROP_OUT_W/(s.r||1));
+    const cv=document.createElement('canvas'); cv.width=CROP_OUT_W; cv.height=outH;
+    const ctx=cv.getContext('2d', {willReadFrequently:true});
     ctx.imageSmoothingQuality='high';
-    ctx.drawImage(im, sx, sy, sW, sH, 0, 0, CROP_OUT_W, CROP_OUT_H);
+    ctx.drawImage(im, sx, sy, sW, sH, 0, 0, CROP_OUT_W, outH);
+    if(!_fxIsNone(s.fx)) _fxApply(ctx, CROP_OUT_W, outH, s.fx);
     return cv.toDataURL('image/jpeg',0.85);
   }catch(e){ return null; }
 }
 // '다음/완료' — 현재 사진 크롭 확정
 function cropConfirm(){
+  const s=_cropState; if(!s) return;
   const out=_renderCropCanvas();
-  if(!out){ toast('사진 자르기에 실패했어요. 다시 시도해주세요.'); return; }
+  if(!out){ toast('사진 편집에 실패했어요. 다시 시도해주세요.'); return; }
+  const meta={src:s.orig, st:{rot:s.rot, fx:Object.assign({},s.fx), rk:s.rk==='lock'?undefined:s.rk, f:s.f, tx:s.tx/s.fw, ty:s.ty/s.fh}};
+  if(_cropCanPickRatio()) _postRatio=s.r;   // 첫 사진이 이 글의 비율을 정한다
   if(_cropEditIndex>=0){                 // 재편집
-    selImgs[_cropEditIndex]=out; _cropCommitted=true;
+    selImgs[_cropEditIndex]=out; selEdit[_cropEditIndex]=meta; _cropCommitted=true;
     _renderImgPreview(); _updateSubBtn();
     history.back(); return;
   }
   if(selImgs.length>=MAX_IMGS){ toast(`사진은 최대 ${MAX_IMGS}장까지예요.`); _finishCrop(); return; }
-  selImgs.push(out); _cropDone++;
+  selImgs.push(out); selEdit[selImgs.length-1]=meta; _cropDone++;
   if(_cropQueue.length) _loadCropImage(_cropQueue.shift());   // 다음 사진
   else _finishCrop();
 }
@@ -4390,7 +4539,9 @@ function _finishCrop(){ _cropCommitted=true; _renderImgPreview(); _updateSubBtn(
 function cropCancel(){ history.back(); }   // 뒤로 → closeM('crop') → _cleanupCrop()
 // 크롭 모달이 닫힐 때 정리(취소/뒤로면 이번 세션 추가분 되돌림)
 function _cleanupCrop(){
-  if(!_cropCommitted && _cropEditIndex<0 && selImgs.length>_cropBaseLen) selImgs.length=_cropBaseLen;
+  if(!_cropCommitted && _cropEditIndex<0 && selImgs.length>_cropBaseLen){ selImgs.length=_cropBaseLen; selEdit.length=_cropBaseLen; }
+  if(!selImgs.length) _postRatio=1;
+  cropTab('crop');
   _cropQueue=[]; _cropState=null; _cropEditIndex=-1; _cropCommitted=false;
   _cropPtrs.clear(); _cropPinch=null;
   const f=document.getElementById('cropFrame'); if(f) f.classList.remove('grabbing');
@@ -4404,17 +4555,24 @@ function _renderImgPreview(){
   if(!selImgs.length){ wrap.style.display='none'; wrap.innerHTML=''; if(empty) empty.style.display='flex'; return; }
   if(empty) empty.style.display='none';
   wrap.style.display='flex';
-  const thumbs=selImgs.map((s,i)=>`<div class="img-thumb"><img src="${s}" alt="" onclick="recropAt(${i})" title="다시 자르기"><button class="img-rm" onclick="rmImgAt(${i})" title="삭제">✕</button><span class="img-recrop">자르기</span></div>`).join('');
+  const n=selImgs.length;
+  const thumbs=selImgs.map((s,i)=>`<div class="img-thumb"><img src="${s}" alt="" onclick="recropAt(${i})" title="다시 편집">${i>0?`<button class="img-mv l" onclick="moveImg(${i},-1)" aria-label="앞으로 옮기기">‹</button>`:''}${i<n-1?`<button class="img-mv r" onclick="moveImg(${i},1)" aria-label="뒤로 옮기기">›</button>`:''}<button class="img-rm" onclick="rmImgAt(${i})" title="삭제">✕</button><span class="img-recrop">편집</span></div>`).join('');
   const addBtn=selImgs.length<MAX_IMGS?`<button class="img-add" onclick="document.getElementById('fileIn').click()" title="사진 추가">＋</button>`:'';
   wrap.innerHTML=`${thumbs}${addBtn}<span class="img-count">${selImgs.length}/${MAX_IMGS}</span>`;
 }
+// 사진 순서 바꾸기(이웃한 사진과 자리 바꿈)
+function moveImg(i,d){
+  const j=i+d; if(j<0||j>=selImgs.length) return;
+  [selImgs[i],selImgs[j]]=[selImgs[j],selImgs[i]]; [selEdit[i],selEdit[j]]=[selEdit[j],selEdit[i]];
+  _renderImgPreview();
+}
 function rmImgAt(i){
-  selImgs.splice(i,1);
+  selImgs.splice(i,1); selEdit.splice(i,1); if(!selImgs.length) _postRatio=1;
   _renderImgPreview();
   _updateSubBtn();
 }
 function rmImg(){                       // 전체 초기화(게시 후 등)
-  selImgs=[];
+  selImgs=[]; selEdit=[]; _postRatio=1;
   _renderImgPreview();
   document.getElementById('fileIn').value='';
 }
@@ -4541,6 +4699,7 @@ function doPost(){
   const p={
     id:uid(), uid:ME.id, uname:ME.name, col:ME.col,
     txt, imgs:selImgs.slice(), kind:postKind,
+    ir:(selImgs.length && Math.abs(_postRatio-1)>0.01) ? +(+_postRatio).toFixed(4) : undefined,   // 사진 비율(가로÷세로) — 1:1이면 안 적음
     lat:baseLat, lng:baseLng, place:(!area&&postLoc&&postLoc.name)||null,
     placeId:(!area&&postLoc&&postLoc.placeId)||null,   // 검색/체크인으로 고른 장소면 카카오 place_id, 지도 직접 지정이면 null
     area,
