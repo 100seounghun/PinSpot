@@ -18,6 +18,9 @@ const TOUR_API_URL     = 'https://apis.data.go.kr/B551011/KorService2/searchFest
 const TOUR_DETAIL_URL  = 'https://apis.data.go.kr/B551011/KorService2/detailCommon2'; // 공식 홈페이지 등 상세정보
 const TOUR_LOCLIST_URL = 'https://apis.data.go.kr/B551011/KorService2/locationBasedList2'; // 위치 기반 관광정보 조회
 const FESTIVAL_MAX     = 40; // 배너에 표시할 가까운 축제 최대 개수
+const FEST_BACK_DAYS   = 150;          // 이만큼 전에 시작한 축제부터 받아온다(오래 하는 축제가 빠지지 않게)
+const FEST_AHEAD_DAYS  = 30;           // 이만큼 안에 시작하는 축제까지 보여준다
+const FEST_CACHE_MS    = 3*3600*1000;  // 받아온 목록을 기기에 3시간 넣어 둔다(하루 호출 횟수 제한을 아끼려고)
 // '가볼 만한 곳' 규모 필터: 사진 없는 후보는 개요(overview) 길이로 큰 곳/작은 곳을 가른다.
 //   - 사진 있는 곳은 대체로 알려진 곳이라 그대로 통과
 //   - 사진 없는 곳은 가까운 순 상위 NOIMG_DETAIL_MAX개만 개요를 조회(비용 제한, 캐시)
@@ -78,15 +81,16 @@ function _daysUntil(d){
   return Math.round((d-t)/86400000);
 }
 
-// ── 한국관광공사 TourAPI(searchFestival2) — 진행 중/예정 축제 + firstimage 이미지 ──
+// ── 한국관광공사 TourAPI(searchFestival2) — 전국의 날짜 있는 축제·공연·행사 목록 ──
+// 한 번 부르면 전국 것이 다 온다(지역마다 따로 부르지 않는다). 날짜는 글자 그대로(YYYYMMDD) 돌려준다 —
+// 기기에 잠깐 저장해 두려면 Date 객체가 없어야 해서. 걸러내기·Date 변환은 _festPrep 이 한다.
 async function fetchTourFestivals(){
   const today=new Date(); today.setHours(0,0,0,0);
-  // eventStartDate=오늘 → '끝나는 날이 오늘 이후'인 축제(진행 중 + 예정)가 전국 단위로 전부 온다
-  //  (12-16 실제 응답으로 확인: 이 값은 '시작일 이후'가 아니라 '이 날짜에 아직 안 끝난 축제' 기준. 전국 180건 안팎이라 한 번에 다 받는다)
-  const from=today;
+  // eventStartDate: 오래 전에 시작해 아직 하는 축제(겨울 빛축제 등)도 잡히게 넉넉히 앞에서부터.
+  const from=new Date(today.getTime()-FEST_BACK_DAYS*86400000);
   const params=new URLSearchParams({
     serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot',
-    _type:'json', numOfRows:'500', pageNo:'1', arrange:'R', // R: 생성일+대표이미지 → 이미지 있는 것 우선
+    _type:'json', numOfRows:'1000', pageNo:'1', arrange:'A', // A: 제목순(사진 없는 축제도 빠지지 않게 — O/Q/R은 사진 없는 것을 뺀다)
     eventStartDate:_ymd(from)
   });
   const res=await fetch(`${TOUR_API_URL}?${params.toString()}`);
@@ -102,17 +106,24 @@ async function fetchTourFestivals(){
     title:(it.title||'').trim(),
     place:(it.addr1||it.addr2||'').trim(),
     lat:parseFloat(it.mapy), lng:parseFloat(it.mapx),
-    start:_parseYMD(it.eventstartdate), end:_parseYMD(it.eventenddate),
-    sdRaw:it.eventstartdate, edRaw:it.eventenddate,
+    sdRaw:String(it.eventstartdate||''), edRaw:String(it.eventenddate||''),
     desc:(it.addr1||'').trim(),          // 목록 API엔 소개글이 없어 주소로 대체
     url:'', tel:(it.tel||'').trim(),
     contentid:(it.contentid||'').toString().trim(),  // detailCommon2로 홈페이지 조회용
     img:(it.firstimage||it.firstimage2||'').trim(),
-    typeId:'15', typeName:'축제·행사',
-    src:'tour'
+    cls:String(it.lclsSystm2||''), cat2:String(it.cat2||''),   // 분류: EV01=축제 · EV02=공연 · EV03=행사(전시·박람회·기타)
+    typeId:'15', typeName:'축제', src:'tour'
   }))
-  .filter(e=> e.title && isFinite(e.lat) && isFinite(e.lng) && e.lat!==0 && e.lng!==0)
-  .filter(e=> _evtNotEnded(e, today));
+  .filter(e=> e.title && isFinite(e.lat) && isFinite(e.lng) && e.lat!==0 && e.lng!==0);
+}
+// 보여줄 축제만 고른다(12-16 사용자 결정): ① '축제'로 분류된 것만(공연·전시·기타행사 제외)
+//  ② 아직 안 끝난 것 ③ 지금 하고 있거나 FEST_AHEAD_DAYS(30일) 안에 시작하는 것.
+function _festPrep(list){
+  const today=new Date(); today.setHours(0,0,0,0);
+  const until=new Date(today.getTime()+FEST_AHEAD_DAYS*86400000);
+  const isFest=e=> e.cls ? e.cls==='EV01' : (e.cat2 ? e.cat2==='A0207' : true);   // 새 분류가 없으면 옛 분류(A0207=축제)로
+  return (list||[]).map(e=>Object.assign({}, e, {start:_parseYMD(e.sdRaw), end:_parseYMD(e.edRaw)}))
+    .filter(e=> isFest(e) && (e.start||e.end) && _evtNotEnded(e, today) && (!e.start || e.start<=until));
 }
 
 // ── 전국문화축제표준데이터(기존) ──
@@ -141,7 +152,8 @@ async function fetchStdFestivals(){
   .filter(e=> _evtNotEnded(e, today));   // 진행 중(종료일 미도래) + 예정 모두 포함
 }
 
-// ── 한국관광공사 TourAPI(locationBasedList2) — 위치+반경 기반, 콘텐츠 타입별 조회 ──
+// ── (지금은 안 씀, 12-16) 한국관광공사 TourAPI(locationBasedList2) — 위치+반경 기반, 콘텐츠 타입별 조회 ──
+// 날짜가 없어 끝난 축제가 섞이고 사소한 공원·박물관까지 나와서, 축제는 위의 searchFestival2 만 쓴다.
 // contentTypeId 하나(축제/문화시설/관광지)에 대해 (lat,lng) 중심 radiusM 안의 장소를 거리순으로 반환.
 async function fetchNearbyByType(type, lat, lng, radiusM){
   const params=new URLSearchParams({
@@ -228,7 +240,7 @@ function finalizeEvents(parsed){
   return parsed.map((e,i)=>{
     const h=_hashStr(e.title+e.place);
     return {
-      id:'fst'+i, title:e.title, place:e.place||'장소 미정',
+      id:'fst'+(e.contentid||i), title:e.title, place:e.place||'장소 미정',
       date:_fmtEvtDate(e.sdRaw,e.edRaw),
       sd:e.sdRaw||'', ed:e.edRaw||'',   // 시작·끝 날짜(YYYYMMDD) — '12월 22일까지' 같은 기간 한 줄(_festWhen)에 쓴다
       emoji:EVT_EMOJIS[h%EVT_EMOJIS.length],
@@ -291,61 +303,51 @@ async function _filterNotablePlaces(list, center){
   return withImg.concat(rescued);
 }
 
-// '주변에 가볼 만한 곳' 로드 — locationBasedList로 축제·문화시설·관광지를 내 위치 기준으로 조회해 병합.
-// 실패(권한 등)하면 데모 데이터를 유지한다.
-let _placesFetchCenter = null;   // 마지막으로 조회한 중심 좌표(위치 크게 이동 시 재조회 판단용)
+// 실제 축제 로드(12-16 사용자 결정: 플랫폼이 채워 넣는 것은 '축제'만 — 박물관·공원 같은 곳은 넣지 않는다.
+//  그런 곳은 사람들이 실제로 자주 가면 ⭐ 인기 명소로 올라온다).
+// 전국의 날짜 있는 축제를 한 번에 받아 _evtSrc(전체 후보)에 담는다. 지역별로 보여주는 일은
+// 쓰는 쪽이 한다(홈·지역 피드의 🎪 묶음 = _computeFestivals 가 기준 위치·반경으로, 검색의 '○○ 축제·행사' = 이름·주소로).
+// 실패하면 직전에 받아 둔 목록, 그것도 없으면 견본 축제를 그대로 둔다.
+let _festLoadedAt = 0;           // 마지막으로 목록을 담은 시각
 let _placesFetching = false;
 async function loadFestivals(){
   if(!FESTIVAL_API_KEY){
-    console.info('[가볼만한곳] FESTIVAL_API_KEY 미설정 → 데모 데이터 사용');
+    console.info('[축제] FESTIVAL_API_KEY 미설정 → 견본 축제 사용');
     return;
   }
-  const c = _evtBase() || LOC || {lat:37.5172,lng:127.0473};
+  if(_placesFetching) return;
   _placesFetching = true;
-  // 축제(날짜 있음, 전국)와 주변 장소(문화시설·관광지)를 따로 받아 합친다(12-16).
-  //  · 축제는 '기간으로 찾는 목록'(searchFestival2)만 쓴다 — 날짜가 붙어 있고 끝난 축제는 오지 않는다.
-  //  · '내 주변으로 찾는 목록'(locationBasedList)의 축제는 날짜가 없어 끝난 축제가 섞이므로 버린다(그 목록에서는 문화시설·관광지만 쓴다).
-  let places=[], fests=[];
-  const [rp, rf] = await Promise.allSettled([ fetchNearbyPlaces(c.lat, c.lng, NEARBY_FETCH_RADIUS), _festivalsCached() ]);
-  if(rp.status==='fulfilled') places = rp.value.filter(e=>e.typeId!=='15');
-  else console.error('[가볼만한곳] 조회 중 예외:', rp.reason && rp.reason.message);
-  if(rf.status==='fulfilled') fests = rf.value;
-  else console.error('[축제] 기간 목록 조회 실패 — 축제는 표시하지 않음:', rf.reason && rf.reason.message);
-  _placesFetchCenter = {lat:c.lat, lng:c.lng};
-
-  // 규모 필터(사진 없는 작은 곳 거르기)는 장소에만. 날짜가 확인된 축제는 그대로 둔다.
-  let notable = mergeFestivals(places, []);
-  try{ notable = await _filterNotablePlaces(notable, c); }
-  catch(err){ console.error('[가볼만한곳] 규모 필터 실패, 원본 사용:', err && err.message); }
-  notable = mergeFestivals(fests, notable);   // 축제 먼저(같은 이름·자리의 장소와 겹치면 축제 쪽을 남김)
-  console.info(`[축제] 진행 중·예정 ${fests.length}건(전국) + 주변 장소 ${notable.length-fests.length}곳`);
+  let raw=null, old=null;
+  try{ old=S.g('festCache', null); if(!(old && old.v===1 && Array.isArray(old.list))) old=null; }catch(e){ old=null; }
+  if(old && Date.now()-old.ts < FEST_CACHE_MS) raw=old.list;
+  if(!raw){
+    try{
+      raw = await fetchTourFestivals();
+      try{ S.s('festCache', {v:1, ts:Date.now(), list:raw}); }catch(e){}   // 저장 공간이 모자라면 저장만 건너뛴다
+    }catch(err){
+      console.error('[축제] 받아오기 실패:', err && err.message);
+      if(old) raw=old.list;   // 오래됐어도 직전 목록이 견본보다 낫다(끝난 축제는 _festPrep 이 걸러 준다)
+    }
+  }
   _placesFetching = false;
-
-  if(notable.length){
-    _evtSrc = finalizeEvents(notable);
+  const list=_festPrep(raw||[]);
+  if(list.length){
+    _evtSrc = finalizeEvents(list);
+    _festLoadedAt = Date.now();
     rankEvents(true);
-    addFestivalStoryDemos();   // 실제 가까운 장소 주변에 "이야기" 데모 게시물 심기
+    addFestivalStoryDemos();   // 가까운 축제 주변에 "이야기" 견본 글 심기
     renderFeed();
-    console.info(`[가볼만한곳] 병합 ${_evtSrc.length}곳 표시 (중심 ${c.lat.toFixed(4)},${c.lng.toFixed(4)})`);
+    console.info(`[축제] 전국 ${_evtSrc.length}개(진행 중 + ${FEST_AHEAD_DAYS}일 안에 시작) 표시`);
   } else {
-    console.info('[가볼만한곳] 실데이터 없음 → 데모 데이터 유지');
+    console.info('[축제] 실제 축제 없음 → 견본 축제 유지');
   }
 }
 
-// 전국 축제 목록은 30분 동안 다시 받지 않는다(위치를 옮길 때마다 주변 장소만 새로 받음)
-let _festCache=null;
-async function _festivalsCached(){
-  if(_festCache && Date.now()-_festCache.ts < 30*60000) return _festCache.list.map(e=>Object.assign({},e));
-  const list=await fetchTourFestivals();
-  _festCache={ts:Date.now(), list};
-  return list.map(e=>Object.assign({},e));
-}
-
-// 기준 위치가 조회 중심에서 크게(>10km) 벗어나면 그 위치 기준으로 다시 조회한다.
+// 목록은 전국 것이라 위치가 바뀌어도 다시 받을 필요가 없다. 오래 켜 둔 화면만 3시간마다 새로 받는다.
 function maybeRefetchPlaces(){
   if(!FESTIVAL_API_KEY || _placesFetching) return;
-  const b=_evtBase(); if(!b) return;
-  if(_placesFetchCenter && dist(b.lat,b.lng,_placesFetchCenter.lat,_placesFetchCenter.lng) < 10000) return;
+  if(_festLoadedAt && Date.now()-_festLoadedAt < FEST_CACHE_MS) return;
+  if(!_festLoadedAt && !_evtSrc) return;   // 첫 로드는 시작할 때 loadFestivals 가 한다
   loadFestivals();
 }
 
