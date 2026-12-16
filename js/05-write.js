@@ -1,0 +1,705 @@
+// ═══════════════════════════════════════════════
+// POST CREATE
+// ═══════════════════════════════════════════════
+let selEdit=[];             // selImgs와 나란히 — 다시 편집할 때 쓰는 원본과 편집 값({src, st})
+let _postRatio=1;           // 이 글 사진의 비율(가로÷세로). 첫 사진에서 정하고 나머지 사진은 따라간다
+let selImgs=[];              // 첨부 사진(다운스케일된 dataURL) 배열 — 최대 MAX_IMGS장
+const MAX_IMGS=10;
+function updateLocTxt(){
+  const el=document.getElementById('locTxt');
+  const row=document.getElementById('locRow');
+  const tag=document.getElementById('locRowTag');
+  if(!el) return;
+  // 표시 대상 좌표 + 우선 표시할 장소명(검색/체크인으로 고른 경우)
+  let lat, lng, name=null, custom=false;
+  if(postLoc){ lat=postLoc.lat; lng=postLoc.lng; name=postLoc.name||null; custom=true; }
+  else if(LOC){ lat=LOC.lat; lng=LOC.lng; }
+  else return;
+  if(row) row.classList.toggle('loc-row-custom', custom);
+  if(postKind==='moment' && !(postLoc&&postLoc.ck) && postScope!=='area'){ el.textContent='체크인한 곳이 여기에 표시돼요'; if(tag) tag.style.display='none'; _updateSubBtn(); _updatePostMap(); return; }
+  if(tag){ tag.textContent = custom?'변경 ›':'지도에서 변경 ›'; tag.style.color='var(--text2)'; }
+  // 좌표 대신 장소명 그대로, 없으면 좌표를 역지오코딩한 동네 이름(예: "부평동"). 실패 시에만 좌표로 폴백.
+  if(name){ el.textContent=name; el._locToken='name:'+name; }   // 늦게 온 동네 이름 응답이 장소명을 덮지 않게
+  else {
+    el.textContent='위치 확인 중…';
+    const token=lat.toFixed(5)+','+lng.toFixed(5); el._locToken=token;
+    _dongName(lat, lng, nm=>{
+      if(el._locToken!==token) return;   // 그 사이 위치가 바뀌면 무시(오래된 응답 방지)
+      el.textContent = nm ? (custom?nm:nm+' 근처') : `${lat.toFixed(4)}, ${lng.toFixed(4)}${custom?'':' 근처'}`;
+    });
+  }
+  _refreshPinEligibility();
+  _updatePostMap();
+}
+function onPta(){
+  const v=document.getElementById('pta').value;
+  const cc=document.getElementById('charC');
+  cc.textContent=v.length+' / 500';
+  cc.className='char-c'+(v.length>430?' warn':'');
+  _updateSubBtn();
+}
+// 게시 버튼 활성 조건: 내용이 있고, (핀이면) 이 장소에 최근 체크인 자격이 있을 것
+let _pinEligible=true;
+// 모먼트는 체크인한 곳(지금 체크인 or 체크인 목록에서 고른 곳)에서만 올릴 수 있다. 핀은 어디서나.
+function _momentLocked(){ return postKind==='moment' && postScope!=='area' && !(postLoc&&postLoc.ck); }
+function _updateSubBtn(){
+  const v=document.getElementById('pta').value;
+  const hasContent=!!v.trim()||selImgs.length>0;
+  const btn=document.getElementById('subBtn');
+  const lock=_momentLocked();
+  if(btn) btn.disabled=!hasContent||lock;
+  // 잠금 상태 표시 — 글·사진 영역을 흐리게, 안내는 글 칸 placeholder 한 줄로
+  const ta=document.getElementById('pta'), ph=document.getElementById('mkPhoto'), mw=document.getElementById('mkMapWrap');
+  if(ta){ ta.readOnly=lock; ta.placeholder=lock?'먼저 위에서 체크인해 주세요':(postKind==='moment'?'지금 여기 어때요?':'이곳을 소개해 주세요'); ta.style.opacity=lock?.55:1; }
+  if(ph){ ph.style.opacity=lock?.55:1; ph.style.pointerEvents=lock?'none':''; }
+  if(mw) mw.classList.toggle('ck-only', postKind==='moment');
+}
+// 핀 대상 좌표: 이 지점(선택 위치) 또는 내 현재 위치
+// 글쓰기 체크인 버튼의 상태 — 화면이 스스로 정한다(12-16):
+//  'done'   = 이미 체크인됨(방금 체크인했거나, 핀이면 최근 그 근처에 체크인한 기록이 있음)
+//  'can'    = 지금 그 장소에 있음(또는 장소를 안 정해서 내 위치가 곧 글 위치) → 누르면 체크인
+//  'cannot' = 정한 장소가 지금 내 위치와 멀다 → 체크인 못 함(글은 올릴 수 있음)
+function _ckState(){
+  if(postLoc&&postLoc.ck) return 'done';
+  const tgt=_pinTargetLoc();
+  if(postKind!=='moment' && tgt && hasRecentCheckinNear(tgt.lat,tgt.lng)) return 'done';
+  if(!postLoc) return 'can';
+  return (tgt && _isHere(tgt.lat,tgt.lng)) ? 'can' : 'cannot';
+}
+function ckBtnTap(){
+  const st=_ckState();
+  if(st==='can'){ checkinAndWritePin(); return; }
+  if(st==='cannot'){ toast('이 장소에 있을 때만 체크인할 수 있어요. 글은 그대로 올릴 수 있어요'); return; }
+  toast('이미 체크인된 곳이에요');
+}
+function _pinTargetLoc(){
+  if(postScope!=='area'&&postLoc) return {lat:postLoc.lat,lng:postLoc.lng};
+  return LOC?{lat:LOC.lat,lng:LOC.lng}:null;
+}
+// 방문 인증 상태 재평가 + 안내 표시. 작성을 막지는 않는다(핀·모먼트 모두 어디서나 작성 가능).
+//  • 인증됨(현장 or 48h 내 체크인 근처) → 작은 ✓ 안내
+//  • 미인증 → "인증 배지 없이 올라가요" + 체크인 유도. 게시 버튼은 그대로 활성.
+function _refreshPinEligibility(){
+  const gate=document.getElementById('pinGate');
+  const tgt=_pinTargetLoc();
+  _pinEligible = true;   // 하위 호환용 플래그 — 더 이상 작성을 막지 않음
+  const verified = !!(tgt && _isVerifiedVisit(tgt.lat,tgt.lng));
+  // '지금 위치 체크인하고 글쓰기' 버튼: 이 지점 모드 + 아직 미인증일 때만(인증 경로 제시)
+  const ckBtn=document.getElementById('ckWriteBtn');
+  if(ckBtn){ const st=_ckState(); const nm=(postLoc&&postLoc.name)||'';
+    const txt = st==='done' ? (nm?esc(nm)+' · ':'')+'체크인 완료' : st==='can' ? '체크인' : '이 장소에 있을 때 체크인할 수 있어요';
+    ckBtn.innerHTML = IC_CKPIN + `<span class="ckb-t">${txt}</span>`;
+    ckBtn.classList.toggle('done',st==='done'); ckBtn.classList.toggle('need',st==='can'); ckBtn.classList.toggle('off',st==='cannot'); }
+  // 모먼트: 체크인 기록이 있으면 '전에 체크인한 곳에서 고르기' 줄을 늘 보여줌 — 지금 체크인한 뒤에도, 예전에 체크인한 곳도 고를 수 있다(12-16 사용자 결정)
+  const rl=document.getElementById('ckRecentLink');
+  if(rl){ const has=postKind==='moment' && checkinsOf(ME&&ME.id).length>0; rl.style.display=has?'block':'none'; if(!has) _collapseCkPlaceList(); }
+  // 핀: 체크인은 선택 — 아직 체크인 전이면 버튼 아래에 한 줄로 알려준다
+  const ph=document.getElementById('ckPinHint');
+  if(ph) ph.style.display=(postKind!=='moment' && _ckState()!=='done')?'block':'none';
+  // [지금 위치 체크인][체크인 목록] 행: 이 지점(정확 위치) 모드에서 노출
+  const ckWrap=document.getElementById('ckPlaceWrap');
+  if(ckWrap){
+    ckWrap.style.display=(postScope!=='area')?'flex':'none';
+    if(postScope==='area') _collapseCkPlaceList();
+  }
+  // 위치행: 핀·모먼트 모두 표시(동네명 + '지도에서 변경'). 핀도 이제 위치를 자유롭게 지정한다.
+  const locRow=document.getElementById('locRow'), locTag=document.getElementById('locRowTag');
+  const mapChangeable = postScope!=='area';
+  const showLocRow = postScope!=='area';
+  if(locRow){
+    locRow.style.display = showLocRow ? '' : 'none';
+    locRow.classList.toggle('loc-row-btn', mapChangeable);
+  }
+  if(locTag) locTag.style.display = mapChangeable ? '' : 'none';
+  if(gate){ gate.style.display='none'; }   // 설명 배너 제거 — 인증 여부는 체크인 버튼 상태·게시 후 카드 배지로만 보여준다
+  if(false && gate){
+    const ICON_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    const ICON_INFO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>';
+    if(postScope==='area'){
+      gate.style.display='none';                 // 동네글은 위치 개념이 느슨 → 안내 없음
+    } else if(verified){
+      gate.style.display='flex'; gate.className='pin-gate ok';
+      gate.innerHTML=`<span>${ICON_CHECK}</span><span><b>방문 인증</b> 글로 올라가요.</span>`;
+    } else {
+      gate.style.display='flex'; gate.className='pin-gate info';
+      gate.innerHTML=`<span>${ICON_INFO}</span><span>이곳은 체크인 기록이 없어 <b>방문 인증</b> 배지 없이 올라가요. 현장이라면 아래에서 체크인하고 쓰면 배지가 붙어요.</span>`;
+    }
+  }
+  _updateSubBtn();
+}
+// ── 내 체크인 장소 목록(글쓰기 화면) — 평소엔 버튼만, 누르면 펼쳐짐 ──
+function _collapseCkPlaceList(){
+  const box=document.getElementById('ckPlaceList'), caret=document.getElementById('ckPlaceCaret');
+  if(box) box.style.display='none';
+  if(caret) caret.textContent='▾';
+  const rc=document.getElementById('ckRecentCar'); if(rc) rc.textContent='▾';
+}
+function toggleCkPlaceList(){
+  const box=document.getElementById('ckPlaceList'), caret=document.getElementById('ckPlaceCaret');
+  if(!box) return;
+  if(box.style.display!=='block'){ _renderCkPlaceList(); box.style.display='block'; if(caret) caret.textContent='▴'; const rc=document.getElementById('ckRecentCar'); if(rc) rc.textContent='▴'; }
+  else _collapseCkPlaceList();
+}
+function _renderCkPlaceList(){
+  const box=document.getElementById('ckPlaceList');
+  if(!box) return;
+  const seen=new Set(), items=[];
+  checkinsOf(ME&&ME.id).slice().sort((a,b)=>b.ts-a.ts).forEach(c=>{
+    const key=(c.place||'')+'@'+c.lat.toFixed(4)+','+c.lng.toFixed(4);   // 같은 장소 중복 제거
+    if(seen.has(key) || items.length>=40) return; seen.add(key); items.push(c);
+  });
+  box.innerHTML=`<div class="ckplace-sub">지금까지 체크인한 곳</div>`
+    +items.map(c=>`<div class="ckplace-item" id="cpi-${c.id}"><button class="cpi-main" onclick="pickCkPlace('${c.id}')"><span class="cpi-ico">✓</span><span class="cpi-txt"><span class="cpi-name">${esc(c.place||'여기')}</span><span class="cpi-time">${fmtTime(c.ts)} 체크인<span class="cpi-hint"></span></span></span></button></div>`).join('');
+}
+// 모먼트인데 아직 체크인 전이면 목록을 미리 펼쳐서 '체크인이 먼저'임을 보여준다
+function _ckAutoOpen(){ _collapseCkPlaceList(); }   // (예전: 목록 자동 펼침) 이제 버튼이 곧 체크인이라 펼치지 않음
+// 잠긴 글 칸을 누르면: 체크인 목록을 펼치고 버튼을 한 번 흔든다
+function _ckNudge(){
+  if(!_momentLocked()) return;
+  const b=document.getElementById('ckWriteBtn'); if(b){ b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); b.scrollIntoView({block:'center',behavior:'smooth'}); }
+  toast('모먼트는 먼저 체크인해야 쓸 수 있어요');
+}
+function viewCkPlaceOnMap(id){
+  const c=S.g('checkins',[]).find(x=>x.id===id);
+  if(!c) return;
+  document.getElementById('ckMapTitle').textContent='📍 '+(c.place||'체크인 장소');
+  openM('ckmap');
+  _whenKakao(function(){
+    const el=document.getElementById('ckMapEl'); if(!el) return;
+    if(!_ckMapObj){ _ckMapObj=new kakao.maps.Map(el,{center:kll(c.lat,c.lng), level:3}); }
+    if(_ckMapMarker){ _ckMapMarker.setMap(null); _ckMapMarker=null; }
+    _ckMapMarker=_placePin(_ckMapObj, c.lat, c.lng, 'checkin', {}, 5);
+    // 모달이 펼쳐진 뒤 relayout(+중심 재설정)로 반쪽 로딩 방지
+    const fix=()=>{ if(!_ckMapObj) return; _ckMapObj.relayout(); _ckMapObj.setCenter(kll(c.lat,c.lng)); };
+    if(window.requestAnimationFrame) requestAnimationFrame(fix);
+    [60,200,400].forEach(t=>setTimeout(fix,t));
+  });
+}
+function pickCkPlace(id){
+  const c=S.g('checkins',[]).find(x=>x.id===id);
+  if(!c) return;
+  if(false && _ckPreviewId!==id){   // (예전) 첫 탭 미리보기 → 두 번째 탭 선택. 이제 한 번 탭 = 바로 선택 + 목록 닫힘(12-15)
+    _ckPreviewId=id;
+    document.querySelectorAll('.ckplace-item.previewing').forEach(e=>e.classList.remove('previewing'));
+    const row=document.getElementById('cpi-'+id); if(row) row.classList.add('previewing');
+    if(postMapObj){ if(postMapMarker){ try{postMapMarker.setMap(null);}catch(e){} postMapMarker=null; } postMapMarker=_placePin(postMapObj,c.lat,c.lng,'checkin',{active:true},7); postMapObj.setCenter(kll(c.lat,c.lng)); }
+    const hint=row&&row.querySelector('.cpi-hint'); if(hint) hint.textContent='한 번 더 탭하면 여기로 설정';
+    return;
+  }
+  _ckPreviewId=null;
+  if(postScope==='area') setPostScope('spot');       // 정확 위치 모드로 전환
+  postLoc={lat:c.lat, lng:c.lng, name:c.place||null, placeId:c.placeId||null, ck:true}; // 그 체크인 위치+place_id로 설정
+  updateLocTxt();
+  _refreshPinEligibility();                           // 체크인한 곳 → 핀도 바로 작성 가능
+  _collapseCkPlaceList();
+  toast((c.place?`'${c.place}'`:'체크인 장소')+'(으)로 설정됐어요 📍');
+}
+function onFileIn(e){
+  let files=Array.from(e.target.files||[]);
+  e.target.value='';                                  // 같은 파일 다시 선택 가능하게
+  if(!files.length) return;
+  const room=MAX_IMGS-selImgs.length;
+  if(room<=0){ toast(`사진은 최대 ${MAX_IMGS}장까지 첨부할 수 있어요.`); return; }
+  files=files.filter(f=>/^image\//.test(f.type||'') && f.size<=15*1024*1024);
+  if(!files.length){ toast('이미지 파일(15MB 이하)만 첨부할 수 있어요.'); return; }
+  if(files.length>room){ toast(`최대 ${MAX_IMGS}장까지라 ${room}장만 추가했어요.`); files=files.slice(0,room); }
+  // 각 원본을 작업용 해상도(최대 1600px)로 줄여 크롭 에디터 대기열에 담는다.
+  // 선택 순서를 유지하려고 인덱스 슬롯에 담고, 모두 준비되면 1:1 크롭 에디터를 연다.
+  const results=new Array(files.length); let pending=files.length;
+  const done=()=>{ if(--pending===0){
+    const list=results.filter(Boolean);
+    if(!list.length){ toast('사진을 불러오지 못했어요.'); return; }
+    _startCropQueue(list);   // 첨부한 사진마다 1:1로 크롭
+  }};
+  files.forEach((f,idx)=>{
+    const r=new FileReader();
+    r.onload=ev=>_downscaleImage(ev.target.result,1600,0.9,(small)=>{ results[idx]=small||ev.target.result; done(); });
+    r.onerror=()=>{ results[idx]=null; done(); };
+    r.readAsDataURL(f);
+  });
+}
+// ═══════════════════════════════════════════════
+// 1:1 사진 크롭 에디터 — 인스타그램식 드래그(이동)·핀치/휠(확대), 비율 1:1 고정
+// ═══════════════════════════════════════════════
+let _cropQueue=[], _cropState=null, _cropEditIndex=-1;
+let _cropTotal=0, _cropDone=0, _cropBaseLen=0, _cropCommitted=false;
+let _cropPtrs=new Map(), _cropPinch=null, _cropListenersReady=false;
+const CROP_OUT_W=1080;   // 결과 가로 해상도(세로는 비율에 따라)
+let _cropLastRk='1';
+
+// 새로 첨부한 사진들을 순서대로 크롭
+function _startCropQueue(list){
+  _cropInitListeners();
+  _cropQueue=list.slice();
+  _cropTotal=_cropQueue.length; _cropDone=0;
+  _cropEditIndex=-1; _cropCommitted=false; _cropBaseLen=selImgs.length;
+  openM('crop');
+  _loadCropImage(_cropQueue.shift());
+}
+// 이미 첨부한 사진을 다시 크롭(썸네일 탭)
+function recropAt(i){
+  if(i<0||i>=selImgs.length) return;
+  _cropInitListeners();
+  _cropQueue=[]; _cropTotal=1; _cropDone=0;
+  _cropEditIndex=i; _cropCommitted=false; _cropBaseLen=selImgs.length;
+  openM('crop');
+  const m=selEdit[i];
+  if(m&&m.src) _loadCropImage(m.src, m.st); else _loadCropImage(selImgs[i]);
+}
+function _cropInitListeners(){
+  if(_cropListenersReady) return; _cropListenersReady=true;
+  const f=document.getElementById('cropFrame'); if(!f) return;
+  f.addEventListener('pointerdown',_cropPointerDown);
+  f.addEventListener('pointermove',_cropPointerMove,{passive:false});
+  f.addEventListener('pointerup',_cropPointerUp);
+  f.addEventListener('pointercancel',_cropPointerUp);
+  f.addEventListener('wheel',_cropWheel,{passive:false});
+}
+// 프레임이 레이아웃되어 크기가 잡힐 때까지 기다렸다가 콜백
+function _cropWhenFrameSized(cb,tries){
+  tries=tries||0;
+  const f=document.getElementById('cropFrame');
+  if(f && f.clientWidth>0 && f.clientHeight>0){ cb(f.clientWidth,f.clientHeight); return; }
+  if(tries>25) return;
+  requestAnimationFrame(()=>_cropWhenFrameSized(cb,tries+1));
+}
+// ── 필터: CSS filter 기본 함수만 쓴다(밝기→대비→채도→세피아→흑백) — 화면 미리보기와 저장 결과가 같은 계산이 되도록
+const _FX_PRESETS=[
+  {k:'none',   n:'원본',   b:1,    c:1,    s:1,    sp:0,   g:0},
+  {k:'vivid',  n:'선명',   b:1.02, c:1.15, s:1.3,  sp:0,   g:0},
+  {k:'warm',   n:'따뜻',   b:1.04, c:1.02, s:1.15, sp:.28, g:0},
+  {k:'calm',   n:'차분',   b:1.05, c:.94,  s:.72,  sp:0,   g:0},
+  {k:'vintage',n:'빈티지', b:1.06, c:.9,   s:.9,   sp:.5,  g:0},
+  {k:'deep',   n:'진하게', b:.95,  c:1.28, s:1.1,  sp:0,   g:0},
+  {k:'mono',   n:'흑백',   b:1.02, c:1.12, s:1,    sp:0,   g:1}
+];
+function _fxParams(fx){ const p=_FX_PRESETS.find(x=>x.k===fx.p)||_FX_PRESETS[0]; return {b:p.b*fx.b, c:p.c*fx.c, s:p.s*fx.s, sp:p.sp, g:p.g}; }
+function _fxCss(fx){ const q=_fxParams(fx); return `brightness(${q.b}) contrast(${q.c}) saturate(${q.s}) sepia(${q.sp}) grayscale(${q.g})`; }
+function _fxIsNone(fx){ return fx.p==='none' && fx.b===1 && fx.c===1 && fx.s===1; }
+function _fxApply(ctx,w,h,fx){
+  const q=_fxParams(fx), im=ctx.getImageData(0,0,w,h), d=im.data, cl=v=>v<0?0:v>255?255:v;
+  const S=q.s, a=1-q.sp, e=1-q.g, doS=Math.abs(S-1)>1e-3, doSp=q.sp>1e-3, doG=q.g>1e-3, off=127.5*(1-q.c);
+  for(let i=0;i<d.length;i+=4){
+    let r=cl(d[i]*q.b), g=cl(d[i+1]*q.b), b=cl(d[i+2]*q.b);
+    r=cl(r*q.c+off); g=cl(g*q.c+off); b=cl(b*q.c+off);
+    if(doS){ const R=r,G=g,B=b;
+      r=cl((0.213+0.787*S)*R+(0.715-0.715*S)*G+(0.072-0.072*S)*B);
+      g=cl((0.213-0.213*S)*R+(0.715+0.285*S)*G+(0.072-0.072*S)*B);
+      b=cl((0.213-0.213*S)*R+(0.715-0.715*S)*G+(0.072+0.928*S)*B); }
+    if(doSp){ const R=r,G=g,B=b;
+      r=cl((0.393+0.607*a)*R+(0.769-0.769*a)*G+(0.189-0.189*a)*B);
+      g=cl((0.349-0.349*a)*R+(0.686+0.314*a)*G+(0.168-0.168*a)*B);
+      b=cl((0.272-0.272*a)*R+(0.534-0.534*a)*G+(0.131+0.869*a)*B); }
+    if(doG){ const R=r,G=g,B=b;
+      r=cl((0.2126+0.7874*e)*R+(0.7152-0.7152*e)*G+(0.0722-0.0722*e)*B);
+      g=cl((0.2126-0.2126*e)*R+(0.7152+0.2848*e)*G+(0.0722-0.0722*e)*B);
+      b=cl((0.2126-0.2126*e)*R+(0.7152-0.7152*e)*G+(0.0722+0.9278*e)*B); }
+    d[i]=r; d[i+1]=g; d[i+2]=b;
+  }
+  ctx.putImageData(im,0,0);
+}
+// 원본을 90도씩 돌린 그림(회전 0이면 그대로)
+function _rotSrc(src, rot, cb){
+  if(!rot){ cb(src); return; }
+  const im=new Image();
+  im.onload=()=>{ try{
+    const w=im.naturalWidth, h=im.naturalHeight, q=rot%4, cv=document.createElement('canvas');
+    cv.width=(q%2)?h:w; cv.height=(q%2)?w:h;
+    const c=cv.getContext('2d'); c.translate(cv.width/2,cv.height/2); c.rotate(q*Math.PI/2); c.drawImage(im,-w/2,-h/2);
+    cb(cv.toDataURL('image/jpeg',0.92));
+  }catch(e){ cb(src); } };
+  im.onerror=()=>cb(src);
+  im.src=src;
+}
+// 비율은 글 한 개에 하나 — 첫 사진(또는 한 장뿐인 사진)에서만 고를 수 있다
+function _cropCanPickRatio(){ return _cropEditIndex>=0 ? (_cropEditIndex===0 && selImgs.length===1) : selImgs.length===0; }
+// 자르는 틀의 크기를 비율에 맞춰 잡는다(화면에 다 들어오게)
+function _cropLayoutFrame(r, cb, tries){
+  tries=tries||0;
+  const stg=document.getElementById('cropStage'), f=document.getElementById('cropFrame');
+  if(stg && f && stg.clientWidth>0 && stg.clientHeight>60){
+    let fw=Math.min(stg.clientWidth*0.9,340), fh=fw/r; const mh=stg.clientHeight-12;
+    if(fh>mh){ fh=mh; fw=fh*r; }
+    fw=Math.round(fw); fh=Math.round(fh);
+    f.style.width=fw+'px'; f.style.height=fh+'px'; f.style.aspectRatio='auto';
+    cb(fw,fh); return;
+  }
+  if(tries>30) return;
+  requestAnimationFrame(()=>_cropLayoutFrame(r,cb,tries+1));
+}
+// st = 편집 값({rot 회전 횟수, fx 필터·보정, rk 비율('1'|'45'|'orig'), f·tx·ty 확대와 위치}) — 다시 편집할 때 넘어온다
+function _loadCropImage(src, st){
+  if(!src){ _finishCrop(); return; }
+  st=st||{};
+  const rot=(st.rot||0)%4, fx=Object.assign({p:'none',b:1,c:1,s:1}, st.fx||{});
+  _rotSrc(src, rot, (disp)=>{
+    const stImg=new Image();
+    stImg.onload=()=>{
+      const iw=stImg.naturalWidth||stImg.width, ih=stImg.naturalHeight||stImg.height;
+      if(!iw||!ih){ toast('사진을 불러오지 못했어요.'); _cropSkip(); return; }
+      const rk=_cropCanPickRatio() ? (st.rk||_cropLastRk||'1') : 'lock';
+      const r = rk==='lock' ? (_postRatio||1) : rk==='45' ? 0.8 : rk==='orig' ? Math.max(0.8,Math.min(1.91,iw/ih)) : 1;
+      _cropLayoutFrame(r,(fw,fh)=>{
+        const baseScale=Math.max(fw/iw, fh/ih);   // 틀을 빈틈없이 덮는 기본 배율
+        const s=_cropState={src:disp, orig:src, rot, rk, r, fx, iw, ih, fw, fh, baseScale, dispBaseW:iw*baseScale, dispBaseH:ih*baseScale, f:1, tx:0, ty:0, thumb:null};
+        if(st.f){ s.f=Math.max(1,Math.min(4,st.f)); s.tx=(st.tx||0)*fw; s.ty=(st.ty||0)*fh; }
+        const img=document.getElementById('cropImg');
+        img.src=disp;
+        img.style.width=s.dispBaseW+'px';
+        img.style.height=s.dispBaseH+'px';
+        img.style.left=((fw-s.dispBaseW)/2)+'px';
+        img.style.top=((fh-s.dispBaseH)/2)+'px';
+        img.style.filter=_fxCss(fx);
+        _clampCrop(); _applyCropTransform();
+        const zi=document.getElementById('cropZoom'); if(zi) zi.value=s.f;
+        try{ const t=document.createElement('canvas'), k=96/Math.min(iw,ih); t.width=Math.round(iw*k); t.height=Math.round(ih*k); t.getContext('2d').drawImage(stImg,0,0,t.width,t.height); s.thumb=t.toDataURL('image/jpeg',0.7); }catch(e){ s.thumb=disp; }
+        _updateCropLabel(); _cropRenderTools();
+      });
+    };
+    stImg.onerror=()=>{ toast('사진을 불러오지 못했어요.'); _cropSkip(); };
+    stImg.src=disp;
+  });
+}
+// 아래 도구(비율·필터·보정)를 지금 사진 상태대로 그린다
+function _cropRenderTools(){
+  const s=_cropState; if(!s) return;
+  const can=_cropCanPickRatio(), rb=document.getElementById('cropRatios');
+  if(rb) rb.innerHTML=[['1','1:1'],['45','4:5'],['orig','원본']].map(([k,n])=>`<button class="${(can?s.rk===k:false)?'on':''}" ${can?'':'disabled'} onclick="setCropRatio('${k}')">${n}</button>`).join('');
+  const hint=document.getElementById('cropHint'); if(hint) hint.textContent=can?'끌어서 위치 이동 · 두 손가락이나 아래 막대로 확대':'비율은 첫 사진을 따라가요 · 끌어서 위치 이동';
+  const fb=document.getElementById('cropFilters');
+  if(fb) fb.innerHTML=_FX_PRESETS.map(p=>`<button class="cf-item${s.fx.p===p.k?' on':''}" onclick="setCropFx('${p.k}')"><span class="cf-th" style="background-image:url(${s.thumb||''});filter:${_fxCss({p:p.k,b:1,c:1,s:1})}"></span><span>${p.n}</span></button>`).join('');
+  [['cropAdjB','b'],['cropAdjC','c'],['cropAdjS','s']].forEach(([id,k])=>{ const e=document.getElementById(id); if(e) e.value=s.fx[k]; });
+}
+function cropTab(t){
+  [['crop','cropPanelCrop'],['filter','cropPanelFilter'],['adjust','cropPanelAdjust']].forEach(([k,id])=>{ const e=document.getElementById(id); if(e) e.style.display=(k===t)?'flex':'none'; });
+  document.querySelectorAll('#cropTabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+}
+function setCropRatio(rk){
+  const s=_cropState; if(!s || !_cropCanPickRatio() || s.rk===rk) return;
+  _cropLastRk=rk; _loadCropImage(s.orig,{rot:s.rot, fx:s.fx, rk});
+}
+function cropRotate(){
+  const s=_cropState; if(!s) return;
+  _loadCropImage(s.orig,{rot:(s.rot+1)%4, fx:s.fx, rk:s.rk==='lock'?undefined:s.rk});
+}
+function _cropFxPaint(){ const s=_cropState; if(!s) return; const img=document.getElementById('cropImg'); if(img) img.style.filter=_fxCss(s.fx); }
+function setCropFx(k){ const s=_cropState; if(!s) return; s.fx.p=k; _cropFxPaint(); document.querySelectorAll('#cropFilters .cf-item').forEach((b,i)=>b.classList.toggle('on', _FX_PRESETS[i].k===k)); }
+function cropAdj(key,v){ const s=_cropState; if(!s) return; s.fx[key]=parseFloat(v); _cropFxPaint(); }
+function cropAdjReset(){ const s=_cropState; if(!s) return; s.fx.b=1; s.fx.c=1; s.fx.s=1; _cropFxPaint(); _cropRenderTools(); }
+function _cropSkip(){ if(_cropQueue.length){ _loadCropImage(_cropQueue.shift()); } else { _finishCrop(); } }
+function _updateCropLabel(){
+  const idx=document.getElementById('cropIndex'), btn=document.getElementById('cropNextBtn');
+  if(_cropEditIndex>=0){ if(idx) idx.textContent=''; if(btn) btn.textContent='완료'; return; }
+  if(idx) idx.textContent = _cropTotal>1 ? ` ${_cropDone+1}/${_cropTotal}` : '';
+  if(btn) btn.textContent = _cropQueue.length ? '다음' : '완료';
+}
+function _applyCropTransform(){
+  const s=_cropState; if(!s) return;
+  const img=document.getElementById('cropImg'); if(!img) return;
+  img.style.transform=`translate(${s.tx}px, ${s.ty}px) scale(${s.f})`;
+}
+// 이미지가 항상 프레임을 덮도록 이동량 제한(빈 여백 방지)
+function _clampCrop(){
+  const s=_cropState; if(!s) return;
+  const maxTx=Math.max(0,(s.dispBaseW*s.f - s.fw)/2);
+  const maxTy=Math.max(0,(s.dispBaseH*s.f - s.fh)/2);
+  s.tx=Math.max(-maxTx,Math.min(maxTx,s.tx));
+  s.ty=Math.max(-maxTy,Math.min(maxTy,s.ty));
+}
+// 확대(중심 또는 핀치/휠 지점 기준). ux,uy는 프레임 좌표.
+function _cropSetScale(nf, ux, uy){
+  const s=_cropState; if(!s) return;
+  nf=Math.max(1,Math.min(4,nf));
+  const u_x=ux - s.fw/2, u_y=uy - s.fh/2;   // 프레임 중심 기준
+  const ratio=nf/s.f;
+  s.tx = u_x - ratio*(u_x - s.tx);
+  s.ty = u_y - ratio*(u_y - s.ty);
+  s.f=nf;
+  _clampCrop(); _applyCropTransform();
+  const zi=document.getElementById('cropZoom'); if(zi && Math.abs(parseFloat(zi.value)-nf)>0.005) zi.value=nf;
+}
+function cropZoomSlider(v){ const s=_cropState; if(!s) return; _cropSetScale(parseFloat(v), s.fw/2, s.fh/2); }
+function _cropWheel(e){
+  const s=_cropState; if(!s) return;
+  e.preventDefault();
+  const rect=e.currentTarget.getBoundingClientRect();
+  _cropSetScale(s.f*(e.deltaY<0?1.08:0.926), e.clientX-rect.left, e.clientY-rect.top);
+}
+function _cropPointerDown(e){
+  const f=e.currentTarget;
+  try{ f.setPointerCapture(e.pointerId); }catch(_){}
+  _cropPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(_cropPtrs.size>=2) _cropPinch=null;   // 핀치 재초기화
+  f.classList.add('grabbing');
+  e.preventDefault();
+}
+function _cropPointerMove(e){
+  if(!_cropPtrs.has(e.pointerId)||!_cropState) return;
+  const prev=_cropPtrs.get(e.pointerId), cur={x:e.clientX,y:e.clientY};
+  _cropPtrs.set(e.pointerId,cur);
+  const s=_cropState;
+  if(_cropPtrs.size===1){
+    s.tx += cur.x-prev.x; s.ty += cur.y-prev.y;
+    _clampCrop(); _applyCropTransform();
+  } else {
+    const it=[..._cropPtrs.values()], a=it[0], b=it[1];
+    const dist=Math.hypot(a.x-b.x, a.y-b.y);
+    const rect=e.currentTarget.getBoundingClientRect();
+    const midX=(a.x+b.x)/2-rect.left, midY=(a.y+b.y)/2-rect.top;
+    if(_cropPinch && _cropPinch.dist){
+      _cropSetScale(s.f*(dist/_cropPinch.dist), midX, midY);   // 핀치 지점 기준 확대
+      s.tx += midX-_cropPinch.midX; s.ty += midY-_cropPinch.midY; // 두 손가락 이동 따라가기
+      _clampCrop(); _applyCropTransform();
+    }
+    _cropPinch={dist, midX, midY};
+  }
+  e.preventDefault();
+}
+function _cropPointerUp(e){
+  _cropPtrs.delete(e.pointerId);
+  if(_cropPtrs.size<2) _cropPinch=null;
+  if(_cropPtrs.size===0){ const f=document.getElementById('cropFrame'); if(f) f.classList.remove('grabbing'); }
+}
+// 현재 프레임에 보이는 1:1 영역을 캔버스로 렌더 → JPEG dataURL
+function _renderCropCanvas(){
+  const s=_cropState; if(!s) return null;
+  try{
+    const displayScale=s.baseScale*s.f;         // 원본 px → 화면 px
+    const dispW=s.dispBaseW*s.f, dispH=s.dispBaseH*s.f;
+    const dispLeft=s.fw/2 + s.tx - dispW/2;      // 표시 이미지 좌상단(프레임 좌표)
+    const dispTop =s.fh/2 + s.ty - dispH/2;
+    let sx=(0-dispLeft)/displayScale, sy=(0-dispTop)/displayScale;   // 프레임 좌상단의 원본 좌표
+    let sW=s.fw/displayScale, sH=s.fh/displayScale;
+    // 원본 경계 안으로 보정(부동소수 오차/여백 방지)
+    if(sW>s.iw) sW=s.iw; if(sH>s.ih) sH=s.ih;
+    if(sx<0) sx=0; if(sy<0) sy=0;
+    if(sx+sW>s.iw) sx=s.iw-sW; if(sy+sH>s.ih) sy=s.ih-sH;
+    const im=document.getElementById('cropImg');
+    const outH=Math.round(CROP_OUT_W/(s.r||1));
+    const cv=document.createElement('canvas'); cv.width=CROP_OUT_W; cv.height=outH;
+    const ctx=cv.getContext('2d', {willReadFrequently:true});
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(im, sx, sy, sW, sH, 0, 0, CROP_OUT_W, outH);
+    if(!_fxIsNone(s.fx)) _fxApply(ctx, CROP_OUT_W, outH, s.fx);
+    return cv.toDataURL('image/jpeg',0.85);
+  }catch(e){ return null; }
+}
+// '다음/완료' — 현재 사진 크롭 확정
+function cropConfirm(){
+  const s=_cropState; if(!s) return;
+  const out=_renderCropCanvas();
+  if(!out){ toast('사진 편집에 실패했어요. 다시 시도해주세요.'); return; }
+  const meta={src:s.orig, st:{rot:s.rot, fx:Object.assign({},s.fx), rk:s.rk==='lock'?undefined:s.rk, f:s.f, tx:s.tx/s.fw, ty:s.ty/s.fh}};
+  if(_cropCanPickRatio()) _postRatio=s.r;   // 첫 사진이 이 글의 비율을 정한다
+  if(_cropEditIndex>=0){                 // 재편집
+    selImgs[_cropEditIndex]=out; selEdit[_cropEditIndex]=meta; _cropCommitted=true;
+    _renderImgPreview(); _updateSubBtn();
+    history.back(); return;
+  }
+  if(selImgs.length>=MAX_IMGS){ toast(`사진은 최대 ${MAX_IMGS}장까지예요.`); _finishCrop(); return; }
+  selImgs.push(out); selEdit[selImgs.length-1]=meta; _cropDone++;
+  if(_cropQueue.length) _loadCropImage(_cropQueue.shift());   // 다음 사진
+  else _finishCrop();
+}
+function _finishCrop(){ _cropCommitted=true; _renderImgPreview(); _updateSubBtn(); history.back(); }
+function cropCancel(){ history.back(); }   // 뒤로 → closeM('crop') → _cleanupCrop()
+// 크롭 모달이 닫힐 때 정리(취소/뒤로면 이번 세션 추가분 되돌림)
+function _cleanupCrop(){
+  if(!_cropCommitted && _cropEditIndex<0 && selImgs.length>_cropBaseLen){ selImgs.length=_cropBaseLen; selEdit.length=_cropBaseLen; }
+  if(!selImgs.length) _postRatio=1;
+  cropTab('crop');
+  _cropQueue=[]; _cropState=null; _cropEditIndex=-1; _cropCommitted=false;
+  _cropPtrs.clear(); _cropPinch=null;
+  const f=document.getElementById('cropFrame'); if(f) f.classList.remove('grabbing');
+  _renderImgPreview(); _updateSubBtn();
+}
+// 첨부 사진 미리보기(썸네일 스트립 + 개별 삭제 + '추가' 버튼)
+function _renderImgPreview(){
+  const wrap=document.getElementById('imgPrevWrap');
+  if(!wrap) return;
+  const empty=document.getElementById('mkPhotoEmpty');
+  if(!selImgs.length){ wrap.style.display='none'; wrap.innerHTML=''; if(empty) empty.style.display='flex'; return; }
+  if(empty) empty.style.display='none';
+  wrap.style.display='flex';
+  const n=selImgs.length;
+  const thumbs=selImgs.map((s,i)=>`<div class="img-thumb"><img src="${s}" alt="" onclick="recropAt(${i})" title="다시 편집">${i>0?`<button class="img-mv l" onclick="moveImg(${i},-1)" aria-label="앞으로 옮기기">‹</button>`:''}${i<n-1?`<button class="img-mv r" onclick="moveImg(${i},1)" aria-label="뒤로 옮기기">›</button>`:''}<button class="img-rm" onclick="rmImgAt(${i})" title="삭제">✕</button><span class="img-recrop">편집</span></div>`).join('');
+  const addBtn=selImgs.length<MAX_IMGS?`<button class="img-add" onclick="document.getElementById('fileIn').click()" title="사진 추가">＋</button>`:'';
+  wrap.innerHTML=`${thumbs}${addBtn}<span class="img-count">${selImgs.length}/${MAX_IMGS}</span>`;
+}
+// 사진 순서 바꾸기(이웃한 사진과 자리 바꿈)
+function moveImg(i,d){
+  const j=i+d; if(j<0||j>=selImgs.length) return;
+  [selImgs[i],selImgs[j]]=[selImgs[j],selImgs[i]]; [selEdit[i],selEdit[j]]=[selEdit[j],selEdit[i]];
+  _renderImgPreview();
+}
+function rmImgAt(i){
+  selImgs.splice(i,1); selEdit.splice(i,1); if(!selImgs.length) _postRatio=1;
+  _renderImgPreview();
+  _updateSubBtn();
+}
+function rmImg(){                       // 전체 초기화(게시 후 등)
+  selImgs=[]; selEdit=[]; _postRatio=1;
+  _renderImgPreview();
+  document.getElementById('fileIn').value='';
+}
+// 이미지 다운스케일: 최대 변 maxDim(px)로 줄이고 JPEG(quality)로 재인코딩 → 수백 KB로 축소.
+// 실패 시(cb(null)) 호출부에서 원본으로 폴백한다.
+function _downscaleImage(dataUrl, maxDim, quality, cb){
+  try{
+    const img=new Image();
+    img.onload=()=>{
+      let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+      if(!w||!h){ cb(null); return; }
+      if(w>maxDim||h>maxDim){ const s=Math.min(maxDim/w, maxDim/h); w=Math.round(w*s); h=Math.round(h*s); }
+      try{
+        const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+        cv.getContext('2d').drawImage(img,0,0,w,h);
+        cb(cv.toDataURL('image/jpeg',quality));
+      }catch(e){ cb(null); }
+    };
+    img.onerror=()=>cb(null);
+    img.src=dataUrl;
+  }catch(e){ cb(null); }
+}
+function setPostKind(k){
+  postKind=k;
+  if(k==='moment' && postLoc && !postLoc.ck){ postLoc=null; }   // 모먼트는 체크인한 곳에서만
+  document.getElementById('pkMoment').classList.toggle('active',k==='moment');
+  document.getElementById('pkPin').classList.toggle('active',k==='pin');
+  _renderKindBar();
+  updateLocTxt();   // 종류에 따라 위치 문구·잠금 상태가 달라지므로 항상 다시 그린다
+  if(k!=='moment' && postMapObj) setTimeout(()=>{ postMapObj.relayout(); _updatePostMap(); },60);   // 모먼트→핀 전환 시 숨었던 지도 다시 맞춤
+  try{ _ckAutoOpen(); }catch(e){}
+}
+// ① 종류 설명 바(SVG: "모먼트에 대한 설명") — 탭하면 모먼트/핀 선택지 펼침
+function _renderKindBar(){
+  const m=postKind==='moment';
+  const sm=document.getElementById('segMoment'), sp=document.getElementById('segPin'), hint=document.getElementById('mkHint');
+  if(sm) sm.classList.toggle('on',m); if(sp) sp.classList.toggle('on',!m);
+  if(hint) hint.textContent=m?'지금 있는 곳에 체크인하고 올려요 · 24시간 뒤 사라져요':'어디든 올릴 수 있어요 · 지도에 계속 남아요';
+  const bar=document.getElementById('mkKindBar'); if(!bar) return;
+  bar.innerHTML=`<span class="mkb-em">${m?'⚡':'📌'}</span><b>${m?'모먼트':'핀'}</b><span class="mkb-sub">${m?'24시간 동안 보여지고, 그 뒤엔 내 프로필에만 남아요':'지도에 영구적으로 남는 기록이에요'}</span><span class="mkb-car">▾</span>`;
+}
+function toggleKindPick(force){
+  const t=document.getElementById('pkToggle'); if(!t) return;
+  const open = (force===undefined) ? t.style.display==='none' : !!force;
+  t.style.display=open?'flex':'none';
+}
+// 만들기 탭 팝업(SVG: + 누르면 [모먼트][핀] 선택) — 이미 글쓰기 화면이면 토글만
+// 하단 탭을 누르면 항상 그 탭의 '처음 화면'이 나온다(홈 탭 재탭과 같은 규칙).
+//  예전엔 장소 페이지(검색 탭 안)를 보고 있을 때 검색 탭을 눌러도 아무 일이 없었음.
+function tabTap(tab){
+  if(tab==='search'){
+    const sc=document.getElementById('s-search'), deep=!!(_srchRegion||sc.classList.contains('has-place')), onRoot=CURTAB==='search' && !deep && !_placeOpen;
+    if(onRoot){ const i=document.getElementById('srchInp'); if(i) i.focus(); return; }
+    _tabFresh(()=>{ _srchPlaceHist=false; clearSearch(true); goTab('search'); sc.scrollTop=0; });
+    return;
+  }
+  if(tab==='messages'){ _tabFresh(()=>goTab('messages')); return; }   // 채팅 중이면 닫히고 목록
+  if(tab==='profile'){ _tabFresh(()=>{ goTab('profile'); setProfMode('posts'); const r=document.getElementById('s-profile'); if(r) r.scrollTop=0; }); return; }
+  _tabFresh(()=>goTab(tab));
+}
+function onMakeTab(){
+  const pop=document.getElementById('mkPop'); if(!pop) return;
+  if(pop.style.display!=='none'){ pop.style.display='none'; return; }
+  pop.style.display='flex';
+  setTimeout(()=>{ const close=(e)=>{ if(!e.target.closest('#mkPop,#tb-post')){ pop.style.display='none'; document.removeEventListener('pointerdown',close,true); } }; document.addEventListener('pointerdown',close,true); },0);
+}
+function pickMakeKind(k){
+  const pop=document.getElementById('mkPop'); if(pop) pop.style.display='none';
+  _tabFresh(()=>{ goTab('post'); setTimeout(()=>setPostKind(k),0); });
+}
+// ⑤ 사진: 카메라 / 갤러리 선택 시트
+function openPhotoPick(){ openM('photopick'); }
+// ③ 글이 찍힐 위치 지도(작은 인라인 지도) — 핀/모먼트 아이콘 1개
+let postMapObj=null, postMapMarker=null;
+function _initPostMap(){
+  _whenKakao(()=>{
+    const el=document.getElementById('postMap'); if(!el) return;
+    if(!postMapObj){ const c=_pinTargetLoc()||LOC||{lat:37.5172,lng:127.0473}; postMapObj=new kakao.maps.Map(el,{center:kll(c.lat,c.lng),level:4}); }
+    setTimeout(()=>{ if(postMapObj){ postMapObj.relayout(); _updatePostMap(); } },120);
+  });
+}
+function _updatePostMap(){
+  // 모먼트는 체크인한 곳을 고른 뒤에만 지도(그곳이 어디인지)를 보여준다
+  const mw=document.getElementById('mkMapWrap');
+  if(mw){ const show=postKind==='moment' && !!(postLoc&&postLoc.ck), was=mw.classList.contains('has-ck'); mw.classList.toggle('has-ck',show);
+    if(show && !was){ if(!postMapObj && typeof _initPostMap==='function') _initPostMap(); setTimeout(()=>{ if(postMapObj){ try{ postMapObj.relayout(); }catch(e){} const c=_pinTargetLoc(); if(c) postMapObj.setCenter(kll(c.lat,c.lng)); } },80); } }
+  if(!postMapObj) return;
+  const c=_pinTargetLoc(); if(!c) return;
+  if(postMapMarker){ try{ postMapMarker.setMap(null); }catch(e){} postMapMarker=null; }
+  postMapMarker=_placePin(postMapObj,c.lat,c.lng,postKind==='moment'?'moment':'pin',{active:true},7);
+  postMapObj.setCenter(kll(c.lat,c.lng));
+}
+// 위치 정밀도: 'spot'(이 지점 — 지도에 정확히 핀) | 'area'(이 동네 — 정확 위치 없이 동네 전체)
+let postScope='spot';
+function setPostScope(s){
+  postScope=s;
+  const a=document.getElementById('scopeSpot'), b=document.getElementById('scopeArea');
+  if(a) a.classList.toggle('active',s==='spot');
+  if(b) b.classList.toggle('active',s==='area');
+  const row=document.getElementById('locRow'), txt=document.getElementById('locTxt'), tag=document.getElementById('locRowTag');
+  if(s==='area'){
+    postLoc=null;                       // 정확 위치 해제
+    if(row) row.classList.add('loc-disabled');
+    if(txt) txt.textContent='이 동네 전체에 공유 · 반경 2km';
+    if(tag) tag.textContent='📢 동네';
+  } else {
+    if(row) row.classList.remove('loc-disabled');
+    updateLocTxt();
+  }
+  _refreshPinEligibility();
+}
+function doPost(){
+  const txt=document.getElementById('pta').value.trim();
+  if(!txt&&!selImgs.length) return;
+  if(!LOC){toast('위치 정보가 필요합니다.');return;}
+  if(_momentLocked()){ toast('모먼트는 먼저 체크인해야 올릴 수 있어요'); return; }
+  // 핀도 체크인 없이 작성 가능. 체크인은 작성 조건이 아니라 '방문 인증' 배지의 근거(아래 here 판정).
+  // 마커가 정확히 겹치지 않게 살짝만 흔든다. ±~33m로 작게 → 100m 반경 필터 안에 항상 들어옴.
+  // (예전 ±166m는 100m 반경으로 보면 새 글이 필터 밖으로 나가 피드에 안 보이는 원인이었다.)
+  const off=()=>(Math.random()-.5)*.0006;
+  const area = postScope==='area';
+  const baseLat = (!area && postLoc) ? postLoc.lat : LOC.lat+off();
+  const baseLng = (!area && postLoc) ? postLoc.lng : LOC.lng+off();
+  const p={
+    id:uid(), uid:ME.id, uname:ME.name, col:ME.col,
+    txt, imgs:selImgs.slice(), kind:postKind,
+    ir:(selImgs.length && Math.abs(_postRatio-1)>0.01) ? +(+_postRatio).toFixed(4) : undefined,   // 사진 비율(가로÷세로) — 1:1이면 안 적음
+    lat:baseLat, lng:baseLng, place:(!area&&postLoc&&postLoc.name)||null,
+    placeId:(!area&&postLoc&&postLoc.placeId)||null,   // 검색/체크인으로 고른 장소면 카카오 place_id, 지도 직접 지정이면 null
+    area,
+    // 방문 인증: 지금 GPS 현장에서 올렸거나, 48시간 내 그 근처에 체크인한 기록이 있으면 true.
+    // (지터 적용 전 '의도한 위치'로 판정. 검색/지도로 아무 데나 찍어 올리면 false → 배지 없음)
+    here:_ckState()==='done',   // 글의 '체크인' 뱃지 = 체크인한 글(12-16: '방문 인증'과 한 낱말로 통일)
+    ts:Date.now(), likes:0, likedBy:[], cmts:[], views:0
+  };
+  // 저장. 사진 첨부 시 용량 초과(QuotaExceededError)로 실패할 수 있으니 방어한다.
+  // 실패하면 입력 내용을 지우지 않고 안내만 띄워 재시도할 수 있게 한다.
+  const posts=S.posts(); posts.unshift(p);
+  try{ S.setPosts(posts); }
+  catch(err){
+    toast('게시물을 저장하지 못했어요. 저장 공간이 부족하거나 사진 용량이 너무 커요.');
+    return;
+  }
+  document.getElementById('pta').value='';
+  document.getElementById('charC').textContent='0 / 500';
+  rmImg();
+  // 게시 후 새 글이 반드시 피드에 보이도록 기준 위치를 정리한다.
+  //  • 지도에서 고른 위치(postLoc)로 올렸으면 그 위치로 피드 이동
+  //  • 내 위치로 올렸는데 다른 동네를 보고 있었다면(FEED_LOC) 내 위치로 되돌려 새 글이 보이게
+  _feedFocus=null;
+  if(!area && postLoc){
+    FEED_LOC={lat:baseLat,lng:baseLng,label:(postLoc.name||`${baseLat.toFixed(3)}, ${baseLng.toFixed(3)} 주변`)};
+  } else if(!area && FEED_LOC){
+    FEED_LOC=null;
+  }
+  postLoc=null; postScope='spot';
+  updateLocTxt();
+  document.getElementById('subBtn').disabled=true;
+  toast(area?'동네 글이 등록됐어요! 📢 (반경 2km에 노출)':(postKind==='moment'?'모먼트가 등록됐어요! ⚡ (24시간 후 사라져요)':'핀이 등록됐어요! 📌'));
+  goTab('home'); renderFeed(); renderProfile();
+  // 피드 상단의 새 글과 홈 지도가 같은 위치를 가리키도록 지도를 그 위치로 이동.
+  _focusHomeMapOn(baseLat, baseLng);
+}
+

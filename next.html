@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>PinSpot — 내 주변 SNS</title>
+<script>
+// ── Kakao SDK pre-flight: localStorage mock + global error capture ──
+window._kakaoErr = null;
+(function(){
+  // Unconditionally patch localStorage with a write-through proxy so that
+  // Edge's "Tracking Prevention" cannot block the Kakao SDK initializer.
+  // Real data is written to the native store first; if that throws we fall
+  // back to an in-memory store so the rest of our app keeps working.
+  const _real = window.localStorage;
+  const _mem  = {};
+  const _safe = {
+    getItem(k){
+      try{ const v=_real.getItem(k); if(v!==null) return v; } catch(e){}
+      return Object.prototype.hasOwnProperty.call(_mem,k)?_mem[k]:null;
+    },
+    setItem(k,v){
+      try{ _real.setItem(k,v); } catch(e){}
+      _mem[String(k)]=String(v);
+    },
+    removeItem(k){
+      try{ _real.removeItem(k); } catch(e){}
+      delete _mem[String(k)];
+    },
+    clear(){
+      try{ _real.clear(); } catch(e){}
+      Object.keys(_mem).forEach(k=>delete _mem[k]);
+    },
+    key(i){ return Object.keys(_mem)[i]??null; },
+    get length(){ return Object.keys(_mem).length; }
+  };
+  try{ Object.defineProperty(window,'localStorage',{value:_safe,configurable:true}); }catch(e){}
+})();
+// 동기 JS 에러를 잡아 카카오 관련 오류면 기록(지도 에러 배너 표시에 사용)
+window.addEventListener('error', function(ev){
+  if(!window._kakaoErr && (String(ev.message).includes('kakao') || String(ev.filename).includes('kakao'))){
+    window._kakaoErr = ev.message;
+  }
+});
+</script>
+<script type="text/javascript"
+  src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a332b7225ab4479b33ca81a14a2a20fb&libraries=services,clusterer&autoload=false"
+  onerror="window._kakaoErr='SDK 스크립트 로드 실패 — 네트워크 오류이거나 브라우저가 차단했습니다.'"></script>
+<link rel="stylesheet" href="css/app.css?v=12162201">
+<style>
+/* SVG 그라데이션을 가리키는 규칙만 여기 둔다(바깥 CSS 파일에 두면 url(#…) 주소가 틀어짐) */
+.act-btn.share-anim .ic-share{stroke:url(#sunsetGrad);animation:sharePulse .5s ease}
+.ed-act-btn.share-anim .ic-share{stroke:url(#sunsetGrad);animation:sharePulse .5s ease}
+</style>
+</head>
+<body>
+<!-- 시그니처 그라데이션 정의(공유 아이콘 강조용) -->
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="sunsetGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#C359E5"/>
+    <stop offset="1" stop-color="#8E2FC9"/>
+  </linearGradient>
+  <!-- 게시물 마커(핀·모먼트) 보라 그라데이션 -->
+  <linearGradient id="mkPost" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#a97bde"/><stop offset="1" stop-color="#6a2fb0"/>
+  </linearGradient>
+  <!-- 가볼만한 곳 마커 핀 배경(실외=주황→빨강 / 실내=밝은 파랑→진한 파랑) — 은은한 그라데이션 -->
+  <linearGradient id="pinOut" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#F9A24B"/><stop offset="1" stop-color="#E24A38"/>
+  </linearGradient>
+  <linearGradient id="pinIn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#79B4F2"/><stop offset="1" stop-color="#2B60C6"/>
+  </linearGradient>
+</defs></svg>
+<div id="app">
+
+<!-- ═══════════ LOCATION PROMPT ═══════════ -->
+<div id="locPrompt">
+  <div class="loc-icon"><svg viewBox="0 0 26 34" fill="none" aria-hidden="true" style="width:64.24px;height:84px"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="url(#sunsetGrad)"/><circle cx="8.5" cy="13.5" r="1.7" fill="#fff"/><circle cx="13" cy="13.5" r="1.7" fill="#fff"/><circle cx="17.5" cy="13.5" r="1.7" fill="#fff"/></svg></div>
+  <h2>내 주변 이야기를<br>지금 바로 확인해보세요</h2>
+  <p>PinSpot은 현재 위치를 기반으로<br>반경 내 게시물을 실시간으로 보여줍니다.<br>위치 정보는 이 기기에만 저장됩니다.</p>
+  <button class="btn-pri" onclick="reqLoc()">위치 허용하고 시작하기</button>
+  <button class="btn-sec" onclick="openManualLoc()">위치 직접 고르기</button>
+  <button class="btn-sec" onclick="demoLoc()">데모 모드로 시작 (서울 강남)</button>
+</div>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header class="hdr" id="hdr" style="display:none">
+  <div class="hdr-logo" onclick="homeRefresh()" style="cursor:pointer" title="홈 새로고침">
+    <span class="logo-mark" aria-hidden="true">
+      <svg viewBox="0 0 26 34" fill="none" aria-hidden="true" style="width:21.41px;height:28px;filter:drop-shadow(0 2px 5px var(--sunset-sh))"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="url(#sunsetGrad)"/><circle cx="8.5" cy="13.5" r="1.7" fill="#fff"/><circle cx="13" cy="13.5" r="1.7" fill="#fff"/><circle cx="17.5" cy="13.5" r="1.7" fill="#fff"/></svg>
+    </span>
+    <b id="hdrTitle">PinSpot</b>
+  </div>
+  <div class="hdr-right">
+    <button class="icon-btn hdr-bell" id="bellBtn" onclick="openAlerts()" title="알림"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="hdr-bell-badge" id="hdrBellBadge" style="display:none">0</span></button>
+    <button class="icon-btn" id="settingsBtn" onclick="openSettingsModal()" title="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg></button>
+  </div>
+</header>
+
+<!-- 새 게시물 알림(홈·소식 피드 공용) — 스크롤 내려 보는 중 새 글이 오면 표시 -->
+<button class="new-posts-btn" id="newPostsBtn" onclick="showNewPosts()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  <span class="npb-label">새 게시물 보기</span>
+</button>
+
+<!-- ═══════════ HOME SCREEN ═══════════ -->
+<div class="scr active" id="s-home">
+  <!-- 상단 고정 지도: 내 위치(파란점) + 거리 필터 탭 + 내 위치로 이동 버튼 -->
+  <div class="home-map-wrap" id="homeMapWrap">
+    <div id="homeMap"></div>
+    <!-- 지도 확장 시에만 보이는 장소 검색창(네이버 지도풍) -->
+    <div class="home-map-search" id="homeMapSearch">
+      <span class="hms-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+      <input class="hms-inp" id="hmsInp" type="text" placeholder="장소 검색 (지역 · 역 · 카페 이름)"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="hmsInp_nofill"
+             onfocus="onHomeSearchFocus()"
+             oninput="onHomeSearchInput(this.value)"
+             oncompositionend="onHomeSearchInput(this.value)"
+             onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();homeSearchPlace(true);}">
+      <button class="hms-clear" id="hmsClear" onclick="clearHomeSearch()" style="display:none">✕</button>
+    </div>
+    <div class="home-map-results" id="homeMapResults"></div>
+    <!-- (레거시) 반경 드롭다운·전국/내주변 칩 — SVG 스펙에 없어 숨김. 반경은 ◎ 길게 누르기로. -->
+    <div class="home-rtabs" id="homeRTabs" style="display:none"></div>
+    <div class="home-feedmode" id="homeFeedMode" style="display:none"></div>
+    <!-- 좌상단: 체크인(기본) / 서브모드(핫플·명소·내 주변)에선 라벨로 바뀜 -->
+    <button class="home-checkin-btn" id="homeCkBtn" onclick="startCheckin()" title="지금 여기 체크인"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> 체크인</button>
+    <div class="home-mode-label" id="homeModeLabel" style="display:none"></div>
+    <!-- 우상단: 서브모드 뒤로가기(더보기로 들어왔을 때) -->
+    <button class="home-back-btn" id="homeBackBtn" style="display:none" onclick="homeExitSubMode()" title="뒤로">‹</button>
+    <!-- 우하단: 내 위치(탭=내 주변으로 · 길게=반경/스케일) -->
+    <button class="home-loc-btn" id="homeLocBtn" title="내 위치로 이동">◎</button>
+    <!-- 점 세 개: 지도에 보일 것(내 체크인·핀마크·북마크) · 내 주변 반경 · 스케일 — 홈·검색·프로필 지도 공용 -->
+    <button class="map-opt-btn" onclick="toggleMapOpt('home')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+    <!-- ◎ 길게 눌렀을 때: 지도 하단 반경 버튼 4개 + 우측 세로 스케일 슬라이더 -->
+    <div class="home-radius-bar" id="homeRadiusBar" style="display:none"></div>
+    <div class="home-scale-bar" id="homeScaleBar" style="display:none">
+      <input type="range" id="homeScaleInp" min="1" max="9" step="1" orient="vertical" oninput="setMapScalePref(+this.value)">
+      <span class="hsb-lbl">스케일</span>
+    </div>
+    <button class="home-collapse-handle" onclick="collapseHomeMap()">▾ 피드 보기</button>
+  </div>
+  <!-- 지도 위로 올라오는 피드 시트 -->
+  <div class="feed-sheet">
+    <!-- 최상단: 현재 반경 인기 게시물(내 주변 모드 전용 · 좌우 스와이프) -->
+    <div id="popularStrip" style="display:none"></div>
+    <!-- 전체 게시물 피드 -->
+    <div id="feedWrap">
+      <div class="loading" id="feedLoad"><div class="spin"></div>주변 게시물 불러오는 중…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ SEARCH SCREEN ═══════════ -->
+<!-- 검색 탭(SVG 스펙): 지도 전체 + 위에 검색창. 결과는 "게시물이 아니라 장소". 층위: 공간(수원 축제·가볼만한곳·핫플레이스) → 위치(수원 카페·스타벅스·진미평양냉면).
+     장소를 고르면 지도는 위(240px)로 줄고 그 아래 [장소명 / 기본정보 · 🔖↗♡] + 그 장소의 피드. -->
+<div class="scr" id="s-search">
+  <div class="srch-map-wrap" id="srchMapWrap">
+    <div id="srchMap"></div>
+    <button class="map-opt-btn" onclick="toggleMapOpt('srch')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+    <div class="srch-bar" id="srchBar">
+      <span class="srch-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+      <input class="srch-inp" id="srchInp" type="text" placeholder="검색 (지역 · 축제 · 가볼만한곳 · 장소 이름)"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+             oninput="onSearchInput(this.value)" onfocus="onSearchInput(this.value)"
+             onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();searchSubmit();}">
+      <button class="srch-clear" id="srchClear" onclick="clearSearch()" style="display:none">✕</button>
+    </div>
+    <div class="srch-ac" id="srchAc" style="display:none"></div>
+  </div>
+  <div class="srch-body" id="srchBody"></div>
+</div>
+
+<!-- ═══════════ 장소 화면(어느 탭에서 열든 같은 화면, 자기 지도) ═══════════ -->
+<div class="scr" id="s-place">
+  <div class="srch-map-wrap" id="placeMapWrap">
+    <div id="placeMap"></div>
+    <button class="map-opt-btn" onclick="toggleMapOpt('place')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+    <button class="srch-back" onclick="history.back()" aria-label="뒤로">‹</button>
+  </div>
+  <div class="srch-body" id="placeBody"></div>
+</div>
+
+<!-- ═══════════ MAP SCREEN ═══════════ -->
+<div class="scr" id="s-map">
+  <div id="map"></div>
+  <button class="map-ctrl map-r-badge" onclick="openRadiusModal()" id="mapRBadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.16em"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5"/></svg> 1km 이내</button>
+  <button class="map-ctrl map-loc-btn" onclick="centerMap()" title="내 위치">📍</button>
+  <button class="map-ctrl map-feed-pin-btn" id="mapFeedPinBtn" onclick="toggleMapPinMode()" title="이 위치로 피드 보기">🔍</button>
+  <div class="map-ctrl map-pin-hint" id="mapPinHint" style="display:none">지도를 탭해서 피드 기준 위치를 설정하세요</div>
+  <div class="map-ctrl map-pin-panel" id="mapPinPanel" style="display:none">
+    <div class="mpp-row">
+      <div class="mpp-ico">📌</div>
+      <div class="mpp-info">
+        <div class="mpp-title">이 위치 기준 피드 보기</div>
+        <div class="mpp-coord" id="mppCoord">좌표를 선택하세요</div>
+      </div>
+    </div>
+    <div class="mpp-btns">
+      <button class="mpp-cancel" onclick="cancelMapPin()">취소</button>
+      <button class="mpp-confirm" onclick="confirmMapFeedPin()">🏠 홈 피드 변경</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ POST CREATE SCREEN ═══════════ -->
+<!-- 만들기(SVG 스펙) — 위에서 아래로:
+     [종류 설명 바: ⚡ 모먼트 / 📌 핀] → [지금 위치 체크인][체크인 목록] → 지도(위에 검색창으로 위치 설정) → 글 → 사진(탭=카메라/갤러리) → 게시 -->
+<div class="scr" id="s-post">
+  <div class="pc-wrap">
+    <!-- ① 맨 위 한 줄: [⚡ 모먼트 | 📌 핀] 전환 + [게시] (12-15 정리: 상자 줄이고 인스타·스레드식) -->
+    <div class="mk-top">
+      <div class="mk-seg"><button id="segMoment" onclick="setPostKind('moment')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:#F5B301;fill:#F5B301"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6Z"/></svg> 모먼트</button><button id="segPin" onclick="setPostKind('pin')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:var(--primary)"><path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><path d="M9 9.7v.01M12 9.7v.01M15 9.7v.01"/></svg> 핀</button></div>
+      <button class="mk-post" id="subBtn" onclick="doPost()" disabled>게시</button>
+    </div>
+    <div class="mk-hint" id="mkHint"></div>
+    <button class="mk-kind-bar" id="mkKindBar" onclick="toggleKindPick()" style="display:none"></button>
+    <div class="pk-toggle" id="pkToggle" style="display:none">
+      <button class="pk-opt active" id="pkMoment" onclick="setPostKind('moment');toggleKindPick(false)">
+        <span class="pk-t">⚡ 모먼트</span><span class="pk-s">24시간 동안 보여지고, 그 뒤엔 내 프로필에만 남아요</span>
+      </button>
+      <button class="pk-opt" id="pkPin" onclick="setPostKind('pin');toggleKindPick(false)">
+        <span class="pk-t">📌 핀</span><span class="pk-s">지도에 영구적으로 남는 기록이에요</span>
+      </button>
+    </div>
+    <div class="pin-gate" id="pinGate" style="display:none"></div>
+    <!-- ② [지금 위치 체크인] [체크인 목록] -->
+    <div class="mk-ck-row" id="ckPlaceWrap">
+      <button class="mk-ck-now" id="ckWriteBtn" onclick="ckBtnTap()"></button>
+      <span id="ckPlaceToggle" style="display:none"><span id="ckPlaceCaret">▾</span></span>
+    </div>
+    <button class="ck-recent-link" id="ckRecentLink" onclick="toggleCkPlaceList()" style="display:none">전에 체크인한 곳에서 고르기 <span id="ckRecentCar">▾</span></button>
+    <div class="ck-pin-hint" id="ckPinHint" style="display:none">핀은 체크인하지 않아도 올릴 수 있어요</div>
+    <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
+    <!-- ③ 지도: 글이 찍힐 위치. 위 검색창(검색 후 위치 설정) · 탭하면 지도에서 고르기 -->
+    <div class="mk-map-wrap" id="mkMapWrap">
+      <div id="postMap"></div>
+      <div class="mk-map-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="mkSearchInp" type="text" placeholder="검색해서 게시물 위치 설정" autocomplete="off" oninput="_mkSearch(this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();_mkSearch(this.value,true);}"></div>
+      <div class="mk-search-res" id="mkSearchRes" style="display:none"></div>
+      <div class="loc-row loc-row-btn mk-map-loc" id="locRow" onclick="if(postScope!=='area')openLocPicker()">
+        <span style="line-height:0;color:var(--brand-strong)"><svg viewBox="0 0 26 34" fill="none" aria-hidden="true" style="width:10.7px;height:14px;vertical-align:-.22em"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg></span>
+        <span id="locTxt" style="flex:1">위치 확인 중…</span>
+        <span id="locRowTag" style="font-size:11px;color:var(--text2);font-weight:700;margin-left:4px">지도에서 변경 ›</span>
+      </div>
+      <div class="mk-map-tap" onclick="openLocPicker()"></div>
+    </div>
+    <!-- ④ 글: 아바타 옆에 테두리 없이 -->
+    <div class="mk-compose" onclick="_ckNudge()"><div class="av s" id="pfAv"></div><span id="pfName" style="display:none">사용자</span>
+    <textarea class="pta" id="pta" placeholder="글" maxlength="500" oninput="onPta()" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)"></textarea>
+    </div>
+    <div class="char-c" id="charC">0 / 500</div>
+    <!-- ⑤ 사진: 탭하면 카메라/갤러리 -->
+    <div class="mk-photo" id="mkPhoto" onclick="if(!event.target.closest('.img-thumb,.img-rm,.img-add'))openPhotoPick()">
+      <div class="mk-photo-empty" id="mkPhotoEmpty"><span class="mk-photo-ico">＋</span><small>사진</small></div>
+      <div class="img-prev-wrap" id="imgPrevWrap" style="display:none"></div>
+    </div>
+    <input type="file" id="fileIn" accept="image/*" multiple style="display:none" onchange="onFileIn(event)">
+    <input type="file" id="fileCam" accept="image/*" capture="environment" style="display:none" onchange="onFileIn(event)">
+  </div>
+</div>
+
+<!-- 만들기 탭 팝업: [모먼트][핀] — + 버튼 위에 뜸 -->
+<div class="mk-pop" id="mkPop" style="display:none">
+  <button class="mk-pop-opt" onclick="pickMakeKind('moment')"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:#F5B301;fill:#F5B301"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6Z"/></svg> 모먼트</b><small>24시간</small></button>
+  <button class="mk-pop-opt" onclick="pickMakeKind('pin')"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:var(--primary)"><path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><path d="M9 9.7v.01M12 9.7v.01M15 9.7v.01"/></svg> 핀</b><small>영구</small></button>
+</div>
+
+<!-- 사진 선택: 카메라 / 갤러리 -->
+<div class="overlay" id="mo-photopick" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head"><span class="m-title">사진 추가</span><button class="m-close" onclick="history.back()">✕</button></div>
+    <div class="m-body" style="padding:8px 14px 24px">
+      <div class="s-card">
+        <div class="s-row" onclick="history.back();setTimeout(()=>document.getElementById('fileCam').click(),80)"><div class="s-ico" style="background:var(--primary-l)">📷</div><div class="s-txt"><div class="t">바로 찍기</div><div class="sub">카메라 열기</div></div><span class="s-arr">›</span></div>
+        <div class="s-row" onclick="history.back();setTimeout(()=>document.getElementById('fileIn').click(),80)"><div class="s-ico" style="background:var(--surface-1,#F6F6F8)">🖼️</div><div class="s-txt"><div class="t">갤러리에서 선택</div><div class="sub">최대 10장</div></div><span class="s-arr">›</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ NOTIFICATIONS SCREEN ═══════════ -->
+<div class="scr" id="s-notifications">
+  <!-- 상단 고정 지도(홈과 동일 크기) + 아래 스크롤 추천 피드(지도는 항상 보임) -->
+  <div class="news-map-wrap">
+    <div id="newsMap"></div>
+    <button class="home-loc-btn" onclick="newsCenterMe()" title="내 위치로 이동">◎</button>
+  </div>
+  <div class="news-feed" id="newsFeed"></div>
+</div>
+
+<!-- ═══════════ PROFILE SCREEN ═══════════ -->
+<!-- 프로필(SVG 스펙):
+     [아바타] 이름   게시물 n개  체크인 n개
+              팔로우   팔로잉
+     지도(내 게시물·체크인·저장 전부) + 우상단 지도 설정(스케일 · 종류 표시 토글)
+     [게시물][체크인][저장] → 게시물=격자, 체크인=행 목록(탭→지도 이동, 게시물 더보기), 저장=저장한 게시물·장소 -->
+<div class="scr" id="s-profile">
+  <div class="prof-hdr">
+    <div class="prof-hdr-top">
+      <div class="av m" id="profAv" style="cursor:pointer" onclick="openAvatarViewer(this)" title="사진 크게 보기"></div>
+      <div class="prof-hdr-txt">
+        <div class="prof-row1">
+          <span class="prof-name" id="profName"></span>
+          <span class="prof-cnt" onclick="setProfMode('posts')"><b id="stPosts">0</b> 게시물</span>
+          <span class="prof-cnt" onclick="setProfMode('checkin')"><b id="stCks">0</b> 체크인</span>
+        </div>
+        <div class="prof-row2">
+          <span class="pstat clickable" onclick="openMeFollowList('followers')"><b id="stFr">0</b> 팔로워</span>
+          <span class="pstat clickable" onclick="openMeFollowList('following')"><b id="stFg">0</b> 팔로잉</span>
+          <span class="prof-id" id="profId"></span>
+        </div>
+        <div class="prof-bio" id="profBio" style="display:none;font-size:13px;color:var(--text2);margin-top:5px;line-height:1.45;white-space:pre-wrap"></div>
+      </div>
+    </div>
+  </div>
+  <div class="prof-map-wrap" id="profMapWrap"><div id="profMapEl"></div>
+    <button class="home-loc-btn" onclick="centerProfMap()" title="내 위치로 이동">◎</button>
+    <button class="map-opt-btn" onclick="toggleMapOpt('prof')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+  </div>
+  <!-- 세그먼트: 지도 아래 한 줄(SVG) -->
+  <div class="prof-seg" id="profSeg">
+    <button class="ps-opt active" data-mode="posts" onclick="setProfMode('posts')">게시물</button>
+    <button class="ps-opt" data-mode="checkin" onclick="setProfMode('checkin')">체크인</button>
+    <button class="ps-opt" data-mode="saved" onclick="setProfMode('saved')">저장</button>
+  </div>
+  <div id="profTimeline"></div>
+</div>
+
+<!-- ═══════════ MESSAGES SCREEN ═══════════ -->
+<div class="scr" id="s-messages">
+  <div id="dmListWrap"></div>
+</div>
+
+<!-- ═══════════ TAB BAR ═══════════ -->
+<nav class="tbar" id="tbar">
+  <button class="tb active" id="tb-home" onclick="homeRefresh()">
+    <span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/></svg></span><span class="tl">홈</span>
+  </button>
+  <!-- 소식 탭은 홈에 통합됨(홈 피드 = 전국/내 주변 토글). 두 번째 탭은 검색. -->
+  <button class="tb" id="tb-search" onclick="tabTap('search')">
+    <span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+    <span class="tl">검색</span>
+  </button>
+  <button class="tb fab" id="tb-post" onclick="onMakeTab()">
+    <div class="fab-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
+  </button>
+  <button class="tb" id="tb-messages" onclick="tabTap('messages')">
+    <span class="ti" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4H4a1 1 0 0 0-1 1v14l4-3.5h13a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"/></svg><span class="badge" id="msgBadge" style="display:none">0</span></span>
+    <span class="tl">메시지</span>
+  </button>
+  <button class="tb" id="tb-profile" onclick="tabTap('profile')">
+    <span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span class="tl">프로필</span>
+  </button>
+</nav>
+
+<!-- ═══════════ TOAST ═══════════ -->
+<div id="toast"></div>
+
+<!-- ═══════════ IMAGE VIEWER ═══════════ -->
+<div id="imgViewer" onclick="if(event.target===this)history.back()">
+  <img id="ivImg" src="" alt="" onclick="history.back()">
+  <div id="ivAvatar" onclick="history.back()"></div>
+  <button class="iv-close" onclick="history.back()">✕</button>
+</div>
+
+<!-- ═══════════ EVENT DETAIL SCREEN ═══════════ -->
+<div id="evtDetail">
+  <div class="m-handle"></div>
+  <div class="ed-hdr">
+    <span class="ed-hdr-title" id="edHdrTitle">행사 상세</span>
+    <button class="m-close" onclick="history.back()">✕</button>
+  </div>
+  <div id="edHero" class="ed-hero"></div>
+  <div class="ed-body">
+    <!-- 실제 축제/행사만: 일정·장소·거리(장소 상세에선 openEvtDetail이 숨김) -->
+    <div class="ed-info-card" id="edInfoCard"></div>
+    <div class="ed-desc" id="edDesc"></div>            <!-- 2. 소개 -->
+    <div id="edLinks"></div>                            <!-- 3. 관련 링크 -->
+    <div class="ed-actions" id="edActions"></div>       <!-- 4. 하트·저장·공유(아이콘만) -->
+    <button class="ed-write-btn" id="edWriteBtn" onclick="writeAtEvent()">글쓰기</button> <!-- 5. 전체 폭 -->
+    <div class="ed-map-wrap">                            <!-- 6. 지도 + 길찾기 오버레이 -->
+      <div id="evtMapEl"></div>
+      <button class="ed-map-route" id="edRouteBtn" onclick="event.stopPropagation();routeToEvent()">🧭 길찾기</button>
+    </div>
+    <div id="edStories"></div>                           <!-- 7. 이곳의 이야기 -->
+  </div>
+</div>
+
+<!-- ═══════════ 장소 정보 하단 시트(검색으로 찾은 장소) ═══════════ -->
+<div id="placeInfoSheet" class="pis">
+  <div class="pis-grip"></div>
+  <button class="pis-x" onclick="closePlaceInfo()" aria-label="닫기">✕</button>
+  <div class="pis-name" id="pisName"></div>
+  <div id="pisCatRow"><span class="pis-cat" id="pisCat"></span></div>
+  <div class="pis-addr" id="pisAddrRow"><span class="pis-ic">📍</span><span id="pisAddr"></span></div>
+  <div class="pis-tel" id="pisTelRow" style="display:none"><span class="pis-ic">📞</span><span id="pisTel"></span></div>
+  <div class="pis-dist" id="pisDistRow" style="display:none"><span class="pis-ic">🚶</span><span id="pisDist"></span></div>
+  <div class="pis-acts" id="pisActs"></div>
+  <div class="pis-posts" id="pisPosts"></div>
+</div>
+
+<!-- ═══════════ EVENTS FULL SCREEN ═══════════ -->
+<div id="evtFull">
+  <div class="evtf-hdr">
+    <button class="ed-back" onclick="history.back()">‹</button>
+    <span style="font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px;color:var(--brand-strong)"><circle cx="12" cy="12" r="9.5"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5Z"/></svg>주변에 가볼 만한 곳</span>
+  </div>
+  <div class="evtf-map-wrap">
+    <div id="evtFullMap"></div>
+    <button class="evtf-loc-btn" onclick="centerEvtFullMap()" title="내 위치로 이동">◎</button>
+  </div>
+  <div class="evtf-list" id="evtFullList"></div>
+</div>
+
+<!-- ═══════════ CHAT VIEW ═══════════ -->
+<div id="chatView">
+  <div class="chat-hdr">
+    <button class="chat-back" onclick="history.back()">‹</button>
+    <div class="chat-partner-tap" onclick="openChatPartnerProf()" title="프로필 보기">
+      <div class="av m c0" id="chatAv"></div>
+      <div class="chat-partner">
+        <div class="chat-partner-name" id="chatName">대화상대</div>
+      </div>
+    </div>
+  </div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-inp-row">
+    <input class="chat-inp" id="chatInp" type="text" placeholder="메시지 입력…" maxlength="300" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendDM()">
+    <button class="chat-send" onclick="sendDM()">↑</button>
+  </div>
+</div>
+
+<!-- ═══════════ USER PROFILE PANEL ═══════════ -->
+<div id="userProf">
+  <div class="uprof-hdr">
+    <button class="ed-back" onclick="history.back()">‹</button>
+    <span class="ed-hdr-title" id="uprofHdrName"></span>
+    <!-- 사용자 ⋯ 메뉴: 신고 / 차단 (UGC 심사 필수 — 사용자 단위에서도 접근 가능해야 함) -->
+    <button class="ed-back" onclick="openUserMenu()" title="더보기" style="font-size:18px;letter-spacing:1px">⋯</button>
+  </div>
+  <div class="prof-hdr">
+    <div class="prof-hdr-top">
+      <div class="av m" id="uprofAv" style="cursor:pointer" onclick="openAvatarViewer(this)" title="사진 크게 보기"></div>
+      <div class="prof-hdr-txt">
+        <div class="prof-row1">
+          <span class="prof-cnt" onclick="setUprofMode('posts')"><b id="upStPosts">0</b> 게시물</span>
+          <span class="prof-cnt" onclick="setUprofMode('checkin')"><b id="upStCks">0</b> 체크인</span>
+        </div>
+        <div class="prof-row2">
+          <span class="pstat clickable" id="upStFrBox" onclick="openUprofFollowList('followers')"><b id="upStFr">0</b> 팔로워</span>
+          <span class="pstat clickable" id="upStFgBox" onclick="openUprofFollowList('following')"><b id="upStFg">0</b> 팔로잉</span>
+          <span class="prof-id" id="uprofId"></span>
+        </div>
+      </div>
+    </div>
+    <div class="uprof-acts">
+      <button class="follow-btn" id="uprofFollowBtn" onclick="toggleFollow()">팔로우</button>
+      <button class="msg-btn" onclick="openDMFromProf()" title="메시지" aria-label="메시지"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/></svg></button>
+    </div>
+  </div>
+  <div class="prof-map-wrap" id="uprofMapWrap"><div id="uprofMapEl"></div>
+    <button class="home-loc-btn" onclick="centerUprofMap()" title="내 위치로 이동">◎</button>
+    <button class="map-opt-btn" onclick="toggleMapOpt('uprof')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+  </div>
+  <!-- 내 프로필과 같은 모양: [게시물][체크인] 칸 + 사진 격자(누르면 글이 죽 이어지고 지도가 따라감). 저장 칸은 본인만 -->
+  <div class="prof-seg" id="uprofSeg">
+    <button class="ps-opt active" data-mode="posts" onclick="setUprofMode('posts')">게시물</button>
+    <button class="ps-opt" data-mode="checkin" onclick="setUprofMode('checkin')">체크인</button>
+  </div>
+  <!-- 살아있는 모먼트(24h) + 핀을 한 목록으로. 모먼트가 맨 위 -->
+  <div id="uprofTimeline"></div>
+</div>
+
+<!-- ═══════════ FOLLOW LIST MODAL ═══════════ -->
+<!-- z-index는 #userProf 패널(820)보다 높게 → 타인 프로필 위에서도 목록이 보이게 -->
+<div class="overlay" id="mo-follow-list" style="z-index:900" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:70vh">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title" id="flTitle">팔로워</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="fl-search-wrap">
+      <span class="fl-search-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+      <input class="fl-search-inp" id="flSearch" type="text" placeholder="이름으로 검색" oninput="filterFollowList(this.value)">
+    </div>
+    <div class="m-body" id="flList" style="padding:0;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ═══════════ SETTINGS MODAL ═══════════ -->
+<div class="overlay" id="mo-settings" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">설정</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body">
+      <div class="settings-modal-body">
+
+        <!-- SVG 스펙 순서: 내 계정 · 프로필 편집 · 알림 · 계정 공개 범위 · 친한 친구 · 차단 · 저장된 것들 · 앱/웹사이트 권한 · 언어 · 메시지 · 위치 반경 · 데모 -->
+        <!-- 내 계정 -->
+        <div class="s-label">내 계정</div>
+        <div class="s-card">
+          <div class="s-row" style="cursor:default">
+            <div class="s-ico grad" id="setAcctAv">👤</div>
+            <div class="s-txt"><div class="t" id="setAcctName">사용자</div><div class="sub" id="setAcctId">@user</div></div>
+          </div>
+          <div class="s-row" onclick="openEditProf()">
+            <div class="s-ico" style="background:var(--primary-l)">✏️</div>
+            <div class="s-txt"><div class="t">프로필 편집</div><div class="sub" id="setProfSub">이름·소개·사진</div></div>
+            <span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="toast('로그인 연동 후 사용할 수 있어요')">
+            <div class="s-ico" style="background:var(--primary-l)">🚪</div>
+            <div class="s-txt"><div class="t">로그아웃</div></div>
+            <span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="deleteAccount()">
+            <div class="s-ico" style="background:#FEF2F2">⚠️</div>
+            <div class="s-txt"><div class="t" style="color:var(--red)">계정 삭제</div><div class="sub">내 글·체크인·저장 기록이 모두 삭제돼요</div></div>
+            <span class="s-arr">›</span>
+          </div>
+        </div>
+
+        <!-- 알림 -->
+        <div class="s-label">알림</div>
+        <div class="s-card">
+          <label class="s-row" style="cursor:default">
+            <div class="s-ico" style="background:var(--primary-l)">📡</div>
+            <div class="s-txt"><div class="t">주변 활동</div><div class="sub">내 주변에 뜨는 곳·새 글이 생기면</div></div>
+            <span class="s-switch"><input type="checkbox" id="setNtfNearby" onchange="saveToggle('ntfNearby',this.checked)"><span class="s-track"></span><span class="s-thumb"></span></span>
+          </label>
+          <label class="s-row" style="cursor:default">
+            <div class="s-ico" style="background:var(--primary-l)">🔖</div>
+            <div class="s-txt"><div class="t">핀마크한 곳 근처</div><div class="sub">핀마크한 장소 가까이 가거나 새 글이 오르면</div></div>
+            <span class="s-switch"><input type="checkbox" id="setNtfSavedNear" onchange="saveToggle('ntfSavedNear',this.checked)"><span class="s-track"></span><span class="s-thumb"></span></span>
+          </label>
+          <label class="s-row" style="cursor:default">
+            <div class="s-ico" style="background:var(--primary-l)">🔔</div>
+            <div class="s-txt"><div class="t">좋아요·댓글·팔로우</div><div class="sub">내 활동에 반응이 오면</div></div>
+            <span class="s-switch"><input type="checkbox" id="setNtfPush" onchange="saveToggle('ntfPush',this.checked)"><span class="s-track"></span><span class="s-thumb"></span></span>
+          </label>
+          <label class="s-row" style="cursor:default">
+            <div class="s-ico" style="background:var(--primary-l)">💬</div>
+            <div class="s-txt"><div class="t">메시지</div><div class="sub">새 메시지가 오면</div></div>
+            <span class="s-switch"><input type="checkbox" id="setNtfDm" onchange="saveToggle('ntfDm',this.checked)"><span class="s-track"></span><span class="s-thumb"></span></span>
+          </label>
+        </div>
+
+        <!-- 계정 공개 범위 -->
+        <div class="s-label">계정 공개 범위 <span style="font-size:11px;font-weight:700;color:#B45309;background:#FEF3C7;border-radius:8px;padding:2px 7px;margin-left:4px">준비 중</span></div>
+        <div style="font-size:12px;color:var(--text2);margin:-2px 4px 8px">로그인 기능이 생기면 적용돼요. 지금은 고른 값만 기억해 둬요.</div>
+        <div class="s-card">
+          <div class="s-row" style="cursor:default;flex-wrap:wrap">
+            <div class="s-ico" style="background:var(--primary-l)">👁️</div>
+            <div class="s-txt"><div class="t">계정</div><div class="sub">누가 내 프로필·게시물을 볼 수 있는지</div></div>
+            <div class="seg" id="visAccountSeg" style="width:100%;margin-top:12px">
+              <button class="seg-opt active" data-v="all" onclick="setVis('account','all')">공개</button>
+              <button class="seg-opt" data-v="followers" onclick="setVis('account','followers')">팔로워만</button>
+            </div>
+          </div>
+          <div class="s-row" style="cursor:default;flex-wrap:wrap">
+            <div class="s-ico" style="background:var(--primary-l)">⚡</div>
+            <div class="s-txt"><div class="t">모먼트</div><div class="sub">24시간 동안 누구에게 보일지</div></div>
+            <div class="seg" id="visMomentSeg" style="width:100%;margin-top:12px">
+              <button class="seg-opt active" data-v="all" onclick="setVis('moment','all')">전체</button>
+              <button class="seg-opt" data-v="followers" onclick="setVis('moment','followers')">팔로워</button>
+              <button class="seg-opt" data-v="close" onclick="setVis('moment','close')">친한 친구</button>
+              <button class="seg-opt" data-v="me" onclick="setVis('moment','me')">나만</button>
+            </div>
+          </div>
+          <div class="s-row" style="cursor:default;flex-wrap:wrap">
+            <div class="s-ico" style="background:var(--primary-l)">✓</div>
+            <div class="s-txt"><div class="t">체크인</div><div class="sub">내 체크인 기록을 누가 볼 수 있는지</div></div>
+            <div class="seg" id="visCheckinSeg" style="width:100%;margin-top:12px">
+              <button class="seg-opt active" data-v="all" onclick="setVis('checkin','all')">전체</button>
+              <button class="seg-opt" data-v="followers" onclick="setVis('checkin','followers')">팔로워</button>
+              <button class="seg-opt" data-v="close" onclick="setVis('checkin','close')">친한 친구</button>
+              <button class="seg-opt" data-v="me" onclick="setVis('checkin','me')">나만</button>
+            </div>
+          </div>
+          <div class="s-row" style="cursor:default;flex-wrap:wrap">
+            <div class="s-ico" style="background:var(--primary-l)">📍</div>
+            <div class="s-txt"><div class="t">위치 공개</div><div class="sub">내 글에 표시할 위치 정밀도 · 기본은 장소 단위</div></div>
+            <div class="seg" style="width:100%;margin-top:12px">
+              <button class="seg-opt" id="locPrecExact" onclick="setLocPrec('exact')">정확한 위치</button>
+              <button class="seg-opt active" id="locPrecApprox" onclick="setLocPrec('approx')">장소 단위만</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 친한 친구 · 차단 -->
+        <div class="s-label">사람</div>
+        <div class="s-card">
+          <div class="s-row" onclick="openCloseFriends()">
+            <div class="s-ico" style="background:#DCFCE7">💚</div>
+            <div class="s-txt"><div class="t">친한 친구</div><div class="sub" id="setCloseSub">모먼트·체크인을 친한 친구에게만 보여줄 때 쓰는 목록</div></div>
+            <span class="s-val" id="setCloseN"></span><span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="openBlockedList()">
+            <div class="s-ico" style="background:#FEF2F2">⛔</div>
+            <div class="s-txt"><div class="t">차단</div><div class="sub">차단한 사용자 보기·해제</div></div>
+            <span class="s-arr">›</span>
+          </div>
+        </div>
+
+        <!-- 저장된 것들 -->
+        <div class="s-label">저장된 것들</div>
+        <div class="s-card">
+          <div class="s-row" onclick="history.back();setTimeout(()=>{goTab('profile');setProfMode('saved');},80)">
+            <div class="s-ico" style="background:var(--primary-l)">🔖</div>
+            <div class="s-txt"><div class="t">핀마크·북마크</div><div class="sub" id="setSavedSub">목록별로 모아보기</div></div>
+            <span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="openSavedLists()">
+            <div class="s-ico" style="background:var(--primary-l)">📂</div>
+            <div class="s-txt"><div class="t">저장 목록 관리</div><div class="sub">목록 이름 바꾸기·삭제</div></div>
+            <span class="s-arr">›</span>
+          </div>
+        </div>
+
+        <!-- 앱/웹사이트 권한 -->
+        <div class="s-label">앱/웹사이트 권한</div>
+        <div class="s-card">
+          <div class="s-row" onclick="requestLocPermission()">
+            <div class="s-ico" style="background:var(--primary-l)">🧭</div>
+            <div class="s-txt"><div class="t">위치</div><div class="sub" id="setPermLoc">확인 중…</div></div>
+            <span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="requestNotifPermission()">
+            <div class="s-ico" style="background:var(--primary-l)">🔔</div>
+            <div class="s-txt"><div class="t">푸시 알림</div><div class="sub" id="setPermNtf">확인 중…</div></div>
+            <span class="s-arr">›</span>
+          </div>
+        </div>
+
+        <!-- 언어 -->
+        <div class="s-label">언어</div>
+        <div class="s-card">
+          <div class="s-row" style="cursor:default;flex-wrap:wrap">
+            <div class="s-ico" style="background:var(--primary-l)">🌐</div>
+            <div class="s-txt"><div class="t">앱 언어</div><div class="sub">영어는 준비 중이에요</div></div>
+            <div class="seg" id="langSeg" style="width:100%;margin-top:12px">
+              <button class="seg-opt active" data-v="ko" onclick="setLang('ko')">한국어</button>
+              <button class="seg-opt" data-v="en" onclick="setLang('en')">English (준비 중)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 메시지 -->
+        <div class="s-label">메시지</div>
+        <div class="s-card">
+          <div class="s-row" style="cursor:default;flex-wrap:wrap">
+            <div class="s-ico" style="background:var(--primary-l)">💬</div>
+            <div class="s-txt"><div class="t">메시지 받기</div><div class="sub">누가 나에게 먼저 메시지를 보낼 수 있는지</div></div>
+            <div class="seg" id="dmAllowSeg" style="width:100%;margin-top:12px">
+              <button class="seg-opt active" data-v="all" onclick="setDmAllow('all')">전체</button>
+              <button class="seg-opt" data-v="followers" onclick="setDmAllow('followers')">팔로워만</button>
+              <button class="seg-opt" data-v="none" onclick="setDmAllow('none')">받지 않기</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 위치 반경 -->
+        <div class="s-label">위치 반경</div>
+        <div class="s-card">
+          <div class="s-row" onclick="openRadiusModal()">
+            <div class="s-ico" style="background:var(--primary-l)">🎯</div>
+            <div class="s-txt"><div class="t">내 주변 반경</div><div class="sub">◎를 길게 눌러도 바꿀 수 있어요</div></div>
+            <span class="s-val" id="settR">1km</span><span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="openManualLoc()">
+            <div class="s-ico" style="background:var(--primary-l)">📍</div>
+            <div class="s-txt"><div class="t">내 위치 직접 고르기</div><div class="sub" id="settMloc">GPS가 안 될 때 동네를 직접 지정</div></div>
+            <span class="s-arr">›</span>
+          </div>
+        </div>
+
+        <!-- 데모(아직 데모니까) -->
+        <div class="s-label">데모</div>
+        <div class="s-card">
+          <div class="s-row" onclick="addDemo()">
+            <div class="s-ico" style="background:var(--primary-l)">✨</div>
+            <div class="s-txt"><div class="t">데모 게시물 추가</div><div class="sub">예시 게시물·체크인 다시 불러오기</div></div>
+            <span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="clearAll()">
+            <div class="s-ico" style="background:#FEF2F2">🗑️</div>
+            <div class="s-txt"><div class="t" style="color:var(--red)">데이터 초기화</div><div class="sub">모든 게시물·알림·설정 삭제</div></div>
+            <span class="s-arr">›</span>
+          </div>
+        </div>
+
+        <!-- 약관·정책 — 출시 필수. 위치기반서비스 이용약관은 위치정보법상 일반 약관과 별도 문서·별도 동의. -->
+        <div class="s-label">약관 및 정책</div>
+        <div class="s-card">
+          <div class="s-row" onclick="openLegal('terms')">
+            <div class="s-ico" style="background:var(--primary-l)">📄</div>
+            <div class="s-txt"><div class="t">이용약관</div></div>
+            <span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="openLegal('privacy')">
+            <div class="s-ico" style="background:var(--primary-l)">🔒</div>
+            <div class="s-txt"><div class="t">개인정보처리방침</div></div>
+            <span class="s-arr">›</span>
+          </div>
+          <div class="s-row" onclick="openLegal('location')">
+            <div class="s-ico" style="background:var(--primary-l)">🗺️</div>
+            <div class="s-txt"><div class="t">위치기반서비스 이용약관</div><div class="sub">위치정보의 수집·이용·제공에 관한 사항</div></div>
+            <span class="s-arr">›</span>
+          </div>
+        </div>
+        <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 22:01</div>
+
+        <!-- 앱 정보 -->
+        <div class="s-label">앱 정보</div>
+        <div class="s-card">
+          <div class="s-row" style="cursor:default">
+            <div class="s-ico grad">📍</div>
+            <div class="s-txt"><div class="t">PinSpot</div><div class="sub">버전 0.1.0</div></div>
+          </div>
+          <div class="s-row" style="cursor:default">
+            <div class="s-ico" style="background:var(--primary-l)">🧑‍💻</div>
+            <div class="s-txt"><div class="t">만든이</div><div class="sub">PinSpot Team · 2026</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 친한 친구 목록(설정) — 팔로우 중인 사람 중 고르기 -->
+<div class="overlay" id="mo-closefriends" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:80vh">
+    <div class="m-handle"></div>
+    <div class="m-head"><span class="m-title">친한 친구</span><button class="m-close" onclick="history.back()">✕</button></div>
+    <div style="padding:0 14px 8px;font-size:12.5px;color:var(--text2);line-height:1.5">모먼트·체크인 공개 범위를 '친한 친구'로 두면 이 목록의 사람에게만 보여요. 상대에겐 알리지 않아요.</div>
+    <div class="m-body" id="cfBody" style="overflow-y:auto;padding:0 14px 20px"></div>
+  </div>
+</div>
+<!-- 저장 목록 관리(설정) -->
+<div class="overlay" id="mo-savedlists" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head"><span class="m-title">저장 목록</span><button class="m-close" onclick="history.back()">✕</button></div>
+    <div class="m-body" style="padding:8px 14px 20px">
+      <div class="s-card" id="slBody"></div>
+      <button class="bmk-new" style="margin-top:10px" onclick="slNewList()">＋ 새 목록 만들기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ LEGAL MODAL (이용약관 · 개인정보처리방침 · 위치기반서비스 이용약관) ═══════════ -->
+<!-- 본문은 openLegal(kind)가 채움. 지금은 출시 전 초안 안내만. 실제 문구는 법무 검토 후 교체. -->
+<div class="overlay" id="mo-legal" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:88%">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title" id="legalTitle">약관</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body" id="legalBody" style="padding:16px 18px 28px;font-size:13.5px;line-height:1.7;color:var(--text)"></div>
+  </div>
+</div>
+
+<!-- ═══════════ POST / COMMENT MENU (⋯) ═══════════ -->
+<!-- 내 것: 삭제. 남의 것: 신고 · 사용자 차단. 내용은 openPostMenu / openCmtMenu 가 채움 -->
+<div class="overlay" id="mo-postmenu" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title" id="pmTitle">게시물</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body" style="padding:8px 14px 24px">
+      <div class="s-card" id="pmBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ REPORT MODAL — UGC 앱 심사 필수(불쾌한 콘텐츠 신고 수단) ═══════════ -->
+<div class="overlay" id="mo-report" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">신고하기</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body" style="padding:8px 14px 24px">
+      <div style="font-size:13px;color:var(--text2);padding:4px 4px 12px;line-height:1.5">어떤 문제인가요? 신고는 익명으로 접수되고, 검토 후 숨김·제재 등 조치돼요.</div>
+      <div class="s-card" id="rpBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ BLOCKED USERS MODAL ═══════════ -->
+<div class="overlay" id="mo-blocked" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">차단한 사용자</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body" style="padding:8px 14px 24px">
+      <div class="s-card" id="blkBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ RADIUS MODAL ═══════════ -->
+<div class="overlay" id="mo-radius" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">위치 반경 설정</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body">
+      <div class="r-map-wrap"><div id="radiusMapEl"></div></div>
+      <div class="r-opts" id="rOpts"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 내 위치 직접 고르기(GPS가 막혔을 때) ═══════════ -->
+<div class="overlay" id="mo-mloc" style="z-index:1001" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">내 위치 직접 고르기</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body">
+      <input class="mloc-inp" id="mlocInp" type="text" placeholder="동네·역·아파트 이름 (예: 부평역)" autocomplete="off" oninput="_mlocSearch(this.value)">
+      <div class="mloc-list" id="mlocList"></div>
+      <button class="mloc-gps" id="mlocGps" onclick="clearManualLoc()" style="display:none">GPS 위치 쓰기로 되돌리기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ COMMENT MODAL ═══════════ -->
+<div class="overlay" id="mo-comment" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:92%">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title" id="cmtTitle">댓글</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="cmt-list" id="cmtList"></div>
+    <div class="cmt-input-row">
+      <div class="av s" id="cmtAv"></div>
+      <input type="text" class="cmt-inp" id="cmtInp" placeholder="댓글 달기…" maxlength="200" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendCmt()">
+      <button class="cmt-send" onclick="sendCmt()">↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ POST DETAIL MODAL ═══════════ -->
+<div class="overlay" id="mo-detail" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:88vh">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">게시물 상세</span>
+      <button class="more-btn" id="detailMoreBtn" onclick="openPostMenu(activeDetailPid)" aria-label="더보기" style="margin-right:4px">⋯</button>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body" id="detailBody"></div>
+    <div class="cmt-input-row">
+      <input type="text" class="cmt-inp" id="dtCmtInp" placeholder="댓글 달기…" maxlength="200" onkeydown="if(event.key==='Enter'&&!event.isComposing)sendDetailCmt()">
+      <button class="cmt-send" onclick="sendDetailCmt()">↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 알림 모달(헤더 🔔) — 좋아요·댓글·새 팔로워 + 내 활동 ═══════════ -->
+<div class="overlay" id="mo-alerts" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:82vh">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">알림</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="ntf-subtabs">
+      <!-- SVG 스펙: 주변 활동(주변에 무슨 일이 있는지) / 내 활동(내가 한 것 + 남이 나에게 한 것) -->
+      <button class="ntf-subtab active" id="ntfSubReceived" onclick="setNtfTab('nearby')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.18em;flex-shrink:0;"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.4"/></svg> 주변 활동</button>
+      <button class="ntf-subtab" id="ntfSubActivity" onclick="setNtfTab('activity')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.18em;flex-shrink:0;"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 16v4M17 18h4"/></svg> 내 활동</button>
+    </div>
+    <div class="m-body alerts-modal-body" id="ntfWrap" style="overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- (핫플레이스 상세는 검색·저장 장소와 동일한 장소 정보 시트(#placeInfoSheet)로 통일됨) -->
+
+<!-- ═══════════ 게시물 북마크 선택 시트(핀: 장소 저장 / 게시물 저장) ═══════════ -->
+<!-- 저장 시트(SVG 스펙): "누르면 어디 목록에 저장할 수 있는지 뜨도록 · 저장목록 이름은 내가 정할 수 있도록"
+     위: 뭘 저장할지(게시물/장소) · 아래: 어느 목록에(기본 '저장됨' + 내가 만든 목록, + 새 목록) -->
+<div class="overlay" id="mo-bmk" onclick="if(event.target===this)history.back()">
+  <div class="modal bmk-modal">
+    <div class="m-handle"></div>
+    <div class="bmk-title">저장하기</div>
+    <div class="seg bmk-seg" id="bmkKindSeg">
+      <button class="seg-opt active" data-k="post" onclick="bmkSetKind('post')">🔖 게시물</button>
+      <button class="seg-opt" data-k="place" onclick="bmkSetKind('place')">📍 장소</button>
+    </div>
+    <div class="bmk-lists" id="bmkLists"></div>
+    <button class="bmk-new" onclick="bmkNewList()">＋ 새 목록 만들기</button>
+    <button class="bmk-cancel" onclick="history.back()">닫기</button>
+  </div>
+</div>
+
+<!-- 공유 시트: 카카오톡 / 인스타그램 / 링크 복사 / 기타 -->
+<div class="overlay" id="mo-share" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">공유하기</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body" style="padding:8px 14px 24px">
+      <div class="s-card" id="shareBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 저장된 게시물(설정 메뉴) ═══════════ -->
+<div class="overlay" id="mo-savedPosts" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:88vh">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">저장된 게시물</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body" id="savedPostsBody" style="overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- ═══════════ 체크인 장소 선택 모달(현재 GPS 근처 카카오 장소) ═══════════ -->
+<div class="overlay" id="mo-checkin" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:82vh">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">여기 어디에 체크인하시나요?</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="ck-sub" id="ckSub">현재 위치 근처 장소예요.</div>
+    <div class="ck-search">
+      <span class="ck-search-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+      <input class="ck-search-inp" id="ckSearchInp" type="text" placeholder="장소 검색 (근처에 없으면 직접 검색)"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="ckSearch_nofill"
+             oninput="ckSearchInput(this.value)" oncompositionend="ckSearchInput(this.value)">
+      <button class="ck-search-clr" id="ckSearchClr" style="display:none" onclick="ckSearchClear()">✕</button>
+    </div>
+    <div class="ck-body" id="ckBody"></div>
+    <div class="ck-foot">
+      <div class="ck-here-hint">가게가 아니어도 지금 있는 곳에 체크인할 수 있어요</div>
+      <button class="ck-here" onclick="checkinHere()">
+        <span>📍 지금 이 자리에 체크인</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 사진 편집(첨부 사진마다): 자르기(비율·회전·확대) / 필터 / 보정 ═══════════ -->
+<div class="overlay" id="mo-crop">
+  <div class="crop-modal">
+    <div class="crop-head">
+      <button class="crop-cancel" onclick="cropCancel()">취소</button>
+      <span class="crop-title">사진 편집<span id="cropIndex"></span></span>
+      <button class="crop-next" id="cropNextBtn" onclick="cropConfirm()">완료</button>
+    </div>
+    <div class="crop-stage" id="cropStage">
+      <div class="crop-frame" id="cropFrame">
+        <img id="cropImg" alt="">
+        <div class="crop-grid"></div>
+      </div>
+    </div>
+    <div class="crop-panel" id="cropPanelCrop">
+      <div class="crop-row">
+        <div class="crop-ratios" id="cropRatios"></div>
+        <button class="crop-rot" onclick="cropRotate()" aria-label="90도 회전"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>회전</span></button>
+      </div>
+      <div class="crop-controls">
+      <span class="crop-zoom-ico">−</span>
+      <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" oninput="cropZoomSlider(this.value)">
+      <span class="crop-zoom-ico">＋</span>
+      </div>
+      <div class="crop-hint" id="cropHint">끌어서 위치 이동 · 두 손가락이나 아래 막대로 확대</div>
+    </div>
+    <div class="crop-panel" id="cropPanelFilter" style="display:none"><div class="crop-filters" id="cropFilters"></div></div>
+    <div class="crop-panel" id="cropPanelAdjust" style="display:none">
+      <label class="crop-adj"><span>밝기</span><input type="range" id="cropAdjB" min="0.6" max="1.4" step="0.01" value="1" oninput="cropAdj('b',this.value)"></label>
+      <label class="crop-adj"><span>대비</span><input type="range" id="cropAdjC" min="0.6" max="1.4" step="0.01" value="1" oninput="cropAdj('c',this.value)"></label>
+      <label class="crop-adj"><span>채도</span><input type="range" id="cropAdjS" min="0" max="2" step="0.01" value="1" oninput="cropAdj('s',this.value)"></label>
+      <button class="crop-adj-reset" onclick="cropAdjReset()">처음으로</button>
+    </div>
+    <div class="crop-tabs" id="cropTabs">
+      <button class="on" data-t="crop" onclick="cropTab('crop')">자르기</button>
+      <button data-t="filter" onclick="cropTab('filter')">필터</button>
+      <button data-t="adjust" onclick="cropTab('adjust')">보정</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 공유 링크로 열었으나 볼 수 없는 콘텐츠 안내 ═══════════ -->
+<div class="overlay" id="mo-unavail" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="max-height:70vh">
+    <div class="m-handle"></div>
+    <div class="m-body" style="padding:44px 26px 34px;text-align:center">
+      <div style="font-size:52px;margin-bottom:14px" id="unavailIco">🙈</div>
+      <h3 style="font-size:18px;font-weight:800;margin-bottom:10px" id="unavailTitle">이 게시물을 볼 수 없어요</h3>
+      <p style="font-size:13px;color:var(--text2);line-height:1.7" id="unavailMsg">공유한 사람의 기기에만 저장된 내용이라<br>다른 기기에서는 열 수 없어요.</p>
+      <button class="btn-pri" style="margin-top:24px" onclick="history.back()">홈으로 가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ LOCATION PICKER MODAL ═══════════ -->
+<div class="overlay" id="mo-locpick" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="height:88vh">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">위치 선택</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="lp-map-wrap">
+      <div id="locPickMap"></div>
+      <div class="lp-search">
+        <input id="lpSearchInp" type="text" placeholder="장소 검색 또는 지도를 길게 눌러 핀 꽂기" autocomplete="off"
+          autocorrect="off" autocapitalize="off" spellcheck="false"
+          oninput="lpSearchDebounced()" oncompositionend="lpSearchDebounced()" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();lpSearchPlaces();}">
+        <button type="button" onclick="lpSearchPlaces()" aria-label="검색"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button>
+      </div>
+      <div class="lp-results" id="lpResults"></div>
+    </div>
+    <div class="lp-bottom">
+      <div class="lp-btns">
+        <button class="lp-reset" onclick="resetToMyLoc()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.18em;flex-shrink:0;"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5"/></svg> 현재 위치</button>
+        <button class="lp-confirm" id="lpConfirm" onclick="confirmLocPick()" disabled>이 위치로 설정</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 체크인 장소 위치 확인 팝업 ═══════════ -->
+<div class="overlay" id="mo-ckmap" onclick="if(event.target===this)history.back()">
+  <div class="modal" style="height:58vh">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title" id="ckMapTitle">체크인 장소</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="lp-map-wrap"><div id="ckMapEl"></div></div>
+  </div>
+</div>
+
+<!-- ═══════════ EDIT PROFILE MODAL ═══════════ -->
+<div class="overlay" id="mo-editprof" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">프로필 편집</span>
+      <button class="m-close" onclick="history.back()">✕</button>
+    </div>
+    <div class="m-body">
+      <div class="ep-form">
+        <div class="ep-av-wrap">
+          <div class="av l" id="epAv" style="margin:0 auto;cursor:pointer" onclick="document.getElementById('epPicIn').click()"></div>
+          <input type="file" id="epPicIn" accept="image/*" style="display:none" onchange="onEpPic(event)">
+          <div class="ep-av-actions">
+            <button class="ep-av-btn" type="button" onclick="document.getElementById('epPicIn').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.18em;flex-shrink:0;"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z"/><circle cx="12" cy="13.2" r="3.3"/></svg> 사진 변경</button>
+            <button class="ep-av-btn ep-av-rm" type="button" id="epPicRm" onclick="removeEpPic()" style="display:none">제거</button>
+          </div>
+        </div>
+        <div class="field-label">이름</div>
+        <input type="text" class="field-inp" id="epName" placeholder="이름을 입력하세요" maxlength="20">
+        <div class="field-label" style="margin-top:14px">소개</div>
+        <textarea class="field-inp" id="epBio" placeholder="자기소개를 입력하세요" maxlength="80" rows="3" style="resize:none;font-family:inherit;line-height:1.5"></textarea>
+        <button class="btn-pri" style="margin-top:16px" onclick="saveProf()">저장하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/01-core.js?v=12162201"></script>
+<script src="js/02-festival-data.js?v=12162201"></script>
+<script src="js/03-base.js?v=12162201"></script>
+<script src="js/04-feed.js?v=12162201"></script>
+<script src="js/05-write.js?v=12162201"></script>
+<script src="js/06-social.js?v=12162201"></script>
+<script src="js/07-profile.js?v=12162201"></script>
+<script src="js/08-map.js?v=12162201"></script>
+<script src="js/09-locpick-festival.js?v=12162201"></script>
+<script src="js/10-demo.js?v=12162201"></script>
+<script src="js/11-settings.js?v=12162201"></script>
+<script src="js/12-festival-screen.js?v=12162201"></script>
+<script src="js/13-people.js?v=12162201"></script>
+<script src="js/14-helpers.js?v=12162201"></script>
+<script src="js/15-search.js?v=12162201"></script>
+<script src="js/16-messages.js?v=12162201"></script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+// ═══════════════════════════════════════════════
+// SETTINGS MODAL
+// ═══════════════════════════════════════════════
+function openSettingsModal(){
+  const settREl=document.getElementById('settR');
+  if(settREl) settREl.textContent=fmtR(RADIUS);
+  // 프로필 요약
+  const sub=document.getElementById('setProfSub');
+  if(sub&&ME) sub.textContent=ME.name+(ME.bio?' · '+ME.bio:'');
+  // 알림 토글 상태(기본 ON) — 발견형(주변·저장한 곳 근처)이 핵심이라 기본 켬
+  const _tg=(id,key)=>{ const el=document.getElementById(id); if(el) el.checked = S.g('set_'+key,1)!=0; };
+  _tg('setNtfNearby','ntfNearby'); _tg('setNtfSavedNear','ntfSavedNear');
+  // SVG 설정 항목들 초기 표시
+  const an=document.getElementById('setAcctName'); if(an&&ME) an.textContent=ME.name;
+  const ai=document.getElementById('setAcctId'); if(ai&&ME) ai.textContent='@'+ME.id.replace('u_','user');
+  const av=document.getElementById('setAcctAv'); if(av&&ME){ av.innerHTML=''; av.className='s-ico grad'; setAvatar(av,ME,'s'); }
+  const cn=document.getElementById('setCloseN'); if(cn) cn.textContent=closeFriends().length?closeFriends().length+'명':'';
+  const sv=document.getElementById('setSavedSub'); if(sv) sv.textContent=`핀마크(장소) ${savedPlaces().length} · 북마크(게시물) ${savedPosts().length}`;
+  _paintVis('account'); _paintSeg('langSeg', S.g('lang','ko')); _paintSeg('dmAllowSeg', S.g('dmAllow','all'));
+  _refreshPermLabels();
+  _tg('setNtfPush','ntfPush');     _tg('setNtfDm','ntfDm');
+  // 위치 공개 정밀도 — 기본 '장소 단위만'(approx). 안전한 쪽이 기본, 원하는 사람만 정밀로.
+  const lp=S.g('locPrec','approx');
+  document.getElementById('locPrecExact').classList.toggle('active',lp==='exact');
+  document.getElementById('locPrecApprox').classList.toggle('active',lp!=='exact');
+  // 공개 범위 세그먼트 반영
+  _paintVis('moment'); _paintVis('checkin');
+  openM('settings');
+}
+// 알림 토글 저장(UI 상태 보존용)
+function saveToggle(key,val){ S.s('set_'+key,val?1:0); }
+// 위치 공개 정밀도 선택(UI만 — 실제 좌표 흐림 처리는 백엔드 붙일 때)
+function setLocPrec(mode){
+  S.s('locPrec',mode);
+  document.getElementById('locPrecExact').classList.toggle('active',mode==='exact');
+  document.getElementById('locPrecApprox').classList.toggle('active',mode!=='exact');
+}
+// 공개 범위: kind='moment'|'checkin', v='all'|'followers'|'me'. 저장 키 vis_moment / vis_checkin. 기본 'all'.
+// (지금은 UI 상태 저장만. 실제 필터링은 서버 RLS로 — 클라이언트에서 거르면 뚫린다)
+function getVis(kind){ return S.g('vis_'+kind,'all'); }
+function setVis(kind,v){ S.s('vis_'+kind,v); _paintVis(kind); }
+function _paintVis(kind){
+  const seg=document.getElementById(kind==='moment'?'visMomentSeg':kind==='checkin'?'visCheckinSeg':'visAccountSeg'); if(!seg) return;
+  const cur=getVis(kind);
+  seg.querySelectorAll('.seg-opt').forEach(b=>b.classList.toggle('active', b.dataset.v===cur));
+}
+function _paintSeg(id,val){ const seg=document.getElementById(id); if(!seg) return; seg.querySelectorAll('.seg-opt').forEach(b=>b.classList.toggle('active', b.dataset.v===val)); }
+// 언어(영어는 준비 중 — 선택은 저장만)
+function setLang(v){ S.s('lang',v); _paintSeg('langSeg',v); if(v==='en') toast('English is coming soon — 지금은 한국어로 보여요'); }
+// 메시지 받기 범위
+function setDmAllow(v){ S.s('dmAllow',v); _paintSeg('dmAllowSeg',v); toast(v==='all'?'누구나 메시지를 보낼 수 있어요':v==='followers'?'팔로워만 메시지를 보낼 수 있어요':'새 메시지를 받지 않아요'); }
+// 친한 친구 — 팔로우 중인 사람 중에서 고른다. 저장 키 closeFriends(uid 배열)
+function closeFriends(){ return S.g('closeFriends',[]); }
+function isCloseFriend(uid_){ return closeFriends().includes(uid_); }
+function toggleCloseFriend(uid_){ let l=closeFriends(); if(l.includes(uid_)) l=l.filter(x=>x!==uid_); else l.push(uid_); S.s('closeFriends',l); openCloseFriends(true); const cn=document.getElementById('setCloseN'); if(cn) cn.textContent=l.length?l.length+'명':''; }
+function openCloseFriends(reuse){
+  const body=document.getElementById('cfBody'); if(!body) return;
+  const names={}; S.posts().forEach(p=>{ if(!names[p.uid]) names[p.uid]={name:p.uname,col:p.col}; });
+  (_DEMO_USERS||[]).forEach(u=>{ if(!names[u.id]) names[u.id]={name:u.name,col:u.col}; });
+  const cands=[..._uprofFollowed].filter(id=>id!==ME.id);
+  if(!cands.length){ body.innerHTML=`<div class="empty" style="padding:28px 12px"><div class="ei">💚</div><h4>아직 팔로우한 사람이 없어요</h4><p>친한 친구는 팔로우 중인 사람 중에서 골라요</p></div>`; }
+  else body.innerHTML=`<div class="s-card">`+cands.map(id=>{ const u=names[id]||{name:id,col:'c0'}; const on=isCloseFriend(id); return `<div class="s-row" onclick="toggleCloseFriend('${id}')"><div class="s-ico" style="background:transparent;padding:0">${avHtml(id,u.name,u.col,'s')}</div><div class="s-txt"><div class="t">${esc(u.name)}</div><div class="sub">@${esc(id)}</div></div><span class="bmk-chk" style="opacity:${on?1:.15}">✓</span></div>`; }).join('')+`</div>`;
+  if(!reuse) openM('closefriends');
+}
+// 저장 목록 관리(이름 바꾸기·삭제)
+function openSavedLists(reuse){
+  const body=document.getElementById('slBody'); if(!body) return;
+  const lists=savedLists();
+  body.innerHTML=lists.map(l=>{ const np=savedPosts().filter(s=>(s.list||'default')===l.id).length, npl=savedPlaces().filter(s=>(s.list||'default')===l.id).length;
+    return `<div class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">🔖</div><div class="s-txt"><div class="t">${esc(l.name)}</div><div class="sub">북마크 ${np} · 핀마크 ${npl}</div></div>${l.id!=='default'?`<button class="seg-opt" style="padding:6px 10px;font-size:12px" onclick="slRename('${l.id}')">이름</button><button class="seg-opt" style="padding:6px 10px;font-size:12px;color:var(--red)" onclick="slDelete('${l.id}')">삭제</button>`:'<span class="s-val">기본</span>'}</div>`; }).join('');
+  if(!reuse) openM('savedlists');
+}
+async function slNewList(){ const n=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'}); if(n===null) return; if(!createSavedList(n)){ toast('이름을 입력해주세요'); return; } openSavedLists(true); }
+async function slRename(id){ const l=S.g('savedLists',[]); const o=l.find(x=>x.id===id); if(!o) return; const n=await uiAsk('목록 이름',{input:o.name,ok:'저장'}); if(n===null||!n.trim()) return; o.name=n.trim(); S.s('savedLists',l); openSavedLists(true); }
+async function slDelete(id){ if(!await uiAsk(`'${_bmkListName(id)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`,{ok:'삭제',danger:true})) return; deleteSavedList(id); openSavedLists(true); }
+// 앱/웹사이트 권한 — 브라우저 권한 상태 표시 + 재요청
+function _refreshPermLabels(){
+  const lp=document.getElementById('setPermLoc'), np=document.getElementById('setPermNtf');
+  if(lp){ lp.textContent='확인 중…'; if(navigator.permissions&&navigator.permissions.query){ navigator.permissions.query({name:'geolocation'}).then(r=>{ lp.textContent = r.state==='granted'?'허용됨 · 탭하면 현재 위치 다시 가져오기':r.state==='denied'?'거부됨 · 브라우저 설정에서 허용해주세요':'아직 안 물어봄 · 탭해서 허용'; }).catch(()=>{ lp.textContent=LOC?'사용 중':'탭해서 허용'; }); } else lp.textContent=LOC?'사용 중':'탭해서 허용'; }
+  if(np){ if(!('Notification' in window)) np.textContent='이 브라우저는 푸시를 지원하지 않아요'; else np.textContent = Notification.permission==='granted'?'허용됨':Notification.permission==='denied'?'거부됨 · 브라우저 설정에서 허용해주세요':'탭해서 허용'; }
+}
+function requestLocPermission(){
+  if(!navigator.geolocation){ toast('이 기기에선 위치를 쓸 수 없어요'); return; }
+  toast('현재 위치를 가져오는 중…');
+  navigator.geolocation.getCurrentPosition(pos=>{ LOC={lat:pos.coords.latitude,lng:pos.coords.longitude}; _gpsReal=true; toast('위치를 갱신했어요 📍'); _refreshPermLabels(); try{ renderFeed(); }catch(e){} }, err=>{ toast('위치 권한이 없어요. 브라우저 설정에서 허용해주세요'); _refreshPermLabels(); }, {enableHighAccuracy:true, timeout:8000});
+}
+function requestNotifPermission(){
+  if(!('Notification' in window)){ toast('이 브라우저는 푸시 알림을 지원하지 않아요'); return; }
+  if(Notification.permission==='granted'){ toast('이미 허용돼 있어요'); return; }
+  Notification.requestPermission().then(()=>_refreshPermLabels());
+}
+// 약관 모달 — 출시 전 초안 안내. 실제 전문은 법무 검토 후 교체.
+const _LEGAL={
+  terms:    {t:'이용약관',              body:'<p><b>핀스팟 이용약관</b> (초안)</p><p>이 문서는 서비스 출시 전 검토 중입니다. 정식 약관은 출시 시점에 게시되며, 주요 내용은 다음과 같습니다.</p><ul style="padding-left:18px;margin:8px 0"><li>서비스의 목적과 제공 범위</li><li>이용자가 올린 게시물의 권리와 책임</li><li>금지 행위(타인 비방·허위 위치·상업적 도배 등)와 제재</li><li>신고·차단 및 게시물 임시조치 절차</li><li>서비스 변경·중단, 분쟁 해결</li></ul>'},
+  privacy:  {t:'개인정보처리방침',      body:'<p><b>핀스팟 개인정보처리방침</b> (초안)</p><p>수집 항목, 이용 목적, 보관 기간, 제3자 제공 여부, 이용자 권리(열람·정정·삭제·처리정지), 개인정보보호책임자 연락처를 포함한 정식 방침은 출시 시점에 게시됩니다.</p><p style="color:var(--text2)">※ 위치정보는 아래 「위치기반서비스 이용약관」에 따라 별도 동의를 받아 처리합니다.</p>'},
+  location: {t:'위치기반서비스 이용약관', body:'<p><b>핀스팟 위치기반서비스 이용약관</b> (초안)</p><p>「위치정보의 보호 및 이용 등에 관한 법률」에 따라 일반 이용약관과 <b>별도로</b> 동의를 받습니다.</p><ul style="padding-left:18px;margin:8px 0"><li>수집하는 위치정보: 단말 GPS 좌표, 이용자가 선택한 장소</li><li>이용 목적: 주변 게시물 표시, 체크인·방문 인증, 주변 소식 알림</li><li>보유 기간: 서비스 이용 기간 동안(체크인 기록은 이용자가 삭제할 때까지)</li><li>제3자 제공: 이용자 동의 없이 개인위치정보를 제3자에게 제공하지 않습니다. 광고주 등에게는 <b>개인을 식별할 수 없는 집계 정보</b>만 제공합니다.</li><li>이용자 권리: 동의 철회, 위치정보 열람·정정·삭제 요구</li></ul>'},
+};
+function openLegal(kind){
+  const d=_LEGAL[kind]; if(!d) return;
+  document.getElementById('legalTitle').textContent=d.t;
+  document.getElementById('legalBody').innerHTML=d.body;
+  openM('legal');
+}
+// 계정 삭제 — 앱스토어 심사 요건. 지금(로컬 전용)은 전체 초기화와 동일하게 동작, 백엔드 붙으면 서버 계정 삭제 API 호출로 교체.
+async function deleteAccount(){
+  if(!await uiAsk('정말 계정을 삭제할까요?\n내 글·체크인·저장 기록이 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
+  if(!await uiAsk('마지막 확인이에요. 계정을 삭제합니다.',{ok:'계정 삭제',danger:true})) return;
+  localStorage.clear();
+  toast('계정이 삭제됐어요.');
+  setTimeout(()=>location.reload(),600);
+}
+
+// ═══════════════════════════════════════════════
+// 신고 · 차단 (UGC 앱 심사 필수)
+// ═══════════════════════════════════════════════
+// 저장: ps_blocked = [uid...], ps_reports = [{id,type,targetId,targetUid,reason,ts}]
+// 지금은 로컬 기록만. 백엔드 붙으면 reports는 서버로 전송, blocked는 서버 RLS 필터로 이관.
+const REPORT_REASONS=[
+  {k:'spam',    t:'스팸·광고',        s:'상업적 도배, 반복 홍보'},
+  {k:'abuse',   t:'비방·혐오·괴롭힘',  s:'특정인 공격, 차별 표현'},
+  {k:'sexual',  t:'음란·선정적',      s:'성적인 내용'},
+  {k:'fakeloc', t:'허위 위치',        s:'실제와 다른 장소에 올림'},
+  {k:'privacy', t:'개인정보 노출',     s:'타인 신상·동선 공개'},
+  {k:'other',   t:'기타',             s:''},
+];
+function _blockedSet(){ return new Set(S.g('blocked',[])); }
+function isBlocked(uid){ return _blockedSet().has(uid); }
+// (S.visiblePosts 는 STORAGE 섹션의 S 객체에 정의 — 차단한 사용자 글을 뺀 표시용 목록)
+
+// 게시물 ⋯ 메뉴
+function openPostMenu(pid){
+  const p=S.posts().find(x=>x.id===pid); if(!p) return;
+  const own=p.uid===ME.id;
+  document.getElementById('pmTitle').textContent=own?'내 게시물':esc(p.uname)+'님의 게시물';
+  const rows=[];
+  if(own){
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>delPost('${pid}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">삭제</div></div><span class="s-arr">›</span></div>`);
+  } else {
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openReport('post','${pid}','${p.uid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">신고하기</div><div class="sub">스팸·비방·허위 위치 등</div></div><span class="s-arr">›</span></div>`);
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>blockUser('${p.uid}','${esc(p.uname)}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div><div class="sub">이 사람의 글이 더 이상 보이지 않아요</div></div><span class="s-arr">›</span></div>`);
+  }
+  document.getElementById('pmBody').innerHTML=rows.join('');
+  openM('postmenu');
+}
+// 타인 프로필 ⋯ 메뉴 — 신고 / 차단. 차단하면 프로필을 닫는다(그 사람 글이 더 이상 안 보이므로).
+function openUserMenu(){
+  const u=_curUserProf; if(!u||u.uid===ME.id) return;
+  document.getElementById('pmTitle').textContent=esc(u.uname||u.uid);
+  const already=isBlocked(u.uid);
+  const rows=[
+    `<div class="s-row" onclick="history.back();setTimeout(()=>openReport('user','${u.uid}','${u.uid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">사용자 신고</div><div class="sub">사칭·스팸·지속적 괴롭힘 등</div></div><span class="s-arr">›</span></div>`,
+    already
+      ? `<div class="s-row" onclick="history.back();setTimeout(()=>{unblockUser('${u.uid}');history.back();},60)"><div class="s-ico" style="background:var(--surface-1,#F6F6F8)">🙂</div><div class="s-txt"><div class="t">차단 해제</div></div><span class="s-arr">›</span></div>`
+      : `<div class="s-row" onclick="history.back();setTimeout(()=>_blockFromProf('${u.uid}','${esc(u.uname||'')}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div><div class="sub">이 사람의 글·댓글이 더 이상 보이지 않아요</div></div><span class="s-arr">›</span></div>`
+  ];
+  document.getElementById('pmBody').innerHTML=rows.join('');
+  openM('postmenu');
+}
+function _blockFromProf(uid_,name){
+  const before=S.g('blocked',[]).length;
+  blockUser(uid_,name);
+  // confirm 취소면 blocked 길이 그대로 → 프로필 유지. 차단됐으면 프로필 닫기.
+  if(S.g('blocked',[]).length>before && document.getElementById('userProf').classList.contains('open')) history.back();
+}
+// 댓글 ⋯ 메뉴 (pid: 게시물, cid: 댓글)
+function openCmtMenu(pid,cid){
+  const p=S.posts().find(x=>x.id===pid); if(!p) return;
+  const c=(p.cmts||[]).find(x=>x.id===cid); if(!c) return;
+  const own=c.uid===ME.id;
+  document.getElementById('pmTitle').textContent=own?'내 댓글':esc(c.uname)+'님의 댓글';
+  const rows=[];
+  if(own){
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>delCmt('${pid}','${cid}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">삭제</div></div><span class="s-arr">›</span></div>`);
+  } else {
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openReport('comment','${cid}','${c.uid}','${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">신고하기</div></div><span class="s-arr">›</span></div>`);
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>blockUser('${c.uid}','${esc(c.uname)}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div></div><span class="s-arr">›</span></div>`);
+  }
+  document.getElementById('pmBody').innerHTML=rows.join('');
+  openM('postmenu');
+}
+function delCmt(pid,cid){
+  const posts=S.posts(), p=posts.find(x=>x.id===pid); if(!p||!p.cmts) return;
+  p.cmts=p.cmts.filter(c=>c.id!==cid); S.setPosts(posts);
+  toast('댓글을 삭제했어요');
+  // 열려 있는 댓글/상세 화면 갱신
+  if(document.getElementById('mo-comment')?.classList.contains('on')) renderCmts(pid);
+  if(document.getElementById('mo-detail')?.classList.contains('on')) openDetail(pid);
+  renderFeed();
+}
+// 신고 사유 선택 → 저장
+let _rpCtx=null;
+function openReport(type,targetId,targetUid,parentId){
+  _rpCtx={type,targetId,targetUid,parentId:parentId||null};
+  document.getElementById('rpBody').innerHTML=REPORT_REASONS.map(r=>
+    `<div class="s-row" onclick="submitReport('${r.k}')"><div class="s-txt"><div class="t">${r.t}</div>${r.s?`<div class="sub">${r.s}</div>`:''}</div><span class="s-arr">›</span></div>`
+  ).join('');
+  openM('report');
+}
+function submitReport(reason){
+  if(!_rpCtx) return;
+  const list=S.g('reports',[]);
+  list.push({id:uid(), ...(_rpCtx), reason, by:ME.id, ts:Date.now()});
+  S.s('reports',list);
+  _rpCtx=null;
+  history.back();
+  setTimeout(()=>toast('신고가 접수됐어요. 검토 후 조치할게요.'),80);
+}
+// 차단 / 해제
+async function blockUser(uid_, name){
+  if(uid_===ME.id) return;
+  if(!await uiAsk(`${name||'이 사용자'}님을 차단할까요?\n이 사람의 글과 댓글이 더 이상 보이지 않아요. 설정에서 언제든 해제할 수 있어요.`,{ok:'차단',danger:true})) return;
+  const b=S.g('blocked',[]); if(!b.includes(uid_)) b.push(uid_); S.s('blocked',b);
+  toast('차단했어요');
+  _rerenderAfterBlock();
+}
+function unblockUser(uid_){
+  S.s('blocked', S.g('blocked',[]).filter(u=>u!==uid_));
+  toast('차단을 해제했어요');
+  openBlockedList(true);
+  _rerenderAfterBlock();
+}
+function _rerenderAfterBlock(){
+  try{ renderFeed(); }catch(e){}
+  try{ if(typeof renderNewsFeed==='function') renderNewsFeed(); }catch(e){}
+  try{ if(homeMapReady) refreshHomeMapPins(); }catch(e){}
+}
+// 설정 > 차단한 사용자 목록
+function openBlockedList(reuse){
+  const b=S.g('blocked',[]);
+  const names={}; S.posts().forEach(p=>{ if(!names[p.uid]) names[p.uid]=p.uname; (p.cmts||[]).forEach(c=>{ if(!names[c.uid]) names[c.uid]=c.uname; }); });
+  const body=document.getElementById('blkBody');
+  body.innerHTML = b.length
+    ? b.map(u=>`<div class="s-row" style="cursor:default"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t">${esc(names[u]||u)}</div></div><button class="seg-opt" style="padding:6px 12px;font-size:12px" onclick="unblockUser('${u}')">해제</button></div>`).join('')
+    : `<div class="empty" style="padding:28px 12px"><h4>차단한 사용자가 없어요</h4></div>`;
+  if(!reuse) openM('blocked');
+}
+

@@ -2,9 +2,16 @@
 #  • 카카오 SDK(미리보기에선 보안정책으로 차단) → tools/kakao_preview_shim.js(좌표대로 핀·원이 찍히는 대역 지도)
 #  • 데모 사진(picsum, 차단) → 페이지 안에서 만든 그림(SVG)
 #  • localStorage 실패 대비(메모리 저장)
-import os, re
+#  • 앱은 index.html + css/app.css + js/*.js 로 나뉘어 있다 → 미리보기는 한 파일이어야 해서 여기서 다시 한 파일로 붙인다
+#    (js 파일마다 <script> 한 개씩 — 실제 사이트와 같은 순서·같은 동작)
+import os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
-s = open(os.path.join(D, '..', 'index.html'), encoding='utf-8').read()
+SRC = sys.argv[1] if len(sys.argv) > 1 else 'index.html'
+s = open(os.path.join(D, '..', SRC), encoding='utf-8').read()
+def _inline(m):
+    return open(os.path.join(D, '..', m.group(1)), encoding='utf-8').read()
+s = re.sub(r'<link rel="stylesheet" href="(css/[^"?]+)(?:\?[^"]*)?">', lambda m: '<style>\n' + _inline(m) + '</style>', s)
+s = re.sub(r'<script src="(js/[^"?]+)(?:\?[^"]*)?"></script>', lambda m: '<script>\n' + _inline(m) + '</script>', s)
 shim = open(os.path.join(D, 'kakao_preview_shim.js'), encoding='utf-8').read()
 
 def rep(old, new):
