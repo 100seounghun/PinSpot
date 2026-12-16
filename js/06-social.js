@@ -607,14 +607,15 @@ function festShare(key){ const g=_hotPlaceCache[key]; if(g) _sharePlace(g.name,g
 // 축제 기간 한 줄(12-16): '진행 중 · 12월 22일까지' / '3일 뒤 시작 · 12.20 – 12.22' / '오늘 마지막 날'. 날짜 정보가 없으면 빈 글자.
 //  거리는 넣지 않는다(지도로 알 수 있음 — 사용자 결정). 피드의 축제 묶음과 축제 피드 머리가 같이 쓴다.
 function _festWhen(ev){
+  // 축제 기간 한 줄 — D-며칠 표기(12-17 사용자 결정): 시작 전 = 시작까지 `D-3 · 12.20 – 12.22`, 하는 중 = 끝나는 날까지 `진행 중 · 종료 D-10`
   if(!ev || ev.dday==null) return '';
   const md=r=>{ const m=/^(\d{4})(\d{2})(\d{2})$/.exec(r||''); return m?{m:+m[2], d:+m[3], t:new Date(+m[1],+m[2]-1,+m[3]).getTime()}:null; };
   const e=md(ev.ed), t0=new Date(); t0.setHours(0,0,0,0);
   if(ev.ongoing || ev.dday<=0){
-    if(e){ const left=Math.round((e.t-t0.getTime())/86400000); if(left<0) return ''; if(left===0) return '오늘 마지막 날'; return `진행 중 · ${e.m}월 ${e.d}일까지`; }
+    if(e){ const left=Math.round((e.t-t0.getTime())/86400000); if(left<0) return ''; if(left===0) return '진행 중 · 오늘 마지막 날'; return `진행 중 · 종료 D-${left}`; }
     return ev.date?`진행 중 · ${ev.date}`:'진행 중';
   }
-  const head=ev.dday===1?'내일 시작':`${ev.dday}일 뒤 시작`;
+  const head=`D-${ev.dday}`;
   return ev.date?`${head} · ${ev.date}`:head;
 }
 function _festHead(g, count){
