@@ -1346,6 +1346,10 @@ div:has(> .map-pulse-ring){pointer-events:none}
 #s-post .mk-seg{display:flex;background:#F1F1F4;border-radius:12px;padding:3px}
 #s-post .mk-seg button{border:none;background:none;padding:7px 14px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--text2);font-family:inherit;cursor:pointer}
 #s-post .mk-seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+/* 12-16: 종류는 + 에서 이미 골랐으므로 여기선 고르는 버튼이 아니라 '지금 쓰는 종류' 표시만 */
+#s-post .mk-seg{background:none;padding:0}
+#s-post .mk-seg button{display:none;pointer-events:none}
+#s-post .mk-seg button.on{display:inline-flex;align-items:center;gap:5px;background:none;box-shadow:none;padding:7px 2px;font-size:16px;font-weight:800}
 #s-post .mk-post{border:none;background:var(--brand-strong);color:#fff;font-weight:800;font-size:14px;border-radius:18px;padding:8px 18px;font-family:inherit;cursor:pointer}
 #s-post .mk-post:disabled{opacity:.35;cursor:not-allowed}
 #s-post .mk-hint{font-size:12px;color:var(--text2);margin:0 2px 12px}
@@ -1706,18 +1710,18 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
     <span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V20h14V9.5"/></svg></span><span class="tl">홈</span>
   </button>
   <!-- 소식 탭은 홈에 통합됨(홈 피드 = 전국/내 주변 토글). 두 번째 탭은 검색. -->
-  <button class="tb" id="tb-search" onclick="goTab('search')">
+  <button class="tb" id="tb-search" onclick="tabTap('search')">
     <span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
     <span class="tl">검색</span>
   </button>
   <button class="tb fab" id="tb-post" onclick="onMakeTab()">
     <div class="fab-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
   </button>
-  <button class="tb" id="tb-messages" onclick="goTab('messages')">
+  <button class="tb" id="tb-messages" onclick="tabTap('messages')">
     <span class="ti" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4H4a1 1 0 0 0-1 1v14l4-3.5h13a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"/></svg><span class="badge" id="msgBadge" style="display:none">0</span></span>
     <span class="tl">메시지</span>
   </button>
-  <button class="tb" id="tb-profile" onclick="goTab('profile')">
+  <button class="tb" id="tb-profile" onclick="tabTap('profile')">
     <span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span class="tl">프로필</span>
   </button>
 </nav>
@@ -2082,7 +2086,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 17:00</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 17:10</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -4006,7 +4010,7 @@ function _refreshPinEligibility(){
   // '지금 위치 체크인하고 글쓰기' 버튼: 이 지점 모드 + 아직 미인증일 때만(인증 경로 제시)
   const ckBtn=document.getElementById('ckWriteBtn');
   if(ckBtn){ const st=_ckState(); const nm=(postLoc&&postLoc.name)||'';
-    const txt = st==='done' ? esc(nm||'여기')+' · 체크인됨' : st==='can' ? '체크인 가능' : '이 장소에 있을 때 체크인할 수 있어요';
+    const txt = st==='done' ? (nm?esc(nm)+' · ':'')+'체크인 완료' : st==='can' ? '체크인' : '이 장소에 있을 때 체크인할 수 있어요';
     ckBtn.innerHTML = IC_CKPIN + `<span class="ckb-t">${txt}</span>`;
     ckBtn.classList.toggle('done',st==='done'); ckBtn.classList.toggle('need',st==='can'); ckBtn.classList.toggle('off',st==='cannot'); }
   // 모먼트이고 아직 체크인 전: 최근 24시간 안에 체크인한 곳이 있으면 '전에 체크인한 곳에서 고르기' 줄을 보여줌
@@ -4388,6 +4392,26 @@ function toggleKindPick(force){
   t.style.display=open?'flex':'none';
 }
 // 만들기 탭 팝업(SVG: + 누르면 [모먼트][핀] 선택) — 이미 글쓰기 화면이면 토글만
+// 하단 탭을 누르면 항상 그 탭의 '처음 화면'이 나온다(홈 탭 재탭과 같은 규칙).
+//  예전엔 장소 페이지(검색 탭 안)를 보고 있을 때 검색 탭을 눌러도 아무 일이 없었음.
+function tabTap(tab){
+  if(tab==='search'){
+    const sc=document.getElementById('s-search'), deep=!!(_srchPlace||_srchRegion||sc.classList.contains('has-place'));
+    if(CURTAB==='search'){ if(deep){ _srchFromCard=false; clearSearch(); sc.scrollTop=0; } else { const i=document.getElementById('srchInp'); if(i) i.focus(); } return; }
+    if(deep){ _srchPlaceHist=false; clearSearch(true); }   // 다른 탭에서 올 때 예전에 보던 장소·지역 화면이 남아 있으면 치우고 검색 첫 화면으로
+    goTab('search'); return;
+  }
+  if(tab==='messages'){
+    const cv=document.getElementById('chatView');
+    if(CURTAB==='messages' && cv && cv.classList.contains('open')){ history.back(); return; }   // 채팅 중 → 목록으로
+    goTab('messages'); return;
+  }
+  if(tab==='profile'){
+    if(CURTAB==='profile'){ setProfMode('posts'); const r=document.getElementById('s-profile'); if(r) r.scrollTop=0; return; }   // 재탭 = 게시물 격자 맨 위
+    goTab('profile'); return;
+  }
+  goTab(tab);
+}
 function onMakeTab(){
   const pop=document.getElementById('mkPop'); if(!pop) return;
   if(pop.style.display!=='none'){ pop.style.display='none'; return; }
