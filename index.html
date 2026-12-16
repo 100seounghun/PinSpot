@@ -232,7 +232,7 @@ body.bars-hidden .new-posts-btn{top:10px}
 /* 점 세 개(지도 설정) — ◎ 바로 위. 누르면 왼쪽에 작은 창 */
 .map-opt-btn{position:absolute;right:12px;bottom:70px;z-index:5;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.24);border:none;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
 #srchMapWrap .map-opt-btn{bottom:26px}
-.map-opt-row{position:absolute;right:56px;bottom:70px;z-index:8;display:flex;gap:8px;animation:moIn .16s ease-out}
+.map-opt-row{position:absolute;right:56px;bottom:70px;z-index:1000;display:flex;gap:8px;animation:moIn .16s ease-out}
 #srchMapWrap .map-opt-row{bottom:26px}
 @keyframes moIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
 .mo-rb{width:36px;height:36px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#B4B4BE;padding:0}
@@ -243,7 +243,7 @@ body.bars-hidden .new-posts-btn{top:10px}
 .mo-rb.on .ic-pm .pm-h{fill:currentColor}
 .mo-rb.on .ic{fill:currentColor}
 .mo-rb.set{color:var(--text)}
-.map-opt-panel{position:absolute;left:10px;right:12px;bottom:114px;z-index:8;background:rgba(255,255,255,.98);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.map-opt-panel{position:absolute;left:10px;right:12px;bottom:114px;z-index:1001;background:rgba(255,255,255,.98);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:10px 12px;display:flex;flex-direction:column;gap:7px}
 .mo-lbl{font-size:11px;font-weight:800;color:var(--text3)}
 #ckWriteBtn .ic-pm{margin-right:5px}
 #srchMapWrap .map-opt-panel{bottom:70px}
@@ -673,7 +673,7 @@ textarea.pta:focus{border-color:var(--primary)}
 /* ── PROFILE ── */
 .prof-hdr{padding:14px 16px;background:#fff;border-bottom:1px solid var(--border)}
 .prof-hdr-top{display:flex;align-items:center;gap:12px;margin-bottom:0}
-.prof-id{font-size:11px;color:var(--text3);margin-top:2px}
+.prof-id{font-size:11px;color:var(--text3);margin-top:2px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 프로필 사진 옆 한 줄에 올린 팔로워/팔로잉(게시물 수 없음) */
 .prof-inline-stats{display:flex;gap:18px;margin-top:6px}
 .pstat{font-size:13px;color:var(--text2);line-height:1.2}
@@ -740,6 +740,9 @@ textarea.pta:focus{border-color:var(--primary)}
 .s-ico.grad{background:var(--grad);color:#fff}
 .s-ico.li:not(.grad){background:#F4F2F7 !important;color:var(--text)}
 .s-ico.li.red{background:#FEF2F2 !important;color:var(--red,#DC2626)}
+.ntf-icon.li{color:#fff}
+.sac-em.li{color:var(--primary)}
+.pg-kind.li{color:var(--primary)}
 /* 토글 스위치 */
 .s-switch{position:relative;width:44px;height:26px;flex-shrink:0;cursor:pointer}
 .s-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -1856,7 +1859,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   <div class="modal">
     <div class="m-handle"></div>
     <div class="m-head">
-      <span class="m-title">⚙️ 설정</span>
+      <span class="m-title">설정</span>
       <button class="m-close" onclick="history.back()">✕</button>
     </div>
     <div class="m-body">
@@ -2076,7 +2079,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 16:00</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 16:40</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -2100,7 +2103,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
 <div class="overlay" id="mo-closefriends" onclick="if(event.target===this)history.back()">
   <div class="modal" style="max-height:80vh">
     <div class="m-handle"></div>
-    <div class="m-head"><span class="m-title">💚 친한 친구</span><button class="m-close" onclick="history.back()">✕</button></div>
+    <div class="m-head"><span class="m-title">친한 친구</span><button class="m-close" onclick="history.back()">✕</button></div>
     <div style="padding:0 14px 8px;font-size:12.5px;color:var(--text2);line-height:1.5">모먼트·체크인 공개 범위를 '친한 친구'로 두면 이 목록의 사람에게만 보여요. 상대에겐 알리지 않아요.</div>
     <div class="m-body" id="cfBody" style="overflow-y:auto;padding:0 14px 20px"></div>
   </div>
@@ -2109,7 +2112,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
 <div class="overlay" id="mo-savedlists" onclick="if(event.target===this)history.back()">
   <div class="modal">
     <div class="m-handle"></div>
-    <div class="m-head"><span class="m-title">📂 저장 목록</span><button class="m-close" onclick="history.back()">✕</button></div>
+    <div class="m-head"><span class="m-title">저장 목록</span><button class="m-close" onclick="history.back()">✕</button></div>
     <div class="m-body" style="padding:8px 14px 20px">
       <div class="s-card" id="slBody"></div>
       <button class="bmk-new" style="margin-top:10px" onclick="slNewList()">＋ 새 목록 만들기</button>
@@ -2244,7 +2247,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   <div class="modal" style="max-height:82vh">
     <div class="m-handle"></div>
     <div class="m-head">
-      <span class="m-title">🔔 알림</span>
+      <span class="m-title">알림</span>
       <button class="m-close" onclick="history.back()">✕</button>
     </div>
     <div class="ntf-subtabs">
@@ -2294,7 +2297,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   <div class="modal" style="max-height:88vh">
     <div class="m-handle"></div>
     <div class="m-head">
-      <span class="m-title">🔖 저장된 게시물</span>
+      <span class="m-title">저장된 게시물</span>
       <button class="m-close" onclick="history.back()">✕</button>
     </div>
     <div class="m-body" id="savedPostsBody" style="overflow-y:auto"></div>
@@ -2306,7 +2309,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   <div class="modal" style="max-height:82vh">
     <div class="m-handle"></div>
     <div class="m-head">
-      <span class="m-title">📍 여기 어디에 체크인하시나요?</span>
+      <span class="m-title">여기 어디에 체크인하시나요?</span>
       <button class="m-close" onclick="history.back()">✕</button>
     </div>
     <div class="ck-sub" id="ckSub">현재 위치 근처 장소예요.</div>
@@ -2368,7 +2371,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   <div class="modal" style="height:88vh">
     <div class="m-handle"></div>
     <div class="m-head">
-      <span class="m-title">📍 위치 선택</span>
+      <span class="m-title">위치 선택</span>
       <button class="m-close" onclick="history.back()">✕</button>
     </div>
     <div class="lp-map-wrap">
@@ -2377,7 +2380,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
         <input id="lpSearchInp" type="text" placeholder="장소 검색 또는 지도를 길게 눌러 핀 꽂기" autocomplete="off"
           autocorrect="off" autocapitalize="off" spellcheck="false"
           oninput="lpSearchDebounced()" oncompositionend="lpSearchDebounced()" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();lpSearchPlaces();}">
-        <button type="button" onclick="lpSearchPlaces()">🔍</button>
+        <button type="button" onclick="lpSearchPlaces()" aria-label="검색"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button>
       </div>
       <div class="lp-results" id="lpResults"></div>
     </div>
@@ -2395,7 +2398,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   <div class="modal" style="height:58vh">
     <div class="m-handle"></div>
     <div class="m-head">
-      <span class="m-title" id="ckMapTitle">📍 체크인 장소</span>
+      <span class="m-title" id="ckMapTitle">체크인 장소</span>
       <button class="m-close" onclick="history.back()">✕</button>
     </div>
     <div class="lp-map-wrap"><div id="ckMapEl"></div></div>
@@ -3193,9 +3196,10 @@ function _renderCheckinList(tl, userId, mapKey){
     <div class="ck-item" onclick="focusCheckin('${c.id}','${mapKey}')">
       <div class="ck-badge">✓</div>
       <div class="ck-info">
-        <div class="ck-place">${esc(c.place||'여기')} <span class="ck-suffix">체크인</span></div>
+        <div class="ck-place">${esc(c.place||'여기')} <span class="ck-suffix">에 체크인</span></div>
         <div class="ck-time">${fmtTime(c.ts)}</div>
       </div>
+      <button class="hp-more" onclick="event.stopPropagation();openCheckinPlacePosts('${c.id}')">게시물<br>더보기</button>
     </div>`).join('');
 }
 // 목록 항목 탭 → 위 프로필 지도를 그 체크인 위치로 이동 + 말풍선 표시
@@ -3678,13 +3682,16 @@ function brandPin(size, fill){
 }
 // 아웃라인 아이콘(24×24, sw2, currentColor) — path 문자열을 받아 size(px)로 렌더.
 // 설정·메뉴·공유 줄 왼쪽 아이콘: 이모지 대신 굵기·색이 같은 선 아이콘(기기마다 모양이 달라지지 않게). 새로 그려지는 줄도 자동으로 바뀐다.
-const _LI={"⛔": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5.6 5.6l12.8 12.8\"/>", "🚩": "<path d=\"M5 21V4\"/><path d=\"M5 4h12l-2.5 4 2.5 4H5\"/>", "🔖": "<path d=\"M6 3h12v18l-6-4.5L6 21Z\"/>", "🗑": "<path d=\"M4 7h16\"/><path d=\"M9 7V4h6v3\"/><path d=\"M6 7l1 13h10l1-13\"/><path d=\"M10 11v6M14 11v6\"/>", "🔔": "<path d=\"M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z\"/><path d=\"M10 20a2 2 0 0 0 4 0\"/>", "📍": "<path d=\"M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.4\"/>", "💬": "<path d=\"M4 5h16v11H9l-5 4Z\"/>", "🙂": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 14.5a4.5 4.5 0 0 0 7 0\"/><path d=\"M9 9.5v.5M15 9.5v.5\"/>", "🖼": "<rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M20.5 15.5l-5-5-8 9\"/>", "🧭": "<circle cx=\"12\" cy=\"12\" r=\"9.5\"/><path d=\"M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5Z\"/>", "🧑💻": "<path d=\"M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14\"/>", "🚪": "<path d=\"M10 4H5v16h5\"/><path d=\"M14 8l4 4-4 4\"/><path d=\"M18 12H9\"/>", "🗺": "<path d=\"M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z\"/><path d=\"M9 4v13M15 6.5v13\"/>", "🔒": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V8a4 4 0 0 1 8 0v2.5\"/>", "📷": "<path d=\"M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z\"/><circle cx=\"12\" cy=\"13.2\" r=\"3.3\"/>", "📡": "<circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14\"/>", "📄": "<path d=\"M7 3h7l4 4v14H7Z\"/><path d=\"M14 3v4h4\"/><path d=\"M10 12h5M10 16h5\"/>", "📂": "<path d=\"M3.5 6.5h6l2 2.5h9v10h-17Z\"/>", "👁": "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"2.8\"/>", "🎯": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5\"/>", "🌐": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18\"/>", "✨": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z\"/><path d=\"M19 16v4M17 18h4\"/>", "✓": "<path d=\"M5 12.5l4.5 4.5L19 7\"/>", "✏": "<path d=\"M4 20l1-4L16.5 4.5l3 3L8 19Z\"/><path d=\"M14.5 6.5l3 3\"/>", "⚡": "<path d=\"M13 2.5 5 13.5h6l-1 8 8-11h-6Z\"/>", "⚠": "<path d=\"M12 4l9.5 16h-19Z\"/><path d=\"M12 10v4.5M12 17.5v.3\"/>", "💚": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z\"/>", "👤": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20.5a7.5 7.5 0 0 1 15 0\"/>", "📸": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.6\"/><path d=\"M16.8 7.2v.01\"/>", "🔗": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "⋯": "<path d=\"M6 12v.01M12 12v.01M18 12v.01\"/>"};
+const _LI={"👋": "<circle cx=\"10\" cy=\"8\" r=\"3.6\"/><path d=\"M3.5 20a6.5 6.5 0 0 1 13 0\"/><path d=\"M19 8v6M16 11h6\"/>", "❤": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z\"/>", "🔥": "<path d=\"M12 21a6 6 0 0 0 6-6c0-3-2-5-3-7-1 2-2 3-3 3 0-3-1-6-3-8 0 4-3 6-3 10a6 6 0 0 0 6 8Z\"/>", "🎪": "<path d=\"M3 20 12 5l9 15Z\"/><path d=\"M12 3v17M9.5 20l2.5-5 2.5 5\"/>", "☕": "<path d=\"M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5Z\"/><path d=\"M16 10h2a2.5 2.5 0 0 1 0 5h-2\"/><path d=\"M8 3v3M12 3v3\"/>", "🍽": "<path d=\"M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10\"/><path d=\"M17 3c-2 1-3 3.5-3 6.5V13h3V3ZM17 13v8\"/>", "📌": "<path d=\"M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z\"/><path d=\"M9 9.7v.01M12 9.7v.01M15 9.7v.01\"/>", "🔍": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.6-3.6\"/>", "⛔": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5.6 5.6l12.8 12.8\"/>", "🚩": "<path d=\"M5 21V4\"/><path d=\"M5 4h12l-2.5 4 2.5 4H5\"/>", "🔖": "<path d=\"M6 3h12v18l-6-4.5L6 21Z\"/>", "🗑": "<path d=\"M4 7h16\"/><path d=\"M9 7V4h6v3\"/><path d=\"M6 7l1 13h10l1-13\"/><path d=\"M10 11v6M14 11v6\"/>", "🔔": "<path d=\"M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z\"/><path d=\"M10 20a2 2 0 0 0 4 0\"/>", "📍": "<path d=\"M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.4\"/>", "💬": "<path d=\"M4 5h16v11H9l-5 4Z\"/>", "🙂": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 14.5a4.5 4.5 0 0 0 7 0\"/><path d=\"M9 9.5v.5M15 9.5v.5\"/>", "🖼": "<rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M20.5 15.5l-5-5-8 9\"/>", "🧭": "<circle cx=\"12\" cy=\"12\" r=\"9.5\"/><path d=\"M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5Z\"/>", "🧑💻": "<path d=\"M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14\"/>", "🚪": "<path d=\"M10 4H5v16h5\"/><path d=\"M14 8l4 4-4 4\"/><path d=\"M18 12H9\"/>", "🗺": "<path d=\"M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z\"/><path d=\"M9 4v13M15 6.5v13\"/>", "🔒": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V8a4 4 0 0 1 8 0v2.5\"/>", "📷": "<path d=\"M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z\"/><circle cx=\"12\" cy=\"13.2\" r=\"3.3\"/>", "📡": "<circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14\"/>", "📄": "<path d=\"M7 3h7l4 4v14H7Z\"/><path d=\"M14 3v4h4\"/><path d=\"M10 12h5M10 16h5\"/>", "📂": "<path d=\"M3.5 6.5h6l2 2.5h9v10h-17Z\"/>", "👁": "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"2.8\"/>", "🎯": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5\"/>", "🌐": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18\"/>", "✨": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z\"/><path d=\"M19 16v4M17 18h4\"/>", "✓": "<path d=\"M5 12.5l4.5 4.5L19 7\"/>", "✏": "<path d=\"M4 20l1-4L16.5 4.5l3 3L8 19Z\"/><path d=\"M14.5 6.5l3 3\"/>", "⚡": "<path d=\"M13 2.5 5 13.5h6l-1 8 8-11h-6Z\"/>", "⚠": "<path d=\"M12 4l9.5 16h-19Z\"/><path d=\"M12 10v4.5M12 17.5v.3\"/>", "💚": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z\"/>", "👤": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20.5a7.5 7.5 0 0 1 15 0\"/>", "📸": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.6\"/><path d=\"M16.8 7.2v.01\"/>", "🔗": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "⋯": "<path d=\"M6 12v.01M12 12v.01M18 12v.01\"/>"};
 function _lineIcons(root){
-  (root||document).querySelectorAll('.s-ico:not(.li)').forEach(el=>{
+  // 설정·메뉴 줄(.s-ico) + 알림 줄(.ntf-icon) + 검색 자동완성 줄(.sac-em) + 프로필 격자의 종류 뱃지(.pg-kind)
+  (root||document).querySelectorAll('.s-ico:not(.li),.ntf-icon:not(.li),.sac-em:not(.li),.pg-kind:not(.li)').forEach(el=>{
     if(el.children.length) return;
-    const p=_LI[(el.textContent||'').replace(/[\uFE0F\u200D\s]/g,'')]; if(!p) return;
-    el.classList.add('li'); if(/FEF2F2/i.test(el.getAttribute('style')||'')) el.classList.add('red');
-    el.innerHTML=uiIcon(p,18);
+    const key=(el.textContent||'').replace(/[\uFE0F\u200D\s]/g,''), p=_LI[key]; if(!p) return;
+    el.classList.add('li');
+    if(el.classList.contains('s-ico')){ if(/FEF2F2/i.test(el.getAttribute('style')||'')) el.classList.add('red'); el.innerHTML=uiIcon(p,18); }
+    else if(el.classList.contains('pg-kind')){ el.innerHTML=uiIcon(p,11); if(key==='⚡'){ el.style.color='#F5B301'; const v=el.firstElementChild; if(v) v.style.fill='#F5B301'; } }
+    else el.innerHTML=uiIcon(p, el.classList.contains('ntf-icon')?19:16);
   });
 }
 let _liT=0;
@@ -5802,7 +5809,7 @@ function renderProfSaved(tl){
         el.innerHTML=`<div class="hp-sec-head">
             <span class="hp-tag pop" style="color:var(--primary)">${IC_PM}</span>
             <span class="hp-sec-name">${esc(sp.name)}<small>${sp.cat?esc(sp.cat):'핀마크한 곳'}</small></span>
-            <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves)}</span><span>${IC_SHARE}${fmtCount(st.shares)}</span><span>${IC_HEART}${fmtCount(st.likes)}</span></span>
+            <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves+1)}</span></span>
             <button class="hp-more" onclick="openSavedPlacePosts('${sp.id}')">게시물<br>더보기</button>
           </div>`;
         el.querySelector('.hp-sec-name').addEventListener('click',()=>focusSavedPlace(sp.id));
@@ -9011,7 +9018,7 @@ function openSavedLists(reuse){
   const body=document.getElementById('slBody'); if(!body) return;
   const lists=savedLists();
   body.innerHTML=lists.map(l=>{ const np=savedPosts().filter(s=>(s.list||'default')===l.id).length, npl=savedPlaces().filter(s=>(s.list||'default')===l.id).length;
-    return `<div class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">🔖</div><div class="s-txt"><div class="t">${esc(l.name)}</div><div class="sub">게시물 ${np} · 장소 ${npl}</div></div>${l.id!=='default'?`<button class="seg-opt" style="padding:6px 10px;font-size:12px" onclick="slRename('${l.id}')">이름</button><button class="seg-opt" style="padding:6px 10px;font-size:12px;color:var(--red)" onclick="slDelete('${l.id}')">삭제</button>`:'<span class="s-val">기본</span>'}</div>`; }).join('');
+    return `<div class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">🔖</div><div class="s-txt"><div class="t">${esc(l.name)}</div><div class="sub">북마크 ${np} · 핀마크 ${npl}</div></div>${l.id!=='default'?`<button class="seg-opt" style="padding:6px 10px;font-size:12px" onclick="slRename('${l.id}')">이름</button><button class="seg-opt" style="padding:6px 10px;font-size:12px;color:var(--red)" onclick="slDelete('${l.id}')">삭제</button>`:'<span class="s-val">기본</span>'}</div>`; }).join('');
   if(!reuse) openM('savedlists');
 }
 async function slNewList(){ const n=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'}); if(n===null) return; if(!createSavedList(n)){ toast('이름을 입력해주세요'); return; } openSavedLists(true); }
