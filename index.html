@@ -518,6 +518,8 @@ textarea.pta:focus{border-color:var(--primary)}
 #ckWriteBtn .ckb-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ckWriteBtn .ckb-c{font-size:11px;color:var(--text3);margin-left:6px}
 #ckWriteBtn.need{border-color:var(--primary);color:var(--primary)}
+#s-post #ckWriteBtn.off{color:var(--text3) !important;background:var(--bg) !important;font-weight:600;border-color:var(--border) !important}
+.ck-recent-link{display:block;width:100%;text-align:right;border:none;background:none;padding:0 4px 8px;font-size:12px;font-weight:700;color:var(--text2);font-family:inherit;cursor:pointer}
 #ckWriteBtn.nudge{animation:ckNudge .45s}
 @keyframes ckNudge{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
 .ckplace-note{padding:9px 12px 7px;font-size:12px;font-weight:700;color:var(--primary);background:var(--primary-l)}
@@ -1593,9 +1595,10 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
     <div class="pin-gate" id="pinGate" style="display:none"></div>
     <!-- ② [지금 위치 체크인] [체크인 목록] -->
     <div class="mk-ck-row" id="ckPlaceWrap">
-      <button class="mk-ck-now" id="ckWriteBtn" onclick="toggleCkPlaceList()"></button>
+      <button class="mk-ck-now" id="ckWriteBtn" onclick="ckBtnTap()"></button>
       <span id="ckPlaceToggle" style="display:none"><span id="ckPlaceCaret">▾</span></span>
     </div>
+    <button class="ck-recent-link" id="ckRecentLink" onclick="toggleCkPlaceList()" style="display:none">전에 체크인한 곳에서 고르기 <span id="ckRecentCar">▾</span></button>
     <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
     <!-- ③ 지도: 글이 찍힐 위치. 위 검색창(검색 후 위치 설정) · 탭하면 지도에서 고르기 -->
     <div class="mk-map-wrap" id="mkMapWrap">
@@ -2079,7 +2082,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 16:40</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 17:00</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -3879,7 +3882,7 @@ function mkCard(p, opts){
   const areaBadge = '';   // '동네 글' 뱃지 없앰(12-16)
   // 방문 인증 뱃지: 실제 GPS 현장(HERE_RADIUS 내)에서 올린 글. 핀도 원격 작성이 가능해졌으므로 종류 무관하게 표시.
   //  → 체크인 없이 검색으로 위치만 지정해 쓴 글과 구분하는 신뢰 신호.
-  const hereBadge = p.here ? `<span class="here-badge sm">방문 인증</span>` : '';
+  const hereBadge = p.here ? `<span class="here-badge sm">체크인</span>` : '';
   el.innerHTML=`
     <div class="pc-head">
       <div class="pc-user" onclick="openUserProf('${p.uid}')">
@@ -3971,6 +3974,23 @@ function _updateSubBtn(){
   if(mw) mw.classList.toggle('ck-only', postKind==='moment');
 }
 // 핀 대상 좌표: 이 지점(선택 위치) 또는 내 현재 위치
+// 글쓰기 체크인 버튼의 상태 — 화면이 스스로 정한다(12-16):
+//  'done'   = 이미 체크인됨(방금 체크인했거나, 핀이면 최근 그 근처에 체크인한 기록이 있음)
+//  'can'    = 지금 그 장소에 있음(또는 장소를 안 정해서 내 위치가 곧 글 위치) → 누르면 체크인
+//  'cannot' = 정한 장소가 지금 내 위치와 멀다 → 체크인 못 함(글은 올릴 수 있음)
+function _ckState(){
+  if(postLoc&&postLoc.ck) return 'done';
+  const tgt=_pinTargetLoc();
+  if(postKind!=='moment' && tgt && hasRecentCheckinNear(tgt.lat,tgt.lng)) return 'done';
+  if(!postLoc) return 'can';
+  return (tgt && _isHere(tgt.lat,tgt.lng)) ? 'can' : 'cannot';
+}
+function ckBtnTap(){
+  const st=_ckState();
+  if(st==='can'){ checkinAndWritePin(); return; }
+  if(st==='cannot'){ toast('이 장소에 있을 때만 체크인할 수 있어요. 글은 그대로 올릴 수 있어요'); return; }
+  toast('이미 체크인된 곳이에요');
+}
 function _pinTargetLoc(){
   if(postScope!=='area'&&postLoc) return {lat:postLoc.lat,lng:postLoc.lng};
   return LOC?{lat:LOC.lat,lng:LOC.lng}:null;
@@ -3985,9 +4005,13 @@ function _refreshPinEligibility(){
   const verified = !!(tgt && _isVerifiedVisit(tgt.lat,tgt.lng));
   // '지금 위치 체크인하고 글쓰기' 버튼: 이 지점 모드 + 아직 미인증일 때만(인증 경로 제시)
   const ckBtn=document.getElementById('ckWriteBtn');
-  if(ckBtn){ const done = (postKind==='moment') ? !!(postLoc&&postLoc.ck) : verified;
-    const nm=(postLoc&&postLoc.ck&&postLoc.name)||'';
-    ckBtn.innerHTML = IC_CKPIN + `<span class="ckb-t">${done ? esc(nm||'여기')+' · 체크인됨' : (postKind==='moment'?'먼저 체크인':'체크인 (선택)')}</span><span class="ckb-c">▾</span>`; ckBtn.classList.toggle('done',done); ckBtn.classList.toggle('need',!done&&postKind==='moment'); }
+  if(ckBtn){ const st=_ckState(); const nm=(postLoc&&postLoc.name)||'';
+    const txt = st==='done' ? esc(nm||'여기')+' · 체크인됨' : st==='can' ? '체크인 가능' : '이 장소에 있을 때 체크인할 수 있어요';
+    ckBtn.innerHTML = IC_CKPIN + `<span class="ckb-t">${txt}</span>`;
+    ckBtn.classList.toggle('done',st==='done'); ckBtn.classList.toggle('need',st==='can'); ckBtn.classList.toggle('off',st==='cannot'); }
+  // 모먼트이고 아직 체크인 전: 최근 24시간 안에 체크인한 곳이 있으면 '전에 체크인한 곳에서 고르기' 줄을 보여줌
+  const rl=document.getElementById('ckRecentLink');
+  if(rl){ const has=postKind==='moment' && _ckState()!=='done' && checkinsOf(ME&&ME.id).some(c=>Date.now()-c.ts<=DAY); rl.style.display=has?'block':'none'; if(!has) _collapseCkPlaceList(); }
   // [지금 위치 체크인][체크인 목록] 행: 이 지점(정확 위치) 모드에서 노출
   const ckWrap=document.getElementById('ckPlaceWrap');
   if(ckWrap){
@@ -4024,47 +4048,34 @@ function _collapseCkPlaceList(){
   const box=document.getElementById('ckPlaceList'), caret=document.getElementById('ckPlaceCaret');
   if(box) box.style.display='none';
   if(caret) caret.textContent='▾';
+  const rc=document.getElementById('ckRecentCar'); if(rc) rc.textContent='▾';
 }
 function toggleCkPlaceList(){
   const box=document.getElementById('ckPlaceList'), caret=document.getElementById('ckPlaceCaret');
   if(!box) return;
-  if(box.style.display!=='block'){ _renderCkPlaceList(); box.style.display='block'; if(caret) caret.textContent='▴'; }
+  if(box.style.display!=='block'){ _renderCkPlaceList(); box.style.display='block'; if(caret) caret.textContent='▴'; const rc=document.getElementById('ckRecentCar'); if(rc) rc.textContent='▴'; }
   else _collapseCkPlaceList();
 }
 function _renderCkPlaceList(){
   const box=document.getElementById('ckPlaceList');
   if(!box) return;
   const seen=new Set(), items=[];
-  const onlyRecent = postKind==='moment';   // 모먼트는 최근 24시간 체크인만(지금 있는 곳의 글이므로)
-  const fx=(postLoc&&postLoc.fixed)?postLoc:null;   // 장소를 정하고 들어온 글이면 다른 체크인 장소로 바꾸는 줄은 숨김
   checkinsOf(ME&&ME.id).slice().sort((a,b)=>b.ts-a.ts).forEach(c=>{
-    if(fx) return;
-    if(onlyRecent && Date.now()-c.ts>DAY) return;
+    if(Date.now()-c.ts>DAY) return;   // 모먼트용: 최근 24시간 안에 체크인한 곳만
     const key=(c.place||'')+'@'+c.lat.toFixed(4)+','+c.lng.toFixed(4);   // 같은 장소 중복 제거
     if(seen.has(key)) return; seen.add(key); items.push(c);
   });
-  // 버튼 하나로 합침(12-16): 맨 위 = 현위치 체크인, 그 아래 = 전에 체크인한 곳
-  const head=`<div class="ckplace-note">${fx?`지금 ${esc(fx.name||'이 장소')}에 있다면 체크인해서 "방문 인증"을 붙일 수 있어요`:onlyRecent?'모먼트는 체크인한 곳에서만 올릴 수 있어요':'체크인한 곳에서 쓰면 "방문 인증"이 붙어요'}</div>`
-    +`<div class="ckplace-item"><button class="cpi-main" onclick="_collapseCkPlaceList();checkinAndWritePin()"><span class="cpi-ico now">${uiIcon('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5"/>',15)}</span><span class="cpi-txt"><span class="cpi-name">현위치 체크인</span><span class="cpi-time">${fx?'글 위치는 그대로 두고 방문 인증만 확인해요':'지금 있는 곳에서 써요'}</span></span></button></div>`;
-  box.innerHTML=head+(items.length?`<div class="ckplace-sub">${onlyRecent?'최근 24시간 안에 체크인한 곳':'전에 체크인한 곳'}</div>`:'')
+  box.innerHTML=`<div class="ckplace-sub">최근 24시간 안에 체크인한 곳</div>`
     +items.map(c=>`<div class="ckplace-item" id="cpi-${c.id}"><button class="cpi-main" onclick="pickCkPlace('${c.id}')"><span class="cpi-ico">✓</span><span class="cpi-txt"><span class="cpi-name">${esc(c.place||'여기')}</span><span class="cpi-time">${fmtTime(c.ts)} 체크인<span class="cpi-hint"></span></span></span></button></div>`).join('');
 }
 // 모먼트인데 아직 체크인 전이면 목록을 미리 펼쳐서 '체크인이 먼저'임을 보여준다
-function _ckAutoOpen(){
-  const box=document.getElementById('ckPlaceList'); if(!box) return;
-  if(_momentLocked()){ _renderCkPlaceList(); box.style.display='block'; const c=document.getElementById('ckPlaceCaret'); if(c) c.textContent='▴'; }
-  else _collapseCkPlaceList();
-}
+function _ckAutoOpen(){ _collapseCkPlaceList(); }   // (예전: 목록 자동 펼침) 이제 버튼이 곧 체크인이라 펼치지 않음
 // 잠긴 글 칸을 누르면: 체크인 목록을 펼치고 버튼을 한 번 흔든다
 function _ckNudge(){
   if(!_momentLocked()) return;
-  _ckAutoOpen();
   const b=document.getElementById('ckWriteBtn'); if(b){ b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); b.scrollIntoView({block:'center',behavior:'smooth'}); }
+  toast('모먼트는 먼저 체크인해야 쓸 수 있어요');
 }
-// 체크인 목록 탭(SVG): 처음 탭 → 지도에 위치 표시(미리보기) / 한 번 더(또는 더블탭) → 그곳을 글 위치로 설정
-let _ckPreviewId=null;
-// 지도 버튼: 그 체크인 위치를 작은 지도 팝업으로 '확인'만(선택 아님). 글쓰기 화면은 그대로 유지되고 뒤로가기로 닫힘.
-let _ckMapObj=null, _ckMapMarker=null;
 function viewCkPlaceOnMap(id){
   const c=S.g('checkins',[]).find(x=>x.id===id);
   if(!c) return;
@@ -4449,7 +4460,7 @@ function doPost(){
     area,
     // 방문 인증: 지금 GPS 현장에서 올렸거나, 48시간 내 그 근처에 체크인한 기록이 있으면 true.
     // (지터 적용 전 '의도한 위치'로 판정. 검색/지도로 아무 데나 찍어 올리면 false → 배지 없음)
-    here:_isVerifiedVisit((!area&&postLoc)?postLoc.lat:LOC.lat, (!area&&postLoc)?postLoc.lng:LOC.lng),
+    here:_ckState()==='done',   // 글의 '체크인' 뱃지 = 체크인한 글(12-16: '방문 인증'과 한 낱말로 통일)
     ts:Date.now(), likes:0, likedBy:[], cmts:[], views:0
   };
   // 저장. 사진 첨부 시 용량 초과(QuotaExceededError)로 실패할 수 있으니 방어한다.
@@ -4558,7 +4569,7 @@ function renderCmts(id){
     <div class="cmt-item">
       ${avHtml(c.uid,c.uname,c.col,'s')}
       <div class="cmt-body">
-        <div class="cmt-name">${esc(c.uname)}${c.here?'<span class="here-badge sm">방문 인증</span>':''}</div>
+        <div class="cmt-name">${esc(c.uname)}${c.here?'<span class="here-badge sm">체크인</span>':''}</div>
         <div class="cmt-text">${esc(c.txt)}</div>
         <div class="cmt-time">${fmtTime(c.ts)}</div>
       </div>
@@ -4849,7 +4860,7 @@ function _mkHotSection(g, type){
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">⭐ popular</span>
       <span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>게시물 ${g.count}개</small></span>
-      <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves)}</span><span>${IC_SHARE}${fmtCount(st.shares)}</span><span>${IC_HEART}${fmtCount(st.likes)}</span></span>
+      <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves)}</span></span>
       <button class="hp-more" onclick="openPopularPlace('${g.key}')">게시물<br>더보기</button>
     </div>`;
   }
@@ -5060,7 +5071,7 @@ function _ihToggleMore(id,btn){
 function _ihRenderMore(id){
   const root=document.getElementById(id), d=_ihData[id]; if(!root||!d) return; const box=root.querySelector('.ih-box'); if(!box) return;
   const row=(k,v)=>v?`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`:'';
-  const meta=[d.visit?`방문 인증 ${fmtCount(d.visit)}명`:'', d.week?`이번 주 글 ${fmtCount(d.week)}개`:''].filter(Boolean).join(' · ');
+  const meta=[d.visit?`체크인 ${fmtCount(d.visit)}명`:'', d.week?`이번 주 글 ${fmtCount(d.week)}개`:''].filter(Boolean).join(' · ');
   box.innerHTML = row('주소', (d.addr?esc(d.addr):'')+(d.nav?`${d.addr?' · ':''}<a href="javascript:void 0" onclick="_ihNav('${id}')">길찾기</a>`:''))
     + row('전화', d.phone?`<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`:'')
     + row(d.urlLabel||'홈페이지', d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${d.urlLabel==='카카오맵'?'카카오맵에서 보기':'열기'}</a>`:'')
@@ -5580,7 +5591,7 @@ function openDetail(id, rerender){
     const el=document.createElement('div');
     el.className='cmt-item';
     el.innerHTML=`${avHtml(c.uid,c.uname,c.col,'s')}
-      <div class="cmt-body"><div class="cmt-name">${esc(c.uname)}${c.here?'<span class="here-badge sm">방문 인증</span>':''}</div>
+      <div class="cmt-body"><div class="cmt-name">${esc(c.uname)}${c.here?'<span class="here-badge sm">체크인</span>':''}</div>
         <div class="cmt-text">${esc(c.txt)}</div>
         <div class="cmt-time">${fmtTime(c.ts)}</div></div>
       <button class="more-btn" style="align-self:flex-start" onclick="openCmtMenu('${id}','${c.id}')" aria-label="더보기">⋯</button>`;
@@ -7338,10 +7349,10 @@ function _afterCheckin(mode, lat, lng, place, placeId){
   if(CURTAB!=='post') goTab('post');
   setPostKind(postKind||'moment');           // 종류는 유지(모먼트로 들어왔으면 모먼트 그대로)
   // 장소 페이지·축제의 [글쓰기]로 들어온 글(fixed): 글 위치는 그 장소 그대로. 지금 그 근처(HERE_RADIUS)에 있으면 방문 인증만 붙이고, 멀면 위치를 내 위치로 바꾸지 않는다.
-  const fx=(postLoc&&postLoc.fixed)?postLoc:null;
+  const fx=(postLoc&&!postLoc.ck)?postLoc:null;   // 장소를 정해둔 글(장소 페이지·검색·지도에서 고름)
   if(fx){
-    if(dist(lat,lng,fx.lat,fx.lng)<=HERE_RADIUS){ postLoc=Object.assign({},fx,{ck:true}); toast(`${fx.name||'이곳'} 방문 인증이 붙었어요`); }
-    else toast(`지금 ${fx.name||'이 장소'} 근처가 아니라서 방문 인증은 안 붙어요. 글은 그대로 올릴 수 있어요`);
+    if(dist(lat,lng,fx.lat,fx.lng)<=HERE_RADIUS){ postLoc=Object.assign({},fx,{ck:true}); toast(`${fx.name||'이곳'}에 체크인됐어요`); }
+    else toast(`지금 ${fx.name||'이 장소'} 근처가 아니라서 체크인할 수 없어요. 글은 그대로 올릴 수 있어요`);
     updateLocTxt(); _refreshPinEligibility(); return;
   }
   setPostScope('spot');                      // 정확 위치(이 지점)
@@ -9182,7 +9193,7 @@ function openBlockedList(reuse){
   const body=document.getElementById('blkBody');
   body.innerHTML = b.length
     ? b.map(u=>`<div class="s-row" style="cursor:default"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t">${esc(names[u]||u)}</div></div><button class="seg-opt" style="padding:6px 12px;font-size:12px" onclick="unblockUser('${u}')">해제</button></div>`).join('')
-    : `<div class="empty" style="padding:28px 12px"><div class="ei">🙂</div><h4>차단한 사용자가 없어요</h4></div>`;
+    : `<div class="empty" style="padding:28px 12px"><h4>차단한 사용자가 없어요</h4></div>`;
   if(!reuse) openM('blocked');
 }
 
@@ -9973,9 +9984,11 @@ function onSearchInput(v){
   const hint=document.getElementById('srchHint'); if(hint) hint.style.display=_srchQ?'none':'block';
   clearTimeout(_srchAcT);
   if(!_srchQ){ const rc=_recentAcItems(); if(rc.length && !document.getElementById('s-search').classList.contains('has-place')) _renderSrchAc(rc); else _hideSrchAc(); return; }
-  _renderSrchAc(_localAcItems(_srchQ));                 // 즉시: 공간 층위 + 앱 안 장소
+  // 즉시: 앱 안 항목. 없으면 '검색 결과가 없어요'를 바로 띄우지 않고 카카오 결과를 기다린다(치는 도중 깜빡이지 않게)
+  const loc0=_localAcItems(_srchQ); if(loc0.length) _renderSrchAc(loc0);
   _srchAcT=setTimeout(()=>_kakaoAc(_srchQ), 260);       // 디바운스: 카카오 장소 자동완성
 }
+document.addEventListener('pointerdown', e=>{ const ac=document.getElementById('srchAc'); if(ac && ac.style.display!=='none' && !e.target.closest('#srchAc,#srchBar')){ _hideSrchAc(); const i=document.getElementById('srchInp'); if(i) i.blur(); } }, {capture:true});   // 검색창·목록 바깥을 누르면 목록(최근 검색 등)을 닫는다
 function _hideSrchAc(){ const ac=document.getElementById('srchAc'); if(ac){ ac.style.display='none'; ac.innerHTML=''; } }
 // ① 공간 층위 + 앱 안 장소(글이 쌓인 곳·핫플·명소)
 const _regionPt={};   // 지역 이름 → {lat,lng}(확인됨) | false(없는 지역)
@@ -10084,7 +10097,9 @@ function _findPlaces(q, cb){
 function _kakaoAc(q){
   const render=(data)=>{ if(_srchQ!==q) return; const submit=(_srchSubmitQ===q); if(_srchPicked && !submit) return;   // 이미 골랐으면 늦게 온 결과로 목록을 다시 띄우지 않음(엔터 대기 중이면 예외)
     const regions=_localAcItems(q).filter(i=>i.type==='region'||i.type==='fests');
-    const list=regions.concat(_placeRows(q,data)).slice(0,10);
+    let list=regions.concat(_placeRows(q,data)).slice(0,10);
+    // 결과가 없으면 한 번 더: 치는 중인 마지막 글자(낱자 'ㅅ'이나 덜 끝난 글자)를 떼고 찾아본다 — '왕게ㅅ' → '왕게'
+    if(!list.length && !submit){ const q2=q.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/,'').trim()||q.slice(0,-1).trim(); if(q2 && q2!==q && q2.length>=1){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,10); _renderSrchAc(l2); }); return; } }
     if(submit){ _srchSubmitQ=null; _srchAcItems=list; _pickFirstOrNone(); return; }
     _renderSrchAc(list); };
   _fetchKakaoPlaces(q, render);
