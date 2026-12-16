@@ -172,8 +172,8 @@ body.bars-hidden .new-posts-btn{top:10px}
 /* ── 카카오 지도 기본 UI(왼쪽 아래 'kakao' 로고 · '100m' 축척 · 저작권) 전 지도 공통 숨김 ──
    홈은 원래 아래 피드 패널이 이 자리를 덮어 안 보였을 뿐(별도 숨김 코드 없음). 여기서 전 지도에 명시적으로 숨긴다.
    지도 마커/오버레이(kov)는 div·svg만 쓰므로 아래에서 걸리는 건 카카오가 넣는 로고 링크/축척/저작권뿐이다. */
-#srchMap a, #postMap a, #homeMap a, #newsMap a, #map a, #profMapEl a, #uprofMapEl a, #evtMapEl a, #evtFullMap a, #radiusMapEl a, #locPickMap a, #ckMapEl a,
-#srchMap [class*="scale"], #postMap [class*="scale"], #homeMap [class*="scale"], #newsMap [class*="scale"], #map [class*="scale"], #profMapEl [class*="scale"], #uprofMapEl [class*="scale"], #evtMapEl [class*="scale"], #evtFullMap [class*="scale"], #radiusMapEl [class*="scale"], #locPickMap [class*="scale"], #ckMapEl [class*="scale"]{
+#sharedMap a, #srchMap a, #postMap a, #homeMap a, #newsMap a, #map a, #profMapEl a, #uprofMapEl a, #evtMapEl a, #evtFullMap a, #radiusMapEl a, #locPickMap a, #ckMapEl a,
+#sharedMap [class*="scale"], #srchMap [class*="scale"], #postMap [class*="scale"], #homeMap [class*="scale"], #newsMap [class*="scale"], #map [class*="scale"], #profMapEl [class*="scale"], #uprofMapEl [class*="scale"], #evtMapEl [class*="scale"], #evtFullMap [class*="scale"], #radiusMapEl [class*="scale"], #locPickMap [class*="scale"], #ckMapEl [class*="scale"]{
   display:none !important;
 }
 .home-collapse-handle{display:none;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;background:rgba(255,255,255,.96);color:var(--text);font-size:12px;font-weight:800;padding:9px 16px;border-radius:20px;box-shadow:0 3px 12px rgba(0,0,0,.22);border:none;cursor:pointer}
@@ -519,6 +519,7 @@ textarea.pta:focus{border-color:var(--primary)}
 #ckWriteBtn .ckb-c{font-size:11px;color:var(--text3);margin-left:6px}
 #ckWriteBtn.need{border-color:var(--primary);color:var(--primary)}
 #s-post #ckWriteBtn.off{color:var(--text3) !important;background:var(--bg) !important;font-weight:600;border-color:var(--border) !important}
+.ck-pin-hint{text-align:right;padding:0 4px 8px;font-size:12px;font-weight:600;color:var(--text3)}
 .ck-recent-link{display:block;width:100%;text-align:right;border:none;background:none;padding:0 4px 8px;font-size:12px;font-weight:700;color:var(--text2);font-family:inherit;cursor:pointer}
 #ckWriteBtn.nudge{animation:ckNudge .45s}
 @keyframes ckNudge{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
@@ -1613,6 +1614,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
       <span id="ckPlaceToggle" style="display:none"><span id="ckPlaceCaret">▾</span></span>
     </div>
     <button class="ck-recent-link" id="ckRecentLink" onclick="toggleCkPlaceList()" style="display:none">전에 체크인한 곳에서 고르기 <span id="ckRecentCar">▾</span></button>
+    <div class="ck-pin-hint" id="ckPinHint" style="display:none">핀은 체크인하지 않아도 올릴 수 있어요</div>
     <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
     <!-- ③ 지도: 글이 찍힐 위치. 위 검색창(검색 후 위치 설정) · 탭하면 지도에서 고르기 -->
     <div class="mk-map-wrap" id="mkMapWrap">
@@ -2096,7 +2098,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 18:17</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 21:35</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -3877,8 +3879,9 @@ function _placeVisible(){
 }
 function _syncScr(noRender){
   const want=_placeVisible()?'s-place':'s-'+CURTAB, el=document.getElementById(want); if(!el) return;
-  if(el.classList.contains('active') && document.querySelectorAll('.scr.active').length===1) return;
+  if(el.classList.contains('active') && document.querySelectorAll('.scr.active').length===1){ _smSync(); return; }
   document.querySelectorAll('.scr').forEach(x=>x.classList.remove('active')); el.classList.add('active');
+  _smSync();
   if(want==='s-place'){ _closeMapOpt(); if(!noRender) setTimeout(()=>{ if(_placeCur) _placeRender(); },0); }
   else if(want==='s-home'){ setTimeout(()=>{ try{ if(homeMapObj) homeMapObj.relayout(); }catch(e){} },80); }
   else if(want==='s-search'){ setTimeout(()=>{ try{ if(srchMapObj) srchMapObj.relayout(); }catch(e){} },80); }
@@ -4078,9 +4081,12 @@ function _refreshPinEligibility(){
     const txt = st==='done' ? (nm?esc(nm)+' · ':'')+'체크인 완료' : st==='can' ? '체크인' : '이 장소에 있을 때 체크인할 수 있어요';
     ckBtn.innerHTML = IC_CKPIN + `<span class="ckb-t">${txt}</span>`;
     ckBtn.classList.toggle('done',st==='done'); ckBtn.classList.toggle('need',st==='can'); ckBtn.classList.toggle('off',st==='cannot'); }
-  // 모먼트이고 아직 체크인 전: 최근 24시간 안에 체크인한 곳이 있으면 '전에 체크인한 곳에서 고르기' 줄을 보여줌
+  // 모먼트: 체크인 기록이 있으면 '전에 체크인한 곳에서 고르기' 줄을 늘 보여줌 — 지금 체크인한 뒤에도, 예전에 체크인한 곳도 고를 수 있다(12-16 사용자 결정)
   const rl=document.getElementById('ckRecentLink');
-  if(rl){ const has=postKind==='moment' && _ckState()!=='done' && checkinsOf(ME&&ME.id).some(c=>Date.now()-c.ts<=DAY); rl.style.display=has?'block':'none'; if(!has) _collapseCkPlaceList(); }
+  if(rl){ const has=postKind==='moment' && checkinsOf(ME&&ME.id).length>0; rl.style.display=has?'block':'none'; if(!has) _collapseCkPlaceList(); }
+  // 핀: 체크인은 선택 — 아직 체크인 전이면 버튼 아래에 한 줄로 알려준다
+  const ph=document.getElementById('ckPinHint');
+  if(ph) ph.style.display=(postKind!=='moment' && _ckState()!=='done')?'block':'none';
   // [지금 위치 체크인][체크인 목록] 행: 이 지점(정확 위치) 모드에서 노출
   const ckWrap=document.getElementById('ckPlaceWrap');
   if(ckWrap){
@@ -4130,11 +4136,10 @@ function _renderCkPlaceList(){
   if(!box) return;
   const seen=new Set(), items=[];
   checkinsOf(ME&&ME.id).slice().sort((a,b)=>b.ts-a.ts).forEach(c=>{
-    if(Date.now()-c.ts>DAY) return;   // 모먼트용: 최근 24시간 안에 체크인한 곳만
     const key=(c.place||'')+'@'+c.lat.toFixed(4)+','+c.lng.toFixed(4);   // 같은 장소 중복 제거
-    if(seen.has(key)) return; seen.add(key); items.push(c);
+    if(seen.has(key) || items.length>=40) return; seen.add(key); items.push(c);
   });
-  box.innerHTML=`<div class="ckplace-sub">최근 24시간 안에 체크인한 곳</div>`
+  box.innerHTML=`<div class="ckplace-sub">지금까지 체크인한 곳</div>`
     +items.map(c=>`<div class="ckplace-item" id="cpi-${c.id}"><button class="cpi-main" onclick="pickCkPlace('${c.id}')"><span class="cpi-ico">✓</span><span class="cpi-txt"><span class="cpi-name">${esc(c.place||'여기')}</span><span class="cpi-time">${fmtTime(c.ts)} 체크인<span class="cpi-hint"></span></span></span></button></div>`).join('');
 }
 // 모먼트인데 아직 체크인 전이면 목록을 미리 펼쳐서 '체크인이 먼저'임을 보여준다
@@ -5511,7 +5516,7 @@ function _mapPostBubble(mapRef, p, old){
     if(thumbs.length){ const t=document.createElement('span'); t.className='mb-th'; thumbs.forEach(src=>{ const i=document.createElement('img'); i.src=src; i.alt=''; t.appendChild(i); }); el.appendChild(t); }
     el.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, named?null:(nameEl.textContent+' 근처')); };
   }
-  return new kakao.maps.CustomOverlay({map:mapRef, position:kll(p.lat,p.lng), content:el, yAnchor:2.05, zIndex:9});
+  const bub=new kakao.maps.CustomOverlay({position:kll(p.lat,p.lng), content:el, yAnchor:2.05, zIndex:9}); bub.setMap(mapRef); return bub;
 }
 function _homeFocusActive(a, instant){
   if(!homeMapObj || !a) return;
@@ -6319,7 +6324,7 @@ function kll(lat,lng){ return new kakao.maps.LatLng(lat,lng); }
 // 지도 안에서 '숫자+m/km' 글자를 가진 작은 요소를 찾아, 아래쪽(bottom)에 붙은 컨트롤 칸째로 숨긴다.
 // 마커·오버레이는 top/left로 배치되므로 bottom 기준 컨트롤만 걸린다.
 const _SCALE_TXT=/^\d+(\.\d+)?\s?(m|km)$/i;
-const _MAP_ROOT_SEL='#homeMap,#newsMap,#map,#srchMap,#postMap,#profMapEl,#uprofMapEl,#evtMapEl,#evtFullMap,#radiusMapEl,#locPickMap,#ckMapEl';
+const _MAP_ROOT_SEL='#sharedMap,#homeMap,#newsMap,#map,#srchMap,#postMap,#profMapEl,#uprofMapEl,#evtMapEl,#evtFullMap,#radiusMapEl,#locPickMap,#ckMapEl';
 function _hideKakaoScale(){
   document.querySelectorAll(_MAP_ROOT_SEL).forEach(root=>{
     root.querySelectorAll('div,span').forEach(n=>{
@@ -6387,11 +6392,80 @@ function fitMapToMarkers(map, pts, opts){
 // 내 위치 파란점은 항상 최상단(다른 어떤 마커보다 위) — 큰 z-index로 고정
 const MY_LOC_Z=100000;
 function kov(lat,lng,html,mapRef,xA,yA,z){
-  return new kakao.maps.CustomOverlay({
-    position:kll(lat,lng), content:html, map:mapRef,
+  const ov=new kakao.maps.CustomOverlay({
+    position:kll(lat,lng), content:html,
     xAnchor:xA??0.5, yAnchor:yA??0.5, zIndex:z??3
   });
+  if(mapRef) ov.setMap(mapRef);
+  return ov;
 }
+// ══ 장소 지도는 한 장(12-16) — 홈·검색·장소 화면이 같은 카카오 지도 하나를 같이 쓴다 ══
+//  · 화면마다 '손잡이'(homeMapObj·srchMapObj·placeMapObj)를 갖고, 지금 보이는 화면의 손잡이만 실제 지도를 움직인다.
+//  · 안 보이는 화면이 지도를 움직이거나 핀을 그리면: 자리(가운데·확대)는 적어만 두고, 핀은 등록만 해 둔다 → 그 화면이 다시 보일 때 그대로 나타난다.
+//  · 손잡이를 카카오 함수에 직접 넘기지 말 것(new CustomOverlay({map:손잡이}) 금지 → kov()나 .setMap(손잡이) 사용, 이벤트는 _smOn).
+const _SM={map:null, el:null, cur:null, own:{}};
+const _SM_SCR={'s-home':'home','s-search':'srch','s-place':'place'};
+function _smIsH(x){ return !!(x && x.__smOwn); }
+function _smPatch(){
+  if(_smPatch.done) return; _smPatch.done=true;
+  ['CustomOverlay','Marker','Circle','Polyline','Polygon','Rectangle','Ellipse'].forEach(n=>{
+    const C=kakao.maps[n]; if(!C || !C.prototype || typeof C.prototype.setMap!=='function') return;
+    const orig=C.prototype.setMap;
+    C.prototype.__smOrig=orig;
+    C.prototype.setMap=function(m){
+      if(this.__smO){ const o=_SM.own[this.__smO]; if(o) o.ovs.delete(this); this.__smO=null; }
+      if(_smIsH(m)){ const o=_SM.own[m.__smOwn]; this.__smO=m.__smOwn; if(o) o.ovs.add(this); return orig.call(this, _SM.cur===m.__smOwn?_SM.map:null); }
+      return orig.call(this, m);
+    };
+  });
+}
+function _smHandle(name, box, opts){
+  _smPatch();
+  let o=_SM.own[name];
+  if(!o){
+    o=_SM.own[name]={box, c:opts.center, lv:opts.level, ovs:new Set()};
+    const on=()=>_SM.cur===name;
+    const st={ __smOwn:name,
+      setCenter(ll){ o.c=ll; if(on()) _SM.map.setCenter(ll); },
+      panTo(ll){ if(ll && !ll.getSouthWest) o.c=ll; if(on()) _SM.map.panTo(ll); },
+      setLevel(lv,op){ o.lv=lv; if(on()) (op?_SM.map.setLevel(lv,op):_SM.map.setLevel(lv)); },
+      getCenter(){ return on()?_SM.map.getCenter():o.c; },
+      getLevel(){ return on()?_SM.map.getLevel():o.lv; },
+      relayout(){ if(on()) _SM.map.relayout(); }
+    };
+    o.h=new Proxy(st,{ get(t,k){ if(k in t) return t[k]; const v=_SM.map?_SM.map[k]:undefined; return typeof v==='function' ? function(){ return on()?v.apply(_SM.map,arguments):undefined; } : v; } });
+  }
+  o.box=box;
+  if(!_SM.map){
+    _SM.el=document.createElement('div'); _SM.el.id='sharedMap'; _SM.el.style.cssText='width:100%;height:100%';
+    box.appendChild(_SM.el);
+    _SM.map=new kakao.maps.Map(_SM.el,{center:opts.center, level:opts.level});
+    _SM.cur=name;
+  }
+  _smSync();
+  return o.h;
+}
+// 지금 보이는 화면에 지도를 넘긴다: 앞 화면의 자리를 적어 두고 핀을 내린 뒤, 지도 칸을 옮기고 새 화면의 자리·핀을 올린다
+function _smSync(){
+  if(!_SM.map) return;
+  const scr=document.querySelector('.scr.active'), want=scr&&_SM_SCR[scr.id];
+  if(!want || !_SM.own[want] || want===_SM.cur) return;
+  const from=_SM.cur, prev=_SM.own[from], next=_SM.own[want];
+  if(prev){
+    try{ prev.c=_SM.map.getCenter(); prev.lv=_SM.map.getLevel(); }catch(e){}
+    prev.ovs.forEach(ov=>{ try{ ov.__smOrig.call(ov,null); }catch(e){} });
+  }
+  _SM.cur=want;
+  try{ _closeMapOpt(); }catch(e){}
+  next.box.appendChild(_SM.el);
+  try{ _SM.map.relayout(); }catch(e){}
+  if(want!=='place'){   // 장소 화면은 보던 자리에서 시작해 스스로 그 장소로 움직인다(_placeRender)
+    try{ _SM.map.setLevel(next.lv); if(want==='home' && from==='place') _SM.map.panTo(next.c); else _SM.map.setCenter(next.c); }catch(e){}
+  }
+  next.ovs.forEach(ov=>{ try{ ov.__smOrig.call(ov,_SM.map); }catch(e){} });
+}
+// 손잡이의 지도 이벤트 — 그 화면이 지도를 쥐고 있을 때만 불린다
+function _smOn(h, type, fn){ kakao.maps.event.addListener(_SM.map, type, function(){ if(_SM.cur===h.__smOwn) return fn.apply(this, arguments); }); }
 
 // 지도 '빈 곳' 탭 감지 → onEmptyTap 실행. (당근처럼 지도 탭하면 하단 시트 내려가 지도 커지는 용도)
 //  • 탭 판정: pointerdown→up 이동 8px 미만 & 250ms 이내(드래그·롱프레스는 제외)
@@ -6535,14 +6609,14 @@ function initHomeMap(){
       // 첫 카드 위치가 있으면 거기서(스펙: 지도는 지금 보는 카드 위치), 없으면 내 위치. 스케일은 선호값.
       const first=_activeFromEl(document.querySelector('#feedWrap [data-lat]'));
       const c = first ? {lat:(first.p?first.p.lat:first.g.lat), lng:(first.p?first.p.lng:first.g.lng)} : (LOC||{lat:37.5172,lng:127.0473});
-      homeMapObj=new kakao.maps.Map(el,{center:kll(c.lat,c.lng),level:_mapScalePref});
+      homeMapObj=_smHandle('home',el,{center:kll(c.lat,c.lng),level:_mapScalePref});
       _bindHomeFeedScroll();   // 피드 스크롤 → 지도 따라가기(전국·내 주변 공통)
       _bindHomeLocBtn();       // ◎ 탭=내 주변 · 길게=반경/스케일
       // 지도를 움직이거나 확대/축소해 멈추면(idle) 화면 안의 체크인·저장 마커를 다시 계산.
-      kakao.maps.event.addListener(homeMapObj,'idle',_homePinsOnIdle);
-      kakao.maps.event.addListener(homeMapObj,'zoom_start',()=>{ el.classList.add('map-zooming'); });
+      _smOn(homeMapObj,'idle',_homePinsOnIdle);
+      _smOn(homeMapObj,'zoom_start',()=>{ el.classList.add('map-zooming'); });
       // 지도 롱프레스(카카오 rightclick) → 그 위치 주변 피드로(네이버지도 방식) — 스펙 외 보조 동작, 유지
-      kakao.maps.event.addListener(homeMapObj,'rightclick',function(me){
+      _smOn(homeMapObj,'rightclick',function(me){
         if(_homePinJustTapped) return;
         const ll=me.latLng;
         homeExploreAt(ll.getLat(), ll.getLng());
@@ -6857,7 +6931,7 @@ function refreshHomeMapPins(force){
     // 핫플레이스 = 범위(흐린 원) + 그 안의 게시물 핀 전부(캡 40). 지금 보는 카드가 있으면 그것만 또렷.
     const g=a.g, r=g.radius||HOT_RANGE_M;
     homeMapCircle=new kakao.maps.Circle({ center:kll(g.lat,g.lng), radius:r,
-      strokeWeight:1.5, strokeColor:'#EF4444', strokeOpacity:.75, strokeStyle:'solid', fillColor:'#EF4444', fillOpacity:.10, map:homeMapObj });
+      strokeWeight:1.5, strokeColor:'#EF4444', strokeOpacity:.75, strokeStyle:'solid', fillColor:'#EF4444', fillOpacity:.10 }); homeMapCircle.setMap(homeMapObj);
     const focusId=a.p?a.p.id:null;
     (g.posts||[]).slice(0,40).forEach(p=>{
       if(!_validLatLng(p.lat,p.lng)) return;
@@ -10048,7 +10122,7 @@ function _initSearchMap(){
     const el=document.getElementById('srchMap'); if(!el) return;
     if(!srchMapReady){
       const c=LOC||{lat:37.5172,lng:127.0473};
-      srchMapObj=new kakao.maps.Map(el,{center:kll(c.lat,c.lng),level:_mapScalePref+2});
+      srchMapObj=_smHandle('srch',el,{center:kll(c.lat,c.lng),level:_mapScalePref+2});
       srchMapReady=true;
       _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks();
     }
@@ -10406,7 +10480,7 @@ function _placeRender(){
   _whenKakao(()=>{
     if(_placeCur!==pl) return;
     const el=document.getElementById('placeMap'); if(!el) return;
-    if(!placeMapObj) placeMapObj=new kakao.maps.Map(el,{center:kll(pl.lat,pl.lng),level:_mapScalePref});
+    if(!placeMapObj) placeMapObj=_smHandle('place',el,{center:kll(pl.lat,pl.lng),level:_mapScalePref}); else _smSync();
     placeMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); placeMapMarkers.length=0;
     _drawMyLoc(placeMapObj, placeMapMarkers); _placeDrawMyMarks();
     const isPop=_computeHotPlaces().some(x=>x.key===g.key);
