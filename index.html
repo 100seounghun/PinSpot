@@ -3012,6 +3012,7 @@ function boot(){
   _bootKakao();
   _setupKeyboardInset();   // 키보드 높이만큼 하단 시트를 위로 올리는 뷰포트 추적
   history.replaceState({depth:0},'');
+  try{ const ps=S.posts(); if(ps.some(p=>p.area)) S.s('posts', ps.filter(p=>!(p.area&&(p._demo||p._meDemo))).map(p=>{ if(p.area) delete p.area; return p; })); }catch(e){}   // 없앤 '동네 글' 정리: 데모는 지우고, 직접 쓴 글은 보통 글로
   _runDeepLink();          // 공유 링크(?post=… / ?festival=…)로 열렸으면 해당 상세 표시
 }
 
@@ -3794,7 +3795,7 @@ function mkCard(p, opts){
   } else {
     kindBadge = kind==='moment' ? momentBadge : pinBadge;
   }
-  const areaBadge = p.area ? `<span class="pk-badge area">${uiIcon(P_MEGA,12)} 동네</span>` : '';
+  const areaBadge = '';   // '동네 글' 뱃지 없앰(12-16)
   // 방문 인증 뱃지: 실제 GPS 현장(HERE_RADIUS 내)에서 올린 글. 핀도 원격 작성이 가능해졌으므로 종류 무관하게 표시.
   //  → 체크인 없이 검색으로 위치만 지정해 쓴 글과 구분하는 신뢰 신호.
   const hereBadge = p.here ? `<span class="here-badge sm">방문 인증</span>` : '';
@@ -8564,10 +8565,8 @@ function addDemo(silent){
         lat:cLat+jit(rLat), lng:cLng+jit(rLng), ts,
         likes:d.l||0, likedBy:[], cmts, views:_seedViews(d.l||0, idx), _demo:true
       };
-      if(d.k==='area') p.area=true;
       if(p.kind==='moment') p.here=!!d.he;
-      posts.push(p);
-      added++;
+      if(d.k!=='area'){ posts.push(p); added++; }   // '동네 글'은 없앤 기능(12-16) — 데모에서도 만들지 않음
     });
   });
 
@@ -8595,10 +8594,8 @@ function addDemo(silent){
       lat:d.lat+(_demoRnd()-.5)*0.003, lng:d.lng+(_demoRnd()-.5)*0.003, ts,
       likes:d.l, likedBy:[], cmts:[], views:_seedViews(d.l, i*13+3), _meDemo:true
     };
-    if(d.ar){ p.area=true; }
     if(kind==='moment') p.here=!!d.he;
-    posts.push(p);
-    added++;
+    if(!d.ar){ posts.push(p); added++; }
   });
 
   // 첫 번째 내 게시물에 샘플 댓글 + 알림(댓글·좋아요·새 팔로워를 섞어 소식 탭 '알림' 뷰를 채운다)
@@ -8733,7 +8730,7 @@ function addFestivalStoryDemos(){
 // Auto-seed demo posts on every entry so they survive localStorage wipes
 // (private mode, ngrok domain rotation, manual data clear, etc.).
 // Only seeds when no demo content exists — never wipes user interactions.
-const DEMO_VER='v15';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신
+const DEMO_VER='v16';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신
 function ensureDemoPosts(){
   const posts=S.posts();
   const oldUids=new Set(['d1','d2','d3','d4','d5','d6','d7']);   // 옛 데모(플래그 없던 것)도 감지
