@@ -27,7 +27,7 @@ const OVERVIEW_MIN     = 150;
 // '주변에 가볼 만한 곳'으로 함께 묶어 가져올 콘텐츠 타입(카테고리 구분 없이 하나의 목록으로 병합)
 //   15=축제·공연·행사, 14=문화시설(박물관·미술관 등), 12=관광지(수목원·식물원·공원 등)
 const NEARBY_TYPES = [
-  {id:'15', name:'축제·행사'},
+  // 15(축제·행사)는 여기서 받지 않는다 — 날짜가 없어 끝난 축제가 섞인다. 축제는 fetchTourFestivals(기간 목록)로.
   {id:'14', name:'문화시설'},
   {id:'12', name:'관광지'},
 ];
@@ -81,11 +81,12 @@ function _daysUntil(d){
 // ── 한국관광공사 TourAPI(searchFestival2) — 진행 중/예정 축제 + firstimage 이미지 ──
 async function fetchTourFestivals(){
   const today=new Date(); today.setHours(0,0,0,0);
-  // eventStartDate: 진행 중 축제까지 잡히도록 넉넉히 45일 전부터 조회(종료 여부는 클라이언트에서 재필터)
-  const from=new Date(today.getTime()-45*86400000);
+  // eventStartDate=오늘 → '끝나는 날이 오늘 이후'인 축제(진행 중 + 예정)가 전국 단위로 전부 온다
+  //  (12-16 실제 응답으로 확인: 이 값은 '시작일 이후'가 아니라 '이 날짜에 아직 안 끝난 축제' 기준. 전국 180건 안팎이라 한 번에 다 받는다)
+  const from=today;
   const params=new URLSearchParams({
     serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot',
-    _type:'json', numOfRows:'300', pageNo:'1', arrange:'R', // R: 생성일+대표이미지 → 이미지 있는 것 우선
+    _type:'json', numOfRows:'500', pageNo:'1', arrange:'R', // R: 생성일+대표이미지 → 이미지 있는 것 우선
     eventStartDate:_ymd(from)
   });
   const res=await fetch(`${TOUR_API_URL}?${params.toString()}`);
@@ -107,6 +108,7 @@ async function fetchTourFestivals(){
     url:'', tel:(it.tel||'').trim(),
     contentid:(it.contentid||'').toString().trim(),  // detailCommon2로 홈페이지 조회용
     img:(it.firstimage||it.firstimage2||'').trim(),
+    typeId:'15', typeName:'축제·행사',
     src:'tour'
   }))
   .filter(e=> e.title && isFinite(e.lat) && isFinite(e.lng) && e.lat!==0 && e.lng!==0)
@@ -300,19 +302,23 @@ async function loadFestivals(){
   }
   const c = _evtBase() || LOC || {lat:37.5172,lng:127.0473};
   _placesFetching = true;
-  let places=[];
-  try{
-    places = await fetchNearbyPlaces(c.lat, c.lng, NEARBY_FETCH_RADIUS);
-  }catch(err){
-    console.error('[가볼만한곳] 조회 중 예외:', err && err.message);
-  }
+  // 축제(날짜 있음, 전국)와 주변 장소(문화시설·관광지)를 따로 받아 합친다(12-16).
+  //  · 축제는 '기간으로 찾는 목록'(searchFestival2)만 쓴다 — 날짜가 붙어 있고 끝난 축제는 오지 않는다.
+  //  · '내 주변으로 찾는 목록'(locationBasedList)의 축제는 날짜가 없어 끝난 축제가 섞이므로 버린다(그 목록에서는 문화시설·관광지만 쓴다).
+  let places=[], fests=[];
+  const [rp, rf] = await Promise.allSettled([ fetchNearbyPlaces(c.lat, c.lng, NEARBY_FETCH_RADIUS), _festivalsCached() ]);
+  if(rp.status==='fulfilled') places = rp.value.filter(e=>e.typeId!=='15');
+  else console.error('[가볼만한곳] 조회 중 예외:', rp.reason && rp.reason.message);
+  if(rf.status==='fulfilled') fests = rf.value;
+  else console.error('[축제] 기간 목록 조회 실패 — 축제는 표시하지 않음:', rf.reason && rf.reason.message);
   _placesFetchCenter = {lat:c.lat, lng:c.lng};
 
-  const merged = mergeFestivals(places, []);
-  // 규모 필터: 사진 유무 하드 필터 대신, 사진 없는 곳은 개요 길이로 큰 곳만 선별(비동기 조회).
-  let notable = merged;
-  try{ notable = await _filterNotablePlaces(merged, c); }
+  // 규모 필터(사진 없는 작은 곳 거르기)는 장소에만. 날짜가 확인된 축제는 그대로 둔다.
+  let notable = mergeFestivals(places, []);
+  try{ notable = await _filterNotablePlaces(notable, c); }
   catch(err){ console.error('[가볼만한곳] 규모 필터 실패, 원본 사용:', err && err.message); }
+  notable = mergeFestivals(fests, notable);   // 축제 먼저(같은 이름·자리의 장소와 겹치면 축제 쪽을 남김)
+  console.info(`[축제] 진행 중·예정 ${fests.length}건(전국) + 주변 장소 ${notable.length-fests.length}곳`);
   _placesFetching = false;
 
   if(notable.length){
@@ -324,6 +330,15 @@ async function loadFestivals(){
   } else {
     console.info('[가볼만한곳] 실데이터 없음 → 데모 데이터 유지');
   }
+}
+
+// 전국 축제 목록은 30분 동안 다시 받지 않는다(위치를 옮길 때마다 주변 장소만 새로 받음)
+let _festCache=null;
+async function _festivalsCached(){
+  if(_festCache && Date.now()-_festCache.ts < 30*60000) return _festCache.list.map(e=>Object.assign({},e));
+  const list=await fetchTourFestivals();
+  _festCache={ts:Date.now(), list};
+  return list.map(e=>Object.assign({},e));
 }
 
 // 기준 위치가 조회 중심에서 크게(>10km) 벗어나면 그 위치 기준으로 다시 조회한다.
