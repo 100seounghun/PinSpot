@@ -232,8 +232,21 @@ body.bars-hidden .new-posts-btn{top:10px}
 /* 점 세 개(지도 설정) — ◎ 바로 위. 누르면 왼쪽에 작은 창 */
 .map-opt-btn{position:absolute;right:12px;bottom:70px;z-index:5;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.24);border:none;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
 #srchMapWrap .map-opt-btn{bottom:26px}
-.map-opt-panel{position:absolute;left:10px;right:58px;bottom:20px;z-index:8;background:rgba(255,255,255,.98);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.map-opt-row{position:absolute;right:56px;bottom:70px;z-index:8;display:flex;gap:8px;animation:moIn .16s ease-out}
+#srchMapWrap .map-opt-row{bottom:26px}
+@keyframes moIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.mo-rb{width:36px;height:36px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#B4B4BE;padding:0}
+.mo-rb .ic-pm{width:19px;height:19px;vertical-align:0}
+.mo-rb .ic-pm .pm-h{fill:none;stroke:currentColor;stroke-width:1.3}
+.mo-rb .ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.mo-rb.on{color:var(--primary)}
+.mo-rb.on .ic-pm .pm-h{fill:currentColor}
+.mo-rb.on .ic{fill:currentColor}
+.mo-rb.set{color:var(--text)}
+.map-opt-panel{position:absolute;left:10px;right:12px;bottom:114px;z-index:8;background:rgba(255,255,255,.98);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:10px 12px;display:flex;flex-direction:column;gap:7px}
 .mo-lbl{font-size:11px;font-weight:800;color:var(--text3)}
+#ckWriteBtn .ic-pm{margin-right:5px}
+#srchMapWrap .map-opt-panel{bottom:70px}
 .bm-marker{width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--primary);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px rgba(0,0,0,.25);cursor:pointer;color:var(--primary)}
 .bm-marker .ic{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
 /* 체크인 버튼 — 거리 필터와 분리된 별도 위치(좌상단), 독립 그라데이션 알약 */
@@ -716,6 +729,8 @@ textarea.pta:focus{border-color:var(--primary)}
 .s-val{font-size:13px;color:var(--text2)}
 .s-arr{color:var(--text3);font-size:16px;margin-left:4px}
 .s-ico.grad{background:var(--grad);color:#fff}
+.s-ico.li:not(.grad){background:#F4F2F7 !important;color:var(--text)}
+.s-ico.li.red{background:#FEF2F2 !important;color:var(--red,#DC2626)}
 /* 토글 스위치 */
 .s-switch{position:relative;width:44px;height:26px;flex-shrink:0;cursor:pointer}
 .s-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -1537,7 +1552,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   <div class="pc-wrap">
     <!-- ① 맨 위 한 줄: [⚡ 모먼트 | 📌 핀] 전환 + [게시] (12-15 정리: 상자 줄이고 인스타·스레드식) -->
     <div class="mk-top">
-      <div class="mk-seg"><button id="segMoment" onclick="setPostKind('moment')">⚡ 모먼트</button><button id="segPin" onclick="setPostKind('pin')">📌 핀</button></div>
+      <div class="mk-seg"><button id="segMoment" onclick="setPostKind('moment')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:#F5B301;fill:#F5B301"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6Z"/></svg> 모먼트</button><button id="segPin" onclick="setPostKind('pin')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:var(--primary)"><path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><path d="M9 9.7v.01M12 9.7v.01M15 9.7v.01"/></svg> 핀</button></div>
       <button class="mk-post" id="subBtn" onclick="doPost()" disabled>게시</button>
     </div>
     <div class="mk-hint" id="mkHint"></div>
@@ -1588,8 +1603,8 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
 
 <!-- 만들기 탭 팝업: [모먼트][핀] — + 버튼 위에 뜸 -->
 <div class="mk-pop" id="mkPop" style="display:none">
-  <button class="mk-pop-opt" onclick="pickMakeKind('moment')"><b>⚡ 모먼트</b><small>24시간</small></button>
-  <button class="mk-pop-opt" onclick="pickMakeKind('pin')"><b>📌 핀</b><small>영구</small></button>
+  <button class="mk-pop-opt" onclick="pickMakeKind('moment')"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:#F5B301;fill:#F5B301"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6Z"/></svg> 모먼트</b><small>24시간</small></button>
+  <button class="mk-pop-opt" onclick="pickMakeKind('pin')"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:var(--primary)"><path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><path d="M9 9.7v.01M12 9.7v.01M15 9.7v.01"/></svg> 핀</b><small>영구</small></button>
 </div>
 
 <!-- 사진 선택: 카메라 / 갤러리 -->
@@ -2200,8 +2215,8 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
     </div>
     <div class="ntf-subtabs">
       <!-- SVG 스펙: 주변 활동(주변에 무슨 일이 있는지) / 내 활동(내가 한 것 + 남이 나에게 한 것) -->
-      <button class="ntf-subtab active" id="ntfSubReceived" onclick="setNtfTab('nearby')">📍 주변 활동</button>
-      <button class="ntf-subtab" id="ntfSubActivity" onclick="setNtfTab('activity')">✨ 내 활동</button>
+      <button class="ntf-subtab active" id="ntfSubReceived" onclick="setNtfTab('nearby')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.18em;flex-shrink:0;"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.4"/></svg> 주변 활동</button>
+      <button class="ntf-subtab" id="ntfSubActivity" onclick="setNtfTab('activity')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.18em;flex-shrink:0;"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 16v4M17 18h4"/></svg> 내 활동</button>
     </div>
     <div class="m-body alerts-modal-body" id="ntfWrap" style="overflow-y:auto"></div>
   </div>
@@ -2334,7 +2349,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
     </div>
     <div class="lp-bottom">
       <div class="lp-btns">
-        <button class="lp-reset" onclick="resetToMyLoc()">📍 현재 위치</button>
+        <button class="lp-reset" onclick="resetToMyLoc()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.18em;flex-shrink:0;"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5"/></svg> 현재 위치</button>
         <button class="lp-confirm" id="lpConfirm" onclick="confirmLocPick()" disabled>이 위치로 설정</button>
       </div>
     </div>
@@ -2367,7 +2382,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
           <div class="av l" id="epAv" style="margin:0 auto;cursor:pointer" onclick="document.getElementById('epPicIn').click()"></div>
           <input type="file" id="epPicIn" accept="image/*" style="display:none" onchange="onEpPic(event)">
           <div class="ep-av-actions">
-            <button class="ep-av-btn" type="button" onclick="document.getElementById('epPicIn').click()">📷 사진 변경</button>
+            <button class="ep-av-btn" type="button" onclick="document.getElementById('epPicIn').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;vertical-align:-.18em;flex-shrink:0;"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z"/><circle cx="12" cy="13.2" r="3.3"/></svg> 사진 변경</button>
             <button class="ep-av-btn ep-av-rm" type="button" id="epPicRm" onclick="removeEpPic()" style="display:none">제거</button>
           </div>
         </div>
@@ -3013,6 +3028,7 @@ function boot(){
   _setupKeyboardInset();   // 키보드 높이만큼 하단 시트를 위로 올리는 뷰포트 추적
   history.replaceState({depth:0},'');
   try{ const ps=S.posts(); if(ps.some(p=>p.area)) S.s('posts', ps.filter(p=>!(p.area&&(p._demo||p._meDemo))).map(p=>{ if(p.area) delete p.area; return p; })); }catch(e){}   // 없앤 '동네 글' 정리: 데모는 지우고, 직접 쓴 글은 보통 글로
+  _lineIconsWatch();
   _runDeepLink();          // 공유 링크(?post=… / ?festival=…)로 열렸으면 해당 상세 표시
 }
 
@@ -3417,9 +3433,7 @@ function _addSavedPlaceOverlays(mapObj, markersArr, mapKey){
   if(!mapObj) return;
   savedPlaces().forEach(s=>{
     if(!_validLatLng(s.lat,s.lng)) return;
-    const ov=kov(s.lat,s.lng,
-      `<div class="sv-marker" onclick="openSavedPlaceDetail('${s.id}')" title="${esc(s.name)}"><span>${savedIcon()}</span></div>`,
-      mapObj,0.5,1,6);
+    const ov=_placePin(mapObj,s.lat,s.lng,'saved',{onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},6);
     markersArr.push({ov,pid:null,lat:s.lat,lng:s.lng});
   });
 }
@@ -3615,6 +3629,18 @@ function brandPin(size, fill){
   return `<svg class="ui-pin" viewBox="0 0 26 34" fill="none" aria-hidden="true" style="width:${w}px;height:${size}px;vertical-align:-.16em;flex-shrink:0"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="${f}"/>${dots}</svg>`;
 }
 // 아웃라인 아이콘(24×24, sw2, currentColor) — path 문자열을 받아 size(px)로 렌더.
+// 설정·메뉴·공유 줄 왼쪽 아이콘: 이모지 대신 굵기·색이 같은 선 아이콘(기기마다 모양이 달라지지 않게). 새로 그려지는 줄도 자동으로 바뀐다.
+const _LI={"⛔": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5.6 5.6l12.8 12.8\"/>", "🚩": "<path d=\"M5 21V4\"/><path d=\"M5 4h12l-2.5 4 2.5 4H5\"/>", "🔖": "<path d=\"M6 3h12v18l-6-4.5L6 21Z\"/>", "🗑": "<path d=\"M4 7h16\"/><path d=\"M9 7V4h6v3\"/><path d=\"M6 7l1 13h10l1-13\"/><path d=\"M10 11v6M14 11v6\"/>", "🔔": "<path d=\"M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z\"/><path d=\"M10 20a2 2 0 0 0 4 0\"/>", "📍": "<path d=\"M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.4\"/>", "💬": "<path d=\"M4 5h16v11H9l-5 4Z\"/>", "🙂": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 14.5a4.5 4.5 0 0 0 7 0\"/><path d=\"M9 9.5v.5M15 9.5v.5\"/>", "🖼": "<rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M20.5 15.5l-5-5-8 9\"/>", "🧭": "<circle cx=\"12\" cy=\"12\" r=\"9.5\"/><path d=\"M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5Z\"/>", "🧑💻": "<path d=\"M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14\"/>", "🚪": "<path d=\"M10 4H5v16h5\"/><path d=\"M14 8l4 4-4 4\"/><path d=\"M18 12H9\"/>", "🗺": "<path d=\"M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z\"/><path d=\"M9 4v13M15 6.5v13\"/>", "🔒": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V8a4 4 0 0 1 8 0v2.5\"/>", "📷": "<path d=\"M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z\"/><circle cx=\"12\" cy=\"13.2\" r=\"3.3\"/>", "📡": "<circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14\"/>", "📄": "<path d=\"M7 3h7l4 4v14H7Z\"/><path d=\"M14 3v4h4\"/><path d=\"M10 12h5M10 16h5\"/>", "📂": "<path d=\"M3.5 6.5h6l2 2.5h9v10h-17Z\"/>", "👁": "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"2.8\"/>", "🎯": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5\"/>", "🌐": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18\"/>", "✨": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z\"/><path d=\"M19 16v4M17 18h4\"/>", "✓": "<path d=\"M5 12.5l4.5 4.5L19 7\"/>", "✏": "<path d=\"M4 20l1-4L16.5 4.5l3 3L8 19Z\"/><path d=\"M14.5 6.5l3 3\"/>", "⚡": "<path d=\"M13 2.5 5 13.5h6l-1 8 8-11h-6Z\"/>", "⚠": "<path d=\"M12 4l9.5 16h-19Z\"/><path d=\"M12 10v4.5M12 17.5v.3\"/>", "💚": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z\"/>", "👤": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20.5a7.5 7.5 0 0 1 15 0\"/>", "📸": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.6\"/><path d=\"M16.8 7.2v.01\"/>", "🔗": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "⋯": "<path d=\"M6 12v.01M12 12v.01M18 12v.01\"/>"};
+function _lineIcons(root){
+  (root||document).querySelectorAll('.s-ico:not(.li)').forEach(el=>{
+    if(el.children.length) return;
+    const p=_LI[(el.textContent||'').replace(/[\uFE0F\u200D\s]/g,'')]; if(!p) return;
+    el.classList.add('li'); if(/FEF2F2/i.test(el.getAttribute('style')||'')) el.classList.add('red');
+    el.innerHTML=uiIcon(p,18);
+  });
+}
+let _liT=0;
+function _lineIconsWatch(){ _lineIcons(); try{ new MutationObserver(()=>{ if(_liT) return; _liT=requestAnimationFrame(()=>{ _liT=0; _lineIcons(); }); }).observe(document.body,{childList:true,subtree:true}); }catch(e){} }
 function uiIcon(paths, size){
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:${size}px;height:${size}px;vertical-align:-.16em;flex-shrink:0">${paths}</svg>`;
 }
@@ -3632,7 +3658,7 @@ const IC_CMT='<svg class="ic ic-cmt" viewBox="0 0 24 24"><path d="M21 11.5c0 3.9
 const IC_SHARE='<svg class="ic ic-share" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>';
 const IC_EYE='<svg class="ic ic-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 // 핀마크(장소 저장) — 핀 외곽선 + 하트
-const IC_PM='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12.2a7 7 0 1 0-14 0C5 15.7 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="pm-h" d="M12 13.9l-.55-.5C9.5 11.7 8.3 10.6 8.3 9.2c0-1.1.85-1.95 1.95-1.95.65 0 1.3.3 1.75.85.45-.55 1.1-.85 1.75-.85 1.1 0 1.95.85 1.95 1.95 0 1.4-1.2 2.5-3.15 4.2l-.55.5Z" fill="currentColor"/></svg>';
+const IC_PM='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12.2a7 7 0 1 0-14 0C5 15.7 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="pm-h" d="M9.5 6.6h5v6.9L12 11.6l-2.5 1.9Z" fill="currentColor" stroke-linejoin="round"/></svg>';
 const IC_BM='<svg class="ic ic-bm" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg>';
 // 핀 물방울에서 점 세 개를 뺀 형태(빈 물방울) — 가볼 만한 곳 카드의 '게시물 수'용
 const IC_PINDROP='<svg class="ic ic-pin" viewBox="0 0 24 28"><path d="M12 1C6 1 2 5.5 2 11c0 6 6 12 10 16 4-4 10-10 10-16 0-5.5-4-10-10-10Z"/></svg>';
@@ -3906,7 +3932,7 @@ function _refreshPinEligibility(){
   const ckBtn=document.getElementById('ckWriteBtn');
   if(ckBtn){ const done = (postKind==='moment') ? !!(postLoc&&postLoc.ck) : verified;
     const nm=(postLoc&&postLoc.ck&&postLoc.name)||'';
-    ckBtn.textContent = done ? `📍 ${nm||'여기'} ✓ 체크인됨` : '📍 지금 위치 체크인하고 쓰기'; ckBtn.classList.toggle('done',done); }
+    ckBtn.innerHTML = IC_CKPIN + (done ? `<span>${esc(nm||'여기')} · 체크인됨</span>` : '<span>지금 위치 체크인하고 쓰기</span>'); ckBtn.classList.toggle('done',done); }
   // [지금 위치 체크인][체크인 목록] 행: 이 지점(정확 위치) 모드에서 노출
   const ckWrap=document.getElementById('ckPlaceWrap');
   if(ckWrap){
@@ -5518,29 +5544,43 @@ function _drawMyMarks(mapObj, arr, o){
   if(o.checkins!==false && _mapShow.checkins!==false) S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&ok(c.lat,c.lng)).slice(-15)
     .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
   if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng)).slice(0,15)
-    .forEach(s=>put(kov(s.lat,s.lng,`<div class="sv-marker" onclick="openSavedPlaceDetail('${s.id}')" title="${esc(s.name||'')}"><span>${savedIcon()}</span></div>`,mapObj,0.5,1,2),s.lat,s.lng));
+    .forEach(s=>put(_placePin(mapObj,s.lat,s.lng,'saved',{onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2),s.lat,s.lng));
   if(_mapShow.bookmarks!==false) _myBookmarkPosts().filter(p=>ok(p.lat,p.lng)).slice(0,15)
     .forEach(p=>put(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,mapObj,0.5,0.5,2),p.lat,p.lng));
 }
 function _myBookmarkPosts(){ const vis=S.visiblePosts(); return savedPosts().map(x=>vis.find(p=>p.id===x.pid)).filter(p=>p&&!(p.kind==='moment'&&(Date.now()-p.ts)>DAY)); }
+const IC_CKPIN='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12.2a7 7 0 1 0-14 0C5 15.7 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 9.9l2.3 2.3 4.1-4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IC_SLIDERS='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
+// 점 세 개를 누르면: 같은 줄 왼쪽으로 동그란 버튼이 펼쳐진다 — [내 체크인][핀마크][북마크]는 누를 때마다 켜짐(보라)/꺼짐(회색), 맨 왼쪽 [지도 설정]은 반경·스케일 창.
 function toggleMapOpt(which){
-  const cur=document.getElementById('mapOptPanel');
-  if(cur){ const same=cur.dataset.w===which; cur.remove(); if(same) return; }
+  const cur=document.getElementById('mapOptRow');
+  if(cur){ const same=cur.dataset.w===which; _closeMapOpt(); if(same) return; }
   const wrap=document.getElementById(_MAPOPT_WRAP[which]); if(!wrap) return;
-  const el=document.createElement('div'); el.id='mapOptPanel'; el.className='map-opt-panel'; el.dataset.w=which;
-  wrap.appendChild(el); _renderMapOpt();
+  const row=document.createElement('div'); row.id='mapOptRow'; row.className='map-opt-row'; row.dataset.w=which;
+  wrap.appendChild(row); _renderMapOptRow();
+}
+function _closeMapOpt(){ ['mapOptRow','mapOptPanel'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); }); }
+function _renderMapOptRow(){
+  const row=document.getElementById('mapOptRow'); if(!row) return;
+  const b=(k,ic,l)=>`<button class="mo-rb${_mapShow[k]!==false?' on':''}" onclick="setMapShow('${k}')" title="${l}" aria-label="${l}" aria-pressed="${_mapShow[k]!==false}">${ic}</button>`;
+  row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button>`
+    + b('checkins',IC_CKPIN,'내 체크인') + b('saved',IC_PM,'핀마크') + b('bookmarks',IC_BM,'북마크');
+}
+function toggleMapOptPanel(){
+  const cur=document.getElementById('mapOptPanel'); if(cur){ cur.remove(); return; }
+  const row=document.getElementById('mapOptRow'); if(!row) return;
+  const el=document.createElement('div'); el.id='mapOptPanel'; el.className='map-opt-panel'; el.dataset.w=row.dataset.w;
+  row.parentNode.appendChild(el); _renderMapOpt();
 }
 function _mapOptLevel(w){ try{ const m=w==='home'?homeMapObj:w==='prof'?profMapObj:srchMapObj; if(m&&m.getLevel) return m.getLevel(); }catch(e){} return w==='prof'?_profMapLevel:_mapScalePref; }
 function _renderMapOpt(){
   const el=document.getElementById('mapOptPanel'); if(!el) return;
   const w=el.dataset.w, lv=Math.max(1,Math.min(9,_mapOptLevel(w)));
-  const tg=(k,l)=>`<button class="pms-tog${_mapShow[k]!==false?' on':''}" onclick="setMapShow('${k}')">${l}</button>`;
-  el.innerHTML=`<div class="mo-lbl">지도에 보일 것</div><div class="pms-row">${tg('checkins','내 체크인')}${tg('saved','핀마크')}${tg('bookmarks','북마크')}</div>`
-    +(w==='home'?`<div class="mo-lbl">내 주변 반경</div><div class="pms-row">${RADIUS_OPTS.map(o=>`<button class="pms-tog${RADIUS===o.v?' on':''}" onclick="setRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}</div>`:'')
+  el.innerHTML=(w==='home'?`<div class="mo-lbl">내 주변 반경</div><div class="pms-row">${RADIUS_OPTS.map(o=>`<button class="pms-tog${RADIUS===o.v?' on':''}" onclick="setRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}</div>`:'')
     +`<div class="pms-scale"><span>스케일</span><input type="range" min="1" max="9" step="1" value="${lv}" oninput="setMapOptLevel(+this.value)"><span id="moLvl">${lv<=3?'가깝게':lv<=6?'보통':'멀리'}</span></div>`;
 }
 function setMapShow(k){
-  _mapShow[k]=_mapShow[k]===false; S.s('mapShow',_mapShow); _renderMapOpt();
+  _mapShow[k]=_mapShow[k]===false; S.s('mapShow',_mapShow); _renderMapOptRow();
   try{ refreshHomeMapPins(true); }catch(e){}
   try{ _srchDrawMyMarks(); }catch(e){}
   try{ if(document.getElementById('s-profile').classList.contains('active')) initProfMapAll(); }catch(e){}
@@ -5552,7 +5592,7 @@ function setMapOptLevel(v){
   else if(srchMapObj) srchMapObj.setLevel(v);
   const l=document.getElementById('moLvl'); if(l) l.textContent=v<=3?'가깝게':v<=6?'보통':'멀리';
 }
-document.addEventListener('pointerdown', e=>{ const p=document.getElementById('mapOptPanel'); if(p && !e.target.closest('#mapOptPanel,.map-opt-btn')) p.remove(); }, {capture:true});
+document.addEventListener('pointerdown', e=>{ if(document.getElementById('mapOptRow') && !e.target.closest('#mapOptPanel,#mapOptRow,.map-opt-btn')) _closeMapOpt(); }, {capture:true});
 // 검색 탭 지도의 내 표시(검색 결과 핀과 따로 관리 — 지도를 다시 그릴 때마다 같이 그림)
 let _srchMyMarks=[];
 function _srchDrawMyMarks(){
@@ -6054,7 +6094,7 @@ function updateRadiusCircle(){
   }
 }
 
-function rIco(r){ return r<=10?'🔬':r<=500?'🚶':r<=1000?'🚴':r<=3000?'🛵':'🚗' }
+function rIco(r){ const k=r<=100?3:r<=500?5:r<=1000?7:9; return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5" opacity=".25"/><circle cx="12" cy="12" r="${k}"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>`; }   // 반경 크기를 원 크기로
 
 function setRadius(r){
   RADIUS=r; S.s('radius',r);
@@ -6616,7 +6656,7 @@ function refreshHomeMapPins(force){
   const aLat=a?(a.p?a.p.lat:a.g.lat):null, aLng=a?(a.p?a.p.lng:a.g.lng):null;
   const nearActive=(lat,lng)=> aLat!=null && dist(lat,lng,aLat,aLng)<25;
   myCk.forEach(c=>{ if(nearActive(c.lat,c.lng)) return; homeMapMarkers.push(_placePin(homeMapObj,c.lat,c.lng,'checkin',{onclick:`checkinTap('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2)); });
-  svd.forEach(s=>{ if(nearActive(s.lat,s.lng)) return; homeMapMarkers.push(kov(s.lat,s.lng,`<div class="sv-marker" onclick="openSavedPlaceDetail('${s.id}')" title="${esc(s.name||'')}"><span>${savedIcon()}</span></div>`,homeMapObj,0.5,1,2)); });
+  svd.forEach(s=>{ if(nearActive(s.lat,s.lng)) return; homeMapMarkers.push(_placePin(homeMapObj,s.lat,s.lng,'saved',{onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2)); });
   bms.forEach(p=>{ if(nearActive(p.lat,p.lng) || (a&&a.p&&a.p.id===p.id)) return; homeMapMarkers.push(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,homeMapObj,0.5,0.5,2)); });
   if(!a) return;
   if(a.type==='post'){
@@ -6666,6 +6706,7 @@ const _PIN_SPEC={
   pin:    {w:90,h:104,tip:[45,100],disp:30},   // 물방울 아래 꼭짓점(45,100)
   moment: {w:90,h:104,tip:[45,100],disp:30},   // 모먼트 = 같은 물방울(안쪽 아이콘만 번개)
   checkin:{w:22,h:29,tip:[11,28]},      // 물방울 꼬리 끝(하단 중앙) · 조금 작게
+  saved:  {w:22,h:29,tip:[11,28]},      // 핀마크(장소 저장) — 체크인 핀과 같은 크기, 안에 북마크
   search: {w:26,h:34,tip:[13,33]},
   flag:   {w:32,h:38,tip:[7.5,36]},     // 깃대 밑동(왼쪽 하단) — 하단 중앙 아님
   evt:    {w:90,h:112,tip:[45,108]}     // 가볼만한 곳 커스텀 핀(viewBox 비율) — 뾰족한 끝(45,108)이 좌표
@@ -6705,6 +6746,12 @@ function _pinShape(kind, opts){
     const d="M11 28C11 28 20.4 17.4 20.4 11.6A9.4 9.4 0 1 0 1.6 11.6C1.6 17.4 11 28 11 28Z";
     return {ringPath:d, body:`<path d="${d}" fill="${PIN_IN}" stroke="${PIN_OUT}" stroke-width="1.8"/>`,
       icon:`<path d="M6.8 11.4L9.8 14.4L15.2 8.2" fill="none" stroke="${PIN_OUT}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`};
+  }
+  if(kind==='saved'){
+    // 핀마크: 흰 물방울 + 보라 외곽선 + 보라 북마크(체크인 핀과 같은 크기)
+    const d="M11 28C11 28 20.4 17.4 20.4 11.6A9.4 9.4 0 1 0 1.6 11.6C1.6 17.4 11 28 11 28Z";
+    return {ringPath:d, body:`<path d="${d}" fill="${PIN_IN}" stroke="${PIN_OUT}" stroke-width="1.8"/>`,
+      icon:`<path d="M7.6 6.9h6.8v9.2L11 13.6l-3.4 2.5Z" fill="${PIN_OUT}" stroke="${PIN_OUT}" stroke-width="1.2" stroke-linejoin="round"/>`};
   }
   if(kind==='moment'){
     // 모먼트: 핀과 같은 물방울(흰 바탕·보라 외곽선)이되 점 세 개 대신 노란 번개. 꼬리 끝(45,100)이 좌표.
@@ -7325,7 +7372,7 @@ function _renderHomeRadiusBar(){
   bar.innerHTML=RADIUS_OPTS.map(o=>`<button class="hrb-opt${RADIUS===o.v?' active':''}" onclick="setRadius(${o.v});_showHomeRadiusUI()">${o.l}</button>`).join('');
   const inp=document.getElementById('homeScaleInp'); if(inp) inp.value=_mapScalePref;
 }
-function _showHomeRadiusUI(){ if(!document.getElementById('mapOptPanel')) toggleMapOpt('home'); }   // ◎ 길게 눌러도 점 세 개와 같은 창
+function _showHomeRadiusUI(){ if(!document.getElementById('mapOptRow')) toggleMapOpt('home'); if(!document.getElementById('mapOptPanel')) toggleMapOptPanel(); }   // ◎ 길게 눌러도 점 세 개와 같은 창
 function _hideHomeRadiusUI(){
   clearTimeout(_homeRadiusUIT); _homeRadiusUIT=null;
   const bar=document.getElementById('homeRadiusBar'), sc=document.getElementById('homeScaleBar');
