@@ -5545,7 +5545,8 @@ function _drawMyMarks(mapObj, arr, o){
     .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
   if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng)).slice(0,15)
     .forEach(s=>put(_placePin(mapObj,s.lat,s.lng,'saved',{onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2),s.lat,s.lng));
-  if(_mapShow.bookmarks!==false) _myBookmarkPosts().filter(p=>ok(p.lat,p.lng)).slice(0,15)
+  if(o.bookmarks===true) _myBookmarkPosts()   // 북마크한 글은 프로필 저장 탭의 '북마크' 칸을 볼 때만 지도에 표시
+.filter(p=>ok(p.lat,p.lng)).slice(0,15)
     .forEach(p=>put(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,mapObj,0.5,0.5,2),p.lat,p.lng));
 }
 function _myBookmarkPosts(){ const vis=S.visiblePosts(); return savedPosts().map(x=>vis.find(p=>p.id===x.pid)).filter(p=>p&&!(p.kind==='moment'&&(Date.now()-p.ts)>DAY)); }
@@ -5564,7 +5565,7 @@ function _renderMapOptRow(){
   const row=document.getElementById('mapOptRow'); if(!row) return;
   const b=(k,ic,l)=>`<button class="mo-rb${_mapShow[k]!==false?' on':''}" onclick="setMapShow('${k}')" title="${l}" aria-label="${l}" aria-pressed="${_mapShow[k]!==false}">${ic}</button>`;
   row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button>`
-    + b('checkins',IC_CKPIN,'내 체크인') + b('saved',IC_PM,'핀마크') + b('bookmarks',IC_BM,'북마크');
+    + b('checkins',IC_CKPIN,'내 체크인') + b('saved',IC_PM,'핀마크');
 }
 function toggleMapOptPanel(){
   const cur=document.getElementById('mapOptPanel'); if(cur){ cur.remove(); return; }
@@ -5687,7 +5688,7 @@ function openCheckinPlacePosts(id){
 }
 // 저장(SVG): 저장했던 게시물 또는 장소. 목록(컬렉션)별로 묶어 보여준다.
 let _svTab='place';   // 프로필 저장 탭의 칸: 'place'=핀마크(장소) / 'post'=북마크(게시물)
-function setSvTab(k){ _svTab=k; renderProfSaved(document.getElementById('profTimeline')); }
+function setSvTab(k){ _svTab=k; renderProfSaved(document.getElementById('profTimeline')); try{ initProfMapAll(); }catch(e){} }   // 칸에 맞춰 지도도 바뀜(북마크 칸 = 북마크한 글 위치)
 function renderProfSaved(tl){
   if(!tl) return;
   tl.style.display='block';
@@ -5777,12 +5778,12 @@ function initProfMapAll(){
       });
     }
     if(_mapShow.checkins!==false){ _addCheckinOverlays(profMapObj, profMapMarkers, ME.id, 'prof'); checkinsOf(ME.id).forEach(c=>pts.push({lat:+c.lat,lng:+c.lng})); }
-    _drawMyMarks(profMapObj, profMapMarkers, {checkins:false, saved:false, wrap:(ov,lat,lng)=>({ov,pid:null,lat,lng,img:false})});   // 북마크한 글
+    if(_profMode==='saved' && _svTab==='post') _drawMyMarks(profMapObj, profMapMarkers, {checkins:false, saved:false, bookmarks:true, wrap:(ov,lat,lng)=>({ov,pid:null,lat,lng,img:false})});   // 북마크한 글
     if(_mapShow.saved!==false){ _addSavedPlaceOverlays(profMapObj, profMapMarkers, 'prof'); savedPlaces().forEach(s=>pts.push({lat:+s.lat,lng:+s.lng})); }
     // 지도 초점: 지금 보는 목록 종류의 가장 최근 것
     let focusPts=pts;
     if(_profMode==='checkin') focusPts=checkinsOf(ME.id).slice().sort((a,b)=>b.ts-a.ts).map(c=>({lat:+c.lat,lng:+c.lng}));
-    else if(_profMode==='saved') focusPts=savedPlaces().map(s=>({lat:+s.lat,lng:+s.lng}));
+    else if(_profMode==='saved') focusPts=(_svTab==='post'?_myBookmarkPosts():savedPlaces()).filter(x=>_validLatLng(x.lat,x.lng)).map(s=>({lat:+s.lat,lng:+s.lng}));
     else focusPts=posts.map(p=>({lat:+p.lat,lng:+p.lng}));
     _profFitPts=focusPts.length?focusPts:pts;
     fitProfMapToPins();
@@ -6643,7 +6644,7 @@ function refreshHomeMapPins(force){
   const inView=(lat,lng)=> (vb&&vb.contain)?vb.contain(kll(lat,lng)):true;
   const myCk=_mapShow.checkins===false?[]:S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&_validLatLng(c.lat,c.lng)&&inView(c.lat,c.lng)).slice(-15);
   const svd=_mapShow.saved===false?[]:savedPlaces().filter(s=>_validLatLng(s.lat,s.lng)&&inView(s.lat,s.lng)).slice(0,15);
-  const bms=_mapShow.bookmarks===false?[]:_myBookmarkPosts().filter(p=>_validLatLng(p.lat,p.lng)&&inView(p.lat,p.lng)).slice(0,15);
+  const bms=[];   // 북마크한 글은 홈 지도에 표시하지 않음(12-16)
   const akey=a?(a.type+':'+(a.p?a.p.id:(a.g&&a.g.key))):'-';
   const sig=[ akey, LOC?(LOC.lat.toFixed(5)+','+LOC.lng.toFixed(5)):'-', myCk.map(c=>c.id).join(','), svd.map(s=>s.id).join(','), bms.map(p=>p.id).join(','), (a&&a.type==='hot')?homeMapObj.getLevel():'' ].join('|');
   if(!force && _homeMapState.sig===sig && homeMapMarkers.length) return;
