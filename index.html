@@ -2096,7 +2096,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 17:34</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-16 18:17</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -3559,18 +3559,20 @@ function goTab(tab, _pushHist=true){
 function _ptrInd(){ let el=document.getElementById('ptrInd'); if(!el){ el=document.createElement('div'); el.id='ptrInd'; el.style.display='none'; document.body.appendChild(el); } return el; }
 function homeRefresh(){
   _feedFocus=null;
-  _tabFresh(()=>goTab('home'));
-  if(homeMapExpanded) collapseHomeMap();
-  // 홈 탭 = "맨 처음 화면": 더보기 모드·내 주변 모드를 빠져나와 전국 피드 맨 위로(쌓인 화면은 _tabFresh가 닫음)
-  _homeSub=null;
-  if(_homeScope!=='nation'){ _homeScope='nation'; _homeActiveKey=null; _homeActive=null; }
-  _renderHomeModeLabel();
-  renderFeed();
-  if(mapReady) refreshMapPins();
-  // 스크롤을 맨 위로 — 지도가 다 보이고 피드 최상단이 보이는 초기 화면 상태로 복귀
-  const home=document.getElementById('s-home'); if(home) home.scrollTop=0;
-  const strip=document.getElementById('popStripScroll'); if(strip) strip.scrollLeft=0;
-  toast('피드를 새로고침했어요 🔄');
+  // 쌓인 화면을 닫고 기록을 되감은 뒤에 홈이 켜진다 — 맨 위로 올리기까지 그 안에서 해야 한다(숨은 화면은 스크롤이 안 먹음)
+  _tabFresh(()=>{
+    goTab('home');
+    if(homeMapExpanded) collapseHomeMap();
+    // 홈 탭 = "맨 처음 화면": 더보기 모드·내 주변 모드를 빠져나와 전국 피드 맨 위로
+    _homeSub=null;
+    if(_homeScope!=='nation'){ _homeScope='nation'; _homeActiveKey=null; _homeActive=null; }
+    _renderHomeModeLabel();
+    renderFeed();
+    if(mapReady) refreshMapPins();
+    const home=document.getElementById('s-home'); if(home) home.scrollTop=0;
+    const strip=document.getElementById('popStripScroll'); if(strip) strip.scrollLeft=0;
+    toast('피드를 새로고침했어요 🔄');
+  });
 }
 
 // ═══════════════════════════════════════════════
@@ -4476,8 +4478,7 @@ function onMakeTab(){
 }
 function pickMakeKind(k){
   const pop=document.getElementById('mkPop'); if(pop) pop.style.display='none';
-  _tabFresh(()=>goTab('post'));
-  setTimeout(()=>setPostKind(k),0);
+  _tabFresh(()=>{ goTab('post'); setTimeout(()=>setPostKind(k),0); });
 }
 // ⑤ 사진: 카메라 / 갤러리 선택 시트
 function openPhotoPick(){ openM('photopick'); }
