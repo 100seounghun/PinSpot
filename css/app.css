@@ -1569,3 +1569,9 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 
 /* 추천 줄 아래 회색 띠도 없앰(글 사이 회색 띠 금지 규칙, 12-18) */
 .news-reco{border-bottom:none}
+/* 글과 글 사이 틈 없애기(12-18 사용자: "게시물 바로 게시물이 이어져야지") — 카드 아래 여백 0, 다음 글의 이름 줄 위 여백만 남긴다 */
+.post-card{padding-bottom:0}
+.pc-body{padding-bottom:6px}
+.news-reco{padding-bottom:0}
+.hp-sec{padding-bottom:0}
+.news-reco{background:#fff;padding-top:4px;margin-top:0}
