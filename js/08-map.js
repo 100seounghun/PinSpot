@@ -497,6 +497,8 @@ function _setupHomePullExpand(){
 // ═══════════════════════════════════════════════
 const _BAR_HIDE_START=120;   // 이 지점 아래에서만 바를 숨김(최상단 근처에선 항상 표시)
 const _BAR_DELTA=6;          // 방향 판정 최소 이동량
+const _BAR_SHOW_DIST=220;    // 위로 이만큼(px) 이어서 올려야 바가 나온다
+const _BAR_SHOW_SPEED=1.6;   // 또는 이만큼 빠르게(px/ms) 올리면 바로 나온다
 let _barsHidden=false, _barsAdjusting=false;
 function _cssPx(name){ return parseInt(getComputedStyle(document.documentElement).getPropertyValue(name),10)||0; }
 // which: 'home'|'news' → 스크롤 컨테이너 엘리먼트
@@ -532,8 +534,9 @@ function _setupFeedScrollUX(){
   if(news) _attachFeedScrollUX(news, 'news');
 }
 function _attachFeedScrollUX(scroller, which){
-  let last=scroller.scrollTop;
+  let last=scroller.scrollTop, lastT=performance.now(), upAcc=0;
   scroller.addEventListener('scroll',()=>{
+    const now=performance.now(), dt=Math.max(1,now-lastT); lastT=now;
     if(_barsAdjusting){ last=scroller.scrollTop; return; }
     // 홈 지도 전체확장 중엔 바를 건드리지 않음(스크롤은 지도 축소용)
     if(which==='home' && typeof homeMapExpanded!=='undefined' && homeMapExpanded){ last=scroller.scrollTop; _refreshNewPostsBtn(); return; }
@@ -541,8 +544,11 @@ function _attachFeedScrollUX(scroller, which){
     if(y<8){ _setBars(false, null); }                 // 최상단 근처: 항상 표시(보정 불필요)
     else {
       const dy=y-last;
+      // 위로 조금 올리는 것(사진을 자세히 보려고 위치 맞추기)으로는 바를 꺼내지 않는다(12-18 사용자 결정).
+      // 위로 꽤 많이(_BAR_SHOW_DIST) 올렸거나 빠르게(_BAR_SHOW_SPEED) 올렸을 때만 보인다.
+      if(dy>0) upAcc=0; else upAcc+=-dy;
       if(y>_BAR_HIDE_START && dy>_BAR_DELTA) _setBars(true, scroller);        // 아래로 → 숨김
-      else if(dy<-_BAR_DELTA) _setBars(false, scroller);                      // 위로 → 표시
+      else if(dy<0 && (upAcc>=_BAR_SHOW_DIST || (-dy/dt)>=_BAR_SHOW_SPEED)){ upAcc=0; _setBars(false, scroller); }  // 위로 크게·빠르게 → 표시
     }
     last=scroller.scrollTop;    // 보정으로 바뀌었을 수 있어 다시 읽음
     // 최상단에 도달하면 대기 중인 새 글을 자동 반영
