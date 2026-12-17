@@ -266,6 +266,10 @@ function togglePostBody(btn,ev){
 // 게시물 사진 목록 — 새 글은 p.imgs(배열), 옛 글/데모는 p.img(단일)
 function _postImgs(p){ return (p.imgs&&p.imgs.length)?p.imgs:(p.img?[p.img]:[]); }
 // 사진 렌더: 1장이면 단일, 여러 장이면 좌우 스와이프 캐러셀 + 인디케이터(1/N + 점)
+// 모먼트 띠: 올린 뒤 지난 시간만큼 왼쪽에서 오른쪽으로 찬다(24시간 = 꽉 참). 1분마다 _moBarTick이 길이를 고친다.
+function _moBarPct(ts){ return Math.max(2, Math.min(100, (Date.now()-ts)/DAY*100)); }
+function _moBarHtml(ts){ return `<div class="mo-bar" data-ts="${ts}"><i style="width:${_moBarPct(ts).toFixed(1)}%"></i></div>`; }
+function _moBarTick(){ document.querySelectorAll('.mo-bar[data-ts]').forEach(e=>{ const i=e.firstElementChild; if(i) i.style.width=_moBarPct(+e.dataset.ts).toFixed(1)+'%'; }); }
 function _postImgsHtml(p){
   const imgs=_postImgs(p);
   if(!imgs.length) return '';
@@ -421,20 +425,9 @@ function mkCard(p, opts){
   const own=p.uid===ME.id;
   const kind=p.kind||'pin';
   const liveMoment = kind==='moment' && (Date.now()-p.ts)<=DAY;
-  // 종류 뱃지(⚡모먼트/📌핀)
-  //  • 홈 피드(기본): 여러 종류가 섞여 있어 그대로 표시
-  //  • 본인 프로필(profile:'me'): 상단 [모먼트][핀] 탭으로 이미 구분 → 뱃지 없음
-  //  • 타인 프로필(profile:'other'): 기본이 핀이라 핀은 생략, 살아있는 모먼트만 '모먼트' 표시
-  const momentBadge = `<span class="pk-badge moment">모먼트</span>`;
-  const pinBadge = `<span class="pk-badge pin">핀</span>`;
-  let kindBadge='';
-  if(opts.profile==='me'){
-    kindBadge='';
-  } else if(opts.profile==='other'){
-    kindBadge = liveMoment ? momentBadge : '';
-  } else {
-    kindBadge = kind==='moment' ? momentBadge : pinBadge;
-  }
+  // 종류를 글자('핀'·'모먼트')로 적지 않는다(12-17 사용자 결정).
+  //  살아 있는 모먼트만 글과 사진 사이에 노란 띠(_moBarHtml) — 시간이 갈수록 오른쪽으로 차고 24시간에 꽉 차면 글이 사라진다.
+  const kindBadge='';
   const areaBadge = '';   // '동네 글' 뱃지 없앰(12-16)
   // 방문 인증 뱃지: 실제 GPS 현장(HERE_RADIUS 내)에서 올린 글. 핀도 원격 작성이 가능해졌으므로 종류 무관하게 표시.
   //  → 체크인 없이 검색으로 위치만 지정해 쓴 글과 구분하는 신뢰 신호.
@@ -451,6 +444,7 @@ function mkCard(p, opts){
       <div class="pc-acts">${_postActionsHtml(p)}</div>
     </div>
     ${_postBodyHtml(p)}
+    ${liveMoment?_moBarHtml(p.ts):''}
     ${_postImgsHtml(p)}
     <div class="pc-foot">
       ${_postFootHtml(p)}

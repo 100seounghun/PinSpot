@@ -1538,3 +1538,7 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 
 /* 설정·알림 줄의 그림 칸 */
 .s-ico.grad{background:var(--soft);color:var(--text)}
+
+/* 모먼트 띠(12-17 사용자 결정): 글과 사진 사이, 시간이 갈수록 오른쪽으로 차는 노란 띠. 종류를 글자로 적지 않는 대신 쓴다. */
+.mo-bar{height:3px;position:relative}
+.mo-bar>i{position:absolute;left:0;top:0;bottom:0;display:block;border-radius:0 2px 2px 0;background:linear-gradient(90deg,#FFEFA8,#FFB300);transition:width .6s}

@@ -120,7 +120,7 @@ function sendDM(){
 }
 
 // 화면의 '방금 전·N분 전'을 1분마다 갱신
-setInterval(()=>{ document.querySelectorAll('.pc-time[data-ts]').forEach(e=>{ const t=fmtTime(+e.dataset.ts); if(e.textContent!==t) e.textContent=t; }); },60000);
+setInterval(()=>{ document.querySelectorAll('.pc-time[data-ts]').forEach(e=>{ const t=fmtTime(+e.dataset.ts); if(e.textContent!==t) e.textContent=t; }); _moBarTick(); },60000);
 // 예전에 중복으로 쌓인 내 체크인 정리(같은 곳은 가장 최근 것 1개만)
 function _dedupeMyCheckins(){
   const list=S.g('checkins',[]), me=ME&&ME.id; if(!me||!list.length) return;
