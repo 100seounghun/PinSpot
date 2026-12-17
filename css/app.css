@@ -1500,6 +1500,9 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 /* 피드 묶음(요새 뜨는 곳 · 인기 명소 · 축제) */
 .hp-sec{border-bottom:none;padding:14px 0 12px}
 .hp-sec-head{padding:0 16px 10px}
+/* 글 없는 축제의 큰 사진 = 게시물 사진과 같은 크기(화면 가득·정사각형, 12-17 사용자 결정) */
+.hp-fest-hero{margin:0;border-radius:0;aspect-ratio:1/1}
+.hp-fest-hero .hfh-bar{padding:40px 16px 16px}
 .hp-tag,.hp-tag.hot,.hp-tag.pop,.hp-tag.fest{font-size:13px;font-weight:700;font-style:normal;color:var(--text2)}
 .hp-sec-name{font-size:16px;font-weight:700}
 .hp-act{font-weight:500}
