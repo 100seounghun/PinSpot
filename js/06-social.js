@@ -373,16 +373,43 @@ function _mkHotSection(g, type){
   // 축제에 글이 없으면: 관광공사 대표 사진을 크게(끌림) + '첫 글 쓰기'. 사진도 없으면 한 줄만.
   const fImg = type==='fest' && g.ev && g.ev.img;
   const emptyRow = (type==='fest' && !posts.length)
-    ? (fImg ? `<div class="hp-fest-hero"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('noimg')"><div class="hfh-bar"><span>아직 글이 없어요</span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div>`
-            : `<div class="hp-fest-empty">아직 글이 없어요 · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`)
+    ? (fImg ? `<div class="hp-fest-hero"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('noimg')"><div class="hfh-bar"><span class="hf-info">아직 글이 없어요</span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div>`
+            : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`)
     : '';
   sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
+  // 글이 없는 축제: '아직 글이 없어요' 자리에 장소·시간·요금 세 줄(관광공사 자료)을 채운다. 못 받으면 원래 글자 그대로.
+  if(type==='fest' && !posts.length && g.ev && g.ev.contentid){
+    _festIntro(g.ev.contentid).then(d=>{
+      const box=sec.querySelector('.hf-info'); if(!box || !d) return;
+      const rows=[['장소',d.place],['시간',d.time],['요금',d.fee]].filter(r=>r[1]);
+      if(rows.length) box.innerHTML=rows.map(r=>`<span class="hf-row"><b>${r[0]}</b>${esc(r[1])}</span>`).join('');
+    }).catch(()=>{});
+  }
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
   sec.querySelectorAll('.hp-slide').forEach((sl,i)=>{
     const card=mkCard(posts[i]); delete card.dataset.lat; delete card.dataset.lng;
     sl.appendChild(card);
   });
   return sec;
+}
+// 축제 한눈에 정보(장소·시간·요금) — 한국관광공사 detailIntro2. 축제마다 한 번만 받고 기기에 7일 넣어 둔다(하루 호출 횟수 제한 때문).
+const _festIntroMem={};
+function _festIntro(contentid){
+  if(!contentid || typeof FESTIVAL_API_KEY==='undefined' || !FESTIVAL_API_KEY) return Promise.resolve(null);
+  if(_festIntroMem[contentid]) return _festIntroMem[contentid];
+  const store=S.g('festIntro',{}), c=store[contentid];
+  if(c && Date.now()-c.ts<7*DAY) return (_festIntroMem[contentid]=Promise.resolve(c));
+  const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,' / ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,80);
+  const p=fetch('https://apis.data.go.kr/B551011/KorService2/detailIntro2?'+new URLSearchParams({serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot', _type:'json', contentId:String(contentid), contentTypeId:'15'}))
+    .then(r=>r.json()).then(j=>{
+      let it=j&&j.response&&j.response.body&&j.response.body.items; it=it?(it.item||it):null; if(Array.isArray(it)) it=it[0];
+      if(!it) return null;
+      const d={place:clean(it.eventplace), time:clean(it.playtime), fee:clean(it.usetimefestival), ts:Date.now()};
+      const st=S.g('festIntro',{}); Object.keys(st).forEach(k=>{ if(Date.now()-(st[k].ts||0)>7*DAY) delete st[k]; });
+      st[contentid]=d; S.s('festIntro',st);
+      return d;
+    }).catch(()=>{ delete _festIntroMem[contentid]; return null; });
+  return (_festIntroMem[contentid]=p);
 }
 // 캐러셀 스크롤 → 현재 카드 갱신(점 표시 + 지도의 또렷한 핀 교체)
 let _hpScrollT=null;
