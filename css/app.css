@@ -1566,3 +1566,6 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .hp-dots{padding-top:4px}
 /* 모먼트 띠는 그림(PNG)으로 칠한다 — 휴대폰 브라우저의 '어두운 모드'가 색을 바꿔 노랑이 갈색으로 보이던 것(12-17). 그림은 대부분 브라우저가 그대로 둔다. */
 .mo-bar>i{background:#FFC400 url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAAECAIAAAA/NCXKAAAAW0lEQVR4XmP8/34FA8N/hv8MIBKCEGwGhv8QQbAsOhumhSK9MMOx2wuWxWkvVr1D3f1w/2L1O3JcUCX88cc7GeE/wO5nAifWUTAKhgkYTdCjYFiB0QQ9CoYVAACUneW6+jAZ9gAAAABJRU5ErkJggg==) 0 0/100% 100% no-repeat}
+
+/* 추천 줄 아래 회색 띠도 없앰(글 사이 회색 띠 금지 규칙, 12-18) */
+.news-reco{border-bottom:none}
