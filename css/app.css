@@ -1446,15 +1446,15 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .tb.fab .fab-c svg{width:20px;height:20px}
 
 /* 지도 위 버튼 · 말풍선 */
-.home-loc-btn,.map-opt-btn,.mo-rb,.srch-back{width:44px;height:44px;box-shadow:var(--sh-float)}
+.home-loc-btn,.map-opt-btn,.mo-rb,.srch-back{width:36px;height:36px;box-shadow:var(--sh-float)}
 .home-loc-btn{color:var(--text)}
-.map-opt-btn{bottom:80px}
-.map-opt-row{right:64px;bottom:80px}
-.map-opt-panel{bottom:132px}
-#srchMapWrap .map-opt-panel{bottom:80px}
-.mo-rb .ic-pm{width:22px;height:22px}
-.mo-rb .ic{width:20px;height:20px}
-.home-checkin-btn{top:12px;left:12px;gap:5px;padding:10px 15px 10px 12px;border:none;border-radius:20px;background:#fff;color:var(--text);font-size:14px;font-weight:700;box-shadow:var(--sh-float)}
+.map-opt-btn{bottom:70px}
+.map-opt-row{right:56px;bottom:70px}
+.map-opt-panel{bottom:114px}
+#srchMapWrap .map-opt-panel{bottom:70px}
+.mo-rb .ic-pm{width:19px;height:19px}
+.mo-rb .ic{width:17px;height:17px}
+.home-checkin-btn{top:12px;left:12px;gap:5px;padding:7px 12px 7px 9px;border:none;border-radius:16px;background:#fff;color:var(--text);font-size:12.5px;font-weight:700;box-shadow:var(--sh-float)}
 .map-bub{border:none;border-radius:18px;padding:6px 8px 6px 13px;font-size:14px;box-shadow:var(--sh-float)}
 .map-bub b{font-weight:700}
 .map-bub .mb-n{font-weight:500;color:var(--text2)}
@@ -1463,8 +1463,8 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 
 /* 홈 지도 — 아래 모서리 둥글게, 경계는 가는 선 */
 #s-home{background:#fff}
-.home-map-wrap{border-radius:0 0 26px 26px;overflow:hidden;box-shadow:none;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
-.prof-map-wrap{border-radius:0 0 26px 26px;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
+.home-map-wrap{border-radius:0 0 14px 14px;overflow:hidden;box-shadow:none;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
+.prof-map-wrap{border-radius:0 0 14px 14px;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
 /* 지도 손잡이 — 끌어서 지도 크기 조절(동작은 js/08-map.js `_gripInit`). 누르는 자리는 넓게, 보이는 줄은 작게 */
 .map-grip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:6;width:120px;height:30px;padding:0;border:none;background:transparent;display:flex;align-items:flex-end;justify-content:center;cursor:ns-resize;touch-action:none}
 .map-grip i{display:block;width:44px;height:5px;margin-bottom:8px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 1px 4px rgba(0,0,0,.3)}
