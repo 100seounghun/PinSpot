@@ -1508,8 +1508,9 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .hp-act{font-weight:500}
 .hp-act b{color:var(--text)}
 .hp-more{border:none;background:var(--soft);border-radius:16px;padding:7px 12px;font-size:12.5px;font-weight:700}
-.hp-cards{padding:0 16px}
-.hp-slide{border:1px solid var(--border)}
+/* 묶음 안 글도 게시물과 같은 크기(화면 가득, 테두리·둥근 모서리 없음 — 12-17 사용자 결정) */
+.hp-cards{padding:0;gap:0}
+.hp-slide{border:none;border-radius:0}
 .img-add,.mk-kind-bar,.bmk-new{border-style:solid}
 
 /* 칸 고르기 — 고른 칸 아래 검정 밑줄 */
