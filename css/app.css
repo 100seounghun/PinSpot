@@ -1422,27 +1422,27 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
   --border:#ECECEF; --surface-0:#F4F4F6; --soft:#F1F1F4;
   --sunset-sh:rgba(0,0,0,.16);
   --sh-float:0 2px 8px rgba(0,0,0,.16);
-  --th:78px;
+  --th:68px;
 }
 body{font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif}
 
 /* 맨 위 줄 */
 .hdr{background:#fff;border-bottom:none}
-.hdr-logo b{font-size:21px;font-weight:700}
+.hdr-logo b{font-size:21px;font-weight:700;background:none;-webkit-text-fill-color:var(--pin);color:var(--pin)}
 .icon-btn{width:42px;height:42px;background:transparent;color:var(--text)}
 .icon-btn svg{width:25px;height:25px}
 .hdr-bell-badge{top:2px;right:2px}
 
-/* 하단 탭 — 떠 있는 둥근 판 */
-.tbar{left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:60px;padding:0 6px;border-top:none;border-radius:30px;background:#fff;backdrop-filter:none;box-shadow:0 6px 24px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.1)}
+/* 하단 탭 — 떠 있는 둥근 판 (12-17: 너무 크다는 의견으로 판·아이콘을 줄임) */
+.tbar{left:18px;right:18px;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:50px;padding:0 4px;border-top:none;border-radius:25px;background:#fff;backdrop-filter:none;box-shadow:0 4px 18px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.1)}
 body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .tb .ti{color:var(--text)}
-.tb .ti svg{width:27px;height:27px}
+.tb .ti svg{width:23px;height:23px}
 .tb.active .ti{color:var(--text);transform:none}
 .tb.active .ti svg{fill:currentColor}
 #tb-search.active .ti svg{fill:none;stroke-width:2.9}
-.tb.fab .fab-c{width:46px;height:46px;border:2px solid var(--pin);color:var(--pin);box-shadow:none}
-.tb.fab .fab-c svg{width:24px;height:24px}
+.tb.fab .fab-c{width:36px;height:36px;border:2px solid var(--pin);color:var(--pin);box-shadow:none}
+.tb.fab .fab-c svg{width:20px;height:20px}
 
 /* 지도 위 버튼 · 말풍선 */
 .home-loc-btn,.map-opt-btn,.mo-rb,.srch-back{width:44px;height:44px;box-shadow:var(--sh-float)}
