@@ -357,7 +357,7 @@ function _mkHotSection(g, type){
     head=`<div class="hp-sec-head">
       <span class="hp-tag fest">🎪 ${g.near?'내 주변 축제':'festival'}</span>
       <span class="hp-sec-name">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>
-      <button class="hp-more" onclick="homeEnterSubMode('fest','${g.key}')">게시물<br>더보기</button>
+      <button class="hp-more" onclick="homeEnterSubMode('fest','${g.key}')">더보기</button>
     </div>`;
   } else {
     const st=_groupStats(g);
