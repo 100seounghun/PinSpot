@@ -453,7 +453,9 @@ function _setupHomePullExpand(){
   let startY=null;
   home.addEventListener('touchstart',e=>{
     // '가볼만한곳'(places-mode)에선 지도가 240px 고정 + 목록만 스크롤 → 확장 자체를 막는다(세그먼트 버튼 유지).
-    startY=(home.scrollTop<=0 && !homeMapExpanded && !home.classList.contains('places-mode'))?e.touches[0].clientY:null;
+    // 지도 위에서 시작한 손가락은 지도를 옮기는 것이므로 당겨서 새로고침으로 치지 않는다(12-17 고장 수정).
+    const onMap = e.target && e.target.closest && e.target.closest('.home-map-wrap');
+    startY=(!onMap && home.scrollTop<=0 && !homeMapExpanded && !home.classList.contains('places-mode'))?e.touches[0].clientY:null;
   },{passive:true});
   home.addEventListener('touchmove',e=>{
     if(startY==null) return;
