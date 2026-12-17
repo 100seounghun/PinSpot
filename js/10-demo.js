@@ -211,6 +211,7 @@ function addDemo(silent){
     if((o.views||0)>(p.views||0)) p.views=o.views;
   });
   S.setPosts(posts);
+  S.s('demoSeedAt',Date.now());   // 견본 시각 따라가기 기준(_demoKeepFresh)
   _seedDemoCheckins(now, H);  // 내 체크인(동네별) + 일부 작성자 체크인
   addFestivalStoryDemos();    // 현재 EVENTS(데모/실데이터) 가까운 축제 주변에 이야기 데모 추가
   renderFeed(); renderProfile();
@@ -282,15 +283,30 @@ function addFestivalStoryDemos(){
 // Auto-seed demo posts on every entry so they survive localStorage wipes
 // (private mode, ngrok domain rotation, manual data clear, etc.).
 // Only seeds when no demo content exists — never wipes user interactions.
-const DEMO_VER='v16';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신
+const DEMO_VER='v17';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신(v17: 시각 따라가기 추가)
 function ensureDemoPosts(){
   const posts=S.posts();
   const oldUids=new Set(['d1','d2','d3','d4','d5','d6','d7']);   // 옛 데모(플래그 없던 것)도 감지
   const hasAnyDemo=posts.some(p=>p._demo||p._meDemo||oldUids.has(p.uid));
   // 데모가 없거나, 예전 버전 데모면 최신 데이터로 재시드(사용자 게시물/상호작용은 addDemo가 보존)
-  if(hasAnyDemo && S.g('demoVer','')===DEMO_VER) return;
+  if(hasAnyDemo && S.g('demoVer','')===DEMO_VER){ _demoKeepFresh(); return; }
   addDemo(true);  // silent seed (LOC 없으면 내부에서 그냥 반환)
-  if(LOC) S.s('demoVer',DEMO_VER);  // 실제 시드된 경우에만 버전 기록
+  if(LOC){ S.s('demoVer',DEMO_VER); S.s('demoSeedAt',Date.now()); }  // 실제 시드된 경우에만 기록
+}
+// 견본 글은 처음 만든 시각에 멈춰 있어서, 하루가 지나면 견본 모먼트가 모두 24시간을 넘겨 사라지고
+// 모먼트 띠도 볼 수 없게 된다(12-17 고장). 앱을 열 때마다 견본 글·댓글·체크인의 시각을 지금 기준으로 당겨
+// "방금 전·몇 시간 전" 모양을 그대로 유지한다. 사용자가 직접 쓴 글은 건드리지 않는다.
+function _demoKeepFresh(){
+  const at=S.g('demoSeedAt',0), now=Date.now();
+  if(!at){ S.s('demoSeedAt',now); return; }
+  const d=now-at; if(d<10*60*1000) return;
+  const isDemo=p=>p._demo||p._meDemo||p._festDemo;
+  const posts=S.posts(); let n=0;
+  posts.forEach(p=>{ if(!isDemo(p)) return; n++; p.ts+=d;
+    (p.cmts||[]).forEach(c=>{ if(!ME||c.uid!==ME.id) c.ts+=d; }); });
+  if(n) S.setPosts(posts);
+  const ck=S.g('checkins',[]); let m=0; ck.forEach(c=>{ if(c._demo){ c.ts+=d; m++; } }); if(m) S.s('checkins',ck);
+  S.s('demoSeedAt',now);
 }
 
 async function clearAll(){
