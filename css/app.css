@@ -1564,3 +1564,5 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 /* 묶음은 지금 보이는 글 높이만큼만(js _hpFitH) — 짧은 글 아래가 비지 않게 */
 .hp-cards{align-items:flex-start;transition:height .25s}
 .hp-dots{padding-top:4px}
+/* 모먼트 띠는 그림(PNG)으로 칠한다 — 휴대폰 브라우저의 '어두운 모드'가 색을 바꿔 노랑이 갈색으로 보이던 것(12-17). 그림은 대부분 브라우저가 그대로 둔다. */
+.mo-bar>i{background:#FFC400 url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAAECAIAAAA/NCXKAAAAW0lEQVR4XmP8/34FA8N/hv8MIBKCEGwGhv8QQbAsOhumhSK9MMOx2wuWxWkvVr1D3f1w/2L1O3JcUCX88cc7GeE/wO5nAifWUTAKhgkYTdCjYFiB0QQ9CoYVAACUneW6+jAZ9gAAAABJRU5ErkJggg==) 0 0/100% 100% no-repeat}
