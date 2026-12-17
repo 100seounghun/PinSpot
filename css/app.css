@@ -1466,7 +1466,7 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .prof-map-wrap{border-radius:0 0 26px 26px;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
 
 /* 글 카드 */
-.post-card{border-bottom:8px solid #F3F3F5}
+.post-card{border-bottom:none;padding-bottom:14px}  /* 글 사이 회색 띠 없음(12-17 사용자 결정) — 흰 여백으로만 나눈다 */
 .pc-head{padding:12px 8px 8px 16px;gap:12px}
 .av{background:#ECECEF !important;color:#3A3A42;font-weight:700}
 .av.has-pic{background:none !important}
@@ -1492,7 +1492,7 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .pc-foot:not(:has(.pc-cmt-prev b)){display:none}
 
 /* 피드 묶음(요새 뜨는 곳 · 인기 명소 · 축제) */
-.hp-sec{border-bottom:8px solid #F3F3F5;padding:14px 0 12px}
+.hp-sec{border-bottom:none;padding:14px 0 12px}
 .hp-sec-head{padding:0 16px 10px}
 .hp-tag,.hp-tag.hot,.hp-tag.pop,.hp-tag.fest{font-size:13px;font-weight:700;font-style:normal;color:var(--text2)}
 .hp-sec-name{font-size:16px;font-weight:700}
