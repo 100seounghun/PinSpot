@@ -1552,3 +1552,15 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 /* 모먼트 띠(12-17 사용자 결정): 글과 사진 사이, 시간이 갈수록 오른쪽으로 차는 노란 띠. 종류를 글자로 적지 않는 대신 쓴다. */
 .mo-bar{height:3px;position:relative}
 .mo-bar>i{position:absolute;left:0;top:0;bottom:0;display:block;border-radius:0 2px 2px 0;background:linear-gradient(90deg,#FFEFA8,#FFB300);transition:width .6s}
+
+/* 글 카드 빈 공간 줄이기(12-17 사용자: "게시물마다 비는 곳이 많다") — 크기는 그대로 두고 위아래 여백만 줄인다 */
+.pc-head{padding-top:8px;padding-bottom:4px}
+.pc-body{padding-bottom:8px}
+.pc-foot{padding-top:2px;padding-bottom:6px}
+.pc-foot .pc-cmt{min-height:0;padding:4px 0}
+.post-card{padding-bottom:10px}
+.hp-sec{padding:8px 0 6px}
+.hp-sec-head{padding-bottom:6px}
+/* 묶음은 지금 보이는 글 높이만큼만(js _hpFitH) — 짧은 글 아래가 비지 않게 */
+.hp-cards{align-items:flex-start;transition:height .25s}
+.hp-dots{padding-top:4px}

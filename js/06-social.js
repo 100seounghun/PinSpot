@@ -390,7 +390,15 @@ function _mkHotSection(g, type){
     const card=mkCard(posts[i]); delete card.dataset.lat; delete card.dataset.lng;
     sl.appendChild(card);
   });
+  // 묶음 높이는 지금 보이는 글에 맞춘다(키 큰 글에 맞춰 늘어나 짧은 글 아래가 비던 것, 12-17)
+  setTimeout(()=>{ const sc=sec.querySelector('.hp-cards'); if(sc) _hpFitH(sc); },0);
   return sec;
+}
+function _hpFitH(sc, i){
+  if(i==null){ const w=sc.clientWidth||1; i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); }
+  const sl=sc.children[i]; if(!sl) return;
+  const h=sl.firstElementChild ? sl.firstElementChild.offsetHeight : sl.offsetHeight;
+  if(h>0) sc.style.height=h+'px';
 }
 // 축제 한눈에 정보(장소·시간·요금) — 한국관광공사 detailIntro2. 축제마다 한 번만 받고 기기에 7일 넣어 둔다(하루 호출 횟수 제한 때문).
 const _festIntroMem={};
@@ -417,6 +425,7 @@ function _hpCardsScroll(el){
   const w=el.clientWidth||1, i=Math.max(0,Math.min(el.children.length-1,Math.round(el.scrollLeft/w)));
   const sec=el.closest('.hp-sec'); if(!sec) return;
   sec.querySelectorAll('.hp-dots .hpd').forEach((d,j)=>d.classList.toggle('on',j===i));
+  _hpFitH(el,i);
   const slide=el.children[i]; if(!slide) return;
   if(sec.dataset.curPid===slide.dataset.pid) return;
   sec.dataset.curPid=slide.dataset.pid;

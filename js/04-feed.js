@@ -267,7 +267,9 @@ function togglePostBody(btn,ev){
 function _postImgs(p){ return (p.imgs&&p.imgs.length)?p.imgs:(p.img?[p.img]:[]); }
 // 사진 렌더: 1장이면 단일, 여러 장이면 좌우 스와이프 캐러셀 + 인디케이터(1/N + 점)
 // 모먼트 띠: 올린 뒤 지난 시간만큼 왼쪽에서 오른쪽으로 찬다(24시간 = 꽉 참). 1분마다 _moBarTick이 길이를 고친다.
-function _moBarPct(ts){ return Math.max(2, Math.min(100, (Date.now()-ts)/DAY*100)); }
+// 방금 올린 모먼트도 띠가 보이게 한 칸(1/12)에서 시작해 24시간에 꽉 찬다(12-17 사용자 결정).
+const MO_BAR_MIN=100/12;
+function _moBarPct(ts){ const r=Math.max(0, Math.min(1, (Date.now()-ts)/DAY)); return MO_BAR_MIN + (100-MO_BAR_MIN)*r; }
 function _moBarHtml(ts){ return `<div class="mo-bar" data-ts="${ts}"><i style="width:${_moBarPct(ts).toFixed(1)}%"></i></div>`; }
 function _moBarTick(){ document.querySelectorAll('.mo-bar[data-ts]').forEach(e=>{ const i=e.firstElementChild; if(i) i.style.width=_moBarPct(+e.dataset.ts).toFixed(1)+'%'; }); }
 function _postImgsHtml(p){
