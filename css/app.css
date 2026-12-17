@@ -1416,6 +1416,7 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
    · 아래 규칙은 위쪽의 옛 규칙을 덮어쓴다. 새 모양은 이 구역에 모은다.
    ══════════════════════════════════════════════════════════════════════ */
 :root{
+  color-scheme:only light;   /* 어두운 화면용 모양이 아직 없으므로 브라우저가 색을 제멋대로 뒤집지 않게 밝은 화면으로 고정 */
   --pin:#7A22A8;
   --brand-from:#17171A; --brand-to:#17171A; --brand-strong:#17171A; --brand-tint:#F1F1F4;
   --text-primary:#17171A; --text-secondary:#6B6B73; --text3:#85858E;
@@ -1464,6 +1465,11 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 #s-home{background:#fff}
 .home-map-wrap{border-radius:0 0 26px 26px;overflow:hidden;box-shadow:none;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
 .prof-map-wrap{border-radius:0 0 26px 26px;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
+/* 지도 손잡이 — 끌어서 지도 크기 조절(동작은 js/08-map.js `_gripInit`). 누르는 자리는 넓게, 보이는 줄은 작게 */
+.map-grip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:6;width:120px;height:30px;padding:0;border:none;background:transparent;display:flex;align-items:flex-end;justify-content:center;cursor:ns-resize;touch-action:none}
+.map-grip i{display:block;width:44px;height:5px;margin-bottom:8px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 1px 4px rgba(0,0,0,.3)}
+.home-map-wrap.grip-drag{transition:none}
+#s-home.map-expanded .map-grip,#s-home.places-mode .map-grip{display:none}
 
 /* 글 카드 */
 .post-card{border-bottom:none;padding-bottom:14px}  /* 글 사이 회색 띠 없음(12-17 사용자 결정) — 흰 여백으로만 나눈다 */

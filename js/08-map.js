@@ -1958,3 +1958,44 @@ function resetFeedLoc(){
   toast('내 위치 기준으로 돌아왔어요. 📍');
 }
 
+// ─── 홈 지도 손잡이(12-17 사용자 결정) ───
+// 지도 맨 아래 가운데 손잡이를 위아래로 끌어 지도 크기를 직접 조절한다. 글을 내려도 지도는 저절로 접히지 않는다.
+// 가장 작게 접어도 얇은 띠(MIN)로 남는다. 손잡이를 짧게 누르면 '작게 ↔ 기본 크기'로 오간다. 크기는 기기에 기억한다(S 'homeMapH').
+const _GRIP_MIN=136, _GRIP_DEF=240;
+function _gripMax(){ const app=document.getElementById('app'); const h=app?app.clientHeight:700; return Math.max(_GRIP_DEF, h-56-68-150); }
+function _gripApply(h, save){
+  const wrap=document.getElementById('homeMapWrap'); if(!wrap) return;
+  h=Math.round(Math.min(_gripMax(), Math.max(_GRIP_MIN, h)));
+  wrap.style.height=h+'px';
+  wrap.classList.toggle('is-small', h<=_GRIP_MIN+8);
+  if(save) S.s('homeMapH', h);
+  return h;
+}
+function _gripRelayout(){
+  if(!homeMapObj) return;
+  try{ const c=homeMapObj.getCenter(); homeMapObj.relayout(); if(c) homeMapObj.setCenter(c); }catch(e){}
+}
+function _gripInit(){
+  const wrap=document.getElementById('homeMapWrap'); if(!wrap || wrap.querySelector('.map-grip')) return;
+  const g=document.createElement('button');
+  g.type='button'; g.className='map-grip'; g.setAttribute('aria-label','지도 크기 조절'); g.innerHTML='<i></i>';
+  wrap.appendChild(g);
+  const saved=+S.g('homeMapH',0); if(saved) _gripApply(saved,false);
+  let y0=0,h0=0,moved=false,raf=0,drag=false;
+  g.addEventListener('pointerdown',e=>{ drag=true; moved=false; y0=e.clientY; h0=wrap.getBoundingClientRect().height; wrap.classList.add('grip-drag'); try{ g.setPointerCapture(e.pointerId); }catch(_){ } e.preventDefault(); });
+  g.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const dy=e.clientY-y0; if(Math.abs(dy)>4) moved=true; if(!moved) return;
+    _gripApply(h0+dy,false);
+    if(!raf) raf=requestAnimationFrame(()=>{ raf=0; _gripRelayout(); });
+  });
+  const end=()=>{
+    if(!drag) return; drag=false; wrap.classList.remove('grip-drag');
+    if(moved){ _gripApply(wrap.getBoundingClientRect().height,true); _gripRelayout(); }
+    else { const h=wrap.getBoundingClientRect().height; _gripApply(h>_GRIP_MIN+8?_GRIP_MIN:_GRIP_DEF,true); setTimeout(_gripRelayout,320); }
+  };
+  g.addEventListener('pointerup',end); g.addEventListener('pointercancel',end);
+}
+document.addEventListener('DOMContentLoaded',_gripInit);
+if(document.readyState!=='loading') setTimeout(_gripInit,0);
+

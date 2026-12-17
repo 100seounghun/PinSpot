@@ -12,7 +12,7 @@ function avHtml(uid, uname, col, sz){
   sz=sz||'m';
   const isMe = uid===ME.id;
   if(isMe && ME.pic) return `<div class="av ${sz} has-pic"><img src="${ME.pic}" alt=""></div>`;
-  if(!isMe)          return `<div class="av ${sz} ${col||'c0'}">${_genAvatarEmoji(uid||uname)}</div>`;
+  if(!isMe)          return `<div class="av ${sz} ${col||'c0'}">${esc(ini(uname))}</div>`;   // 12-17 사용자 결정: 동물 이모지 대신 이름 첫 글자
   return `<div class="av ${sz} ${col||ME.col||'c0'}">${esc(ini(uname||ME.name))}</div>`;
 }
 // 기존 요소에 아바타 채우기(pfAv/profAv/epAv/uprofAv/chatAv 등)
@@ -23,7 +23,7 @@ function setAvatar(el,user,sz='m'){
   el.className=`av ${sz} ${user.col||''}`;
   if(isMe && ME.pic){ el.classList.add('has-pic'); el.innerHTML=`<img src="${ME.pic}" alt="">`; return; }
   el.classList.remove('has-pic');
-  if(!isMe && uid){ el.innerHTML=_genAvatarEmoji(uid); return; }   // 타인 → 이모지 아바타
+  if(!isMe && uid){ el.innerHTML=''; el.textContent=ini(user.name||user.uname); return; }   // 타인 → 이름 첫 글자(12-17, 이모지 안 씀)
   el.innerHTML=''; el.textContent=ini(user.name);                 // 나(사진 없음) → 이름 첫 글자
 }
 function openImgViewer(src){
