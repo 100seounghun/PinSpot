@@ -417,17 +417,29 @@ function _mkHotSection(g, type){
   const dots=posts.map((_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
   // 축제에 글이 없으면: 관광공사 대표 사진을 크게(끌림) + '첫 글 쓰기'. 사진도 없으면 한 줄만.
   const fImg = type==='fest' && g.ev && g.ev.img;
+  // 기간은 받아오기를 기다리지 않고 바로 보인다(목록 자료에 이미 있음). 장소·시간·요금은 뒤에 채운다.
+  const fWhen = (type==='fest' && g.ev && g.ev.date) ? `<span class="hf-row"><b>기간</b>${esc(g.ev.date)}</span>` : '아직 글이 없어요';
+  if(type==='fest' && !posts.length) _festHeroCss();
   const emptyRow = (type==='fest' && !posts.length)
-    ? (fImg ? `<div class="hp-fest-hero"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('noimg')"><div class="hfh-bar"><span class="hf-info">아직 글이 없어요</span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div>`
-            : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`)
+    ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-info">${fWhen}</span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
+            : `<div class="hp-fest-empty"><span class="hf-info">${fWhen}</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`)
     : '';
   sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
   // 글이 없는 축제: '아직 글이 없어요' 자리에 장소·시간·요금 세 줄(관광공사 자료)을 채운다. 못 받으면 원래 글자 그대로.
   if(type==='fest' && !posts.length && g.ev && g.ev.contentid){
     _festIntro(g.ev.contentid).then(d=>{
       const box=sec.querySelector('.hf-info'); if(!box || !d) return;
-      const rows=[['장소',d.place],['시간',d.time],['요금',d.fee]].filter(r=>r[1]);
+      const rows=[['기간',g.ev.date],['장소',d.place],['시간',d.time],['요금',d.fee]].filter(r=>r[1]);
       if(rows.length) box.innerHTML=rows.map(r=>`<span class="hf-row"><b>${r[0]}</b>${esc(r[1])}</span>`).join('');
+    }).catch(()=>{});
+    // 사진 더 보기: 관광공사가 축제마다 올려 둔 사진(포스터 포함)을 대표 사진 뒤에 붙여 옆으로 넘겨 본다.
+    if(fImg) _festImages(g.ev.contentid).then(list=>{
+      const sc=sec.querySelector('.hfh-sc'); if(!sc || !list || !list.length) return;
+      const key=u=>String(u||'').replace(/^https?:/,'').split('/').pop();
+      const more=list.filter(im=>key(im.u)!==key(g.ev.img)).slice(0,5); if(!more.length) return;
+      _festHeroCss();
+      sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
+      _festHeroDots(sc);
     }).catch(()=>{});
   }
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
@@ -444,6 +456,51 @@ function _hpFitH(sc, i){
   const sl=sc.children[i]; if(!sl) return;
   const h=sl.firstElementChild ? sl.firstElementChild.offsetHeight : sl.offsetHeight;
   if(h>0) sc.style.height=h+'px';
+}
+// 글 없는 축제 묶음의 사진 줄(12-19 사용자 결정): 첫 장 = 대표 사진 + 기간·장소·시간·요금, 뒤 장 = 관광공사 사진 최대 5장(포스터 먼저).
+//  포스터는 잘리지 않게 통째로 보여준다(관광공사 사진은 '출처 표시·변경 금지' 조건이라 사진 위에 출처를 적는다).
+//  모양은 여기서 한 번 넣는다(축제 대화 담당 — css/app.css 는 디자인 대화 파일이라 건드리지 않음).
+function _festHeroCss(){
+  if(document.getElementById('festHeroCss')) return;
+  const st=document.createElement('style'); st.id='festHeroCss';
+  st.textContent='.hfh-sc{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}.hfh-sc::-webkit-scrollbar{display:none}'
+    +'.hfh-sl{position:relative;flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:start}'
+    +'.hfh-sl.poster{background:#111}.hp-fest-hero .hfh-sl.poster img{object-fit:contain}'
+    +'.hfh-src{position:absolute;top:8px;right:10px;font-size:10px;color:#fff;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}'
+    +'.hp-fest-hero.noimg .hfh-src{display:none}';
+  document.head.appendChild(st);
+}
+function _festHeroDots(el){
+  const hero=el.closest ? el.closest('.hp-fest-hero') : null, sec=hero&&hero.closest('.hp-sec'); if(!sec) return;
+  const sc=hero.querySelector('.hfh-sc'), n=sc?sc.children.length:0;
+  let dots=sec.querySelector('.hp-dots.fh');
+  if(n<2){ if(dots) dots.remove(); return; }
+  if(!dots){ dots=document.createElement('div'); dots.className='hp-dots fh'; hero.insertAdjacentElement('afterend',dots); }
+  dots.innerHTML=Array.from({length:n},(_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
+  _festHeroScroll(sc);
+}
+function _festHeroScroll(sc){
+  const sec=sc.closest('.hp-sec'); if(!sec) return;
+  const w=sc.clientWidth||1, i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w)));
+  sec.querySelectorAll('.hp-dots.fh .hpd').forEach((d,j)=>d.classList.toggle('on',j===i));
+}
+// 축제 사진 목록 — 한국관광공사 detailImage2. 축제마다 한 번만 받고 기기에 7일 넣어 둔다.
+const _festImgMem={};
+function _festImages(contentid){
+  if(!contentid || typeof FESTIVAL_API_KEY==='undefined' || !FESTIVAL_API_KEY) return Promise.resolve([]);
+  if(_festImgMem[contentid]) return _festImgMem[contentid];
+  const store=S.g('festImgs',{}), c=store[contentid];
+  if(c && Date.now()-c.ts<7*DAY) return (_festImgMem[contentid]=Promise.resolve(c.list||[]));
+  const p=fetch('https://apis.data.go.kr/B551011/KorService2/detailImage2?'+new URLSearchParams({serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot', _type:'json', contentId:String(contentid), imageYN:'Y', numOfRows:'20', pageNo:'1'}))
+    .then(r=>r.json()).then(j=>{
+      let it=j&&j.response&&j.response.body&&j.response.body.items; it=it?(it.item||it):[]; if(!Array.isArray(it)) it=it?[it]:[];
+      const list=it.map(x=>({u:String(x.originimgurl||x.smallimageurl||'').trim().replace(/^http:/,'https:'), poster:/포스터|리플렛|리플릿|팜플렛|팸플릿|안내도|일정|배치도/.test(String(x.imgname||''))?1:0}))
+        .filter(x=>/^https:\/\//.test(x.u)).sort((a,b)=>b.poster-a.poster).slice(0,8);
+      const st=S.g('festImgs',{}); Object.keys(st).forEach(k=>{ if(Date.now()-(st[k].ts||0)>7*DAY) delete st[k]; });
+      st[contentid]={ts:Date.now(), list}; S.s('festImgs',st);
+      return list;
+    }).catch(()=>{ delete _festImgMem[contentid]; return []; });
+  return (_festImgMem[contentid]=p);
 }
 // 축제 한눈에 정보(장소·시간·요금) — 한국관광공사 detailIntro2. 축제마다 한 번만 받고 기기에 7일 넣어 둔다(하루 호출 횟수 제한 때문).
 const _festIntroMem={};
