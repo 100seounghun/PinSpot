@@ -234,11 +234,50 @@ function _newsFollowedPosts(){
     .filter(p=> !p.area && p.uid!==ME.id && _uprofFollowed.has(p.uid) && !(p.kind==='moment' && (now-p.ts)>DAY))
     .sort((a,b)=>b.ts-a.ts);
 }
-const _newsScore=p=>(p.likes||0)+((p.cmts&&p.cmts.length)||0)*2;
+// 점수(12-19 사용자 결정) — 핀과 모먼트는 따로 센다. 모먼트엔 저장 버튼이 없어서 저장 수를 같이 세면 모먼트가 늘 밀리기 때문.
+//  핀 = 좋아요 1 + 댓글 2 + 저장 3 / 모먼트 = 좋아요 1 + 댓글 2. 체크인한 글(p.here)은 1.5배(그 자리에서 올린 믿을 만한 글).
+//  순위는 같은 종류끼리 매기고, _feedArrange가 두 줄을 섞어 보여준다.
+const _postSaves=p=>(p.saves||0)+((typeof savedPosts==='function' && savedPosts().some(s=>s.pid===p.id))?1:0);
+const _newsScore=p=>(p.likes||0)+((p.cmts&&p.cmts.length)||0)*2+(p.kind==='moment'?0:_postSaves(p)*3);
+const _ckBonus=p=>p.here?1.5:1;
 // '뜨는 정도' = (1 + 반응 점수) × 시간 감쇠. halfDays일마다 절반으로 줄어든다.
 //  • 핫(3일): 지금 반응이 몰리는 글이 위로, 오래된 글은 빠르게 내려간다.
 //  • 인기 명소(30일): 오래 쌓인 인기글이 위에 있되, 아주 오래된 글만 계속 앞자리를 차지하지 않게 한다. 반응 0인 새 글도 완전히 묻히지 않는다.
-const _decayRank=(p,halfDays)=>(1+_newsScore(p))*Math.pow(0.5,Math.max(0,Date.now()-p.ts)/(halfDays*DAY));
+const _decayRank=(p,halfDays)=>(1+_newsScore(p))*_ckBonus(p)*Math.pow(0.5,Math.max(0,Date.now()-p.ts)/(halfDays*DAY));
+// ── 보여주는 순서 다듬기(12-19 사용자 결정) ──
+//  ① 사진 있는 글 먼저 ② 그 안에서 이미 본 글은 뒤로 ③ (mix) 핀 줄과 모먼트 줄을 각자 순위대로 두고, 다음에 어느 쪽을 꺼낼지는
+//  남은 수에 비례해 무작위. 무작위는 _feedMixSeed로 정해져서 좋아요 등으로 다시 그려도 그대로고, 새로고침·앱을 다시 열 때만 바뀐다.
+//  '본 글'도 새로고침 때 찍어 둔 것(_seenSnap)으로 판단한다 — 보는 도중에 글이 아래로 튀지 않게.
+let _seenSnap=null;
+function _seenLoad(){ const o=S.g('seenPosts',{}); const lim=Date.now()-7*DAY; Object.keys(o).forEach(k=>{ if(o[k]<lim) delete o[k]; }); return o; }
+function _seenTake(){ _seenSnap=new Set(Object.keys(_seenLoad())); }
+function _feedArrange(list, salt, mix){
+  if(!_seenSnap) _seenTake();
+  let x=((_feedMixSeed||1) ^ [...String(salt||'')].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7))>>>0 || 1;
+  const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
+  const mixK=a=>{
+    if(!mix) return a;
+    const P=a.filter(p=>p.kind!=='moment'), M=a.filter(p=>p.kind==='moment'), out=[];
+    while(P.length||M.length) out.push((rnd()*(P.length+M.length)<P.length ? P : M).shift() || (P.length?P:M).shift());
+    return out;
+  };
+  const ph=p=>_postImgs(p).length>0, seen=p=>_seenSnap.has(String(p.id));
+  const part=a=>mixK(a.filter(p=>!seen(p))).concat(mixK(a.filter(seen)));
+  return part(list.filter(ph)).concat(part(list.filter(p=>!ph(p))));
+}
+// 본 글 기록: 피드 카드가 화면에 60% 넘게 1초 이상 보이면 '본 글'(기기에 7일 기억, 'seenPosts')
+let _seenIO=null;
+function _seenWatch(root){
+  if(!('IntersectionObserver' in window) || !root) return;
+  if(!_seenIO) _seenIO=new IntersectionObserver(es=>es.forEach(e=>{
+    const el=e.target;
+    if(e.isIntersecting){ el._seenT=setTimeout(()=>{ const id=el.dataset.pid||el.id.replace(/^pc-/,''); if(!id) return;
+        const o=_seenLoad(); o[id]=Date.now(); const ks=Object.keys(o); if(ks.length>600) ks.sort((a,b)=>o[a]-o[b]).slice(0,ks.length-600).forEach(k=>delete o[k]);
+        S.s('seenPosts',o); _seenIO.unobserve(el); },1000); }
+    else clearTimeout(el._seenT);
+  }),{threshold:0.6});
+  root.querySelectorAll('.post-card').forEach(el=>_seenIO.observe(el));
+}
 // 전국 인기 개별 게시물(친구 글·핫플 묶음에 든 글 제외)
 function _hotPosts(excludeIds, keepFn){
   const now=Date.now();
@@ -248,7 +287,7 @@ function _hotPosts(excludeIds, keepFn){
       && !(excludeIds&&excludeIds.has(p.id))
       && _validLatLng(p.lat,p.lng)
       && (!keepFn || keepFn(p)))
-    .sort((a,b)=>_newsScore(b)-_newsScore(a)||b.ts-a.ts)
+    .sort((a,b)=>(1+_newsScore(b))*_ckBonus(b)-(1+_newsScore(a))*_ckBonus(a)||b.ts-a.ts)
     .slice(0,14);
 }
 // 게시물이 많이 쌓인 장소(핫플레이스) — 장소명(p.place) 기준으로 묶어 N개 이상만
@@ -537,6 +576,8 @@ function renderNewsFeed(targetEl, opts){
   const nearFest = g => fests.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=(g.radius||300));
   for(let i=popular.length-1;i>=0;i--) if(nearFest(popular[i])) popular.splice(i,1);
   for(let i=trending.length-1;i>=0;i--) if(nearFest(trending[i])) trending.splice(i,1);
+  // 묶음 안 글 순서(12-19): 사진 먼저·본 글 뒤로·핀/모먼트 섞기. _mkHotSection은 이 순서 그대로 앞 8개를 싣는다.
+  fests.concat(popular, trending).forEach(g=>{ g.posts=_feedArrange(g.posts||[], g.key, true); });
   const inSec=new Set();                          // 섹션 캐러셀에 실제로 실리는 글만 일반 글에서 중복 제외
   fests.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   popular.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
@@ -553,7 +594,8 @@ function renderNewsFeed(targetEl, opts){
   const used=new Set([...nearIds, ...followed.map(p=>p.id), ...inSec]);
   const hotPosts=_hotPosts(used, inLocal);     // 내 주변 인기 글
 
-  const items=_mixNewsItems(nearRecent.concat(followed).concat(hotPosts), popular, trending, fests);
+  // 일반 글(12-19): 각 무리 안에서 사진 먼저·본 글 뒤로. 점수로 고른 무리(전국 인기·지역 피드)는 핀/모먼트를 따로 순위 매겨 섞는다.
+  const items=_mixNewsItems(_feedArrange(nearRecent,'near',!!RG).concat(_feedArrange(followed,'fol',false)).concat(_feedArrange(hotPosts,'hot',true)), popular, trending, fests);
 
   _newsHotPlaces=popular.slice(0,8);
   _newsList=items.filter(it=>it.type==='post').map(it=>it.data);
@@ -588,6 +630,7 @@ function renderNewsFeed(targetEl, opts){
     frag.appendChild(mkCard(it.data));
   });
   feed.appendChild(frag);
+  _seenWatch(feed);
 }
 // 서브모드 피드(핫플/명소 '게시물 더보기'): 그 범위 안 게시물만, 일반 카드로. 상단에 작은 헤더(이름 · N개).
 // 장소·축제 공용 정보 머리 — 장소 페이지와 축제 피드가 같은 모양을 쓴다.
@@ -738,7 +781,7 @@ function openFest(id){
   homeEnterSubMode('fest',key);
 }
 let _feedMixSeed=Math.floor(Math.random()*1e9);
-function _feedMixReroll(){ _feedMixSeed=Math.floor(Math.random()*1e9); }
+function _feedMixReroll(){ _feedMixSeed=Math.floor(Math.random()*1e9); _seenTake(); }
 function _mixSecOrder(secs){
   let x=(_feedMixSeed||1)>>>0; const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
   const pool=secs.slice();
