@@ -257,7 +257,11 @@ function _feedArrange(list, salt, mix){
   const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
   const mixK=a=>{
     if(!mix) return a;
-    const P=a.filter(p=>p.kind!=='moment'), M=a.filter(p=>p.kind==='moment'), out=[];
+    // 모먼트는 점수 없이 무작위(12-19 사용자 결정) — 반응이 쌓일 시간이 없어서 점수로 세우면 먼저 올린 것만 위에 남는다.
+    //  단 새 모먼트일수록 앞에 올 확률이 높다(무게 = 남은 시간 비율 + 0.25, 곧 사라질 것도 아주 묻히지는 않음).
+    const P=a.filter(p=>p.kind!=='moment'), out=[];
+    const M=a.filter(p=>p.kind==='moment').map(p=>{ const w=Math.max(0,1-(Date.now()-p.ts)/DAY)+0.25; return {p,k:Math.pow(rnd()||1e-9,1/w)}; })
+      .sort((u,v)=>v.k-u.k).map(o=>o.p);
     while(P.length||M.length) out.push((rnd()*(P.length+M.length)<P.length ? P : M).shift() || (P.length?P:M).shift());
     return out;
   };
@@ -287,8 +291,7 @@ function _hotPosts(excludeIds, keepFn){
       && !(excludeIds&&excludeIds.has(p.id))
       && _validLatLng(p.lat,p.lng)
       && (!keepFn || keepFn(p)))
-    .sort((a,b)=>(1+_newsScore(b))*_ckBonus(b)-(1+_newsScore(a))*_ckBonus(a)||b.ts-a.ts)
-    .slice(0,14);
+    .sort((a,b)=>(1+_newsScore(b))*_ckBonus(b)-(1+_newsScore(a))*_ckBonus(a)||b.ts-a.ts);   // 자르기는 섞은 뒤(renderNewsFeed) — 모먼트가 점수로 미리 걸러지지 않게
 }
 // 게시물이 많이 쌓인 장소(핫플레이스) — 장소명(p.place) 기준으로 묶어 N개 이상만
 function _computeHotPlaces(){
@@ -595,7 +598,7 @@ function renderNewsFeed(targetEl, opts){
   const hotPosts=_hotPosts(used, inLocal);     // 내 주변 인기 글
 
   // 일반 글(12-19): 각 무리 안에서 사진 먼저·본 글 뒤로. 점수로 고른 무리(전국 인기·지역 피드)는 핀/모먼트를 따로 순위 매겨 섞는다.
-  const items=_mixNewsItems(_feedArrange(nearRecent,'near',!!RG).concat(_feedArrange(followed,'fol',false)).concat(_feedArrange(hotPosts,'hot',true)), popular, trending, fests);
+  const items=_mixNewsItems(_feedArrange(nearRecent,'near',!!RG).concat(_feedArrange(followed,'fol',false)).concat(_feedArrange(hotPosts,'hot',true).slice(0,14)), popular, trending, fests);
 
   _newsHotPlaces=popular.slice(0,8);
   _newsList=items.filter(it=>it.type==='post').map(it=>it.data);
