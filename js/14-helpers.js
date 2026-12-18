@@ -73,6 +73,45 @@ function closeM(id){
   if(id==='crop') _cleanupCrop();
 }
 
+// 게시물 상세 창: 아래로 밀어서 닫기(12-19 사용자 결정). 맨 위 손잡이·제목 줄에서, 또는 글이 맨 위까지 올라와 있을 때 아래로 끌면
+//  창이 손가락을 따라 내려오고, 110px 넘게(또는 휙) 내리면 닫힌다(= ✕·뒤로가기와 같은 history.back()). 덜 내리면 제자리로.
+function _sheetSwipeInit(){
+  const ov=document.getElementById('mo-detail'); if(!ov || ov._swipe) return; ov._swipe=true;
+  const md=ov.querySelector('.modal'), body=ov.querySelector('.m-body'); if(!md) return;
+  let sx=0, sy=0, t0=0, mode=null, dy=0;   // mode: null=아직 모름, 'drag'=창을 끄는 중, 'no'=이 손가락은 상관없음
+  const reset=()=>{ md.style.transition='transform .2s ease-out'; md.style.transform=''; setTimeout(()=>{ md.style.transition=''; },220); };
+  md.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){ mode='no'; return; }
+    const p=e.touches[0]; sx=p.clientX; sy=p.clientY; t0=Date.now(); dy=0;
+    const inBody = body && body.contains(e.target);
+    const inInput = e.target.closest && e.target.closest('.cmt-input-row');
+    mode = (inInput || (inBody && body.scrollTop>0)) ? 'no' : null;
+  },{passive:true});
+  md.addEventListener('touchmove',e=>{
+    if(mode==='no') return;
+    const p=e.touches[0], mx=p.clientX-sx, my=p.clientY-sy;
+    if(mode===null){
+      if(Math.abs(mx)<8 && Math.abs(my)<8) return;
+      mode = (my>0 && Math.abs(my)>Math.abs(mx)*1.2) ? 'drag' : 'no';   // 옆으로 넘기기(사진)·위로 올리기는 그대로 둔다
+      if(mode==='drag') md.style.transition='none';
+    }
+    if(mode!=='drag') return;
+    if(e.cancelable) e.preventDefault();
+    dy=Math.max(0,my); md.style.transform='translateY('+dy+'px)';
+  },{passive:false});
+  const end=()=>{
+    if(mode!=='drag'){ mode=null; return; }
+    mode=null;
+    const fast = dy>50 && dy/Math.max(1,Date.now()-t0) > 0.4;
+    if(dy>110 || fast){
+      md.style.transition='transform .18s ease-in'; md.style.transform='translateY(100%)';
+      setTimeout(()=>{ if(ov.classList.contains('on')) history.back(); md.style.transition=''; md.style.transform=''; },180);
+    } else reset();
+  };
+  md.addEventListener('touchend',end); md.addEventListener('touchcancel',end);
+}
+document.addEventListener('DOMContentLoaded',_sheetSwipeInit); if(document.readyState!=='loading') setTimeout(_sheetSwipeInit,0);
+
 let _toastT=null;
 function toast(msg){
   const el=document.getElementById('toast');
