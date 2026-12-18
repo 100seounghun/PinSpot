@@ -342,7 +342,10 @@ function _mkHotSection(g, type){
   sec.className='hp-sec';
   sec.dataset.lat=g.lat; sec.dataset.lng=g.lng;
   if(type==='hot') sec.dataset.hot=g.key; else sec.dataset.popular=g.key;
-  const posts=(g.posts||[]).slice(0,8);
+  // 묶음에서는 사진 있는 글을 먼저(12-19 사용자 결정): 사람들은 사진을 보려고 옆으로 넘기는데, 사진 없는 글이 끼면 묶음 높이가
+  //  줄었다 늘었다 해서 아래 글이 오르내린다. 사진 있는 글끼리·없는 글끼리의 순서(인기·최신)는 그대로 둔다.
+  const _all=(g.posts||[]);
+  const posts=_all.filter(p=>_postImgs(p).length).concat(_all.filter(p=>!_postImgs(p).length)).slice(0,8);
   if(posts[0]) sec.dataset.curPid=posts[0].id;
   let head;
   if(type==='hot'){
