@@ -1481,7 +1481,7 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .pc-sub{font-size:13px;color:var(--text3)}
 .pk-badge,.pk-badge.moment,.pk-badge.pin,.pk-badge.area{background:none;color:var(--text3);font-size:13px;font-weight:400;padding:0;margin-left:2px}
 /* 글·댓글의 체크인 표시 = 글자 대신 체크인 핀 그림(지도의 체크인 핀과 같은 모양, 12-18 사용자 결정). 글자는 화면 읽어주기용으로만 남김 */
-.here-badge,.here-badge.sm{display:inline-block;width:17px;height:17px;padding:0;margin-left:4px;border-radius:0;font-size:0;line-height:0;letter-spacing:0;color:transparent;overflow:hidden;vertical-align:middle;position:relative;top:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22s7-6.3 7-12.2a7 7 0 1 0-14 0C5 15.7 12 22 12 22Z' fill='%23fff' stroke='%237A22A8' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M8.8 9.9l2.3 2.3 4.1-4.6' fill='none' stroke='%237A22A8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.here-badge,.here-badge.sm{display:inline-block;width:13px;height:17px;padding:0;margin-left:4px;border-radius:0;font-size:0;line-height:0;letter-spacing:0;color:transparent;overflow:hidden;vertical-align:middle;position:relative;top:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 34'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23C359E5'/%3E%3Cstop offset='1' stop-color='%238E2FC9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z' fill='url(%23g)'/%3E%3Cpath d='M8.2 13.6L11.6 17L18 10' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .pc-acts{gap:0}
 .pc-acts .act-btn{padding:9px 7px;color:var(--text)}
 .pc-acts .act-btn .ic{width:25px;height:25px;stroke-width:2}
@@ -1586,3 +1586,6 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 /* 묶음 칸 안이 위아래로 밀리지 않게(12-19 고장 수정): 옆으로 넘기는 칸(overflow-x:auto)은 위아래로도 스크롤이 생겨서,
    칸 높이를 지금 글에 맞춰 줄인 뒤 더 긴 글이 옆에 있으면 손가락을 살짝 내릴 때 칸 안이 올라가 아래가 비었다. */
 .hp-cards{overflow-y:hidden;overscroll-behavior-x:contain}
+/* 묶음 머리의 핀마크 수 앞 작은 핀 = 지도 핀마크와 같은 꽉 찬 보라 + 흰 북마크(12-19 B안) */
+.hp-stats .ic-pm path:first-child{fill:#9B3FD6;stroke:#9B3FD6}
+.hp-stats .ic-pm .pm-h{fill:#fff;stroke:none}

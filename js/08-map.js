@@ -760,13 +760,14 @@ function homeEvtPinTap(id){ _markHomePinTap(); openEvtDetail(id, true); }
 const _PIN_SPEC={
   // 핀·모먼트는 전체가 진한 단색이라 가볼만한곳(밝은 얼굴/건물)보다 무겁게 보임 → 표시 px를 더 작게 잡아
   // 실제 지도에서 네 마커가 시각적으로 같은 크기로 보이도록 맞춘다.
-  pin:    {w:90,h:104,tip:[45,100],disp:30},   // 물방울 아래 꼭짓점(45,100)
-  moment: {w:90,h:104,tip:[45,100],disp:30},   // 모먼트 = 같은 물방울(안쪽 아이콘만 번개)
-  checkin:{w:22,h:29,tip:[11,28]},      // 물방울 꼬리 끝(하단 중앙) · 조금 작게
-  saved:  {w:22,h:29,tip:[11,28]},      // 핀마크(장소 저장) — 체크인 핀과 같은 크기, 안에 북마크
+  // 12-19 사용자 결정(B안): 로고와 같은 물방울(26×34)로 통일하고, 크기도 모두 같게·조금 작게(가로 22px).
+  pin:    {w:26,h:34,tip:[13,33],disp:22},
+  moment: {w:26,h:34,tip:[13,33],disp:22},
+  checkin:{w:26,h:34,tip:[13,33],disp:22},
+  saved:  {w:26,h:34,tip:[13,33],disp:22},
   search: {w:26,h:34,tip:[13,33]},
   flag:   {w:32,h:38,tip:[7.5,36]},     // 깃대 밑동(왼쪽 하단) — 하단 중앙 아님
-  evt:    {w:90,h:112,tip:[45,108]}     // 가볼만한 곳 커스텀 핀(viewBox 비율) — 뾰족한 끝(45,108)이 좌표
+  evt:    {w:26,h:34,tip:[13,33],disp:22}   // 축제도 같은 물방울(보라 + 흰 깃발, 12-19 B안)
 };
 const _RING_COLOR={mine:'#FF3B30',active:'#F97316',preview:'#3B82F6'};
 // 링 pad·stroke는 '화면 px' 기준(모든 마커 공통 두께). shape별 표시 스케일로 viewBox 단위로 환산한다.
@@ -783,7 +784,22 @@ function _pinAnchor(shape, ringed){
 // 본체 path + 흰색 아이콘. ringPath는 '내 글/활성' 링을 그릴 때 본체와 동일하게 겹쳐 그릴 path.
 // ※ SVG 스펙: "보라색이 두드러지지 않게 — 외곽선 보라, 안은 흰색". 핀=보라 점 세 개 / 모먼트=노란 번개 / 체크인=보라 체크.
 const PIN_OUT='#7A22A8', PIN_IN='#FFFFFF', PIN_BOLT='#F5B400';
+// ── 12-19 사용자 결정(B안): 지도 표시는 로고와 같은 '꽉 찬 그라데이션 물방울 + 흰 기호' ──
+//  핀=보라+흰 점 셋 / 모먼트=노랑+흰 번개 / 체크인=보라+흰 체크 / 핀마크=보라+흰 북마크 / 축제=보라+흰 깃발. 크기는 모두 같다.
+//  그라데이션은 SVG마다 같은 내용으로 넣는다(id가 겹쳐도 내용이 같아 문제없음, 지도 묶음 그림(embed)에서도 그대로 보임).
+const _LOGO_D="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z";
+const _PS_DEFS='<defs><linearGradient id="psP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C359E5"/><stop offset="1" stop-color="#8E2FC9"/></linearGradient><linearGradient id="psY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#F5A300"/></linearGradient></defs>';
+const _PS_SYM={
+  pin:'<circle cx="8.5" cy="13.5" r="1.8" fill="#fff"/><circle cx="13" cy="13.5" r="1.8" fill="#fff"/><circle cx="17.5" cy="13.5" r="1.8" fill="#fff"/>',
+  moment:'<path d="M14.4 6.2 L8.6 15 H12.6 L11.2 21.4 L17.6 12.2 H13.6 Z" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>',
+  checkin:'<path d="M8.2 13.6L11.6 17L18 10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  saved:'<path d="M9.4 8h7.2v10l-3.6-2.7L9.4 18Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>',
+  evt:'<path d="M9.6 20V7" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M10.2 7.4C13 6 14.6 9 18 7.6V14C14.6 15.4 13 12.4 10.2 13.8Z" fill="#fff"/>'
+};
 function _pinShape(kind, opts){
+  if(_PS_SYM[kind]){
+    return {ringPath:_LOGO_D, body:`${_PS_DEFS}<path d="${_LOGO_D}" fill="url(#${kind==='moment'?'psY':'psP'})"/>`, icon:_PS_SYM[kind]};
+  }
   const grad=opts.grad||'url(#sunsetGrad)';
   const bs='stroke="#fff" stroke-width="1.5"';
   if(kind==='pin'){
@@ -835,14 +851,13 @@ function _evtMarkerSVG(indoor){
 // 흰 테두리(1.5px)는 그대로 위에 그려 → 링이 흰 테두리 바깥으로 ~1.25px만 삐져나온다.
 function _pinSVG(kind, opts){
   opts=opts||{};
-  if(kind==='festival') return _evtMarkerSVG(!!opts.indoor);   // 가볼만한 곳 = 전용 커스텀 마커(실내/실외)
-  const shape=kind;
+  const shape=(kind==='festival')?'evt':kind;   // 축제 = 보라 물방울 + 흰 깃발(12-19 B안 — 예전 주황 얼굴·초록 건물 그림은 안 씀)
   const s=_PIN_SPEC[shape]||_PIN_SPEC.pin;
   const scale=_dispScale(s);
   // 핀·모먼트는 사용자 지정 보라 그라데이션(mkPost), 그 외는 브랜드 그라데이션. embed(data-URI)는 #pg 인라인.
   const grad = opts.embed ? 'url(#pg)'
     : ((kind==='pin'||kind==='moment') ? 'url(#mkPost)' : 'url(#sunsetGrad)');
-  const parts=_pinShape(kind, {grad, indoor:opts.indoor});
+  const parts=_pinShape(shape, {grad, indoor:opts.indoor});
   const ringCol = opts.ring ? _RING_COLOR[opts.ring] : null;
   const padVB = (ringCol && parts.ringPath) ? _RING_PAD_PX/scale : 0;   // 링 pad(viewBox 단위)
   const strokeVB = _RING_STROKE_PX/scale;                               // 링 stroke(viewBox 단위)
@@ -853,7 +868,8 @@ function _pinSVG(kind, opts){
   // embed용 #pg: 핀·모먼트만 embed(클러스터)되므로 보라 그라데이션으로 인라인.
   const defs = opts.embed ? `<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a97bde"/><stop offset="1" stop-color="#6a2fb0"/></linearGradient></defs>` : '';
   const Wpx=Wv*scale, Hpx=Hv*scale;   // 실제 표시 px(viewBox는 원본 단위 유지 → 앵커/오프셋 정확)
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Wpx}" height="${Hpx}" viewBox="0 0 ${Wv} ${Hv}">${defs}${g}</svg>`;
+  const sh = _PS_SYM[shape] ? ' style="overflow:visible;filter:drop-shadow(0 1.5px 2.5px rgba(70,10,100,.35))"' : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Wpx}" height="${Hpx}" viewBox="0 0 ${Wv} ${Hv}"${sh}>${defs}${g}</svg>`;
 }
 // 마커 래퍼 HTML(탭·말풍선·강조). setContent로도 재사용 → viewBox 불변(ring/indoor 고정)이라 앵커 안 흔들림.
 function _brandPinHtml(kind, opts){
