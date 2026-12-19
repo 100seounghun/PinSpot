@@ -399,9 +399,12 @@ function _mkHotSection(g, type){
     </div>`;
   } else if(type==='fest'){
     const ev=g.ev||{};
+    // 핀마크 수(12-19 사용자 결정): 인기 명소 묶음과 같은 모양(핀마크 그림 + 숫자). 축제 화면의 핀마크 숫자와 같은 값. 0이면 안 보임.
+    const fGo=(_groupStats(g).saves||0)+((typeof _festIsSaved==='function'&&_festIsSaved(g))?1:0);
     head=`<div class="hp-sec-head">
       <span class="hp-tag fest">🎪 ${g.near?'내 주변 축제':'festival'}</span>
       <span class="hp-sec-name">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>
+      ${fGo?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
       <button class="hp-more" onclick="homeEnterSubMode('fest','${g.key}')">더보기</button>
     </div>`;
   } else {
