@@ -1576,3 +1576,13 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .news-reco{padding-bottom:0}
 .hp-sec{padding-bottom:0}
 .news-reco{background:#fff;padding-top:4px;margin-top:0}
+
+/* 글 상세: 저장·공유·좋아요가 사진 아래 한 줄로(12-19 사용자 결정, js/07-profile.js openDetail). 순서 = 좋아요·댓글·공유 … 저장(오른쪽 끝) */
+#mo-detail .dt-acts{display:flex;align-items:center;gap:16px;padding:10px 16px 6px}
+#mo-detail .dt-acts .act-btn{padding:4px 0;color:var(--text);gap:5px}
+#mo-detail .dt-acts .act-btn .ic{width:25px;height:25px}
+#mo-detail .dt-acts .act-n{font-size:15px;font-weight:700}
+#mo-detail .dt-acts .bm-btn{margin-left:auto}
+/* 묶음 칸 안이 위아래로 밀리지 않게(12-19 고장 수정): 옆으로 넘기는 칸(overflow-x:auto)은 위아래로도 스크롤이 생겨서,
+   칸 높이를 지금 글에 맞춰 줄인 뒤 더 긴 글이 옆에 있으면 손가락을 살짝 내릴 때 칸 안이 올라가 아래가 비었다. */
+.hp-cards{overflow-y:hidden;overscroll-behavior-x:contain}
