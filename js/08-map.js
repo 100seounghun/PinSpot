@@ -798,7 +798,9 @@ const _PS_SYM={
 };
 function _pinShape(kind, opts){
   if(_PS_SYM[kind]){
-    return {ringPath:_LOGO_D, body:`${_PS_DEFS}<path d="${_LOGO_D}" fill="url(#${kind==='moment'?'psY':'psP'})"/>`, icon:_PS_SYM[kind]};
+    // 색(psP 보라·psY 노랑)은 index.html 맨 위 한 곳에만 둔다(12-20 고장 수정): 핀마다 같은 이름으로 넣으면 문서의 '첫 번째'를 쓰는데,
+    //  그게 숨겨진 화면 안에 있으면 색이 안 칠해져 흰 기호만 남았다(축제 [글쓰기] 지도에서 핀이 안 보이던 원인). 그림 파일(embed)로 만들 때만 안에 넣는다.
+    return {ringPath:_LOGO_D, body:`${opts.embed?_PS_DEFS:''}<path d="${_LOGO_D}" fill="url(#${kind==='moment'?'psY':'psP'})"/>`, icon:_PS_SYM[kind]};
   }
   const grad=opts.grad||'url(#sunsetGrad)';
   const bs='stroke="#fff" stroke-width="1.5"';
@@ -857,7 +859,7 @@ function _pinSVG(kind, opts){
   // 핀·모먼트는 사용자 지정 보라 그라데이션(mkPost), 그 외는 브랜드 그라데이션. embed(data-URI)는 #pg 인라인.
   const grad = opts.embed ? 'url(#pg)'
     : ((kind==='pin'||kind==='moment') ? 'url(#mkPost)' : 'url(#sunsetGrad)');
-  const parts=_pinShape(shape, {grad, indoor:opts.indoor});
+  const parts=_pinShape(shape, {grad, indoor:opts.indoor, embed:!!opts.embed});
   const ringCol = opts.ring ? _RING_COLOR[opts.ring] : null;
   const padVB = (ringCol && parts.ringPath) ? _RING_PAD_PX/scale : 0;   // 링 pad(viewBox 단위)
   const strokeVB = _RING_STROKE_PX/scale;                               // 링 stroke(viewBox 단위)

@@ -49,7 +49,7 @@ window.addEventListener('error', function(ev){
 <script type="text/javascript"
   src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a332b7225ab4479b33ca81a14a2a20fb&libraries=services,clusterer&autoload=false"
   onerror="window._kakaoErr='SDK 스크립트 로드 실패 — 네트워크 오류이거나 브라우저가 차단했습니다.'"></script>
-<link rel="stylesheet" href="css/app.css?v=12201312">
+<link rel="stylesheet" href="css/app.css?v=12201320">
 <style>
 /* SVG 그라데이션을 가리키는 규칙만 여기 둔다(바깥 CSS 파일에 두면 url(#…) 주소가 틀어짐) */
 .act-btn.share-anim .ic-share{stroke:url(#sunsetGrad);animation:sharePulse .5s ease}
@@ -63,6 +63,9 @@ window.addEventListener('error', function(ev){
     <stop offset="0" stop-color="#C359E5"/>
     <stop offset="1" stop-color="#8E2FC9"/>
   </linearGradient>
+  <!-- 지도 표시(B안 꽉 찬 물방울) 색 — 보라(psP)·모먼트 노랑(psY). 여기 한 곳에만 둔다(js/08-map.js _pinShape, 12-20) -->
+  <linearGradient id="psP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C359E5"/><stop offset="1" stop-color="#8E2FC9"/></linearGradient>
+  <linearGradient id="psY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#F5A300"/></linearGradient>
   <!-- 게시물 마커(핀·모먼트) 보라 그라데이션 -->
   <linearGradient id="mkPost" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#a97bde"/><stop offset="1" stop-color="#6a2fb0"/>
@@ -236,7 +239,7 @@ window.addEventListener('error', function(ev){
     <button class="ck-recent-link" id="ckRecentLink" onclick="toggleCkPlaceList()" style="display:none">전에 체크인한 곳에서 고르기 <span id="ckRecentCar">▾</span></button>
     <div class="ck-pin-hint" id="ckPinHint" style="display:none">핀은 체크인하지 않아도 올릴 수 있어요</div>
     <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
-    <!-- ③ 지도: 글이 찍힐 위치. 위 검색창(검색 후 위치 설정) · 탭하면 지도에서 고르기 -->
+    <!-- ③ 지도: 글이 찍힐 위치. 위 검색창(검색 후 위치 설정) · 지도는 끌기·확대로 둘러보기만(위치는 그대로), 위치 바꾸기는 아래 '변경 ›' (12-20 사용자 결정) -->
     <div class="mk-map-wrap" id="mkMapWrap">
       <div id="postMap"></div>
       <div class="mk-map-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="mkSearchInp" type="text" placeholder="검색해서 게시물 위치 설정" autocomplete="off" oninput="_mkSearch(this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();_mkSearch(this.value,true);}"></div>
@@ -246,7 +249,6 @@ window.addEventListener('error', function(ev){
         <span id="locTxt" style="flex:1">위치 확인 중…</span>
         <span id="locRowTag" style="font-size:11px;color:var(--text2);font-weight:700;margin-left:4px">지도에서 변경 ›</span>
       </div>
-      <div class="mk-map-tap" onclick="openLocPicker()"></div>
     </div>
     <!-- ④ 글: 아바타 옆에 테두리 없이 -->
     <div class="mk-compose" onclick="_ckNudge()"><div class="av s" id="pfAv"></div><span id="pfName" style="display:none">사용자</span>
@@ -718,7 +720,7 @@ window.addEventListener('error', function(ev){
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-20 13:12</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-20 13:20</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -1090,21 +1092,21 @@ window.addEventListener('error', function(ev){
   </div>
 </div>
 
-<script src="js/01-core.js?v=12201312"></script>
-<script src="js/02-festival-data.js?v=12201312"></script>
-<script src="js/03-base.js?v=12201312"></script>
-<script src="js/04-feed.js?v=12201312"></script>
-<script src="js/05-write.js?v=12201312"></script>
-<script src="js/06-social.js?v=12201312"></script>
-<script src="js/07-profile.js?v=12201312"></script>
-<script src="js/08-map.js?v=12201312"></script>
-<script src="js/09-locpick-festival.js?v=12201312"></script>
-<script src="js/10-demo.js?v=12201312"></script>
-<script src="js/11-settings.js?v=12201312"></script>
-<script src="js/12-festival-screen.js?v=12201312"></script>
-<script src="js/13-people.js?v=12201312"></script>
-<script src="js/14-helpers.js?v=12201312"></script>
-<script src="js/15-search.js?v=12201312"></script>
-<script src="js/16-messages.js?v=12201312"></script>
+<script src="js/01-core.js?v=12201320"></script>
+<script src="js/02-festival-data.js?v=12201320"></script>
+<script src="js/03-base.js?v=12201320"></script>
+<script src="js/04-feed.js?v=12201320"></script>
+<script src="js/05-write.js?v=12201320"></script>
+<script src="js/06-social.js?v=12201320"></script>
+<script src="js/07-profile.js?v=12201320"></script>
+<script src="js/08-map.js?v=12201320"></script>
+<script src="js/09-locpick-festival.js?v=12201320"></script>
+<script src="js/10-demo.js?v=12201320"></script>
+<script src="js/11-settings.js?v=12201320"></script>
+<script src="js/12-festival-screen.js?v=12201320"></script>
+<script src="js/13-people.js?v=12201320"></script>
+<script src="js/14-helpers.js?v=12201320"></script>
+<script src="js/15-search.js?v=12201320"></script>
+<script src="js/16-messages.js?v=12201320"></script>
 </body>
 </html>

@@ -1589,3 +1589,6 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 /* 묶음 머리의 핀마크 수 앞 작은 핀 = 지도 핀마크와 같은 꽉 찬 보라 + 흰 북마크(12-19 B안) */
 .hp-stats .ic-pm path:first-child{fill:#9B3FD6;stroke:#9B3FD6}
 .hp-stats .ic-pm .pm-h{fill:#fff;stroke:none}
+
+/* 글쓰기 지도(12-20): 끌어서 핀이 위로 올라가도 검색창·위치 줄 아래로 지나가게 — 지도 안의 핀 겹침을 지도 안에 가둔다 */
+#postMap{isolation:isolate}

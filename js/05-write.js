@@ -617,7 +617,7 @@ function _initPostMap(){
   _whenKakao(()=>{
     const el=document.getElementById('postMap'); if(!el) return;
     if(!postMapObj){ const c=_pinTargetLoc()||LOC||{lat:37.5172,lng:127.0473}; postMapObj=new kakao.maps.Map(el,{center:kll(c.lat,c.lng),level:4}); }
-    setTimeout(()=>{ if(postMapObj){ postMapObj.relayout(); _updatePostMap(); } },120);
+    setTimeout(()=>{ if(postMapObj){ postMapObj.relayout(); postMapObj._ctrKey=null; _updatePostMap(); } },120);
   });
 }
 function _updatePostMap(){
@@ -629,7 +629,10 @@ function _updatePostMap(){
   const c=_pinTargetLoc(); if(!c) return;
   if(postMapMarker){ try{ postMapMarker.setMap(null); }catch(e){} postMapMarker=null; }
   postMapMarker=_placePin(postMapObj,c.lat,c.lng,postKind==='moment'?'moment':'pin',{active:true},7);
-  postMapObj.setCenter(kll(c.lat,c.lng));
+  // 지도는 끌기·확대로 둘러볼 수 있다(12-20 사용자 결정). 글 위치가 '바뀔 때'만 그 핀을 가운데로 다시 맞춘다 —
+  //  같은 위치로 다시 불릴 때(종류 바꾸기·위치 새로고침 등)는 사용자가 옮겨 둔 화면을 그대로 둔다.
+  const key=c.lat.toFixed(6)+','+c.lng.toFixed(6);
+  if(postMapObj._ctrKey!==key){ postMapObj._ctrKey=key; postMapObj.setLevel(4); postMapObj.setCenter(kll(c.lat,c.lng)); }
 }
 // 위치 정밀도: 'spot'(이 지점 — 지도에 정확히 핀) | 'area'(이 동네 — 정확 위치 없이 동네 전체)
 let postScope='spot';
