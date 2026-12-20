@@ -1066,9 +1066,13 @@ function _bindHomeFeedScroll(){
 }
 // 지도 스케일 선호(SVG 스펙: "어떤 사람은 확대해서, 어떤 사람은 축소해서 보고 싶기 때문에 선택 가능하게") — 카카오 레벨 1(가까움)~9(멀리)
 let _mapScalePref=S.g('mapLevel',4);
+// 글을 따라갈 때 지도 확대 정도: '어디인지' 알아볼 수 있게 동네 이름·골목이 보이는 정도보다 멀리 가지 않는다(12-20 사용자: 구 단위로 너무 넓게 보여 쓸모없음).
+//  카카오 지도 5단계 ≈ 동 이름과 큰길이 보이는 정도. 스케일 설정이 이보다 넓어도 글을 따라갈 땐 5까지만.
+const FOCUS_MAX_LEVEL=5;
+function _focusLevel(){ return Math.min(_mapScalePref, FOCUS_MAX_LEVEL); }
 function setMapScalePref(v){
   _mapScalePref=Math.max(1,Math.min(9,+v||4)); S.s('mapLevel',_mapScalePref);
-  if(homeMapObj && _homeActive && _homeActive.type!=='hot'){ homeMapObj.setLevel(_mapScalePref); }
+  if(homeMapObj && _homeActive && _homeActive.type!=='hot'){ homeMapObj.setLevel(_focusLevel()); }
 }
 // 화면 기준선(지도 바로 아래)에 가장 가까운 피드 항목 → 지도 활성 대상으로.
 //   게시물 카드: data-pid · 핫플 섹션: data-hot=key (+ 캐러셀 현재 카드 data-pid) · 인기명소 섹션: data-popular=key
@@ -1127,7 +1131,7 @@ function _homeFocusActive(a, instant){
     if(homeMapObj.getLevel()!==lv) homeMapObj.setLevel(lv);
     const c=kll(a.g.lat,a.g.lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
   } else {
-    if(homeMapObj.getLevel()!==_mapScalePref) homeMapObj.setLevel(_mapScalePref);
+    if(homeMapObj.getLevel()!==_focusLevel()) homeMapObj.setLevel(_focusLevel());
     const c=kll(lat,lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
   }
   refreshHomeMapPins();

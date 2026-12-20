@@ -376,16 +376,16 @@ function _placeRender(){
   _whenKakao(()=>{
     if(_placeCur!==pl) return;
     const el=document.getElementById('placeMap'); if(!el) return;
-    if(!placeMapObj) placeMapObj=_smHandle('place',el,{center:kll(pl.lat,pl.lng),level:_mapScalePref}); else _smSync();
+    if(!placeMapObj) placeMapObj=_smHandle('place',el,{center:kll(pl.lat,pl.lng),level:_focusLevel()}); else _smSync();
     placeMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); placeMapMarkers.length=0;
     _drawMyLoc(placeMapObj, placeMapMarkers); _placeDrawMyMarks();
     const isPop=_computeHotPlaces().some(x=>x.key===g.key);
     placeMapMarkers.push(_placePin(placeMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:isPop},7));
-    const fit=()=>{ if(_placeCur!==pl) return; placeMapObj.relayout(); placeMapObj.setLevel(_mapScalePref); placeMapObj.setCenter(kll(pl.lat,pl.lng)); };
+    const fit=()=>{ if(_placeCur!==pl) return; placeMapObj.relayout(); placeMapObj.setLevel(_focusLevel()); placeMapObj.setCenter(kll(pl.lat,pl.lng)); };
     const from=_placeFrom; _placeFrom=null;
     if(from && _validLatLng(from.lat,from.lng) && dist(from.lat,from.lng,pl.lat,pl.lng)>15){
       placeMapObj.relayout(); placeMapObj.setLevel(from.level); placeMapObj.setCenter(kll(from.lat,from.lng));
-      setTimeout(()=>{ if(_placeCur!==pl) return; try{ placeMapObj.setLevel(_mapScalePref,{animate:true}); placeMapObj.panTo(kll(pl.lat,pl.lng)); }catch(e){ fit(); } },160);
+      setTimeout(()=>{ if(_placeCur!==pl) return; try{ placeMapObj.setLevel(_focusLevel(),{animate:true}); placeMapObj.panTo(kll(pl.lat,pl.lng)); }catch(e){ fit(); } },160);
       setTimeout(fit,1000);
     } else { fit(); setTimeout(fit,120); }
   });
