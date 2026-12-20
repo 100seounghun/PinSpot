@@ -1685,3 +1685,16 @@ body.uprof-open .tbar{z-index:830}
 .mk-near-b{flex:0 0 auto;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:none;background:var(--soft,#F1F1F4);color:#111;font-weight:700;font-size:13px;padding:9px 13px;border-radius:16px;font-family:inherit;cursor:pointer}
 .mk-near-b.on{background:#111;color:#fff}
 
+/* 글쓰기 ③ '미리 보기'(12-21) */
+#s-post .mk-sum-prev{margin-left:auto;border:none;background:none;color:#111;font-weight:800;font-size:13.5px;padding:8px 4px;font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.mkprev-body{pointer-events:none;max-height:62vh;overflow:auto;border-radius:12px;border:1px solid var(--border)}
+.mkprev-acts{display:flex;gap:8px;padding:12px 0 4px}
+.mkprev-acts button{flex:1;border:none;border-radius:12px;padding:13px 0;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer}
+.mkprev-edit{background:var(--soft,#F1F1F4);color:#111}
+.mkprev-post{background:#111;color:#fff}
+/* 글쓰기 ② 장소·시간 스티커: 사진 왼쪽 아래 딱지 + 켜고 끄는 버튼(왼쪽 아래 버튼은 딱지 위로) */
+#s-post .mk-stk{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);color:#111;font-weight:700;font-size:13px;padding:7px 11px;border-radius:16px;max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#s-post .mk-stk svg{width:10px;height:13px;flex:0 0 auto}
+#s-post .mk-stk-tg{position:absolute;left:10px;top:44px;border:none;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:12px;padding:7px 11px;border-radius:15px;font-family:inherit;cursor:pointer}
+#s-post .mk-stk-tg.on{background:rgba(255,255,255,.92);color:#111}
+

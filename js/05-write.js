@@ -519,6 +519,7 @@ function _cleanupCrop(){
 // ② 사진 단계 화면(12-21, 인스타·틱톡처럼): 큰 미리보기 1장 + 아래 작은 사진 줄(고른 순서 번호).
 //  작은 사진 누르기 = 큰 미리보기로 / 큰 미리보기의 [편집] = 자르기·필터·보정 창 / ✕ = 빼기 / 꾹 눌러 끌기 = 순서 바꾸기.
 let _mkPhSel=0;
+const _mkStkPin='<svg viewBox="0 0 26 34" aria-hidden="true"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="#A843D7"/><circle cx="13" cy="13.5" r="4" fill="#fff"/></svg>';
 function _renderImgPreview(){
   const wrap=document.getElementById('imgPrevWrap'), big=document.getElementById('mkPhBig');
   if(!wrap) return;
@@ -527,7 +528,7 @@ function _renderImgPreview(){
   if(big){
     if(!n){ big.className='mk-ph-big empty'; big.style.aspectRatio=''; big.innerHTML=`<div class="mk-ph-empty"><b>사진을 골라 주세요</b><small>사진 없이 올려도 돼요 · 위 [건너뛰기]</small></div>`; }
     else { big.className='mk-ph-big'; big.style.aspectRatio=String(_postRatio||1);
-      big.innerHTML=`<img src="${selImgs[_mkPhSel]}" alt=""><span class="mk-ph-no">${_mkPhSel+1} / ${n}</span><button class="mk-ph-edit" onclick="recropAt(${_mkPhSel})">편집</button><button class="mk-ph-rm" onclick="rmImgAt(${_mkPhSel})" aria-label="이 사진 빼기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`; }
+      big.innerHTML=`<img src="${selImgs[_mkPhSel]}" alt=""><span class="mk-ph-no">${_mkPhSel+1} / ${n}</span>${_mkSticker&&_mkPhSel===0?`<span class="mk-stk">${_mkStkPin}${esc(_mkStickerText())}</span>`:''}<button class="mk-stk-tg${_mkSticker?' on':''}" onclick="mkStickerToggle()">${_mkSticker?'스티커 빼기':'장소·시간 스티커'}</button><button class="mk-ph-edit" onclick="recropAt(${_mkPhSel})">편집</button><button class="mk-ph-rm" onclick="rmImgAt(${_mkPhSel})" aria-label="이 사진 빼기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`; }
   }
   if(!n){ wrap.style.display='none'; wrap.innerHTML=''; }
   else {
@@ -687,12 +688,60 @@ function mkStepBack(){ history.back(); }
 // ③ 글 단계 맨 위: 고른 위치 한 줄 + 사진 작게(누르면 사진 단계로)
 // 앞 단계로 여러 칸 돌아가기: history.go(-2)는 popstate가 한 번만 와서 앱의 뒤로가기 기록과 어긋난다 → 한 칸씩
 function mkBackTo(n){ let k=_mkStep-n; const one=()=>{ if(k-->0 && _mkStep>n){ history.back(); setTimeout(one,80); } }; one(); }
+// 지금 쓰는 글을 '올린 글' 모양으로 만든다(미리 보기용 — 저장하지 않음)
+function _mkDraftPost(){
+  const area=postScope==='area', L=(!area&&postLoc)?postLoc:(LOC||{lat:0,lng:0});
+  return { id:'mkprev', uid:ME.id, uname:ME.name, col:ME.col,
+    txt:(document.getElementById('pta')||{}).value||'', imgs:_mkStickerOn()?selImgs.map((x,i)=>i===0&&_mkStickerPrev?_mkStickerPrev:x):selImgs.slice(), kind:postKind,
+    ir:(selImgs.length && Math.abs(_postRatio-1)>0.01) ? +(+_postRatio).toFixed(4) : undefined,
+    lat:L.lat, lng:L.lng, place:(!area&&postLoc&&postLoc.name)||null, area, here:_ckState()==='done',
+    ts:Date.now(), likes:0, likedBy:[], cmts:[], views:0 };
+}
+function mkPreview(){
+  const txt=((document.getElementById('pta')||{}).value||'').trim();
+  if(!txt && !selImgs.length){ toast('글이나 사진을 넣으면 미리 볼 수 있어요'); return; }
+  const go=()=>{ const body=document.getElementById('mkPrevBody'); if(!body) return;
+    body.innerHTML=''; try{ body.appendChild(mkCard(_mkDraftPost())); }catch(e){ body.innerHTML='<div class="empty"><h4>미리 보기를 만들지 못했어요</h4></div>'; }
+    openM('mkprev'); };
+  if(_mkStickerOn()) _mkStickerMake(go); else go();
+}
+// ── 장소·시간 스티커(12-21 사용자 결정, 틱톡 참고): 첫 사진 왼쪽 아래에 '장소 · 시각' 작은 딱지. 켜면 올릴 때 사진에 그려 넣는다 ──
+let _mkSticker=false, _mkStickerPrev=null;
+function _mkStickerOn(){ return _mkSticker && selImgs.length>0; }
+function _mkStickerText(){
+  const where=(postLoc&&postLoc.name)||((document.getElementById('locTxt')||{}).textContent||'').replace(/\s*근처$/,'')||'여기';
+  const d=new Date(), h=d.getHours(), m=String(d.getMinutes()).padStart(2,'0');
+  return `${where} · ${h<12?'오전':'오후'} ${h%12||12}:${m}`;
+}
+function mkStickerToggle(){ _mkSticker=!_mkSticker; _mkStickerPrev=null; _renderImgPreview(); }
+// 첫 사진에 딱지를 그린 새 그림을 만든다(원본 selImgs[0]은 그대로 두고, 올릴 때만 바꿔 넣는다)
+function _mkStickerMake(cb){
+  if(!_mkStickerOn()){ cb(null); return; }
+  const im=new Image();
+  im.onload=()=>{ try{
+    const W=im.naturalWidth, H=im.naturalHeight, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    const c=cv.getContext('2d'); c.drawImage(im,0,0);
+    const k=W/360, fs=Math.round(13*k), padX=Math.round(11*k), padY=Math.round(7*k), pinW=Math.round(10*k);
+    c.font=`700 ${fs}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+    const t=_mkStickerText(), tw=c.measureText(t).width, bw=padX*2+pinW+Math.round(6*k)+tw, bh=fs+padY*2;
+    const x=Math.round(12*k), y=H-bh-Math.round(12*k), r=bh/2;
+    c.fillStyle='rgba(255,255,255,.94)'; c.beginPath();
+    c.moveTo(x+r,y); c.lineTo(x+bw-r,y); c.arc(x+bw-r,y+r,r,-Math.PI/2,Math.PI/2); c.lineTo(x+r,y+bh); c.arc(x+r,y+r,r,Math.PI/2,Math.PI*1.5); c.fill();
+    const px=x+padX, py=y+padY, ph=fs;   // 작은 핀 그림(지도 핀과 같은 보라)
+    c.fillStyle='#A843D7'; c.beginPath(); c.arc(px+pinW/2, py+pinW/2, pinW/2, Math.PI, 0); c.lineTo(px+pinW/2, py+ph); c.closePath(); c.fill();
+    c.fillStyle='#fff'; c.beginPath(); c.arc(px+pinW/2, py+pinW/2, pinW/5, 0, Math.PI*2); c.fill();
+    c.fillStyle='#111'; c.textBaseline='middle'; c.fillText(t, px+pinW+Math.round(6*k), y+bh/2+1);
+    _mkStickerPrev=cv.toDataURL('image/jpeg',0.88); cb(_mkStickerPrev);
+  }catch(e){ cb(null); } };
+  im.onerror=()=>cb(null); im.src=selImgs[0];
+}
 function _mkRenderSum(){
   const el=document.getElementById('mkSum'); if(!el) return;
   const where=(document.getElementById('locTxt')||{}).textContent||'';
   const pin=`<svg viewBox="0 0 26 34" aria-hidden="true" style="width:10px;height:13px;vertical-align:-.15em;flex:0 0 auto"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg>`;
   const th=selImgs.slice(0,5).map(src=>`<img src="${src}" alt="">`).join('')+(selImgs.length>5?`<span class="mk-sum-more">+${selImgs.length-5}</span>`:'');
   el.innerHTML=`<button class="mk-sum-loc" onclick="mkBackTo(1)">${pin}<span>${esc(where)}</span></button>`+(selImgs.length?`<button class="mk-sum-ph" onclick="history.back()" aria-label="사진 고치기">${th}</button>`:'');
+  el.insertAdjacentHTML('beforeend', `<button class="mk-sum-prev" onclick="mkPreview()">미리 보기</button>`);
 }
 // ③ 글이 찍힐 위치 지도(작은 인라인 지도) — 핀/모먼트 아이콘 1개
 let postMapObj=null, postMapMarker=null;
@@ -737,6 +786,11 @@ function setPostScope(s){
   _refreshPinEligibility();
 }
 function doPost(){
+  // 장소·시간 스티커를 켰으면 첫 사진에 그려 넣은 뒤 올린다
+  if(_mkStickerOn()){ _mkStickerMake(out=>{ if(out) selImgs[0]=out; _mkSticker=false; _mkStickerPrev=null; _doPostNow(); }); return; }
+  _doPostNow();
+}
+function _doPostNow(){
   const txt=document.getElementById('pta').value.trim();
   if(!txt&&!selImgs.length) return;
   if(!LOC){toast('위치 정보가 필요합니다.');return;}

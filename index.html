@@ -880,6 +880,18 @@ window.addEventListener('error', function(ev){
 </div>
 
 <!-- 공유 시트: 카카오톡 / 인스타그램 / 링크 복사 / 기타 -->
+<!-- 글쓰기 ③: 올리기 전 미리 보기(12-21 사용자 결정, 틱톡 참고) — 피드에 보일 카드 그대로 -->
+<div class="overlay" id="mo-mkprev" onclick="if(event.target===this)history.back()">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-head">
+      <span class="m-title">미리 보기</span>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="mkPrevBody" class="mkprev-body"></div>
+    <div class="mkprev-acts"><button class="mkprev-edit" onclick="history.back()">고치기</button><button class="mkprev-post" onclick="history.back();setTimeout(doPost,120)">게시</button></div>
+  </div>
+</div>
 <div class="overlay" id="mo-share" onclick="if(event.target===this)history.back()">
   <div class="modal">
     <div class="m-handle"></div>
