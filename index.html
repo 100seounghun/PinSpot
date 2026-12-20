@@ -171,7 +171,7 @@ window.addEventListener('error', function(ev){
              autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
              oninput="onSearchInput(this.value)" onfocus="onSearchInput(this.value)"
              onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();searchSubmit();}">
-      <button class="srch-clear" id="srchClear" onclick="clearSearch()" style="display:none">✕</button>
+      <button class="srch-clear" id="srchClear" onclick="clearSearch()" style="display:none" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:16px;height:16px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="srch-ac" id="srchAc" style="display:none"></div>
   </div>
@@ -293,7 +293,7 @@ window.addEventListener('error', function(ev){
 <div class="overlay" id="mo-photopick" onclick="if(event.target===this)history.back()">
   <div class="modal">
     <div class="m-handle"></div>
-    <div class="m-head"><span class="m-title">사진 추가</span><button class="m-close" onclick="history.back()">✕</button></div>
+    <div class="m-head"><span class="m-title">사진 추가</span><button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="m-body" style="padding:8px 14px 24px">
       <div class="s-card">
         <div class="s-row" onclick="history.back();setTimeout(()=>document.getElementById('fileCam').click(),80)"><div class="s-ico" style="background:var(--primary-l)">📷</div><div class="s-txt"><div class="t">바로 찍기</div><div class="sub">카메라 열기</div></div><span class="s-arr">›</span></div>
@@ -356,7 +356,7 @@ window.addEventListener('error', function(ev){
 <div id="imgViewer" onclick="if(event.target===this)history.back()">
   <img id="ivImg" src="" alt="" onclick="history.back()">
   <div id="ivAvatar" onclick="history.back()"></div>
-  <button class="iv-close" onclick="history.back()">✕</button>
+  <button class="iv-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <!-- ═══════════ EVENT DETAIL SCREEN ═══════════ -->
@@ -364,7 +364,7 @@ window.addEventListener('error', function(ev){
   <div class="m-handle"></div>
   <div class="ed-hdr">
     <span class="ed-hdr-title" id="edHdrTitle">행사 상세</span>
-    <button class="m-close" onclick="history.back()">✕</button>
+    <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div id="edHero" class="ed-hero"></div>
   <div class="ed-body">
@@ -385,7 +385,7 @@ window.addEventListener('error', function(ev){
 <!-- ═══════════ 장소 정보 하단 시트(검색으로 찾은 장소) ═══════════ -->
 <div id="placeInfoSheet" class="pis">
   <div class="pis-grip"></div>
-  <button class="pis-x" onclick="closePlaceInfo()" aria-label="닫기">✕</button>
+  <button class="pis-x" onclick="closePlaceInfo()" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="pis-name" id="pisName"></div>
   <div id="pisCatRow"><span class="pis-cat" id="pisCat"></span></div>
   <div class="pis-addr" id="pisAddrRow"><span class="pis-ic">📍</span><span id="pisAddr"></span></div>
@@ -444,7 +444,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title" id="flTitle">팔로워</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="fl-search-wrap">
       <span class="fl-search-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
@@ -460,7 +460,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">설정</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body">
       <div class="settings-modal-body">
@@ -703,7 +703,7 @@ window.addEventListener('error', function(ev){
 <div class="overlay" id="mo-closefriends" onclick="if(event.target===this)history.back()">
   <div class="modal" style="max-height:80vh">
     <div class="m-handle"></div>
-    <div class="m-head"><span class="m-title">친한 친구</span><button class="m-close" onclick="history.back()">✕</button></div>
+    <div class="m-head"><span class="m-title">친한 친구</span><button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="padding:0 14px 8px;font-size:12.5px;color:var(--text2);line-height:1.5">모먼트·체크인 공개 범위를 '친한 친구'로 두면 이 목록의 사람에게만 보여요. 상대에겐 알리지 않아요.</div>
     <div class="m-body" id="cfBody" style="overflow-y:auto;padding:0 14px 20px"></div>
   </div>
@@ -712,7 +712,7 @@ window.addEventListener('error', function(ev){
 <div class="overlay" id="mo-savedlists" onclick="if(event.target===this)history.back()">
   <div class="modal">
     <div class="m-handle"></div>
-    <div class="m-head"><span class="m-title">저장 목록</span><button class="m-close" onclick="history.back()">✕</button></div>
+    <div class="m-head"><span class="m-title">저장 목록</span><button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="m-body" style="padding:8px 14px 20px">
       <div class="s-card" id="slBody"></div>
       <button class="bmk-new" style="margin-top:10px" onclick="slNewList()">＋ 새 목록 만들기</button>
@@ -727,7 +727,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title" id="legalTitle">약관</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body" id="legalBody" style="padding:16px 18px 28px;font-size:13.5px;line-height:1.7;color:var(--text)"></div>
   </div>
@@ -740,7 +740,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title" id="pmTitle">게시물</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body" style="padding:8px 14px 24px">
       <div class="s-card" id="pmBody"></div>
@@ -754,7 +754,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">신고하기</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body" style="padding:8px 14px 24px">
       <div style="font-size:13px;color:var(--text2);padding:4px 4px 12px;line-height:1.5">어떤 문제인가요? 신고는 익명으로 접수되고, 검토 후 숨김·제재 등 조치돼요.</div>
@@ -769,7 +769,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">차단한 사용자</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body" style="padding:8px 14px 24px">
       <div class="s-card" id="blkBody"></div>
@@ -783,7 +783,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">위치 반경 설정</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body">
       <div class="r-map-wrap"><div id="radiusMapEl"></div></div>
@@ -798,7 +798,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">내 위치 직접 고르기</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body">
       <input class="mloc-inp" id="mlocInp" type="text" placeholder="동네·역·아파트 이름 (예: 부평역)" autocomplete="off" oninput="_mlocSearch(this.value)">
@@ -814,7 +814,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title" id="cmtTitle">댓글</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="cmt-list" id="cmtList"></div>
     <div class="cmt-input-row">
@@ -832,7 +832,7 @@ window.addEventListener('error', function(ev){
     <div class="m-head">
       <span class="m-title">게시물 상세</span>
       <button class="more-btn" id="detailMoreBtn" onclick="openPostMenu(activeDetailPid)" aria-label="더보기" style="margin-right:4px">⋯</button>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body" id="detailBody"></div>
     <div class="cmt-input-row">
@@ -848,7 +848,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">알림</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="ntf-subtabs">
       <!-- SVG 스펙: 주변 활동(주변에 무슨 일이 있는지) / 내 활동(내가 한 것 + 남이 나에게 한 것) -->
@@ -884,7 +884,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">공유하기</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body" style="padding:8px 14px 24px">
       <div class="s-card" id="shareBody"></div>
@@ -898,7 +898,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">저장된 게시물</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body" id="savedPostsBody" style="overflow-y:auto"></div>
   </div>
@@ -910,7 +910,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">여기 어디에 체크인하시나요?</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="ck-sub" id="ckSub">현재 위치 근처 장소예요.</div>
     <div class="ck-search">
@@ -990,7 +990,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">위치 선택</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="lp-map-wrap">
       <div id="locPickMap"></div>
@@ -1017,7 +1017,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title" id="ckMapTitle">체크인 장소</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="lp-map-wrap"><div id="ckMapEl"></div></div>
   </div>
@@ -1029,7 +1029,7 @@ window.addEventListener('error', function(ev){
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">프로필 편집</span>
-      <button class="m-close" onclick="history.back()">✕</button>
+      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="m-body">
       <div class="ep-form">

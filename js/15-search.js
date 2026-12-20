@@ -34,7 +34,7 @@ function _srchShowMapOnly(){
 function onSearchInput(v){
   _srchPicked=false;   // 다시 타이핑하면 자동완성 다시 허용
   _srchQ=(v||'').trim();
-  document.getElementById('srchClear').style.display=_srchQ?'block':'none';
+  document.getElementById('srchClear').style.display=_srchQ?'inline-flex':'none';
   const hint=document.getElementById('srchHint'); if(hint) hint.style.display=_srchQ?'none':'block';
   clearTimeout(_srchAcT);
   if(!_srchQ){ const rc=_recentAcItems(); if(rc.length && !document.getElementById('s-search').classList.contains('has-place')) _renderSrchAc(rc); else _hideSrchAc(); return; }
@@ -257,7 +257,7 @@ function _renderSearchRegion(rg){
   _srchEnsureHist();
   _srchRegion=rg; _srchRegionPin='';
   const inp=document.getElementById('srchInp'); if(inp) inp.value=rg.name+(rg.cat?' '+rg.cat:'');
-  document.getElementById('srchClear').style.display='block';
+  document.getElementById('srchClear').style.display='inline-flex';
   _hideSrchAc(); try{ inp.blur(); }catch(e){}
   const scr=document.getElementById('s-search'); scr.classList.add('has-place'); scr.scrollTop=0;
   const body=document.getElementById('srchBody');

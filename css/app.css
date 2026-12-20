@@ -1655,4 +1655,4 @@ em.hl{font-style:normal;font-weight:800;color:#111}
 .mk-sr-item .sr-txt small{flex-shrink:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lp-res-name{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .lp-res-name>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
+.ih-box .v a{display:inline-block;padding:10px 6px;margin:-10px -6px}   /* 정보 더보기 안 '길찾기' 누르는 자리 넓히기 */

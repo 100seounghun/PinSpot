@@ -14,7 +14,7 @@ function renderROpts(){
     <div class="r-opt ${RADIUS===o.v?'sel':''}" onclick="setRadius(${o.v})">
       <span class="r-opt-ico">${rIco(o.v)}</span>
       <div class="r-opt-txt"><div class="n">${o.l}</div></div>
-      ${RADIUS===o.v?'<span class="r-chk">✓</span>':''}
+      ${RADIUS===o.v?'<span class="r-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>':''}
     </div>`).join('');
 }
 

@@ -59,7 +59,7 @@ function openCloseFriends(reuse){
   (_DEMO_USERS||[]).forEach(u=>{ if(!names[u.id]) names[u.id]={name:u.name,col:u.col}; });
   const cands=[..._uprofFollowed].filter(id=>id!==ME.id);
   if(!cands.length){ body.innerHTML=`<div class="empty" style="padding:28px 12px"><div class="ei">💚</div><h4>아직 팔로우한 사람이 없어요</h4><p>친한 친구는 팔로우 중인 사람 중에서 골라요</p></div>`; }
-  else body.innerHTML=`<div class="s-card">`+cands.map(id=>{ const u=names[id]||{name:id,col:'c0'}; const on=isCloseFriend(id); return `<div class="s-row" onclick="toggleCloseFriend('${id}')"><div class="s-ico" style="background:transparent;padding:0">${avHtml(id,u.name,u.col,'s')}</div><div class="s-txt"><div class="t">${esc(u.name)}</div><div class="sub">@${esc(id)}</div></div><span class="bmk-chk" style="opacity:${on?1:.15}">✓</span></div>`; }).join('')+`</div>`;
+  else body.innerHTML=`<div class="s-card">`+cands.map(id=>{ const u=names[id]||{name:id,col:'c0'}; const on=isCloseFriend(id); return `<div class="s-row" onclick="toggleCloseFriend('${id}')"><div class="s-ico" style="background:transparent;padding:0">${avHtml(id,u.name,u.col,'s')}</div><div class="s-txt"><div class="t">${esc(u.name)}</div><div class="sub">@${esc(id)}</div></div><span class="bmk-chk" style="opacity:${on?1:.15}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>`; }).join('')+`</div>`;
   if(!reuse) openM('closefriends');
 }
 // 저장 목록 관리(이름 바꾸기·삭제)
