@@ -213,15 +213,21 @@ window.addEventListener('error', function(ev){
 <!-- ═══════════ POST CREATE SCREEN ═══════════ -->
 <!-- 만들기(SVG 스펙) — 위에서 아래로:
      [종류 설명 바: ⚡ 모먼트 / 📌 핀] → [지금 위치 체크인][체크인 목록] → 지도(위에 검색창으로 위치 설정) → 글 → 사진(탭=카메라/갤러리) → 게시 -->
-<div class="scr" id="s-post">
+<div class="scr" id="s-post" data-step="1">
   <div class="pc-wrap">
-    <!-- ① 맨 위 한 줄: [⚡ 모먼트 | 📌 핀] 전환 + [게시] (12-15 정리: 상자 줄이고 인스타·스레드식) -->
+    <!-- 글쓰기는 세 단계로 넘어간다(12-21 사용자 결정): ① 위치 → ② 사진 → ③ 글. 맨 위 = ‹ 뒤로 · 종류와 단계 · [다음]/[게시] -->
     <div class="mk-top">
-      <div class="mk-seg"><button id="segMoment" onclick="setPostKind('moment')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:#F5B301;fill:#F5B301"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6Z"/></svg> 모먼트</button><button id="segPin" onclick="setPostKind('pin')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:var(--primary)"><path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><path d="M9 9.7v.01M12 9.7v.01M15 9.7v.01"/></svg> 핀</button></div>
-      <button class="mk-post" id="subBtn" onclick="doPost()" disabled>게시</button>
+      <button class="mk-back" id="mkBack" onclick="mkStepBack()" aria-label="뒤로"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="mk-title"><div class="mk-seg"><button id="segMoment" onclick="setPostKind('moment')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:#F5B301;fill:#F5B301"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6Z"/></svg> 모먼트</button><button id="segPin" onclick="setPostKind('pin')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-.18em;flex-shrink:0;color:var(--primary)"><path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><path d="M9 9.7v.01M12 9.7v.01M15 9.7v.01"/></svg> 핀</button></div><span class="mk-step-lbl" id="mkStepLbl">위치 · 1/3</span></div>
+      <button class="mk-post" id="mkNext" onclick="mkStepNext()">다음</button>
+      <button class="mk-post" id="subBtn" onclick="doPost()" disabled style="display:none">게시</button>
     </div>
-    <div class="mk-hint" id="mkHint"></div>
-    <button class="mk-kind-bar" id="mkKindBar" onclick="toggleKindPick()" style="display:none"></button>
+    <div class="mk-prog" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <!-- ① 위치: 모먼트 = 체크인(해야 다음으로), 핀 = 검색·변경으로 위치(안 정하면 지금 내 위치) -->
+    <div class="mk-step" data-s="1">
+      <div class="mk-hint" id="mkHint"></div>
+      <button class="mk-kind-bar" id="mkKindBar" onclick="toggleKindPick()" style="display:none"></button>
     <div class="pk-toggle" id="pkToggle" style="display:none">
       <button class="pk-opt active" id="pkMoment" onclick="setPostKind('moment');toggleKindPick(false)">
         <span class="pk-t">⚡ 모먼트</span><span class="pk-s">24시간 동안 보여지고, 그 뒤엔 내 프로필에만 남아요</span>
@@ -231,7 +237,6 @@ window.addEventListener('error', function(ev){
       </button>
     </div>
     <div class="pin-gate" id="pinGate" style="display:none"></div>
-    <!-- ② [지금 위치 체크인] [체크인 목록] -->
     <div class="mk-ck-row" id="ckPlaceWrap">
       <button class="mk-ck-now" id="ckWriteBtn" onclick="ckBtnTap()"></button>
       <span id="ckPlaceToggle" style="display:none"><span id="ckPlaceCaret">▾</span></span>
@@ -239,7 +244,6 @@ window.addEventListener('error', function(ev){
     <button class="ck-recent-link" id="ckRecentLink" onclick="toggleCkPlaceList()" style="display:none">전에 체크인한 곳에서 고르기 <span id="ckRecentCar">▾</span></button>
     <div class="ck-pin-hint" id="ckPinHint" style="display:none">핀은 체크인하지 않아도 올릴 수 있어요</div>
     <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
-    <!-- ③ 지도: 글이 찍힐 위치. 위 검색창(검색 후 위치 설정) · 지도는 끌기·확대로 둘러보기만(위치는 그대로), 위치 바꾸기는 아래 '변경 ›' (12-20 사용자 결정) -->
     <div class="mk-map-wrap" id="mkMapWrap">
       <div id="postMap"></div>
       <div class="mk-map-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="mkSearchInp" type="text" placeholder="검색해서 게시물 위치 설정" autocomplete="off" oninput="_mkSearch(this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();_mkSearch(this.value,true);}"></div>
@@ -250,18 +254,32 @@ window.addEventListener('error', function(ev){
         <span id="locRowTag" style="font-size:11px;color:var(--text2);font-weight:700;margin-left:4px">지도에서 변경 ›</span>
       </div>
     </div>
-    <!-- ④ 글: 아바타 옆에 테두리 없이 -->
-    <div class="mk-compose" onclick="_ckNudge()"><div class="av s" id="pfAv"></div><span id="pfName" style="display:none">사용자</span>
-    <textarea class="pta" id="pta" placeholder="글" maxlength="500" oninput="onPta()" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),300)"></textarea>
+    
     </div>
-    <div class="char-c" id="charC">0 / 500</div>
-    <!-- ⑤ 사진: 탭하면 카메라/갤러리 -->
-    <div class="mk-photo" id="mkPhoto" onclick="if(!event.target.closest('.img-thumb,.img-rm,.img-add'))openPhotoPick()">
-      <div class="mk-photo-empty" id="mkPhotoEmpty"><span class="mk-photo-ico">＋</span><small>사진</small></div>
+
+    <!-- ② 사진: 여러 장 고르기·순서 번호·끌어서 순서 바꾸기·누르면 편집. 사진 없이 넘어가도 된다 -->
+    <div class="mk-step" data-s="2">
+      <div class="mk-ph-big" id="mkPhBig"></div>
       <div class="img-prev-wrap" id="imgPrevWrap" style="display:none"></div>
+      <div class="mk-ph-btns">
+        <button class="mk-ph-btn" onclick="document.getElementById('fileIn').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8.5"/></svg>앨범에서</button>
+        <button class="mk-ph-btn" onclick="document.getElementById('fileCam').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4Z"/><circle cx="12" cy="13.2" r="3.4"/></svg>카메라로 찍기</button>
+      </div>
+      <div class="mk-ph-note" id="mkPhNote">최대 10장 · 사진을 꾹 눌러 끌면 순서가 바뀌어요</div>
     </div>
+
+    <!-- ③ 글: 위에 고른 위치·사진을 작게 보여주고 글을 쓴다 -->
+    <div class="mk-step" data-s="3">
+      <div class="mk-sum" id="mkSum"></div>
+      <div class="mk-compose" onclick="_ckNudge()"><div class="av s" id="pfAv"></div><span id="pfName" style="display:none">사용자</span>
+      <textarea class="pta" id="pta" placeholder="글" maxlength="500" oninput="onPta()"></textarea>
+      </div>
+      <div class="char-c" id="charC">0 / 500</div>
+    </div>
+    <div id="mkPhoto" style="display:none"><div id="mkPhotoEmpty"></div></div>
     <input type="file" id="fileIn" accept="image/*" multiple style="display:none" onchange="onFileIn(event)">
     <input type="file" id="fileCam" accept="image/*" capture="environment" style="display:none" onchange="onFileIn(event)">
+  
   </div>
 </div>
 

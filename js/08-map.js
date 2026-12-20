@@ -13,7 +13,7 @@ function renderROpts(){
   document.getElementById('rOpts').innerHTML=RADIUS_OPTS.map(o=>`
     <div class="r-opt ${RADIUS===o.v?'sel':''}" onclick="setRadius(${o.v})">
       <span class="r-opt-ico">${rIco(o.v)}</span>
-      <div class="r-opt-txt"><div class="n">${o.l}</div><div class="d">${o.d}</div></div>
+      <div class="r-opt-txt"><div class="n">${o.l}</div></div>
       ${RADIUS===o.v?'<span class="r-chk">✓</span>':''}
     </div>`).join('');
 }
@@ -531,6 +531,8 @@ function _setupFeedScrollUX(){
   if(home) _attachFeedScrollUX(home, 'home');
   const news=document.getElementById('newsFeed');
   if(news) _attachFeedScrollUX(news, 'news');
+  const prof=document.getElementById('s-profile');      // 프로필도 같은 규칙(12-21 사용자: 프로필엔 빠져 있었음)
+  if(prof) _attachFeedScrollUX(prof, 'profile');
 }
 function _attachFeedScrollUX(scroller, which){
   let last=scroller.scrollTop, upAcc=0, hist=[], lastT=0;
@@ -557,7 +559,7 @@ function _attachFeedScrollUX(scroller, which){
     }
     last=scroller.scrollTop;    // 보정으로 바뀌었을 수 있어 다시 읽음
     // 최상단에 도달하면 대기 중인 새 글을 자동 반영
-    if(scroller.scrollTop<=4 && _incoming.length){ _applyIncoming(which, false); }
+    if(which!=='profile' && scroller.scrollTop<=4 && _incoming.length){ _applyIncoming(which, false); }
     _refreshNewPostsBtn();
   },{passive:true});
 }

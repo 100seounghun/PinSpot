@@ -53,6 +53,7 @@ function _updateSubBtn(){
   if(ta){ ta.readOnly=lock; ta.placeholder=lock?'먼저 위에서 체크인해 주세요':(postKind==='moment'?'지금 여기 어때요?':'이곳을 소개해 주세요'); ta.style.opacity=lock?.55:1; }
   if(ph){ ph.style.opacity=lock?.55:1; ph.style.pointerEvents=lock?'none':''; }
   if(mw) mw.classList.toggle('ck-only', postKind==='moment');
+  _mkStepUI();
 }
 // 핀 대상 좌표: 이 지점(선택 위치) 또는 내 현재 위치
 // 글쓰기 체크인 버튼의 상태 — 화면이 스스로 정한다(12-16):
@@ -513,18 +514,55 @@ function _cleanupCrop(){
   const f=document.getElementById('cropFrame'); if(f) f.classList.remove('grabbing');
   _renderImgPreview(); _updateSubBtn();
 }
-// 첨부 사진 미리보기(썸네일 스트립 + 개별 삭제 + '추가' 버튼)
+// ② 사진 단계 화면(12-21, 인스타·틱톡처럼): 큰 미리보기 1장 + 아래 작은 사진 줄(고른 순서 번호).
+//  작은 사진 누르기 = 큰 미리보기로 / 큰 미리보기의 [편집] = 자르기·필터·보정 창 / ✕ = 빼기 / 꾹 눌러 끌기 = 순서 바꾸기.
+let _mkPhSel=0;
 function _renderImgPreview(){
-  const wrap=document.getElementById('imgPrevWrap');
+  const wrap=document.getElementById('imgPrevWrap'), big=document.getElementById('mkPhBig');
   if(!wrap) return;
-  const empty=document.getElementById('mkPhotoEmpty');
-  if(!selImgs.length){ wrap.style.display='none'; wrap.innerHTML=''; if(empty) empty.style.display='flex'; return; }
-  if(empty) empty.style.display='none';
-  wrap.style.display='flex';
   const n=selImgs.length;
-  const thumbs=selImgs.map((s,i)=>`<div class="img-thumb"><img src="${s}" alt="" onclick="recropAt(${i})" title="다시 편집">${i>0?`<button class="img-mv l" onclick="moveImg(${i},-1)" aria-label="앞으로 옮기기">‹</button>`:''}${i<n-1?`<button class="img-mv r" onclick="moveImg(${i},1)" aria-label="뒤로 옮기기">›</button>`:''}<button class="img-rm" onclick="rmImgAt(${i})" title="삭제">✕</button><span class="img-recrop">편집</span></div>`).join('');
-  const addBtn=selImgs.length<MAX_IMGS?`<button class="img-add" onclick="document.getElementById('fileIn').click()" title="사진 추가">＋</button>`:'';
-  wrap.innerHTML=`${thumbs}${addBtn}<span class="img-count">${selImgs.length}/${MAX_IMGS}</span>`;
+  if(_mkPhSel>=n) _mkPhSel=Math.max(0,n-1);
+  if(big){
+    if(!n){ big.className='mk-ph-big empty'; big.style.aspectRatio=''; big.innerHTML=`<div class="mk-ph-empty"><b>사진을 골라 주세요</b><small>사진 없이 올려도 돼요 · 위 [건너뛰기]</small></div>`; }
+    else { big.className='mk-ph-big'; big.style.aspectRatio=String(_postRatio||1);
+      big.innerHTML=`<img src="${selImgs[_mkPhSel]}" alt=""><span class="mk-ph-no">${_mkPhSel+1} / ${n}</span><button class="mk-ph-edit" onclick="recropAt(${_mkPhSel})">편집</button><button class="mk-ph-rm" onclick="rmImgAt(${_mkPhSel})" aria-label="이 사진 빼기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`; }
+  }
+  if(!n){ wrap.style.display='none'; wrap.innerHTML=''; }
+  else {
+    wrap.style.display='flex';
+    const thumbs=selImgs.map((src,i)=>`<div class="img-thumb${i===_mkPhSel?' on':''}" data-i="${i}"><img src="${src}" alt="" draggable="false"><span class="img-no">${i+1}</span></div>`).join('');
+    const add=n<MAX_IMGS?`<button class="img-add" onclick="document.getElementById('fileIn').click()" aria-label="사진 더 넣기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`:'';
+    wrap.innerHTML=thumbs+add;
+    _mkThumbDragInit(wrap);
+  }
+  const note=document.getElementById('mkPhNote'); if(note) note.textContent = n ? `${n} / ${MAX_IMGS}장 · 사진을 꾹 눌러 끌면 순서가 바뀌어요` : `최대 ${MAX_IMGS}장`;
+  _mkStepUI();
+}
+// 작은 사진 줄: 짧게 누르면 고르기, 꾹(0.25초) 누른 채 끌면 순서 바꾸기
+function _mkThumbDragInit(wrap){
+  wrap.querySelectorAll('.img-thumb').forEach(el=>{
+    let t=null, drag=false, sx=0, from=+el.dataset.i;
+    const down=e=>{ sx=e.clientX; drag=false; t=setTimeout(()=>{ drag=true; el.classList.add('drag'); try{ el.setPointerCapture(e.pointerId); }catch(_){} if(navigator.vibrate) navigator.vibrate(15); },250); };
+    const move=e=>{
+      if(!drag){ if(Math.abs(e.clientX-sx)>8){ clearTimeout(t); } return; }
+      e.preventDefault(); el.style.transform=`translateX(${e.clientX-sx}px)`;
+    };
+    const up=e=>{
+      clearTimeout(t);
+      if(!drag){ if(Math.abs(e.clientX-sx)<=8){ _mkPhSel=from; _renderImgPreview(); } return; }
+      drag=false; el.classList.remove('drag'); el.style.transform='';
+      const items=[...wrap.querySelectorAll('.img-thumb')];
+      const others=items.filter(x=>x!==el);          // 끌고 있는 사진을 뺀 나머지 중 몇 번째 앞에 놓였나
+      let to=others.length;
+      for(let k=0;k<others.length;k++){ const r=others[k].getBoundingClientRect(); if(e.clientX < r.left+r.width/2){ to=k; break; } }
+      if(to!==from && to>=0){ const [a]=selImgs.splice(from,1), [b]=selEdit.splice(from,1); selImgs.splice(to,0,a); selEdit.splice(to,0,b); _mkPhSel=to; _renderImgPreview(); }
+    };
+    el.addEventListener('pointerdown',down);
+    el.addEventListener('pointermove',move,{passive:false});
+    el.addEventListener('pointerup',up);
+    el.addEventListener('pointercancel',()=>{ clearTimeout(t); drag=false; el.classList.remove('drag'); el.style.transform=''; });
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+  });
 }
 // 사진 순서 바꾸기(이웃한 사진과 자리 바꿈)
 function moveImg(i,d){
@@ -534,6 +572,7 @@ function moveImg(i,d){
 }
 function rmImgAt(i){
   selImgs.splice(i,1); selEdit.splice(i,1); if(!selImgs.length) _postRatio=1;
+  if(_mkPhSel>i || _mkPhSel>=selImgs.length) _mkPhSel=Math.max(0,_mkPhSel-1);
   _renderImgPreview();
   _updateSubBtn();
 }
@@ -607,10 +646,48 @@ function onMakeTab(){
 }
 function pickMakeKind(k){
   const pop=document.getElementById('mkPop'); if(pop) pop.style.display='none';
-  _tabFresh(()=>{ goTab('post'); setTimeout(()=>setPostKind(k),0); });
+  _tabFresh(()=>{ goTab('post'); _mkStep=1; _mkStepUI(); setTimeout(()=>setPostKind(k),0); });
 }
 // ⑤ 사진: 카메라 / 갤러리 선택 시트
 function openPhotoPick(){ openM('photopick'); }
+// ═══ 글쓰기 단계(12-21 사용자 결정): ① 위치 → ② 사진 → ③ 글 ═══
+//  한 화면에 한 가지만. 휴대폰 뒤로가기 = 앞 단계(첫 단계에서는 글쓰기 나가기).
+let _mkStep=1;
+const _MK_STEP_NAME={1:'위치',2:'사진',3:'글'};
+function _mkCanNext(){
+  if(_mkStep===1) return !(postKind==='moment' && _ckState()!=='done');   // 모먼트는 체크인해야 다음으로
+  return true;
+}
+function _mkStepUI(){
+  const sc=document.getElementById('s-post'); if(!sc) return;
+  sc.dataset.step=_mkStep;
+  const lbl=document.getElementById('mkStepLbl'); if(lbl) lbl.textContent=`${_MK_STEP_NAME[_mkStep]} · ${_mkStep}/3`;
+  const nx=document.getElementById('mkNext'), sb=document.getElementById('subBtn');
+  if(nx){ nx.style.display=_mkStep<3?'':'none'; nx.textContent=(_mkStep===2 && !selImgs.length)?'건너뛰기':'다음'; nx.classList.toggle('dim', !_mkCanNext()); }
+  if(sb) sb.style.display=_mkStep===3?'':'none';
+}
+function mkGoStep(n, fromBack){
+  n=Math.max(1,Math.min(3,n));
+  const prev=_mkStep; _mkStep=n; _mkStepUI();
+  const sc=document.getElementById('s-post'); if(sc) sc.scrollTop=0;
+  if(n===1 && postMapObj) setTimeout(()=>{ try{ postMapObj.relayout(); _updatePostMap(); }catch(e){} },60);
+  if(n===2) _renderImgPreview();
+  if(n===3){ _mkRenderSum(); _updateSubBtn(); }
+  if(!fromBack && n>prev) pushScreen(()=>{ if(CURTAB==='post') mkGoStep(n-1,true); });
+}
+function mkStepNext(){
+  if(!_mkCanNext()){ _ckNudge(); toast('모먼트는 지금 있는 곳에 체크인해야 다음으로 넘어가요'); return; }
+  mkGoStep(_mkStep+1);
+}
+function mkStepBack(){ history.back(); }
+// ③ 글 단계 맨 위: 고른 위치 한 줄 + 사진 작게(누르면 사진 단계로)
+function _mkRenderSum(){
+  const el=document.getElementById('mkSum'); if(!el) return;
+  const where=(document.getElementById('locTxt')||{}).textContent||'';
+  const pin=`<svg viewBox="0 0 26 34" aria-hidden="true" style="width:10px;height:13px;vertical-align:-.15em;flex:0 0 auto"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg>`;
+  const th=selImgs.slice(0,5).map(src=>`<img src="${src}" alt="">`).join('')+(selImgs.length>5?`<span class="mk-sum-more">+${selImgs.length-5}</span>`:'');
+  el.innerHTML=`<button class="mk-sum-loc" onclick="history.go(-2)">${pin}<span>${esc(where)}</span></button>`+(selImgs.length?`<button class="mk-sum-ph" onclick="history.back()" aria-label="사진 고치기">${th}</button>`:'');
+}
 // ③ 글이 찍힐 위치 지도(작은 인라인 지도) — 핀/모먼트 아이콘 1개
 let postMapObj=null, postMapMarker=null;
 function _initPostMap(){
@@ -701,8 +778,10 @@ function doPost(){
   updateLocTxt();
   document.getElementById('subBtn').disabled=true;
   toast(area?'동네 글이 등록됐어요! 📢 (반경 2km에 노출)':(postKind==='moment'?'모먼트가 등록됐어요! ⚡ (24시간 후 사라져요)':'핀이 등록됐어요! 📌'));
-  goTab('home'); renderFeed(); renderProfile();
-  // 피드 상단의 새 글과 홈 지도가 같은 위치를 가리키도록 지도를 그 위치로 이동.
-  _focusHomeMapOn(baseLat, baseLng);
+  _mkStep=1; _mkStepUI();
+  // 단계마다 쌓인 뒤로가기 칸을 정리하고 홈으로(안 그러면 홈에서 뒤로가기가 헛돈다)
+  _tabFresh(()=>{ goTab('home'); renderFeed(); renderProfile();
+    // 피드 상단의 새 글과 홈 지도가 같은 위치를 가리키도록 지도를 그 위치로 이동.
+    _focusHomeMapOn(baseLat, baseLng); });
 }
 

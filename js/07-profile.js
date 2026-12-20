@@ -172,7 +172,7 @@ function pvSetMode(k, mode){
   tl.style.display='block';
   if(mode==='checkin') _renderCheckinList(tl, c.uid, c.key);
   else if(mode==='saved') renderProfSaved(tl);
-  else _pvGrid(c);
+  else _pvFeed(c);   // 게시물 칸은 격자가 아니라 글이 홈처럼 이어지는 모양이 기본(12-21 사용자 결정)
   pvInitMap(k);
 }
 
@@ -192,7 +192,20 @@ function _pvGrid(c){
     return `<div class="pgrid-item" data-pid="${p.id}" onclick="pvGridTap('${c.k}','${p.id}')">${inner}<span class="pg-kind">${kind}</span></div>`;
   }).join('')+`</div>`;
 }
-// 격자에서 글을 누르면: 그 사람 글이 홈 피드처럼 죽 이어지고(누른 글부터) 위 지도가 보고 있는 글을 따라간다. 뒤로 = 격자.
+// 게시물 칸: 그 사람 글이 홈 피드처럼 죽 이어지고, 위 지도가 보고 있는 글을 따라간다(12-21 사용자 결정 — 격자 대신 기본)
+function _pvFeed(c){
+  const tl=_pvEl(c,'Timeline');
+  if(!c.list.length){ _pvGrid(c); return; }   // 글이 없을 때의 빈 화면 문구는 격자와 같은 것
+  tl.innerHTML='';
+  c.list.forEach(p=>{
+    const card=mkCard(p, _pvMine(c)?undefined:{profile:'other'});
+    const uc=card.querySelector('.pc-user'); if(uc){ uc.removeAttribute('onclick'); uc.style.cursor='default'; }   // 프로필 안에서 프로필을 다시 열지 않게
+    tl.appendChild(card);
+  });
+  c.active=c.list[0].id; if(_pvMine(c)) _profActivePid=c.active;
+  _pvSpyOn(c);
+}
+// (예전 방식) 격자에서 글을 누르면: 그 사람 글이 홈 피드처럼 죽 이어지고(누른 글부터) 위 지도가 보고 있는 글을 따라간다. 뒤로 = 격자.
 function pvGridTap(k, pid){
   const c=_pvC(k), tl=_pvEl(c,'Timeline'), root=document.getElementById(c.root); if(!tl||!root) return;
   const back=root.scrollTop;
