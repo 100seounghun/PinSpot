@@ -105,6 +105,23 @@ const _shortAddr=a=>(a||'').split(/\s+/).slice(0,2).join(' ');
 // ③ 카카오 장소 자동완성 — 위치 제한 없이 정확도(유명도) 순, 거른 뒤 로컬 항목 뒤에. 활동 있는 곳이 위로, 전체 10줄.
 // ── 장소 찾기 엔진은 하나 ── 검색 탭·핀 글쓰기 위치 검색·"지도에서 변경"·"내 위치 직접 고르기"가 모두 같은 결과를 쓴다.
 // 카카오 원본 받기(지역명이면 'OO역'을 맨 앞에) + 지역 확인(_markRegion) + 캐시
+const _nz=x=>(x||'').replace(/\s+/g,'').toLowerCase();
+// 내 위치에서 거리 글자(검색 결과 오른쪽) — 위치를 모르면 빈칸
+function _distTxt(lat,lng){ if(!LOC||!_validLatLng(lat,lng)) return ''; const m=dist(LOC.lat,LOC.lng,lat,lng); return m>=100000?Math.round(m/1000)+'km':fmtDist(m); }
+// 친 글자와 맞는 부분만 굵게(네이버·카카오처럼). 띄어쓰기는 무시하고 맞춘다.
+function _hl(name, q){
+  name=name||''; const qn=_nz(q); if(!qn) return esc(name);
+  let chars=[...name], map=[], flat='';
+  chars.forEach((c,i)=>{ if(!/\s/.test(c)){ map.push(i); flat+=c.toLowerCase(); } });
+  let k=flat.indexOf(qn), from, to;
+  if(k<0){ // 통째로 없으면 띄어 쓴 낱말마다
+    const words=(q||'').trim().split(/\s+/).filter(w=>w.length>=1); let out=esc(name);
+    words.sort((a,b)=>b.length-a.length).forEach(w=>{ const re=new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'); out=out.replace(re,m=>`<em class="hl">${m}</em>`); });
+    return out;
+  }
+  from=map[k]; to=map[k+qn.length-1];
+  return esc(chars.slice(0,from).join(''))+'<em class="hl">'+esc(chars.slice(from,to+1).join(''))+'</em>'+esc(chars.slice(to+1).join(''));
+}
 function _fetchKakaoPlaces(q, cb){
   if(_srchKakaoCache[q]){ cb(_srchKakaoCache[q]); return; }
   const catM=q.match(/(카페|맛집)\s*$/), cat=catM?catM[1]:null;
@@ -120,7 +137,14 @@ function _fetchKakaoPlaces(q, cb){
         if(cat || /역$/.test(base)){ _markRegion(q,d,/역$/.test(base)?d.filter(p=>p.category_group_code==='SW8'):null); _srchKakaoCache[q]=d; cb(d); return; }
         // 지역명만 쳤을 때: 'OO역'도 찾아 지하철역을 맨 앞에(네이버·카카오처럼 '강남 → 강남역')
         ps.keywordSearch(base+'역',(d2,st2)=>{ const st=((st2===OK&&d2)?d2:[]).filter(p=>p.category_group_code==='SW8').slice(0,2);
-          const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _markRegion(q,d,st); _srchKakaoCache[q]=all; cb(all); },{size:5});
+          const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _markRegion(q,d,st);
+          // 지점이 여러 개인 이름(스타벅스·올리브영처럼)은 네이버·카카오처럼 내 근처 지점을 먼저(12-21) — 지역 이름이면 하지 않음
+          const qn=_nz(q), same=all.filter(p=>_nz(p.place_name).includes(qn));
+          if(_regionPt[_regionOf(q)] || !LOC || qn.length<2 || same.length<2 || !kakao.maps.services.SortBy){ _srchKakaoCache[q]=all; cb(all); return; }
+          ps.keywordSearch(q,(d3,st3)=>{ const near=((st3===OK&&d3)?d3:[]).filter(p=>_nz(p.place_name).includes(qn)).slice(0,4);
+            const mix=near.concat(all.filter(p=>!near.some(x=>x.id===p.id))); _srchKakaoCache[q]=mix; cb(mix); },
+            {location:kll(LOC.lat,LOC.lng), radius:20000, sort:kakao.maps.services.SortBy.DISTANCE, size:15});
+        },{size:5});
       }, opts);
     }catch(e){ cb([]); }
   });
@@ -136,16 +160,26 @@ function _placeRows(q, data){
       sub:[_placeCategory(p), _shortAddr(p.address_name)].filter(Boolean).join(' · '), em:'📍', raw:p}));
   const dd=new Set();   // 같은 이름 중복 제거(앱 장소가 먼저 남음)
   const places=loc.concat(kk).filter(it=>{ const k=it.name.replace(/\s+/g,'').toLowerCase(); if(dd.has(k)) return false; dd.add(k); return true; });
-  places.forEach((it,i)=>{ const a=_acActivity(it.lat,it.lng); it.act=a.n; it.hot=a.hot; it._i=i; });
+  places.forEach((it,i)=>{ const a=_acActivity(it.lat,it.lng); it.act=a.n; it.hot=a.hot; it._i=i; it.dist=_distTxt(it.lat,it.lng); });
   const isSt=it=>/지하철|전철/.test(it.cat||'')?1:0;
   places.sort((x,y)=>(isSt(y)-isSt(x)) || ((y.act>0)-(x.act>0)) || (x._i-y._i));
   return places;
 }
 // 위치를 정하는 화면용(핀 글쓰기·지도에서 변경·내 위치 고르기) — 검색 탭과 같은 장소 줄을 돌려준다
 function _findPlaces(q, cb){
-  let done=false; const fin=d=>{ if(done) return; done=true; cb(_placeRows(q,d).slice(0,10)); };
-  _fetchKakaoPlaces(q, fin);
+  let done=false; const fin=(d,qq)=>{ if(done) return; done=true; const rows=_placeRows(qq||q,d).slice(0,10); rows.forEach(r=>r.hlq=qq||q); cb(rows); };
+  _fetchKakaoPlaces(q, d=>{
+    if(_placeRows(q,d).length) return fin(d);
+    const alt=_looseQ(q); if(!alt) return fin(d);   // 없으면 한 번 더: 띄어쓰기 빼고 / 덜 친 마지막 글자 떼고
+    _fetchKakaoPlaces(alt, d2=>fin(d2, alt));
+  });
   setTimeout(()=>fin([]), 4000);   // 카카오가 늦어도 앱 안 장소는 보이게
+}
+// 결과가 없을 때 다시 찾아볼 말: ① 띄어쓰기를 붙이거나(강남 역 → 강남역) ② 치는 중인 마지막 낱자·글자를 뗀다(왕게ㅅ → 왕게)
+function _looseQ(q){
+  const ns=q.replace(/\s+/g,''); if(ns!==q && ns.length>=2) return ns;
+  const q2=q.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/,'').trim()||q.slice(0,-1).trim();
+  return (q2 && q2!==q && q2.length>=2)?q2:null;
 }
 // ③ 검색 탭 자동완성 — 지역 줄(지역 피드·카페·맛집·축제) + 위의 장소 줄, 전체 10줄.
 function _kakaoAc(q){
@@ -153,7 +187,7 @@ function _kakaoAc(q){
     const regions=_localAcItems(q).filter(i=>i.type==='region'||i.type==='fests');
     let list=regions.concat(_placeRows(q,data)).slice(0,10);
     // 결과가 없으면 한 번 더: 치는 중인 마지막 글자(낱자 'ㅅ'이나 덜 끝난 글자)를 떼고 찾아본다 — '왕게ㅅ' → '왕게'
-    if(!list.length && !submit){ const q2=q.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/,'').trim()||q.slice(0,-1).trim(); if(q2 && q2!==q && q2.length>=1){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,10); _renderSrchAc(l2); }); return; } }
+    if(!list.length){ const q2=_looseQ(q); if(q2){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,10); l2.forEach(r=>r.hlq=q2); if(submit){ _srchSubmitQ=null; _srchAcItems=l2; _pickFirstOrNone(); return; } _renderSrchAc(l2); }); return; } }
     if(submit){ _srchSubmitQ=null; _srchAcItems=list; _pickFirstOrNone(); return; }
     _renderSrchAc(list); };
   _fetchKakaoPlaces(q, render);
@@ -169,8 +203,8 @@ function _renderSrchAc(items){
   ac.style.display='block';
   ac.innerHTML=items.map((it,i)=>`<div class="sac-item${(it.type==='space'||it.type==='region')?' space':''}" onclick="pickSrchAc(${i})">
       <span class="sac-em">${it.em}</span>
-      <span class="sac-txt"><b>${esc(it.label||it.name)}</b><small>${esc(it.sub||'')}</small></span>
-      ${it.act?`<span class="sac-act${it.hot?' hot':''}">+${it.act}</span>`:''}<span class="sac-arr">›</span></div>`).join('');
+      <span class="sac-txt"><b>${it._recent?esc(it.label||it.name):_hl(it.label||it.name,it.hlq||_srchQ)}</b><small>${esc(it.sub||'')}</small></span>
+      ${it.act?`<span class="sac-act${it.hot?' hot':''}">+${it.act}</span>`:''}${it.type==='place'&&it.dist?`<span class="sac-dist">${it.dist}</span>`:'<span class="sac-arr">›</span>'}</div>`).join('');
 }
 // 최근 검색(최대 8개) — 검색창을 비운 채 누르면 보여준다
 function _saveRecentSearch(it){

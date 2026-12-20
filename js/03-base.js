@@ -94,9 +94,9 @@ function _mlocSearch(v){
   if(q.length<2){ box.innerHTML=''; return; }
   _mlocT=setTimeout(()=>{
     const done=(list)=>{ _mlocRes=list;
-      box.innerHTML=list.length?list.map((r,i)=>`<div class="mloc-item" onclick="pickManualLoc(${i})"><b>${esc(r.name)}</b><small>${esc(r.addr||'')}</small></div>`).join('')
+      box.innerHTML=list.length?list.map((r,i)=>`<div class="mloc-item" onclick="pickManualLoc(${i})"><b>${_hl(r.name,r.hlq)}</b><small>${esc(r.addr||'')}</small></div>`).join('')
         :'<div class="mloc-cur">찾는 곳이 없어요. 다른 이름으로 검색해 보세요.</div>'; };
-    _findPlaces(q, list=>{ if((document.getElementById('mlocInp').value||'').trim()!==q) return; done(list.slice(0,8).map(x=>({name:x.name,addr:x.sub||x.address||'',lat:x.lat,lng:x.lng}))); });   // 검색 탭과 같은 결과
+    _findPlaces(q, list=>{ if((document.getElementById('mlocInp').value||'').trim()!==q) return; done(list.slice(0,8).map(x=>({name:x.name,addr:x.sub||x.address||'',lat:x.lat,lng:x.lng,hlq:x.hlq}))); });   // 검색 탭과 같은 결과
   },250);
 }
 function pickManualLoc(i){

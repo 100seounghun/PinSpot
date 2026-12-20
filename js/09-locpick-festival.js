@@ -11,7 +11,7 @@ function _mkSearch(v, now){
       if((document.getElementById('mkSearchInp').value||'').trim()!==q) return;   // 그새 다른 글자를 쳤으면 버림
       _mkRes=list.slice(0,8);
       box.style.display='block';
-      box.innerHTML=_mkRes.length?_mkRes.map((p,i)=>`<div class="mk-sr-item" onclick="_mkPick(${i})"><b>${esc(p.name)}</b><small>${esc(p.sub||'')}</small></div>`).join(''):'<div class="mk-sr-item none">찾는 곳이 없어요</div>';
+      box.innerHTML=_mkRes.length?_mkRes.map((p,i)=>`<div class="mk-sr-item" onclick="_mkPick(${i})"><span class="sr-txt"><b>${_hl(p.name,p.hlq||q)}</b><small>${esc(p.sub||'')}</small></span>${p.dist?`<span class="sr-dist">${p.dist}</span>`:''}</div>`).join(''):'<div class="mk-sr-item none">찾는 곳이 없어요</div>';
     });
   }, now?0:250);
 }
@@ -143,7 +143,7 @@ function lpRenderResults(list){
     box.classList.add('on'); return;
   }
   box.innerHTML=list.map((pl,i)=>`<div class="lp-res-item" onclick="lpPickPlace(${i})">
-      <div class="lp-res-name">${esc(pl.name)}</div>
+      <div class="lp-res-name"><span>${_hl(pl.name,pl.hlq)}</span>${pl.dist?`<span class="sr-dist">${pl.dist}</span>`:''}</div>
       ${pl.sub?`<div class="lp-res-addr">${esc(pl.sub)}</div>`:''}
     </div>`).join('');
   box.classList.add('on');
