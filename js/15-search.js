@@ -207,7 +207,14 @@ function _renderSrchAc(items){
   ac.innerHTML=items.map((it,i)=>`<div class="sac-item${(it.type==='space'||it.type==='region')?' space':''}" onclick="pickSrchAc(${i})">
       <span class="sac-em">${it.em}</span>
       <span class="sac-txt"><b>${it._recent?esc(it.label||it.name):_hl(it.label||it.name,it.hlq||_srchQ)}</b><small>${esc(it.sub||'')}</small></span>
-      ${it.act?`<span class="sac-act${it.hot?' hot':''}">+${it.act}</span>`:''}${it.type==='place'&&it.dist?`<span class="sac-dist">${it.dist}</span>`:'<span class="sac-arr">›</span>'}</div>`).join('');
+      ${it._recent?`<button class="sac-del" onclick="event.stopPropagation();delRecentSearch(${i})" aria-label="이 검색 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`:`${it.act?`<span class="sac-act${it.hot?' hot':''}">+${it.act}</span>`:''}${it.type==='place'&&it.dist?`<span class="sac-dist">${it.dist}</span>`:'<span class="sac-arr">›</span>'}`}</div>`).join('');
+}
+// 최근 검색 한 줄만 지우기(12-21 사용자 결정, 네이버·카카오처럼 줄마다 ✕)
+function delRecentSearch(i){
+  const it=_srchAcItems[i]; if(!it) return;
+  S.s('recentSearch', S.g('recentSearch',[]).filter(r=>r.label!==it.label));
+  const rc=_recentAcItems(); if(rc.length) _renderSrchAc(rc); else _hideSrchAc();
+  const inp=document.getElementById('srchInp'); if(inp){ try{ inp.focus(); }catch(e){} }
 }
 // 최근 검색(최대 8개) — 검색창을 비운 채 누르면 보여준다
 function _saveRecentSearch(it){

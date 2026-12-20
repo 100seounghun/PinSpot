@@ -23,6 +23,11 @@ function _mkPick(i){
   document.getElementById('mkSearchRes').style.display='none';
   updateLocTxt(); _refreshPinEligibility();
 }
+// 글쓰기 지도 위 검색창 = 위치 고르기 창 하나로(12-21 사용자: '지도에서 선택하는 것과 검색이 중복') — 누르면 그 창이 열리고 검색칸에 바로 글자를 친다
+function mkOpenPlacePick(){
+  openLocPicker();
+  setTimeout(()=>{ const i=document.getElementById('lpSearchInp'); if(i){ try{ i.focus(); }catch(e){} } }, 60);
+}
 function openLocPicker(){
   if(postKind==='moment'){ toast('모먼트는 체크인한 곳에서만 올릴 수 있어요'); return; }
   if(!LOC){ toast('위치 정보가 필요합니다.'); return; }

@@ -111,9 +111,9 @@ function _pvBuild(c){
     <button class="map-opt-btn" onclick="toggleMapOpt('${c.key}')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
   </div>
   <div class="prof-seg" id="${c.key}Seg">
-    <button class="ps-opt active" data-mode="posts" onclick="pvSetMode('${k}','posts')">게시물</button>
-    <button class="ps-opt" data-mode="checkin" onclick="pvSetMode('${k}','checkin')">체크인</button>
-    ${mine?`<button class="ps-opt" data-mode="saved" onclick="pvSetMode('${k}','saved')">저장</button>`:''}
+    <button class="ps-opt active" data-mode="posts" onclick="pvSetMode('${k}','posts')" aria-label="게시물" title="게시물"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="9" cy="9.5" r="1.7"/><path d="M20.5 15.5l-5-5-9 9.5"/></svg></button>
+    <button class="ps-opt" data-mode="checkin" onclick="pvSetMode('${k}','checkin')" aria-label="체크인" title="체크인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M9.3 10.2l1.9 1.9 3.6-3.7"/></svg></button>
+    ${mine?`<button class="ps-opt" data-mode="saved" onclick="pvSetMode('${k}','saved')" aria-label="저장" title="저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button>`:''}
   </div>
   <div id="${c.key}Timeline"></div>`);
 }
@@ -172,10 +172,19 @@ function pvSetMode(k, mode){
   tl.style.display='block';
   if(mode==='checkin') _renderCheckinList(tl, c.uid, c.key);
   else if(mode==='saved') renderProfSaved(tl);
-  else _pvFeed(c);   // 게시물 칸은 격자가 아니라 글이 홈처럼 이어지는 모양이 기본(12-21 사용자 결정)
+  else { if(_pvView()==='grid') _pvGrid(c); else _pvFeed(c); _pvViewBar(c); }   // 게시물 칸: 글 이어보기가 기본, 위 작은 버튼으로 격자(12-21 사용자 결정)
   pvInitMap(k);
 }
 
+// 게시물 칸 보기 방식: 'feed'(글 이어보기, 기본) | 'grid'(사진 격자). 기기에 기억, 두 프로필 공통.
+function _pvView(){ return S.g('profView','feed')==='grid'?'grid':'feed'; }
+function pvSetView(k,v){ S.s('profView', v==='grid'?'grid':'feed'); pvSetMode(k,'posts'); }
+function _pvViewBar(c){
+  const tl=_pvEl(c,'Timeline'); if(!tl || !c.list.length) return;
+  const v=_pvView(), bar=document.createElement('div'); bar.className='pv-viewbar';
+  bar.innerHTML=`<button class="${v==='feed'?'on':''}" onclick="pvSetView('${c.k}','feed')" aria-label="글로 보기" title="글로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="10" rx="2"/><path d="M4 17.5h16M4 20.5h10"/></svg></button><button class="${v==='grid'?'on':''}" onclick="pvSetView('${c.k}','grid')" aria-label="격자로 보기" title="격자로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg></button>`;
+  tl.insertBefore(bar, tl.firstChild);
+}
 // 사진 격자
 function _pvGrid(c){
   const tl=_pvEl(c,'Timeline'), list=c.list;
@@ -230,6 +239,7 @@ function pvInitMap(k){
   _whenKakao(function(){
     let m=_pvMap(c);
     if(!m){ const s=LOC||{lat:37.5172,lng:127.0473}; m=new kakao.maps.Map(el,{center:kll(s.lat,s.lng),level:_profMapLevel}); if(mine) profMapObj=m; else uprofMapObj=m; }
+    _gripInit(c.key);   // 홈처럼 지도 아래 손잡이로 크기 조절(12-21 사용자 요청)
     _pvMarkers(c).forEach(x=>{ try{ x.ov.setMap(null); }catch(e){} });
     const arr=[]; _pvSetMarkers(c,arr);
     if(LOC) arr.push({ov:kov(LOC.lat,LOC.lng, myLocDot(), m,0.5,0.5,5),pid:null,lat:LOC.lat,lng:LOC.lng});
@@ -314,12 +324,14 @@ function openUserProf(uid, fallback){
   document.getElementById('uprofHdrName').textContent=u.uname;   // 이름은 위 머리줄에(내 프로필은 숫자 줄 앞에)
   _pvFillHead(c);
   const el=document.getElementById('userProf'); el.classList.add('open'); el.scrollTop=0;
+  document.body.classList.add('uprof-open');   // 다른 사람 프로필에서도 아래 탭 줄이 보이게(12-21 사용자 결정, 인스타처럼)
   _pushHistory({type:'userProf'});
   pvSetMode('other','posts');
 }
 function closeUserProf(){
   const c=_PV.other;
   document.getElementById('userProf').classList.remove('open');
+  document.body.classList.remove('uprof-open');
   _pvSpyOff(c); c.feedOn=false;
   _curUserProf=null; c.active=null;
   uprofMapMarkers.forEach(m=>{ try{ m.ov.setMap(null); }catch(e){} }); uprofMapMarkers=[];

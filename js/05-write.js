@@ -17,7 +17,7 @@ function updateLocTxt(){
   else return;
   if(row) row.classList.toggle('loc-row-custom', custom);
   if(postKind==='moment' && !(postLoc&&postLoc.ck) && postScope!=='area'){ el.textContent='체크인한 곳이 여기에 표시돼요'; if(tag) tag.style.display='none'; _updateSubBtn(); _updatePostMap(); return; }
-  if(tag){ tag.textContent = custom?'변경 ›':'지도에서 변경 ›'; tag.style.color='var(--text2)'; }
+  if(tag){ tag.textContent = '변경 ›'; tag.style.color='var(--text2)'; }
   // 좌표 대신 장소명 그대로, 없으면 좌표를 역지오코딩한 동네 이름(예: "부평동"). 실패 시에만 좌표로 폴백.
   if(name){ el.textContent=name; el._locToken='name:'+name; }   // 늦게 온 동네 이름 응답이 장소명을 덮지 않게
   else {
@@ -249,7 +249,8 @@ function recropAt(i){
 }
 function _cropInitListeners(){
   if(_cropListenersReady) return; _cropListenersReady=true;
-  const f=document.getElementById('cropFrame'); if(!f) return;
+  // 틀 밖(흐리게 보이는 부분)을 잡고 끌어도 움직이게 — 사진이 놓인 판 전체에서 받는다(12-21)
+  const f=document.getElementById('cropStage'); if(!f) return;
   f.addEventListener('pointerdown',_cropPointerDown);
   f.addEventListener('pointermove',_cropPointerMove,{passive:false});
   f.addEventListener('pointerup',_cropPointerUp);
@@ -319,7 +320,7 @@ function _cropLayoutFrame(r, cb, tries){
   tries=tries||0;
   const stg=document.getElementById('cropStage'), f=document.getElementById('cropFrame');
   if(stg && f && stg.clientWidth>0 && stg.clientHeight>60){
-    let fw=Math.min(stg.clientWidth*0.9,340), fh=fw/r; const mh=stg.clientHeight-12;
+    let fw=Math.min(stg.clientWidth*0.82,320), fh=fw/r; const mh=stg.clientHeight-12;
     if(fh>mh){ fh=mh; fw=fh*r; }
     fw=Math.round(fw); fh=Math.round(fh);
     f.style.width=fw+'px'; f.style.height=fh+'px'; f.style.aspectRatio='auto';
@@ -366,7 +367,7 @@ function _cropRenderTools(){
   const s=_cropState; if(!s) return;
   const can=_cropCanPickRatio(), rb=document.getElementById('cropRatios');
   if(rb) rb.innerHTML=[['1','1:1'],['45','4:5'],['orig','원본']].map(([k,n])=>`<button class="${(can?s.rk===k:false)?'on':''}" ${can?'':'disabled'} onclick="setCropRatio('${k}')">${n}</button>`).join('');
-  const hint=document.getElementById('cropHint'); if(hint) hint.textContent=can?'끌어서 위치 이동 · 두 손가락이나 아래 막대로 확대':'비율은 첫 사진을 따라가요 · 끌어서 위치 이동';
+  const hint=document.getElementById('cropHint'); if(hint) hint.textContent=can?'사진을 끌어 보여줄 부분을 고르세요 · 두 손가락이나 막대로 확대':'비율은 첫 사진을 따라가요 · 사진을 끌어 보여줄 부분을 고르세요';
   const fb=document.getElementById('cropFilters');
   if(fb) fb.innerHTML=_FX_PRESETS.map(p=>`<button class="cf-item${s.fx.p===p.k?' on':''}" onclick="setCropFx('${p.k}')"><span class="cf-th" style="background-image:url(${s.thumb||''});filter:${_fxCss({p:p.k,b:1,c:1,s:1})}"></span><span>${p.n}</span></button>`).join('');
   [['cropAdjB','b'],['cropAdjC','c'],['cropAdjS','s']].forEach(([id,k])=>{ const e=document.getElementById(id); if(e) e.value=s.fx[k]; });
@@ -423,7 +424,7 @@ function cropZoomSlider(v){ const s=_cropState; if(!s) return; _cropSetScale(par
 function _cropWheel(e){
   const s=_cropState; if(!s) return;
   e.preventDefault();
-  const rect=e.currentTarget.getBoundingClientRect();
+  const rect=document.getElementById('cropFrame').getBoundingClientRect();
   _cropSetScale(s.f*(e.deltaY<0?1.08:0.926), e.clientX-rect.left, e.clientY-rect.top);
 }
 function _cropPointerDown(e){
@@ -431,7 +432,7 @@ function _cropPointerDown(e){
   try{ f.setPointerCapture(e.pointerId); }catch(_){}
   _cropPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(_cropPtrs.size>=2) _cropPinch=null;   // 핀치 재초기화
-  f.classList.add('grabbing');
+  const fr=document.getElementById('cropFrame'); if(fr) fr.classList.add('grabbing');
   e.preventDefault();
 }
 function _cropPointerMove(e){
@@ -445,7 +446,7 @@ function _cropPointerMove(e){
   } else {
     const it=[..._cropPtrs.values()], a=it[0], b=it[1];
     const dist=Math.hypot(a.x-b.x, a.y-b.y);
-    const rect=e.currentTarget.getBoundingClientRect();
+    const rect=document.getElementById('cropFrame').getBoundingClientRect();
     const midX=(a.x+b.x)/2-rect.left, midY=(a.y+b.y)/2-rect.top;
     if(_cropPinch && _cropPinch.dist){
       _cropSetScale(s.f*(dist/_cropPinch.dist), midX, midY);   // 핀치 지점 기준 확대

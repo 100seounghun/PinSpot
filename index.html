@@ -246,7 +246,7 @@ window.addEventListener('error', function(ev){
     <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
     <div class="mk-map-wrap" id="mkMapWrap">
       <div id="postMap"></div>
-      <div class="mk-map-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="mkSearchInp" type="text" placeholder="검색해서 게시물 위치 설정" autocomplete="off" oninput="_mkSearch(this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();_mkSearch(this.value,true);}"></div>
+      <div class="mk-map-search" onclick="mkOpenPlacePick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="mkSearchInp" type="text" placeholder="장소 검색 또는 지도에서 고르기" autocomplete="off" readonly tabindex="-1"></div>
       <div class="mk-search-res" id="mkSearchRes" style="display:none"></div>
       <div class="loc-row loc-row-btn mk-map-loc" id="locRow" onclick="if(postScope!=='area')openLocPicker()">
         <span style="line-height:0;color:var(--brand-strong)"><svg viewBox="0 0 26 34" fill="none" aria-hidden="true" style="width:10.7px;height:14px;vertical-align:-.22em"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg></span>

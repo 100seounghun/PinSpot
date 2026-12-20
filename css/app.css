@@ -1656,3 +1656,27 @@ em.hl{font-style:normal;font-weight:800;color:#111}
 .lp-res-name{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .lp-res-name>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ih-box .v a{display:inline-block;padding:10px 6px;margin:-10px -6px}   /* 정보 더보기 안 '길찾기' 누르는 자리 넓히기 */
+
+/* 사진 편집(12-21 사용자: '가운데로만 잘리는 것 같다'): 틀 밖으로 나간 사진도 흐리게 보여서, 끌면 어느 부분이 들어오는지 보인다. 틀 밖을 잡고 끌어도 된다 */
+.crop-stage{touch-action:none;position:relative}
+.crop-frame{overflow:visible;background:transparent}
+.crop-frame::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:0 0 0 2000px rgba(0,0,0,.62);outline:1.5px solid rgba(255,255,255,.9);z-index:1}
+.crop-frame .crop-grid{z-index:2}
+
+/* 프로필 칸 고르기는 글자 대신 선 아이콘(12-21 사용자 결정) — 고른 칸은 검정, 아래 검정 밑줄은 기존 모양 그대로 */
+.prof-seg .ps-opt svg{width:24px;height:24px}
+/* 게시물 칸 맨 위 오른쪽 작은 보기 버튼 [글로 보기][격자로 보기] */
+.pv-viewbar{display:flex;justify-content:flex-end;gap:2px;padding:2px 8px 0;background:#fff}
+.pv-viewbar button{width:36px;height:32px;border:none;background:none;color:#b0b0b8;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer}
+.pv-viewbar button svg{width:20px;height:20px}
+.pv-viewbar button.on{color:#111}
+/* 프로필 지도 손잡이: 둥근 아래 모서리 위에 */
+.prof-map-wrap .map-grip{z-index:7}
+/* 최근 검색 줄마다 지우기 ✕ */
+.sac-del{width:36px;height:36px;margin:-6px -8px -6px 0;border:none;background:none;color:#9a9aa2;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;border-radius:50%}
+.sac-del svg{width:16px;height:16px}
+.sac-del:active{background:var(--soft,#F1F1F4)}
+/* 다른 사람 프로필 위에도 아래 탭 줄(12-21 사용자 결정): 탭 줄을 프로필 판(820)보다 위로, 글 끝은 탭 줄에 안 가리게 */
+body.uprof-open .tbar{z-index:830}
+#userProf{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+
