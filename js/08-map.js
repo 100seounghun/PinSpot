@@ -497,7 +497,6 @@ function _setupHomePullExpand(){
 // ═══════════════════════════════════════════════
 const _BAR_HIDE_START=120;   // 이 지점 아래에서만 바를 숨김(최상단 근처에선 항상 표시)
 const _BAR_DELTA=6;          // 방향 판정 최소 이동량
-const _BAR_SHOW_DIST=400;    // 위로 이만큼(px) 이어서 올려야 바가 나온다(12-18 220→400)
 const _BAR_SHOW_SPEED=2.5;   // 또는 최근 0.15초 평균이 이만큼 빠를 때(px/ms)만 — 한 번 튄 값으로는 안 나온다
 let _barsHidden=false, _barsAdjusting=false;
 function _cssPx(name){ return parseInt(getComputedStyle(document.documentElement).getPropertyValue(name),10)||0; }
@@ -547,13 +546,14 @@ function _attachFeedScrollUX(scroller, which){
     else {
       const dy=y-last;
       // 위로 조금 올리는 것(사진을 자세히 보려고 위치 맞추기)으로는 바를 꺼내지 않는다(12-18 사용자 결정).
-      // 위로 꽤 많이(_BAR_SHOW_DIST) 올렸거나 빠르게(_BAR_SHOW_SPEED) 올렸을 때만 보인다.
+      // 얼마나 올렸는지(거리)는 보지 않고, 얼마나 세게(빠르게) 올렸는지만 본다(12-20 사용자 결정).
+      //  천천히 끌어 올리면 아무리 많이 올려도 안 나오고, 휙 올렸을 때만 나온다.
       if(dy>0){ upAcc=0; hist=[]; } else upAcc+=-dy;
       hist.push([now,y]); while(hist.length && now-hist[0][0]>150) hist.shift();
       const span=hist.length>2 ? now-hist[0][0] : 0;
       const avgUp=span>=60 ? (hist[0][1]-y)/span : 0;   // 최근 0.15초 동안 위로 간 평균 빠르기
       if(y>_BAR_HIDE_START && dy>_BAR_DELTA) _setBars(true, scroller);        // 아래로 → 숨김
-      else if(dy<0 && (upAcc>=_BAR_SHOW_DIST || avgUp>=_BAR_SHOW_SPEED)){ upAcc=0; hist=[]; _setBars(false, scroller); }  // 위로 크게·빠르게 → 표시
+      else if(dy<0 && avgUp>=_BAR_SHOW_SPEED){ upAcc=0; hist=[]; _setBars(false, scroller); }  // 위로 세게(빠르게) → 표시
     }
     last=scroller.scrollTop;    // 보정으로 바뀌었을 수 있어 다시 읽음
     // 최상단에 도달하면 대기 중인 새 글을 자동 반영
