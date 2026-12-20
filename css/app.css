@@ -1679,4 +1679,9 @@ em.hl{font-style:normal;font-weight:800;color:#111}
 /* 다른 사람 프로필 위에도 아래 탭 줄(12-21 사용자 결정): 탭 줄을 프로필 판(820)보다 위로, 글 끝은 탭 줄에 안 가리게 */
 body.uprof-open .tbar{z-index:830}
 #userProf{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+/* 글쓰기 ① 위치: 근처 장소 버튼 줄(가로로 넘김) */
+.mk-near{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 0 2px;-webkit-overflow-scrolling:touch}
+.mk-near::-webkit-scrollbar{display:none}
+.mk-near-b{flex:0 0 auto;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:none;background:var(--soft,#F1F1F4);color:#111;font-weight:700;font-size:13px;padding:9px 13px;border-radius:16px;font-family:inherit;cursor:pointer}
+.mk-near-b.on{background:#111;color:#fff}
 

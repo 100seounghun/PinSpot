@@ -6,6 +6,7 @@ let _postRatio=1;           // 이 글 사진의 비율(가로÷세로). 첫 사
 let selImgs=[];              // 첨부 사진(다운스케일된 dataURL) 배열 — 최대 MAX_IMGS장
 const MAX_IMGS=10;
 function updateLocTxt(){
+  setTimeout(()=>{ if(typeof _mkNearRender==='function' && _mkStep===1) _mkNearRender(); },0);   // 근처 장소 버튼의 '고른 것' 표시도 같이
   const el=document.getElementById('locTxt');
   const row=document.getElementById('locRow');
   const tag=document.getElementById('locRowTag');
@@ -663,6 +664,7 @@ function _mkCanNext(){
 function _mkStepUI(){
   const sc=document.getElementById('s-post'); if(!sc) return;
   sc.dataset.step=_mkStep;
+  if(_mkStep===1 && typeof _mkNearRender==='function') _mkNearRender();
   const lbl=document.getElementById('mkStepLbl'); if(lbl) lbl.textContent=`${_MK_STEP_NAME[_mkStep]} · ${_mkStep}/3`;
   const nx=document.getElementById('mkNext'), sb=document.getElementById('subBtn');
   if(nx){ nx.style.display=_mkStep<3?'':'none'; nx.textContent=(_mkStep===2 && !selImgs.length)?'건너뛰기':'다음'; nx.classList.toggle('dim', !_mkCanNext()); }

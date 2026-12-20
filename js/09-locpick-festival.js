@@ -23,6 +23,30 @@ function _mkPick(i){
   document.getElementById('mkSearchRes').style.display='none';
   updateLocTxt(); _refreshPinEligibility();
 }
+// 근처 장소 버튼 줄(12-21 사용자 결정, 틱톡 '위치' 줄 참고): 핀 글쓰기 ① 위치 단계 지도 아래에
+//  내가 전에 체크인한 곳(가까운 것, 최근 순) + 근처 글이 많이 올라온 장소를 버튼으로. 누르면 그곳이 바로 글 위치.
+let _mkNearList=[];
+function _mkNearRender(){
+  const box=document.getElementById('mkNear'); if(!box) return;
+  if(postKind!=='pin' || !LOC){ box.style.display='none'; return; }
+  const near=(lat,lng,m)=>_validLatLng(lat,lng) && dist(LOC.lat,LOC.lng,lat,lng)<=m, out=[], seen=new Set();
+  const add=(name,lat,lng)=>{ name=(name||'').trim(); if(!name||seen.has(name)||out.length>=6) return; seen.add(name); out.push({name,lat:+lat,lng:+lng}); };
+  checkinsOf(ME&&ME.id).filter(c=>near(c.lat,c.lng,5000)).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(c=>add(c.name||c.place,c.lat,c.lng));
+  const cnt={};
+  S.visiblePosts().filter(p=>p.place && near(p.lat,p.lng,3000)).forEach(p=>{ const k=p.place; (cnt[k]=cnt[k]||{n:0,lat:p.lat,lng:p.lng}).n++; });
+  Object.entries(cnt).sort((a,b)=>b[1].n-a[1].n).forEach(([k,v])=>add(k,v.lat,v.lng));
+  _mkNearList=out;
+  if(!out.length){ box.style.display='none'; return; }
+  const cur=postLoc&&postLoc.name;
+  box.style.display='flex';
+  box.innerHTML=out.map((p,i)=>`<button class="mk-near-b${cur===p.name?' on':''}" onclick="mkNearPick(${i})">${esc(p.name)}</button>`).join('');
+}
+function mkNearPick(i){
+  const p=_mkNearList[i]; if(!p) return;
+  if(postScope==='area') setPostScope('spot');
+  postLoc={lat:p.lat,lng:p.lng,name:p.name,placeId:null};
+  updateLocTxt(); _refreshPinEligibility(); _mkNearRender();
+}
 // 글쓰기 지도 위 검색창 = 위치 고르기 창 하나로(12-21 사용자: '지도에서 선택하는 것과 검색이 중복') — 누르면 그 창이 열리고 검색칸에 바로 글자를 친다
 function mkOpenPlacePick(){
   openLocPicker();
