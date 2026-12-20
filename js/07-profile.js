@@ -59,37 +59,288 @@ function openDetail(id, rerender){
 }
 
 // ═══════════════════════════════════════════════
-// PROFILE
+// PROFILE — 내 프로필·다른 사람 프로필은 화면 하나(12-20 통합)
+//   '누구 프로필인지'(k = 'me' | 'other')만 받아 같은 코드로 그린다:
+//   숫자 줄·지도·칸 고르기·사진 격자·격자 누르면 글 이어지기·체크인 목록.
+//   다른 점은 세 가지뿐 — 내 프로필: [저장] 칸·핀마크·[프로필 편집] / 다른 사람: [팔로우]·[메시지].
+//   내 프로필은 하단 탭 화면(#s-profile), 다른 사람 프로필은 옆에서 들어오는 판(#userProf)에 그린다.
 // ═══════════════════════════════════════════════
+let uprofMapObj=null, uprofMapMarkers=[];
+const _PV={
+  me:   {k:'me',    key:'prof',  root:'s-profile', st:'st',   uid:null, mode:'posts', feedOn:false, spy:null, active:null, list:[]},
+  other:{k:'other', key:'uprof', root:'userProf',  st:'upSt', uid:null, mode:'posts', feedOn:false, spy:null, active:null, list:[], user:null},
+};
+const _pvC=k=>_PV[k]||_PV.me;
+const _pvMine=c=>c.k==='me';
+const _pvEl=(c,s)=>document.getElementById(c.key+s);   // c.key+'MapWrap' 등
+function _pvMap(c){ return _pvMine(c)?profMapObj:uprofMapObj; }
+function _pvMarkers(c){ return _pvMine(c)?profMapMarkers:uprofMapMarkers; }
+function _pvSetMarkers(c,a){ if(_pvMine(c)) profMapMarkers=a; else uprofMapMarkers=a; }
+function _pvOpenNow(c){ return _pvMine(c) ? CURTAB==='profile' : document.getElementById('userProf').classList.contains('open'); }
+
+// 화면 뼈대(한 번만 만든다 — 지도가 붙어 있는 칸을 다시 만들면 지도가 끊기므로)
+function _pvBuild(c){
+  const root=document.getElementById(c.root); if(!root || _pvEl(c,'Timeline')) return;
+  const mine=_pvMine(c), s=c.st, k=c.k;
+  const acts = mine
+    ? `<button class="follow-btn following" onclick="openEditProf()">프로필 편집</button>`
+    : `<button class="follow-btn" id="uprofFollowBtn" onclick="toggleFollow()">팔로우</button>
+       <button class="msg-btn" onclick="openDMFromProf()" title="메시지" aria-label="메시지"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/></svg></button>`;
+  root.insertAdjacentHTML('beforeend', `
+  <div class="prof-hdr">
+    <div class="prof-hdr-top">
+      <div class="av m" id="${c.key}Av" style="cursor:pointer" onclick="openAvatarViewer(this)" title="사진 크게 보기"></div>
+      <div class="prof-hdr-txt">
+        <div class="prof-row1">
+          ${mine?`<span class="prof-name" id="profName"></span>`:''}
+          <span class="prof-cnt" onclick="pvSetMode('${k}','posts')"><b id="${s}Posts">0</b> 게시물</span>
+          <span class="prof-cnt" onclick="pvSetMode('${k}','checkin')"><b id="${s}Cks">0</b> 체크인</span>
+        </div>
+        <div class="prof-row2">
+          <span class="pstat clickable" id="${s}FrBox" onclick="pvFollowList('${k}','followers')"><b id="${s}Fr">0</b> 팔로워</span>
+          <span class="pstat clickable" id="${s}FgBox" onclick="pvFollowList('${k}','following')"><b id="${s}Fg">0</b> 팔로잉</span>
+          <span class="prof-id" id="${c.key}Id"></span>
+        </div>
+        <div class="prof-bio" id="${c.key}Bio" style="display:none;font-size:13px;color:var(--text2);margin-top:5px;line-height:1.45;white-space:pre-wrap"></div>
+      </div>
+    </div>
+    <div class="uprof-acts">${acts}</div>
+  </div>
+  <div class="prof-map-wrap" id="${c.key}MapWrap"><div id="${c.key}MapEl"></div>
+    <button class="home-loc-btn" onclick="pvCenter('${k}')" title="내 위치로 이동">◎</button>
+    <button class="map-opt-btn" onclick="toggleMapOpt('${c.key}')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+  </div>
+  <div class="prof-seg" id="${c.key}Seg">
+    <button class="ps-opt active" data-mode="posts" onclick="pvSetMode('${k}','posts')">게시물</button>
+    <button class="ps-opt" data-mode="checkin" onclick="pvSetMode('${k}','checkin')">체크인</button>
+    ${mine?`<button class="ps-opt" data-mode="saved" onclick="pvSetMode('${k}','saved')">저장</button>`:''}
+  </div>
+  <div id="${c.key}Timeline"></div>`);
+}
+
+// 그 사람의 글: 살아 있는(24시간 안) 모먼트가 맨 위, 그 아래 나머지를 새것부터.
+//  지난 모먼트는 본인 프로필에만 남는다(콘텐츠 규칙).
+function _pvPosts(c){
+  const now=Date.now(), mine=_pvMine(c);
+  const all=S.posts().filter(p=>p.uid===c.uid && !p.area && (mine || !(p.kind==='moment' && now-p.ts>DAY)));
+  const live=p=>p.kind==='moment' && now-p.ts<=DAY;
+  return all.filter(live).sort((a,b)=>b.ts-a.ts).concat(all.filter(p=>!live(p)).sort((a,b)=>b.ts-a.ts));
+}
+
+// 머리(사진·이름·숫자·버튼) 채우기
+function _pvFillHead(c){
+  const mine=_pvMine(c), s=c.st, uid=c.uid;
+  const u = mine ? ME : {id:uid, name:c.user.uname, col:c.user.col};
+  setAvatar(_pvEl(c,'Av'), u, 'm');
+  const nm=document.getElementById('profName'); if(mine && nm) nm.textContent=ME.name;
+  const idEl=_pvEl(c,'Id'); if(idEl) idEl.textContent='@'+(mine?ME.id.replace('u_','user'):uid);
+  const bio=_pvEl(c,'Bio'); if(bio){ const b=mine?ME.bio:''; bio.textContent=b||''; bio.style.display=b?'block':'none'; }
+  const {followers,following}=fakeFollowStats(uid);
+  const fr=document.getElementById(s+'Fr'), fg=document.getElementById(s+'Fg');
+  if(fr) fr.textContent=fmtCount(followers + (!mine && _uprofFollowed.has(uid) ? 1 : 0));
+  if(fg) fg.textContent=fmtCount(following + (mine ? _uprofFollowed.size : 0));
+  if(!mine){
+    const on=_uprofFollowed.has(uid), btn=document.getElementById('uprofFollowBtn');
+    if(btn){ btn.textContent=on?'팔로잉':'팔로우'; btn.className='follow-btn'+(on?' following':''); }
+    [s+'FrBox', s+'FgBox'].forEach(id=>{ const el=document.getElementById(id); if(!el) return;   // 팔로우해야 목록을 볼 수 있다
+      el.classList.toggle('clickable',on); el.classList.toggle('locked',!on); el.title=on?'':'팔로우하면 목록을 볼 수 있어요'; });
+  }
+}
+function _pvCounts(c){
+  const a=document.getElementById(c.st+'Posts'), b=document.getElementById(c.st+'Cks');
+  if(a) a.textContent=fmtCount(c.list.length);
+  if(b) b.textContent=fmtCount(checkinsOf(c.uid).length);
+}
+function pvFollowList(k,type){
+  const c=_pvC(k);
+  if(!_pvMine(c) && !_uprofFollowed.has(c.uid)){ toast('팔로우하면 이 사람의 팔로워·팔로잉 목록을 볼 수 있어요.'); return; }
+  openFollowList(c.uid,type);
+}
+
+// 칸 고르기: 'posts'(사진 격자) | 'checkin'(체크인 목록) | 'saved'(내 프로필만)
+function pvSetMode(k, mode){
+  const c=_pvC(k);
+  if(mode==='moment'||mode==='pin'||mode==='all') mode='posts';
+  if(mode==='saved' && !_pvMine(c)) mode='posts';
+  if(!['posts','checkin','saved'].includes(mode)) mode='posts';
+  c.mode=mode; if(_pvMine(c)) _profMode=mode;
+  if(c.feedOn){ c.feedOn=false; try{ history.back(); }catch(e){} }   // 글을 이어 보다가 다른 칸을 누르면 쌓아둔 뒤로가기 한 칸 정리
+  const seg=_pvEl(c,'Seg'); if(seg) seg.querySelectorAll('.ps-opt').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
+  const tl=_pvEl(c,'Timeline'); if(!tl) return;
+  _pvSpyOff(c);
+  c.list=_pvPosts(c); _pvCounts(c);
+  tl.style.display='block';
+  if(mode==='checkin') _renderCheckinList(tl, c.uid, c.key);
+  else if(mode==='saved') renderProfSaved(tl);
+  else _pvGrid(c);
+  pvInitMap(k);
+}
+
+// 사진 격자
+function _pvGrid(c){
+  const tl=_pvEl(c,'Timeline'), list=c.list;
+  if(!list.length){
+    tl.innerHTML = _pvMine(c)
+      ? `<div class="empty"><div class="ei">📸</div><h4>아직 게시물이 없어요</h4><p>핀은 지도에 꽂아두는 영구 기록,<br>모먼트는 24시간 보여주고 내 프로필엔 남아요.</p><div class="eacts"><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 남기기</button></div></div>`
+      : `<div class="empty"><div class="ei">📸</div><h4>아직 올린 글이 없어요</h4></div>`;
+    return;
+  }
+  tl.innerHTML=`<div class="pgrid">`+list.map(p=>{
+    const imgs=_postImgs(p), kind=(p.kind==='moment')?'⚡':'📌';
+    const inner = imgs.length ? `<img src="${imgs[0]}" loading="lazy" alt="">${imgs.length>1?`<span class="pg-multi">${imgs.length}</span>`:''}`
+                              : `<div class="pg-txt" style="background:${_spTextBg(p.id)}">${esc(p.txt||'')}</div>`;
+    return `<div class="pgrid-item" data-pid="${p.id}" onclick="pvGridTap('${c.k}','${p.id}')">${inner}<span class="pg-kind">${kind}</span></div>`;
+  }).join('')+`</div>`;
+}
+// 격자에서 글을 누르면: 그 사람 글이 홈 피드처럼 죽 이어지고(누른 글부터) 위 지도가 보고 있는 글을 따라간다. 뒤로 = 격자.
+function pvGridTap(k, pid){
+  const c=_pvC(k), tl=_pvEl(c,'Timeline'), root=document.getElementById(c.root); if(!tl||!root) return;
+  const back=root.scrollTop;
+  c.feedOn=true;
+  pushScreen(()=>{ c.feedOn=false; if(c.mode==='posts' && _pvOpenNow(c)){ pvSetMode(k,'posts'); setTimeout(()=>{ root.scrollTop=back; },30); } });
+  tl.innerHTML='<button class="prof-feed-back" onclick="history.back()">‹ 격자로 보기</button>';
+  c.list.forEach(p=>{
+    const card=mkCard(p, _pvMine(c)?undefined:{profile:'other'});
+    const uc=card.querySelector('.pc-user'); if(uc){ uc.removeAttribute('onclick'); uc.style.cursor='default'; }   // 프로필 안에서 프로필을 다시 열지 않게
+    tl.appendChild(card);
+  });
+  _pvActivate(c, pid);
+  const card=document.getElementById('pc-'+pid), map=_pvEl(c,'MapWrap');
+  if(card){ for(let i=0;i<2;i++){ const mb=map?map.getBoundingClientRect().bottom:root.getBoundingClientRect().top; root.scrollTop=Math.max(0, root.scrollTop+card.getBoundingClientRect().top-mb-2); } }   // 지도가 위에 붙으면서 높이가 달라지므로 두 번 맞춤
+  _pvSpyOn(c);
+}
+
+// 지도 — 그 사람의 글 + 체크인(+ 내 프로필이면 핀마크, 저장 칸 '북마크'면 북마크한 글)
+function pvInitMap(k){
+  const c=_pvC(k), el=_pvEl(c,'MapEl'); if(!el) return;
+  const mine=_pvMine(c);
+  _whenKakao(function(){
+    let m=_pvMap(c);
+    if(!m){ const s=LOC||{lat:37.5172,lng:127.0473}; m=new kakao.maps.Map(el,{center:kll(s.lat,s.lng),level:_profMapLevel}); if(mine) profMapObj=m; else uprofMapObj=m; }
+    _pvMarkers(c).forEach(x=>{ try{ x.ov.setMap(null); }catch(e){} });
+    const arr=[]; _pvSetMarkers(c,arr);
+    if(LOC) arr.push({ov:kov(LOC.lat,LOC.lng, myLocDot(), m,0.5,0.5,5),pid:null,lat:LOC.lat,lng:LOC.lng});
+    const posts=c.list.filter(p=>_validLatLng(p.lat,p.lng));
+    posts.forEach(p=>{
+      const on=p.id===c.active;
+      const ov=_placePostPin(m,{...p,lat:+p.lat,lng:+p.lng},on,`profMapMarkerTap('${p.id}')`,on?5:3);
+      arr.push({ov,pid:p.id,lat:+p.lat,lng:+p.lng,p});
+    });
+    const ckOn = mine ? _mapShow.checkins!==false : _uprofCkShow;
+    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key);
+    if(mine){
+      if(c.mode==='saved' && _svTab==='post') _drawMyMarks(m, arr, {checkins:false, saved:false, bookmarks:true, wrap:(ov,lat,lng)=>({ov,pid:null,lat,lng})});
+      if(_mapShow.saved!==false) _addSavedPlaceOverlays(m, arr, c.key);
+    }
+    // 처음 보이는 곳: 지금 보는 칸의 가장 최근 것
+    let pts=posts.map(p=>({lat:+p.lat,lng:+p.lng}));
+    if(c.mode==='checkin') pts=checkinsOf(c.uid).slice().sort((a,b)=>b.ts-a.ts).map(x=>({lat:+x.lat,lng:+x.lng}));
+    else if(c.mode==='saved') pts=(_svTab==='post'?_myBookmarkPosts():savedPlaces()).filter(x=>_validLatLng(x.lat,x.lng)).map(x=>({lat:+x.lat,lng:+x.lng}));
+    if(mine) _profFitPts=pts;
+    centerMapOnRecent(m, pts, {level:_profMapLevel, fallback:LOC, emptyLevel:Math.max(_profMapLevel,6), label:mine?'내 프로필':'상대 프로필'});
+  });
+}
+function pvCenter(k){
+  const m=_pvMap(_pvC(k));
+  if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요.'); return; }
+  if(m){ m.setLevel(_profMapLevel); m.panTo(kll(LOC.lat,LOC.lng)); }
+}
+// 글 하나를 '보는 중'으로: 지도 핀 강조 + 지도 이동 + 격자 칸 강조
+function _pvActivate(c, pid){
+  c.active=pid; if(_pvMine(c)) _profActivePid=pid;
+  _pvMarkers(c).forEach(x=>{ if(!x.pid||!x.p) return; x.ov.setContent(_profPinHtml(x.p,x.pid===pid)); x.ov.setZIndex(x.pid===pid?5:3); });
+  const root=document.getElementById(c.root);
+  if(root) root.querySelectorAll('.pgrid-item').forEach(el=>{ const on=el.dataset.pid===pid; el.style.outline=on?'3px solid var(--primary)':''; el.style.outlineOffset=on?'-3px':''; el.style.opacity=on?'1':'0.8'; });
+  const mk=_pvMarkers(c).find(x=>x.pid===pid), m=_pvMap(c);
+  if(mk && m) m.panTo(kll(mk.lat,mk.lng));
+}
+// 이어 보는 글: 지도 아래 보이는 칸의 가운데에 온 글을 따라 지도가 움직인다
+function _pvSpyOn(c){
+  const root=document.getElementById(c.root), tl=_pvEl(c,'Timeline'); if(!root||!tl) return;
+  _pvSpyOff(c);
+  let pending=false;
+  const find=()=>{
+    pending=false;
+    if(!_pvOpenNow(c)) return;
+    const cards=tl.querySelectorAll('.post-card[id^="pc-"]'); if(!cards.length) return;
+    const mapEl=_pvEl(c,'MapWrap'), tb=document.getElementById('tbar');
+    const top=mapEl?mapEl.getBoundingClientRect().bottom:0;
+    const bot=(_pvMine(c)&&tb)?tb.getBoundingClientRect().top:window.innerHeight;
+    const mid=(top+bot)/2;
+    let pick=null, best=Infinity;
+    for(const el of cards){ const r=el.getBoundingClientRect(); if(r.bottom<top||r.top>bot) continue; const d=Math.abs((r.top+r.bottom)/2-mid); if(d<best){ best=d; pick=el; } }
+    if(!pick) for(const el of cards){ const r=el.getBoundingClientRect(); const d=Math.abs((r.top+r.bottom)/2-mid); if(d<best){ best=d; pick=el; } }
+    if(pick){ const pid=pick.id.replace(/^pc-/,''); if(pid!==c.active) _pvActivate(c,pid); }
+  };
+  c.spy=()=>{ if(pending) return; pending=true; requestAnimationFrame(find); };
+  root.addEventListener('scroll',c.spy,{passive:true});
+  setTimeout(find,100);
+}
+function _pvSpyOff(c){ const root=document.getElementById(c.root); if(c.spy&&root) root.removeEventListener('scroll',c.spy); c.spy=null; }
+
+// ── 여는 곳 ──
+// 내 프로필(하단 탭)
 function renderProfile(){
   if(!ME) return;
-  setAvatar(document.getElementById('profAv'),ME,'m');
-
-  const nmEl=document.getElementById('profName'); if(nmEl) nmEl.textContent=ME.name;
-  document.getElementById('profId').textContent='@'+ME.id.replace('u_','user');
-  const bioEl=document.getElementById('profBio');
-  if(bioEl){ if(ME.bio){ bioEl.textContent=ME.bio; bioEl.style.display='block'; } else bioEl.style.display='none'; }
-  const mine=S.posts().filter(p=>p.uid===ME.id);
-  const stP=document.getElementById('stPosts'); if(stP) stP.textContent=fmtCount(mine.length);
-  const stC=document.getElementById('stCks'); if(stC) stC.textContent=fmtCount(checkinsOf(ME.id).length);
-  const{followers:meFr,following:meFg}=fakeFollowStats(ME.id);
-  document.getElementById('stFr').textContent=fmtCount(meFr);
-  document.getElementById('stFg').textContent=fmtCount(meFg+_uprofFollowed.size);
-  const settREl=document.getElementById('settR');
-  if(settREl) settREl.textContent=fmtR(RADIUS);
-  setProfMode(_profMode==='moment'||_profMode==='pin'?'posts':_profMode);   // 기본: 게시물(격자)
+  const c=_PV.me; c.uid=ME.id;
+  _pvBuild(c); _pvFillHead(c);
+  const settREl=document.getElementById('settR'); if(settREl) settREl.textContent=fmtR(RADIUS);
+  pvSetMode('me', c.mode==='saved'||c.mode==='checkin' ? c.mode : 'posts');
+}
+// 다른 사람 프로필(옆에서 들어오는 판). fallback = {uname, col} — 글이 없는 상대(예: 채팅 상대)도 열 수 있게.
+function openUserProf(uid, fallback){
+  // 창(알림·글 상세 등) 안에서 사람을 누르면: 창을 닫고 그 사람 프로필로(안 닫으면 프로필이 창 뒤에 열려 안 보임)
+  document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });
+  if(uid===ME.id){ goTab('profile'); return; }
+  const posts=S.posts().filter(p=>p.uid===uid).sort((a,b)=>b.ts-a.ts);
+  if(!posts.length && !fallback){ toast('이 사용자의 게시물이 없어요.'); return; }
+  const u=posts[0]||{uname:fallback.uname, col:fallback.col};
+  const c=_PV.other; c.uid=uid; c.user={uid, uname:u.uname, col:u.col}; c.active=null; c.mode='posts';
+  _curUserProf=c.user;
+  _pvBuild(c);
+  document.getElementById('uprofHdrName').textContent=u.uname;   // 이름은 위 머리줄에(내 프로필은 숫자 줄 앞에)
+  _pvFillHead(c);
+  const el=document.getElementById('userProf'); el.classList.add('open'); el.scrollTop=0;
+  _pushHistory({type:'userProf'});
+  pvSetMode('other','posts');
+}
+function closeUserProf(){
+  const c=_PV.other;
+  document.getElementById('userProf').classList.remove('open');
+  _pvSpyOff(c); c.feedOn=false;
+  _curUserProf=null; c.active=null;
+  uprofMapMarkers.forEach(m=>{ try{ m.ov.setMap(null); }catch(e){} }); uprofMapMarkers=[];
+}
+// 지도 핀을 누르면: 그 글로 스크롤 + 반짝
+function profMapMarkerTap(pid){
+  const c=document.getElementById('userProf').classList.contains('open')?_PV.other:_PV.me;
+  _pvActivate(c,pid);
+  const root=document.getElementById(c.root);
+  const card=(root&&root.querySelector('#pc-'+CSS.escape(pid))) || (root&&root.querySelector(`.pgrid-item[data-pid="${pid}"]`));
+  if(!card) return;
+  card.scrollIntoView({behavior:'smooth',block:'center'});
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+  setTimeout(()=>card.classList.remove('flash'),1700);
 }
 
-// 핀/모먼트 단일 타임라인 + 필터: 'all'(전체) | 'pin' | 'moment'
-// 내 프로필은 지난 모먼트도 전부, 타인 프로필은 24시간 지난 모먼트 숨김.
-function _applyProfFilter(all, f, mine){
-  const now=Date.now();
-  let list=all;
-  if(!mine) list=list.filter(p=> !(p.kind==='moment' && (now-p.ts)>DAY)); // 타인: 만료 모먼트 숨김
-  if(f==='pin') list=list.filter(p=>(p.kind||'pin')==='pin');
-  else if(f==='moment') list=list.filter(p=>p.kind==='moment' && (mine || (now-p.ts)<=DAY));
-  return list;
-}
+// ── 예전 이름(다른 파일·버튼이 부르는 것) → 위 하나로 ──
+function setProfMode(m){ pvSetMode('me',m); }
+function setProfFilter(f){ pvSetMode('me',f); }
+function setUprofMode(m){ pvSetMode('other',m); }
+function initProfMapAll(){ pvInitMap('me'); }
+function initProfMap(){ pvInitMap('me'); }
+function initProfMapCheckins(){ pvInitMap('me'); }
+function initProfMapSaved(){ pvInitMap('me'); }
+function initUprofMap(){ pvInitMap('other'); }
+function fitProfMapToPins(){ const m=profMapObj; if(m) centerMapOnRecent(m, _profFitPts||[], {level:_profMapLevel, fallback:LOC, emptyLevel:Math.max(_profMapLevel,6), label:'내 프로필'}); }
+function centerProfMap(){ pvCenter('me'); }
+function centerUprofMap(){ pvCenter('other'); }
+function highlightProfPin(pid){ _pvActivate(_PV.me,pid); }
+function highlightUprofPin(pid){ _pvActivate(_PV.other,pid); }
+function profGridTap(pid){ pvGridTap('me',pid); }
+function uprofGridTap(pid){ pvGridTap('other',pid); }
+function profCheckinTap(id){ ckRowTap(id,'prof'); }
+
 // 프로필 모드(SVG): 'posts'(격자) | 'checkin'(행 목록) | 'saved'(저장한 게시물·장소)
 //  지도는 모드와 무관하게 '내 게시물 + 체크인 + 저장' 전부(설정에서 종류별 끄기). 목록만 바뀐다.
 let _profFilter='all';
@@ -127,7 +378,7 @@ function _renderMapOptRow(){
   const row=document.getElementById('mapOptRow'); if(!row) return;
   const b=(k,ic,l)=>`<button class="mo-rb${_mapShow[k]!==false?' on':''}" onclick="setMapShow('${k}')" title="${l}" aria-label="${l}" aria-pressed="${_mapShow[k]!==false}">${ic}</button>`;
   // 다른 사람 프로필: 그 사람 체크인만 켜고 끔(핀마크는 본인만 보는 것이라 없음)
-  if(row.dataset.w==='uprof'){ row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button><button class="mo-rb${_uprofCkShow?' on':''}" onclick="_uprofCkShow=!_uprofCkShow;_renderMapOptRow();if(uprofMapObj)initUprofMap(_uprofCurList)" title="체크인" aria-label="체크인">${IC_CKPIN}</button>`; return; }
+  if(row.dataset.w==='uprof'){ row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button><button class="mo-rb${_uprofCkShow?' on':''}" onclick="_uprofCkShow=!_uprofCkShow;_renderMapOptRow();pvInitMap('other')" title="체크인" aria-label="체크인">${IC_CKPIN}</button>`; return; }
   row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button>`
     + b('checkins',IC_CKPIN,'내 체크인') + b('saved',IC_PM,'핀마크');
 }
@@ -169,64 +420,6 @@ function _srchDrawMyMarks(){
   _drawMyMarks(srchMapObj, _srchMyMarks, {});
 }
 let _profMapLevel=S.g('profMapLevel',5);
-function setProfMode(mode){
-  if(mode==='moment'||mode==='pin'||mode==='all') mode='posts';
-  _profMode=mode;
-  if(_profFeedOn){ _profFeedOn=false; try{ history.back(); }catch(e){} }   // 내 글 피드를 보다가 다른 칸을 누르면 쌓아둔 뒤로가기 한 칸 정리
-  const seg=document.getElementById('profSeg');
-  if(seg) seg.querySelectorAll('.ps-opt').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
-  const tl=document.getElementById('profTimeline');
-  _teardownProfTimelineScrollSpy();
-  if(mode==='posts'){
-    const all=S.posts().filter(p=>p.uid===ME.id).sort((a,b)=>b.ts-a.ts);
-    renderProfGrid(all);
-  } else if(mode==='checkin'){
-    renderProfCheckins(tl);
-  } else if(mode==='saved'){
-    renderProfSaved(tl);
-  }
-  initProfMapAll();
-}
-// 하위 호환 래퍼(기존 호출부 유지)
-function setProfFilter(f){ setProfMode(f); }
-
-// 게시물 격자(SVG: "프로필 들어가면 게시물이 먼저 보이게, 격자사진으로")
-function renderProfGrid(list){
-  const tl=document.getElementById('profTimeline'); if(!tl) return;
-  tl.style.display='block';
-  if(!list.length){
-    tl.innerHTML=`<div class="empty"><div class="ei">📸</div><h4>아직 게시물이 없어요</h4><p>핀은 지도에 꽂아두는 영구 기록,<br>모먼트는 24시간 보여주고 내 프로필엔 남아요.</p>
-      <div class="eacts"><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 남기기</button></div></div>`;
-    return;
-  }
-  const grid=document.createElement('div'); grid.className='pgrid';
-  grid.innerHTML=list.map(p=>{
-    const imgs=_postImgs(p); const kind=(p.kind==='moment')?'⚡':'📌';
-    const inner = imgs.length ? `<img src="${imgs[0]}" loading="lazy" alt="">${imgs.length>1?`<span class="pg-multi">${imgs.length}</span>`:''}`
-                              : `<div class="pg-txt" style="background:${_spTextBg(p.id)}">${esc(p.txt||'')}</div>`;
-    return `<div class="pgrid-item" data-pid="${p.id}" onclick="profGridTap('${p.id}')">${inner}<span class="pg-kind">${kind}</span></div>`;
-  }).join('');
-  tl.innerHTML=''; tl.appendChild(grid);
-}
-// 격자 탭: 한 번 → 지도에서 그 핀으로 / 두 번 → 상세
-// 격자에서 글을 누르면: 내 글이 홈 피드처럼 죽 이어지고(누른 글부터), 위 지도는 보고 있는 글 위치로 따라 움직인다. 뒤로 = 격자.
-let _profFeedOn=false;
-function profGridTap(pid){
-  const tl=document.getElementById('profTimeline'), root=document.getElementById('s-profile'); if(!tl||!root) return;
-  const list=S.posts().filter(p=>p.uid===ME.id).sort((a,b)=>b.ts-a.ts);
-  const back=root.scrollTop;
-  _profFeedOn=true;
-  pushScreen(()=>{ _profFeedOn=false; if(_profMode==='posts'){ setProfMode('posts'); setTimeout(()=>{ root.scrollTop=back; },30); } });
-  tl.innerHTML='<button class="prof-feed-back" onclick="history.back()">‹ 격자로 보기</button>';
-  list.forEach(p=>tl.appendChild(mkCard(p)));
-  highlightProfPin(pid);
-  const card=document.getElementById('pc-'+pid), map=document.getElementById('profMapWrap');
-  if(card){ for(let k=0;k<2;k++){ const mb=map?map.getBoundingClientRect().bottom:root.getBoundingClientRect().top; root.scrollTop=Math.max(0, root.scrollTop+card.getBoundingClientRect().top-mb-2); } }   // 지도가 위에 붙으면서 높이가 달라지므로 두 번 맞춤
-  _setupProfTimelineScrollSpy();
-}
-// 체크인 행 목록(SVG): "(장소)에 체크인 [게시물 더보기]" — 탭하면 지도가 그곳으로
-function renderProfCheckins(tl){ _renderCheckinList(tl, ME.id, 'prof'); }   // 내 프로필·다른 사람 프로필 같은 목록(12-20 통합, js/03-base.js)
-function profCheckinTap(id){ ckRowTap(id,'prof'); }
 // 체크인 장소의 게시물 더보기 → 검색 탭 장소 페이지(장소 상세는 하나)
 function openCheckinPlacePosts(id){
   const c=_ckById(id); if(!c) return;
@@ -298,63 +491,6 @@ function toggleSvInfo(btn,id){
 function _profPinHtml(p, active){
   return _footprintMarkerHtml(p, active, `profMapMarkerTap('${p.id}')`);
 }
-function profMapMarkerTap(pid){
-  const inUprof = document.getElementById('userProf').classList.contains('open');
-  if(inUprof) highlightUprofPin(pid); else highlightProfPin(pid);
-  const card=document.getElementById('pc-'+pid) || document.querySelector(`.pgrid-item[data-pid="${pid}"]`);
-  if(!card) return;
-  card.scrollIntoView({behavior:'smooth',block:'center'});
-  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
-  setTimeout(()=>{ card.classList.remove('flash'); }, 1700);
-}
-
-// 프로필 지도 — 내 게시물 + 체크인 + 저장 전부(설정 토글), 스케일은 설정값
-function initProfMapAll(){
-  const el=document.getElementById('profMapEl'); if(!el) return;
-  _whenKakao(function(){
-    if(!_profMapReset()) return;
-    const posts=S.posts().filter(p=>p.uid===ME.id && !p.area && _validLatLng(p.lat,p.lng)).sort((a,b)=>b.ts-a.ts);
-    const pts=[];
-    if(true){   // 내 글은 항상 보임
-      posts.forEach(p=>{
-        const active=p.id===_profActivePid;
-        const ov=_placePostPin(profMapObj,{...p,lat:+p.lat,lng:+p.lng},active,`profMapMarkerTap('${p.id}')`,active?5:3);
-        profMapMarkers.push({ov,pid:p.id,lat:+p.lat,lng:+p.lng,img:_postImgs(p).length>0,p});
-        pts.push({lat:+p.lat,lng:+p.lng});
-      });
-    }
-    if(_mapShow.checkins!==false){ _addCheckinOverlays(profMapObj, profMapMarkers, ME.id, 'prof'); checkinsOf(ME.id).forEach(c=>pts.push({lat:+c.lat,lng:+c.lng})); }
-    if(_profMode==='saved' && _svTab==='post') _drawMyMarks(profMapObj, profMapMarkers, {checkins:false, saved:false, bookmarks:true, wrap:(ov,lat,lng)=>({ov,pid:null,lat,lng,img:false})});   // 북마크한 글
-    if(_mapShow.saved!==false){ _addSavedPlaceOverlays(profMapObj, profMapMarkers, 'prof'); savedPlaces().forEach(s=>pts.push({lat:+s.lat,lng:+s.lng})); }
-    // 지도 초점: 지금 보는 목록 종류의 가장 최근 것
-    let focusPts=pts;
-    if(_profMode==='checkin') focusPts=checkinsOf(ME.id).slice().sort((a,b)=>b.ts-a.ts).map(c=>({lat:+c.lat,lng:+c.lng}));
-    else if(_profMode==='saved') focusPts=(_svTab==='post'?_myBookmarkPosts():savedPlaces()).filter(x=>_validLatLng(x.lat,x.lng)).map(s=>({lat:+s.lat,lng:+s.lng}));
-    else focusPts=posts.map(p=>({lat:+p.lat,lng:+p.lng}));
-    _profFitPts=focusPts.length?focusPts:pts;
-    fitProfMapToPins();
-    _syncProfMapSettingsUI();
-  });
-}
-// (하위 호환) 옛 호출부 → 전부 표시 지도
-function initProfMap(){ initProfMapAll(); }
-function initProfMapCheckins(){ initProfMapAll(); }
-function initProfMapSaved(){ initProfMapAll(); }
-// 프로필 지도 공통: 지도 확보 + 마커 초기화 + 내 위치 점
-function _profMapReset(){
-  const el=document.getElementById('profMapEl');
-  if(!el) return null;
-  if(!profMapObj){
-    const c=LOC||{lat:37.5172,lng:127.0473};
-    profMapObj=new kakao.maps.Map(el,{center:kll(c.lat,c.lng),level:_profMapLevel});
-  }
-  profMapMarkers.forEach(m=>m.ov.setMap(null)); profMapMarkers=[];
-  if(LOC){
-    const locOv=kov(LOC.lat,LOC.lng, myLocDot(), profMapObj,0.5,0.5,5);
-    profMapMarkers.push({ov:locOv,pid:null,lat:LOC.lat,lng:LOC.lng,img:false});
-  }
-  return profMapObj;
-}
 // 지도 설정(우상단): 종류 토글 + 스케일
 function toggleProfMapSettings(){ const el=document.getElementById('profMapSettings'); if(!el) return; el.style.display = el.style.display==='none'?'flex':'none'; _syncProfMapSettingsUI(); }
 function _syncProfMapSettingsUI(){
@@ -391,130 +527,6 @@ function centerMapOnRecent(map, pts, opts){
   apply();
   setTimeout(apply, 320);
 }
-function fitProfMapToPins(){
-  centerMapOnRecent(profMapObj, _profFitPts||[], {level:_profMapLevel, fallback:LOC, emptyLevel:Math.max(_profMapLevel,6), label:'내 프로필'});
-}
-// 프로필 발자국 지도 '내 위치로 이동' 버튼 — 내 현재 GPS 위치로 지도 이동
-function centerProfMap(){
-  if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요.'); return; }
-  if(!profMapObj) return;
-  profMapObj.setLevel(_profMapLevel);
-  profMapObj.panTo(kll(LOC.lat,LOC.lng));
-}
-
-function highlightProfPin(pid){
-  _profActivePid=pid;
-  // 기존 그리드 항목 강조 표시
-  document.querySelectorAll('.pgrid-item').forEach(el=>{
-    const isActive=el.dataset.pid===pid;
-    el.style.outline=isActive?'3px solid var(--primary)':'';
-    el.style.outlineOffset=isActive?'-3px':'';
-    el.style.opacity=isActive?'1':'0.8';
-  });
-  // 맵 핀 강조 갱신(핀/모먼트 구분 유지 — 게시물 객체를 그대로 전달)
-  profMapMarkers.forEach(m=>{
-    if(!m.pid || !m.p) return;
-    m.ov.setContent(_profPinHtml(m.p,m.pid===pid));
-    m.ov.setZIndex(m.pid===pid?5:3);
-  });
-  // 지도 이동(스케일은 설정값 유지)
-  const marker=profMapMarkers.find(m=>m.pid===pid);
-  if(marker&&profMapObj){
-    profMapObj.panTo(kll(marker.lat,marker.lng));
-  }
-}
-
-// 내 프로필 게시물: 한 번 탭 → 지도 이동+핀 강조 / 더블탭 → 상세 페이지
-let _profTapT=null, _profTapId=null;
-function profPostTap(pid){
-  highlightProfPin(pid); openDetail(pid); return;   // 한 번 탭 = 지도 표시 + 글 열기(12-15)
-  if(_profTapId===pid && _profTapT){          // 두 번째 탭(더블탭)
-    clearTimeout(_profTapT); _profTapT=null; _profTapId=null;
-    openDetail(pid);
-    return;
-  }
-  _profTapId=pid;                              // 첫 탭
-  clearTimeout(_profTapT);
-  _profTapT=setTimeout(()=>{ _profTapT=null; _profTapId=null; }, 320);
-  highlightProfPin(pid);
-}
-
-// ── PROFILE TIMELINE SCROLL SPY ────────────────
-// As the user scrolls the timeline, the post sitting just below the sticky
-// map becomes "active": its pin recolors and the map smoothly pans to it.
-// Uses panTo (not setCenter) and skips zoom changes so scrolling stays calm.
-function _setupProfTimelineScrollSpy(){
-  const root=document.getElementById('s-profile');
-  const tl=document.getElementById('profTimeline');
-  if(!root||!tl) return;
-  _teardownProfTimelineScrollSpy();
-  let pending=false;
-  const findActive=()=>{
-    pending=false;
-    if(CURTAB!=='profile') return;
-    const cards=tl.querySelectorAll('.post-card[id^="pc-"]');
-    if(!cards.length) return;
-    // Visible band = bottom of sticky map → top of bottom tab bar.
-    // Live element rects make this accurate at any screen size.
-    const mapEl=document.getElementById('profMapWrap');
-    const tabBar=document.getElementById('tbar');
-    const bandTop=mapEl?mapEl.getBoundingClientRect().bottom:0;
-    const bandBot=tabBar?tabBar.getBoundingClientRect().top:window.innerHeight;
-    const centerY=(bandTop+bandBot)/2;
-    // Pick the card whose center is closest to the band center,
-    // so a post becomes active as soon as it crosses the midline.
-    let pick=null, pickScore=Infinity;
-    for(const c of cards){
-      const r=c.getBoundingClientRect();
-      if(r.bottom<bandTop||r.top>bandBot) continue;
-      const cc=(r.top+r.bottom)/2;
-      const d=Math.abs(cc-centerY);
-      if(d<pickScore){ pickScore=d; pick=c; }
-    }
-    if(!pick){
-      // Fallback: no card overlaps the band yet (e.g. very top of feed)
-      for(const c of cards){
-        const r=c.getBoundingClientRect();
-        const cc=(r.top+r.bottom)/2;
-        const d=Math.abs(cc-centerY);
-        if(d<pickScore){ pickScore=d; pick=c; }
-      }
-    }
-    if(pick){
-      const pid=pick.id.replace(/^pc-/,'');
-      if(pid!==_profActivePid) _scrollHighlightProfPin(pid);
-    }
-  };
-  _profScrollSpyHandler=()=>{
-    if(pending) return;
-    pending=true;
-    requestAnimationFrame(findActive);
-  };
-  root.addEventListener('scroll',_profScrollSpyHandler,{passive:true});
-  // Run once so the first post is highlighted before any scroll happens
-  setTimeout(findActive,80);
-}
-
-function _teardownProfTimelineScrollSpy(){
-  const root=document.getElementById('s-profile');
-  if(_profScrollSpyHandler&&root){
-    root.removeEventListener('scroll',_profScrollSpyHandler);
-  }
-  _profScrollSpyHandler=null;
-}
-
-function _scrollHighlightProfPin(pid){
-  _profActivePid=pid;
-  // Recolor pins only — no zoom change, smooth pan.
-  profMapMarkers.forEach(m=>{
-    if(!m.pid) return;
-    m.ov.setContent(_profPinHtml(m.p,m.pid===pid));
-    m.ov.setZIndex(m.pid===pid?5:3);
-  });
-  const marker=profMapMarkers.find(m=>m.pid===pid);
-  if(marker&&profMapObj){ profMapObj.panTo(kll(marker.lat,marker.lng)); }
-}
-
 // 프로필 편집 중 임시 사진(undefined 없음: null=사진없음, string=새 사진 data URL)
 let _epPic=null;
 // 이미지를 정사각형 size×size 로 커버-크롭 리사이즈(localStorage 절약: JPEG 0.8)

@@ -49,7 +49,7 @@ window.addEventListener('error', function(ev){
 <script type="text/javascript"
   src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a332b7225ab4479b33ca81a14a2a20fb&libraries=services,clusterer&autoload=false"
   onerror="window._kakaoErr='SDK 스크립트 로드 실패 — 네트워크 오류이거나 브라우저가 차단했습니다.'"></script>
-<link rel="stylesheet" href="css/app.css?v=12201320">
+<link rel="stylesheet" href="css/app.css?v=12201321">
 <style>
 /* SVG 그라데이션을 가리키는 규칙만 여기 둔다(바깥 CSS 파일에 두면 url(#…) 주소가 틀어짐) */
 .act-btn.share-anim .ic-share{stroke:url(#sunsetGrad);animation:sharePulse .5s ease}
@@ -301,37 +301,8 @@ window.addEventListener('error', function(ev){
               팔로우   팔로잉
      지도(내 게시물·체크인·저장 전부) + 우상단 지도 설정(스케일 · 종류 표시 토글)
      [게시물][체크인][저장] → 게시물=격자, 체크인=행 목록(탭→지도 이동, 게시물 더보기), 저장=저장한 게시물·장소 -->
-<div class="scr" id="s-profile">
-  <div class="prof-hdr">
-    <div class="prof-hdr-top">
-      <div class="av m" id="profAv" style="cursor:pointer" onclick="openAvatarViewer(this)" title="사진 크게 보기"></div>
-      <div class="prof-hdr-txt">
-        <div class="prof-row1">
-          <span class="prof-name" id="profName"></span>
-          <span class="prof-cnt" onclick="setProfMode('posts')"><b id="stPosts">0</b> 게시물</span>
-          <span class="prof-cnt" onclick="setProfMode('checkin')"><b id="stCks">0</b> 체크인</span>
-        </div>
-        <div class="prof-row2">
-          <span class="pstat clickable" onclick="openMeFollowList('followers')"><b id="stFr">0</b> 팔로워</span>
-          <span class="pstat clickable" onclick="openMeFollowList('following')"><b id="stFg">0</b> 팔로잉</span>
-          <span class="prof-id" id="profId"></span>
-        </div>
-        <div class="prof-bio" id="profBio" style="display:none;font-size:13px;color:var(--text2);margin-top:5px;line-height:1.45;white-space:pre-wrap"></div>
-      </div>
-    </div>
-  </div>
-  <div class="prof-map-wrap" id="profMapWrap"><div id="profMapEl"></div>
-    <button class="home-loc-btn" onclick="centerProfMap()" title="내 위치로 이동">◎</button>
-    <button class="map-opt-btn" onclick="toggleMapOpt('prof')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
-  </div>
-  <!-- 세그먼트: 지도 아래 한 줄(SVG) -->
-  <div class="prof-seg" id="profSeg">
-    <button class="ps-opt active" data-mode="posts" onclick="setProfMode('posts')">게시물</button>
-    <button class="ps-opt" data-mode="checkin" onclick="setProfMode('checkin')">체크인</button>
-    <button class="ps-opt" data-mode="saved" onclick="setProfMode('saved')">저장</button>
-  </div>
-  <div id="profTimeline"></div>
-</div>
+<!-- 내 프로필 — 안쪽은 js/07-profile.js의 _pvBuild가 그린다(다른 사람 프로필과 같은 코드) -->
+<div class="scr" id="s-profile"></div>
 
 <!-- ═══════════ MESSAGES SCREEN ═══════════ -->
 <div class="scr" id="s-messages">
@@ -445,37 +416,7 @@ window.addEventListener('error', function(ev){
     <!-- 사용자 ⋯ 메뉴: 신고 / 차단 (UGC 심사 필수 — 사용자 단위에서도 접근 가능해야 함) -->
     <button class="ed-back" onclick="openUserMenu()" title="더보기" style="font-size:18px;letter-spacing:1px">⋯</button>
   </div>
-  <div class="prof-hdr">
-    <div class="prof-hdr-top">
-      <div class="av m" id="uprofAv" style="cursor:pointer" onclick="openAvatarViewer(this)" title="사진 크게 보기"></div>
-      <div class="prof-hdr-txt">
-        <div class="prof-row1">
-          <span class="prof-cnt" onclick="setUprofMode('posts')"><b id="upStPosts">0</b> 게시물</span>
-          <span class="prof-cnt" onclick="setUprofMode('checkin')"><b id="upStCks">0</b> 체크인</span>
-        </div>
-        <div class="prof-row2">
-          <span class="pstat clickable" id="upStFrBox" onclick="openUprofFollowList('followers')"><b id="upStFr">0</b> 팔로워</span>
-          <span class="pstat clickable" id="upStFgBox" onclick="openUprofFollowList('following')"><b id="upStFg">0</b> 팔로잉</span>
-          <span class="prof-id" id="uprofId"></span>
-        </div>
-      </div>
-    </div>
-    <div class="uprof-acts">
-      <button class="follow-btn" id="uprofFollowBtn" onclick="toggleFollow()">팔로우</button>
-      <button class="msg-btn" onclick="openDMFromProf()" title="메시지" aria-label="메시지"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/></svg></button>
-    </div>
-  </div>
-  <div class="prof-map-wrap" id="uprofMapWrap"><div id="uprofMapEl"></div>
-    <button class="home-loc-btn" onclick="centerUprofMap()" title="내 위치로 이동">◎</button>
-    <button class="map-opt-btn" onclick="toggleMapOpt('uprof')" title="지도 설정" aria-label="지도 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
-  </div>
-  <!-- 내 프로필과 같은 모양: [게시물][체크인] 칸 + 사진 격자(누르면 글이 죽 이어지고 지도가 따라감). 저장 칸은 본인만 -->
-  <div class="prof-seg" id="uprofSeg">
-    <button class="ps-opt active" data-mode="posts" onclick="setUprofMode('posts')">게시물</button>
-    <button class="ps-opt" data-mode="checkin" onclick="setUprofMode('checkin')">체크인</button>
-  </div>
-  <!-- 살아있는 모먼트(24h) + 핀을 한 목록으로. 모먼트가 맨 위 -->
-  <div id="uprofTimeline"></div>
+  <!-- 안쪽(사진·숫자·[팔로우][메시지]·지도·칸·격자)은 js/07-profile.js의 _pvBuild가 그린다(내 프로필과 같은 코드) -->
 </div>
 
 <!-- ═══════════ FOLLOW LIST MODAL ═══════════ -->
@@ -720,7 +661,7 @@ window.addEventListener('error', function(ev){
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-20 13:20</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-20 13:21</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -1092,21 +1033,21 @@ window.addEventListener('error', function(ev){
   </div>
 </div>
 
-<script src="js/01-core.js?v=12201320"></script>
-<script src="js/02-festival-data.js?v=12201320"></script>
-<script src="js/03-base.js?v=12201320"></script>
-<script src="js/04-feed.js?v=12201320"></script>
-<script src="js/05-write.js?v=12201320"></script>
-<script src="js/06-social.js?v=12201320"></script>
-<script src="js/07-profile.js?v=12201320"></script>
-<script src="js/08-map.js?v=12201320"></script>
-<script src="js/09-locpick-festival.js?v=12201320"></script>
-<script src="js/10-demo.js?v=12201320"></script>
-<script src="js/11-settings.js?v=12201320"></script>
-<script src="js/12-festival-screen.js?v=12201320"></script>
-<script src="js/13-people.js?v=12201320"></script>
-<script src="js/14-helpers.js?v=12201320"></script>
-<script src="js/15-search.js?v=12201320"></script>
-<script src="js/16-messages.js?v=12201320"></script>
+<script src="js/01-core.js?v=12201321"></script>
+<script src="js/02-festival-data.js?v=12201321"></script>
+<script src="js/03-base.js?v=12201321"></script>
+<script src="js/04-feed.js?v=12201321"></script>
+<script src="js/05-write.js?v=12201321"></script>
+<script src="js/06-social.js?v=12201321"></script>
+<script src="js/07-profile.js?v=12201321"></script>
+<script src="js/08-map.js?v=12201321"></script>
+<script src="js/09-locpick-festival.js?v=12201321"></script>
+<script src="js/10-demo.js?v=12201321"></script>
+<script src="js/11-settings.js?v=12201321"></script>
+<script src="js/12-festival-screen.js?v=12201321"></script>
+<script src="js/13-people.js?v=12201321"></script>
+<script src="js/14-helpers.js?v=12201321"></script>
+<script src="js/15-search.js?v=12201321"></script>
+<script src="js/16-messages.js?v=12201321"></script>
 </body>
 </html>
