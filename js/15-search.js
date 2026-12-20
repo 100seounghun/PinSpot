@@ -111,19 +111,21 @@ function _distTxt(lat,lng){ if(!LOC||!_validLatLng(lat,lng)) return ''; const m=
 // 친 글자와 맞는 부분만 굵게(네이버·카카오처럼). 띄어쓰기는 무시하고 맞춘다.
 function _hl(name, q){
   name=name||''; const qn=_nz(q); if(!qn) return esc(name);
-  let chars=[...name], map=[], flat='';
+  const chars=[...name], map=[]; let flat='';
   chars.forEach((c,i)=>{ if(!/\s/.test(c)){ map.push(i); flat+=c.toLowerCase(); } });
-  let k=flat.indexOf(qn), from, to;
-  if(k<0){ // 통째로 없으면 띄어 쓴 낱말마다
-    const words=(q||'').trim().split(/\s+/).filter(w=>w.length>=1); let out=esc(name);
-    words.sort((a,b)=>b.length-a.length).forEach(w=>{ const re=new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'); out=out.replace(re,m=>`<em class="hl">${m}</em>`); });
-    return out;
-  }
-  from=map[k]; to=map[k+qn.length-1];
-  return esc(chars.slice(0,from).join(''))+'<em class="hl">'+esc(chars.slice(from,to+1).join(''))+'</em>'+esc(chars.slice(to+1).join(''));
+  const on=new Array(chars.length).fill(false);
+  const mark=w=>{ const k=flat.indexOf(w); if(k<0) return; for(let j=map[k]; j<=map[k+w.length-1]; j++) on[j]=true; };
+  if(flat.includes(qn)) mark(qn);
+  else (q||'').trim().split(/\s+/).map(w=>w.toLowerCase()).filter(w=>w.length>=2||/[가-힣]/.test(w)).forEach(mark);   // 통째로 없으면 띄어 쓴 낱말마다(영어 한 글자는 빼고)
+  // 원래 이름에서 칸을 정한 뒤 조각마다 따로 이스케이프(태그·&amp; 같은 글자가 섞이지 않게)
+  let out='', cur=null, buf='';
+  chars.forEach((c,i)=>{ if(on[i]!==cur){ if(buf) out+=cur?'<em class="hl">'+esc(buf)+'</em>':esc(buf); buf=''; cur=on[i]; } buf+=c; });
+  if(buf) out+=cur?'<em class="hl">'+esc(buf)+'</em>':esc(buf);
+  return out;
 }
+const _locKey=()=>LOC?(LOC.lat.toFixed(2)+','+LOC.lng.toFixed(2)):'';
 function _fetchKakaoPlaces(q, cb){
-  if(_srchKakaoCache[q]){ cb(_srchKakaoCache[q]); return; }
+  const _c=_srchKakaoCache[q]; if(_c && (!_c._lk || _c._lk===_locKey())){ cb(_c); return; }   // 내 근처 지점 순서가 든 결과는 위치가 바뀌면 다시 찾는다
   const catM=q.match(/(카페|맛집)\s*$/), cat=catM?catM[1]:null;
   _whenKakao(()=>{
     try{
@@ -142,7 +144,7 @@ function _fetchKakaoPlaces(q, cb){
           const qn=_nz(q), same=all.filter(p=>_nz(p.place_name).includes(qn));
           if(_regionPt[_regionOf(q)] || !LOC || qn.length<2 || same.length<2 || !kakao.maps.services.SortBy){ _srchKakaoCache[q]=all; cb(all); return; }
           ps.keywordSearch(q,(d3,st3)=>{ const near=((st3===OK&&d3)?d3:[]).filter(p=>_nz(p.place_name).includes(qn)).slice(0,4);
-            const mix=near.concat(all.filter(p=>!near.some(x=>x.id===p.id))); _srchKakaoCache[q]=mix; cb(mix); },
+            const mix=near.concat(all.filter(p=>!near.some(x=>x.id===p.id))); mix._lk=_locKey(); _srchKakaoCache[q]=mix; cb(mix); },
             {location:kll(LOC.lat,LOC.lng), radius:20000, sort:kakao.maps.services.SortBy.DISTANCE, size:15});
         },{size:5});
       }, opts);
@@ -167,19 +169,20 @@ function _placeRows(q, data){
 }
 // 위치를 정하는 화면용(핀 글쓰기·지도에서 변경·내 위치 고르기) — 검색 탭과 같은 장소 줄을 돌려준다
 function _findPlaces(q, cb){
-  let done=false; const fin=(d,qq)=>{ if(done) return; done=true; const rows=_placeRows(qq||q,d).slice(0,10); rows.forEach(r=>r.hlq=qq||q); cb(rows); };
+  let done=false, byTimer=false; const fin=(d,qq,timer)=>{ if(done && !(byTimer && !timer)) return; byTimer=!!timer && !done; done=true; const rows=_placeRows(qq||q,d).slice(0,10); rows.forEach(r=>r.hlq=qq||q); cb(rows); if(!timer) byTimer=false; };   // 4초 안에 못 받아 앱 안 장소만 보였으면, 늦게 온 카카오 결과로 한 번 더 그린다
   _fetchKakaoPlaces(q, d=>{
     if(_placeRows(q,d).length) return fin(d);
     const alt=_looseQ(q); if(!alt) return fin(d);   // 없으면 한 번 더: 띄어쓰기 빼고 / 덜 친 마지막 글자 떼고
     _fetchKakaoPlaces(alt, d2=>fin(d2, alt));
   });
-  setTimeout(()=>fin([]), 4000);   // 카카오가 늦어도 앱 안 장소는 보이게
+  setTimeout(()=>fin([],null,true), 4000);   // 카카오가 늦어도 앱 안 장소는 보이게
 }
 // 결과가 없을 때 다시 찾아볼 말: ① 띄어쓰기를 붙이거나(강남 역 → 강남역) ② 치는 중인 마지막 낱자·글자를 뗀다(왕게ㅅ → 왕게)
 function _looseQ(q){
   const ns=q.replace(/\s+/g,''); if(ns!==q && ns.length>=2) return ns;
-  const q2=q.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/,'').trim()||q.slice(0,-1).trim();
-  return (q2 && q2!==q && q2.length>=2)?q2:null;
+  let q2=q.replace(/[ㄱ-ㅎㅏ-ㅣ]+$/,'').trim();
+  if(q2===q) q2=q.slice(0,-1).trim();   // 낱자가 없으면 덜 친 마지막 글자를 뗀다(스타벅 → 스타)
+  return (q2 && q2!==q && q2.length>=1)?q2:null;
 }
 // ③ 검색 탭 자동완성 — 지역 줄(지역 피드·카페·맛집·축제) + 위의 장소 줄, 전체 10줄.
 function _kakaoAc(q){

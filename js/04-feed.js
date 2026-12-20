@@ -13,6 +13,7 @@ function _postDraftClear(){
 }
 function goTab(tab, _pushHist=true){
   // 글쓰기 화면을 떠날 때: 쓰던 글(글자·사진)이 있으면 남겨둘지 묻고, 없으면 고른 위치·체크인을 조용히 처음 상태로
+  if((CURTAB==='post')!==(tab==='post') && typeof _mkStep!=='undefined' && _mkStep!==1){ _mkStep=1; if(typeof _mkStepUI==='function') _mkStepUI(); }   // 글쓰기는 들어올 때 항상 ① 위치부터
   if(CURTAB==='post' && tab!=='post'){
     if(_postDraftHas()) uiAsk('쓰던 글이 있어요. 남겨둘까요?\n남겨두면 글쓰기 화면에 그대로 있어요.',{ok:'남겨두기', no:'지우기', dismiss:true}).then(keep=>{ if(!keep){ _postDraftClear(); toast('쓰던 글을 지웠어요'); } });
     else _postDraftClear();

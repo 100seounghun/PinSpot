@@ -562,6 +562,7 @@ function _mkThumbDragInit(wrap){
     el.addEventListener('pointerup',up);
     el.addEventListener('pointercancel',()=>{ clearTimeout(t); drag=false; el.classList.remove('drag'); el.style.transform=''; });
     el.addEventListener('contextmenu',e=>e.preventDefault());
+    el.addEventListener('touchmove',e=>{ if(drag) e.preventDefault(); },{passive:false});   // 폰: 꾹 누른 뒤 끌 때 줄이 옆으로 밀리며 끌기가 끊기지 않게
   });
 }
 // 사진 순서 바꾸기(이웃한 사진과 자리 바꿈)
@@ -681,12 +682,14 @@ function mkStepNext(){
 }
 function mkStepBack(){ history.back(); }
 // ③ 글 단계 맨 위: 고른 위치 한 줄 + 사진 작게(누르면 사진 단계로)
+// 앞 단계로 여러 칸 돌아가기: history.go(-2)는 popstate가 한 번만 와서 앱의 뒤로가기 기록과 어긋난다 → 한 칸씩
+function mkBackTo(n){ let k=_mkStep-n; const one=()=>{ if(k-->0 && _mkStep>n){ history.back(); setTimeout(one,80); } }; one(); }
 function _mkRenderSum(){
   const el=document.getElementById('mkSum'); if(!el) return;
   const where=(document.getElementById('locTxt')||{}).textContent||'';
   const pin=`<svg viewBox="0 0 26 34" aria-hidden="true" style="width:10px;height:13px;vertical-align:-.15em;flex:0 0 auto"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg>`;
   const th=selImgs.slice(0,5).map(src=>`<img src="${src}" alt="">`).join('')+(selImgs.length>5?`<span class="mk-sum-more">+${selImgs.length-5}</span>`:'');
-  el.innerHTML=`<button class="mk-sum-loc" onclick="history.go(-2)">${pin}<span>${esc(where)}</span></button>`+(selImgs.length?`<button class="mk-sum-ph" onclick="history.back()" aria-label="사진 고치기">${th}</button>`:'');
+  el.innerHTML=`<button class="mk-sum-loc" onclick="mkBackTo(1)">${pin}<span>${esc(where)}</span></button>`+(selImgs.length?`<button class="mk-sum-ph" onclick="history.back()" aria-label="사진 고치기">${th}</button>`:'');
 }
 // ③ 글이 찍힐 위치 지도(작은 인라인 지도) — 핀/모먼트 아이콘 1개
 let postMapObj=null, postMapMarker=null;
