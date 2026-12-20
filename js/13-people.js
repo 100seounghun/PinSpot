@@ -154,7 +154,7 @@ function setUprofMode(mode){
 }
 function _renderUprofGrid(){
   const tl=document.getElementById('uprofTimeline'), list=_uprofCurList;
-  if(!list.length){ tl.innerHTML=`<div class="empty"><div class="ei">📍</div><h4>아직 기록이 없어요</h4></div>`; return; }
+  if(!list.length){ tl.innerHTML=`<div class="empty"><div class="ei">✓</div><h4>아직 올린 글이 없어요</h4></div>`; return; }
   tl.innerHTML=`<div class="pgrid" id="uprofGrid">`+list.map(p=>{
     const imgs=_postImgs(p);
     const inner = imgs.length ? `<img src="${imgs[0]}" loading="lazy" alt="">${imgs.length>1?`<span class="pg-multi">${imgs.length}</span>`:''}`

@@ -225,32 +225,11 @@ function profGridTap(pid){
   _setupProfTimelineScrollSpy();
 }
 // 체크인 행 목록(SVG): "(장소)에 체크인 [게시물 더보기]" — 탭하면 지도가 그곳으로
-function renderProfCheckins(tl){
-  if(!tl) return;
-  tl.style.display='block';
-  const list=checkinsOf(ME.id).slice().sort((a,b)=>b.ts-a.ts);
-  if(!list.length){
-    tl.innerHTML=`<div class="empty"><div class="ei">✓</div><h4>체크인 기록이 없어요</h4><p>홈 지도 왼쪽 위 ✓ 체크인으로<br>지금 있는 곳을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="goTab('home');setTimeout(()=>startCheckin(),200)">✓ 지금 위치 체크인</button></div></div>`;
-    return;
-  }
-  tl.innerHTML=list.map(c=>`
-    <div class="ck-row" id="ckrow-${c.id}" onclick="profCheckinTap('${c.id}')">
-      <div class="ck-badge">✓</div>
-      <div class="ck-txt">
-        <div class="ck-place">${esc(c.place||'여기')} <span class="ck-suffix">에 체크인</span></div>
-        <div class="ck-time">${fmtTime(c.ts)}</div>
-      </div>
-      <button class="hp-more" onclick="event.stopPropagation();openCheckinPlacePosts('${c.id}')">게시물<br>더보기</button>
-    </div>`).join('');
-}
-function profCheckinTap(id){
-  document.querySelectorAll('.ck-row.active').forEach(r=>r.classList.remove('active'));
-  const row=document.getElementById('ckrow-'+id); if(row) row.classList.add('active');
-  focusCheckin(id,'prof');
-}
+function renderProfCheckins(tl){ _renderCheckinList(tl, ME.id, 'prof'); }   // 내 프로필·다른 사람 프로필 같은 목록(12-20 통합, js/03-base.js)
+function profCheckinTap(id){ ckRowTap(id,'prof'); }
 // 체크인 장소의 게시물 더보기 → 검색 탭 장소 페이지(장소 상세는 하나)
 function openCheckinPlacePosts(id){
-  const c=S.g('checkins',[]).find(x=>x.id===id); if(!c) return;
+  const c=_ckById(id); if(!c) return;
   openPlacePage({name:c.place||'', lat:c.lat, lng:c.lng, placeId:c.placeId||null});
 }
 // 저장(SVG): 저장했던 게시물 또는 장소. 목록(컬렉션)별로 묶어 보여준다.

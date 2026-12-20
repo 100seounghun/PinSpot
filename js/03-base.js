@@ -256,7 +256,28 @@ function hasRecentCheckinNear(lat,lng){
 // 방문 인증 여부: 지금 GPS 현장(HERE_RADIUS)에서 쓰거나, 48시간 내 그 근처에 체크인했으면 인증.
 function _isVerifiedVisit(lat,lng){ return _isHere(lat,lng) || hasRecentCheckinNear(lat,lng); }
 // 특정 사용자의 체크인 목록(uid 없는 옛 기록은 본인 것으로 간주)
-function checkinsOf(userId){ const myId=ME&&ME.id; return S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)); }
+// 체크인 기록(12-20 고장 수정): 저장된 체크인 + 그 사람이 '체크인한 글'(체크인 표시가 붙은 글·모먼트)의 자리.
+//  다른 사람은 체크인 기록이 따로 저장되지 않아(서버 전) 글에는 체크인 표시가 있는데 '체크인 0'·'기록이 없어요'가 나왔다.
+//  같은 곳(80m 안)은 하나로 — 가장 최근 시각만 남긴다(같은 곳 체크인은 1개 규칙).
+function _ckFromPost(p){ return {id:'ckp_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:p.place||'', ts:p.ts, _post:p.id}; }
+function checkinsOf(userId){
+  const myId=ME&&ME.id;
+  const out=S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)).map(c=>Object.assign({},c));
+  const near=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng)<80;
+  S.posts().filter(p=>p.uid===userId && (p.here||p.kind==='moment') && _validLatLng(p.lat,p.lng))
+    .sort((a,b)=>b.ts-a.ts).forEach(p=>{
+      const c=_ckFromPost(p), same=out.find(o=>near(o,c));
+      if(!same) out.push(c);
+      else{ if(c.ts>same.ts) same.ts=c.ts; if(!same.place && c.place) same.place=c.place; }
+    });
+  return out;
+}
+// 체크인 번호로 찾기(저장된 것 + 글에서 나온 것)
+function _ckById(id){
+  const c=S.g('checkins',[]).find(x=>x.id===id); if(c) return c;
+  if(String(id).startsWith('ckp_')){ const p=S.posts().find(x=>'ckp_'+x.id===id); if(p) return _ckFromPost(p); }
+  return null;
+}
 // 프로필 지도용 체크인 마커 — 홈 지도와 동일하게 탭하면 '체크인 · 시간' 말풍선이 뜬다.
 // 프로필 지도에 그 사용자의 체크인 마커 추가(mapKey: 'prof'=내 프로필 · 'uprof'=타인 프로필)
 // 내 프로필의 체크인만 '내 것'(민트 링), 타인 프로필은 링 없음.
@@ -270,28 +291,39 @@ function _addCheckinOverlays(mapObj, markersArr, userId, mapKey){
   });
 }
 // 프로필 아래 영역에 체크인 기록을 시간순('○○ 체크인 · 시간') 목록으로 렌더
+// 체크인 목록 — 내 프로필·다른 사람 프로필이 같은 모양을 쓴다(12-20 통합): '(장소)에 체크인 · 시간 [게시물 더보기]'
+//  장소 이름이 없는 기록은 좌표로 동네 이름을 찾아 채운다(못 찾으면 '이 근처').
 function _renderCheckinList(tl, userId, mapKey){
   if(!tl) return;
   tl.style.display='block';
+  const mine = userId===(ME&&ME.id);
   const list=checkinsOf(userId).slice().sort((a,b)=>b.ts-a.ts);   // 최신순
   if(!list.length){
-    tl.innerHTML=`<div class="empty"><div class="ei">📍</div><h4>체크인 기록이 없어요</h4><p>지도에서 ✓ 체크인으로<br>지금 위치를 남겨보세요</p></div>`;
+    tl.innerHTML = mine
+      ? `<div class="empty"><div class="ei">✓</div><h4>체크인 기록이 없어요</h4><p>홈 지도 왼쪽 위 ✓ 체크인으로<br>지금 있는 곳을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="goTab('home');setTimeout(()=>startCheckin(),200)">✓ 지금 위치 체크인</button></div></div>`
+      : `<div class="empty"><div class="ei">✓</div><h4>아직 체크인 기록이 없어요</h4></div>`;
     return;
   }
   tl.innerHTML=list.map(c=>`
-    <div class="ck-item" onclick="focusCheckin('${c.id}','${mapKey}')">
+    <div class="ck-row" id="ckrow-${c.id}" onclick="ckRowTap('${c.id}','${mapKey}')">
       <div class="ck-badge">✓</div>
-      <div class="ck-info">
-        <div class="ck-place">${esc(c.place||'여기')} <span class="ck-suffix">에 체크인</span></div>
+      <div class="ck-txt">
+        <div class="ck-place"><span class="ck-nm" data-lat="${c.lat}" data-lng="${c.lng}">${esc(c.place||'이 근처')}</span> <span class="ck-suffix">에 체크인</span></div>
         <div class="ck-time">${fmtTime(c.ts)}</div>
       </div>
       <button class="hp-more" onclick="event.stopPropagation();openCheckinPlacePosts('${c.id}')">게시물<br>더보기</button>
     </div>`).join('');
+  list.filter(c=>!c.place).forEach(c=>{ if(typeof _dongName==='function') _dongName(c.lat,c.lng,nm=>{ if(!nm) return; const el=document.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-nm'); if(el) el.textContent=nm; }); });
+}
+function ckRowTap(id, mapKey){
+  document.querySelectorAll('.ck-row.active').forEach(r=>r.classList.remove('active'));
+  const row=document.getElementById('ckrow-'+id); if(row) row.classList.add('active');
+  focusCheckin(id, mapKey);
 }
 // 목록 항목 탭 → 위 프로필 지도를 그 체크인 위치로 이동 + 말풍선 표시
 function focusCheckin(id, mapKey){
   const mapObj = mapKey==='uprof' ? uprofMapObj : profMapObj;
-  const c=S.g('checkins',[]).find(x=>x.id===id);
+  const c=_ckById(id);
   if(!c || !mapObj) return;
   mapObj.panTo(kll(c.lat,c.lng));
   _showCheckinPop(c, mapObj);

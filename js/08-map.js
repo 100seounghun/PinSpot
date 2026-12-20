@@ -1338,13 +1338,13 @@ function _showCheckinPop(c, mapObj){
 }
 function checkinTap(id){
   _markHomePinTap();
-  const c=S.g('checkins',[]).find(x=>x.id===id);
+  const c=_ckById(id);
   _showCheckinPop(c, homeMapObj);
 }
 // 프로필(내/타인) 지도의 체크인 마커 탭 → 홈 지도와 동일한 말풍선을 해당 지도에 표시
 function checkinTapProf(id, mapKey){
   const mapObj = mapKey==='uprof' ? uprofMapObj : profMapObj;
-  const c=S.g('checkins',[]).find(x=>x.id===id);
+  const c=_ckById(id);
   _showCheckinPop(c, mapObj);
 }
 // 홈 지도 위 거리 필터 — 접힌 칩(현재 반경 + ▾) / 탭하면 옵션 드롭다운, 선택하면 다시 접힘

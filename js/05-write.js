@@ -160,7 +160,7 @@ function _ckNudge(){
   toast('모먼트는 먼저 체크인해야 쓸 수 있어요');
 }
 function viewCkPlaceOnMap(id){
-  const c=S.g('checkins',[]).find(x=>x.id===id);
+  const c=_ckById(id);
   if(!c) return;
   document.getElementById('ckMapTitle').textContent='📍 '+(c.place||'체크인 장소');
   openM('ckmap');
@@ -176,7 +176,7 @@ function viewCkPlaceOnMap(id){
   });
 }
 function pickCkPlace(id){
-  const c=S.g('checkins',[]).find(x=>x.id===id);
+  const c=_ckById(id);
   if(!c) return;
   if(false && _ckPreviewId!==id){   // (예전) 첫 탭 미리보기 → 두 번째 탭 선택. 이제 한 번 탭 = 바로 선택 + 목록 닫힘(12-15)
     _ckPreviewId=id;
