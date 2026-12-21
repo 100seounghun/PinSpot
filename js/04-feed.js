@@ -212,7 +212,7 @@ const P_FLAME='<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-
 const IC_HEART='<svg class="ic ic-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
 const IC_CMT='<svg class="ic ic-cmt" viewBox="0 0 24 24"><path d="M21 11.5c0 3.95-4.03 7.15-9 7.15-1.1 0-2.16-.16-3.14-.45L3.5 19.5l1.4-3.6C3.7 14.66 3 13.15 3 11.5 3 7.55 7.03 4.35 12 4.35s9 3.2 9 7.15z"/></svg>';
 // 공유 아이콘 — 상자에서 화살표가 오른쪽 위로 나가는 형태(외부로 공유)
-const IC_SHARE='<svg class="ic ic-share" viewBox="0 0 24 24"><path d="M18.55 14.39A8 4.2 0 1 1 5.45 14.39"/><path d="M12 16.8V7.2M8.6 10.6 12 7.2l3.4 3.4"/></svg>';   // 공유 = 바닥의 둥근 자리(위쪽이 뚫림)에서 위로 나가는 화살표 — "이 자리를 보낸다"(12-21 사용자 결정, 인스타식 네모 화살표 대신)
+const IC_SHARE='<svg class="ic ic-share" viewBox="0 0 24 24"><path d="M20.19 12.86A10.00 5.25 0 1 1 3.81 12.86"/><path d="M12 15.88V3.88M7.75 8.12 12 3.88l4.25 4.25"/></svg>';   // 공유 = 바닥의 둥근 자리(위쪽이 뚫림)에서 위로 나가는 화살표 — "이 자리를 보낸다"(12-21 사용자 결정, 인스타식 네모 화살표 대신). 옆 저장·하트와 같은 키(위아래 약 18)로 그린다
 const IC_EYE='<svg class="ic ic-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 // 핀마크(장소 저장) — 핀 외곽선 + 하트
 const IC_PM='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12.2a7 7 0 1 0-14 0C5 15.7 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="pm-h" d="M9.5 6.6h5v6.9L12 11.6l-2.5 1.9Z" fill="currentColor" stroke-linejoin="round"/></svg>';
