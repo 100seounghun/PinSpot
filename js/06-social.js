@@ -675,7 +675,8 @@ function renderNewsFeed(targetEl, opts){
   for(let i=popular.length-1;i>=0;i--) if(nearFest(popular[i])) popular.splice(i,1);
   for(let i=trending.length-1;i>=0;i--) if(nearFest(trending[i])) trending.splice(i,1);
   // 묶음 안 글 순서(12-19): 사진 먼저·본 글 뒤로·핀/모먼트 섞기. _mkHotSection은 이 순서 그대로 앞 8개를 싣는다.
-  fests.concat(popular, trending).forEach(g=>{ g.posts=_feedArrange(g.posts||[], g.key, true); });
+  const _myNewId=(!RG && _myNewPost && Date.now()-_myNewPost.at<30*60000) ? _myNewPost.id : null;   // 맨 위에 따로 올리는 내 새 글은 묶음 안에 또 나오지 않게
+  fests.concat(popular, trending).forEach(g=>{ g.posts=_feedArrange((g.posts||[]).filter(p=>p.id!==_myNewId), g.key, true); });
   const inSec=new Set();                          // 섹션 캐러셀에 실제로 실리는 글만 일반 글에서 중복 제외
   fests.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   popular.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
@@ -696,6 +697,10 @@ function renderNewsFeed(targetEl, opts){
   // 일반 글(12-19): 각 무리 안에서 사진 먼저·본 글 뒤로. 점수로 고른 무리(전국 인기·지역 피드)는 핀/모먼트를 따로 순위 매겨 섞는다.
   const items=_mixNewsItems(_feedArrange(nearRecent,'near',!!RG).concat(_feedArrange(followed,'fol',false)).concat(_feedArrange(hotPosts,'hot',true).slice(0,14)), popular, trending, fests);
 
+  if(!RG && _myNewPost && Date.now()-_myNewPost.at<30*60000){
+    const mp=S.visiblePosts().find(x=>x.id===_myNewPost.id);
+    if(mp){ for(let i=items.length-1;i>=0;i--) if(items[i].type==='post'&&items[i].data.id===mp.id) items.splice(i,1); items.unshift({type:'post', data:mp}); }
+  }
   _newsHotPlaces=popular.slice(0,8);
   _newsList=items.filter(it=>it.type==='post').map(it=>it.data);
 
@@ -974,7 +979,9 @@ function openFest(id){
   homeEnterSubMode('fest',key);
 }
 let _feedMixSeed=Math.floor(Math.random()*1e9);
-function _feedMixReroll(){ _feedMixSeed=Math.floor(Math.random()*1e9); _seenTake(); }
+function _feedMixReroll(){ _feedMixSeed=Math.floor(Math.random()*1e9); _seenTake(); _myNewPost=null; }
+// 방금 쓴 내 글(12-21 사용자: '썼는지 안 썼는지 모르겠다'): 올린 뒤 홈 피드 맨 위에 꼭 보이게. 새로고침(홈 탭 다시 누르기)하거나 30분 지나면 보통 순서로.
+let _myNewPost=null;
 function _mixSecOrder(secs){
   let x=(_feedMixSeed||1)>>>0; const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
   const pool=secs.slice();
@@ -1210,6 +1217,8 @@ function _homeFeedItemAt(){
   const wrap=document.getElementById('feedWrap'); if(!wrap) return null;
   const items=wrap.querySelectorAll('[data-lat]');
   if(!items.length) return null;
+  // 맨 위에 있을 땐 첫 글이 지도에(12-21: 방금 쓴 짧은 글이 맨 위인데 지도가 그 아래 묶음을 가리키던 것)
+  const hs=document.getElementById('s-home'); if(hs && hs.scrollTop<12){ const f=[...items].find(c=>!(c.closest('.hp-cards') && !c.classList.contains('hp-sec'))); if(f) return f; }
   const mapWrap=document.querySelector('#s-home .home-map-wrap');
   const refY=(mapWrap?mapWrap.getBoundingClientRect().bottom:0)+70;
   let best=null,bd=1e9;

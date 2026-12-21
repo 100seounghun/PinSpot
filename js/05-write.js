@@ -837,7 +837,11 @@ function _doPostNow(){
   toast(area?'동네 글이 등록됐어요! 📢 (반경 2km에 노출)':(postKind==='moment'?'모먼트가 등록됐어요! ⚡ (24시간 후 사라져요)':'핀이 등록됐어요! 📌'));
   _mkStep=1; _mkStepUI();
   // 단계마다 쌓인 뒤로가기 칸을 정리하고 홈으로(안 그러면 홈에서 뒤로가기가 헛돈다)
-  _tabFresh(()=>{ goTab('home'); renderFeed(); renderProfile();
+  _myNewPost={id:p.id, at:Date.now()};   // 홈 피드 맨 위에 방금 쓴 글
+  if(_homeSub) _homeSub=null;
+  try{ if(_homeScope==='near') _homeScope='nation'; }catch(e){}
+  _tabFresh(()=>{ goTab('home'); try{ _renderHomeModeLabel(); }catch(e){} const hs=document.getElementById('s-home'); if(hs) hs.scrollTop=0; renderFeed(); renderProfile();
+    setTimeout(()=>{ const c=document.getElementById('pc-'+p.id); if(c){ c.classList.add('my-new'); setTimeout(()=>c.classList.remove('my-new'),2200); } },80);
     // 피드 상단의 새 글과 홈 지도가 같은 위치를 가리키도록 지도를 그 위치로 이동.
     _focusHomeMapOn(baseLat, baseLng); });
 }

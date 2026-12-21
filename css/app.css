@@ -1733,3 +1733,7 @@ body.uprof-open .tbar{z-index:830}
 @keyframes fmspin{to{transform:rotate(360deg)}}
 .feed-end{padding:26px 16px 120px;text-align:center;color:var(--text3);font-size:13px;background:#fff}
 .feed-end p{margin:0 0 10px}
+
+/* 방금 쓴 글이 홈 맨 위에 왔을 때 잠깐 옅게 비춰 '이게 내 글'임을 알린다(12-21) */
+.post-card.my-new{animation:mynew 2.2s ease-out}
+@keyframes mynew{0%,35%{background:#efefef}100%{background:#fff}}
