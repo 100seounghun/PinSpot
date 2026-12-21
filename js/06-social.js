@@ -731,7 +731,69 @@ function renderNewsFeed(targetEl, opts){
   });
   feed.appendChild(frag);
   _seenWatch(feed);
-  return new Set(items.filter(it=>it.type==='post').map(it=>it.data.id));
+  const shownIds=new Set(items.filter(it=>it.type==='post').map(it=>it.data.id));
+  // 끝없이 내리기(12-21 사용자: '피드가 금방 끝난다 — 무한 스크롤'): 처음 화면 아래로 남은 글·묶음을 조금씩 이어 붙인다.
+  if(!(opts&&opts.noMore)){
+    const allShown=new Set([...shownIds, ...inSec]);
+    const usedSec=new Set(fests.concat(popular, trending).map(g=>g.key));
+    _feedMoreSetup(feed, {RG, catKeep, base, inLocal, shown:allShown, usedSec, inRegionG, fBase, noFest:!!(opts&&opts.noFest)});
+  }
+  return shownIds;
+}
+// ── 끝없이 내리기 ──
+//  남은 글: 지역 피드는 그 범위 안 글만, 홈은 범위 밖 글까지 — 가까운 곳(10km·50km·그 밖)부터, 같은 거리 안에서는 피드와 같은 순서(_feedArrange).
+//  남은 묶음: 처음에 안 쓴 ⭐ 인기 명소·한국관광 100선·🔥·🎪을 가까운 순으로. 한 번에 글 8개 + 묶음 하나.
+//  다 보면 맨 아래 '여기까지 다 봤어요' + [맨 위로]. (서버가 생기면 여기서 다음 쪽을 받아 오면 된다)
+const FEED_PAGE=8;
+function _feedMoreSetup(feed, st){
+  const now=Date.now(), B=st.base;
+  const live=p=>!p.area && _validLatLng(p.lat,p.lng) && !(p.kind==='moment'&&(now-p.ts)>DAY) && !st.shown.has(p.id);
+  let rest=S.visiblePosts().filter(p=>live(p) && (st.RG ? st.inLocal(p) : (!st.catKeep||st.catKeep(p))));
+  const band=p=>{ if(!B) return 0; const d=dist(B.lat,B.lng,p.lat,p.lng); return d<=10000?0:d<=50000?1:2; };
+  const bands=[[],[],[]]; rest.forEach(p=>bands[band(p)].push(p));
+  rest=bands.map((b,i)=>_feedArrange(b,'more'+i,true)).flat();
+  // 남은 묶음(가까운 순)
+  let secs=[];
+  if(!st.catKeep){
+    const dB=g=>B?dist(B.lat,B.lng,g.lat,g.lng):0;
+    const ok=g=>g && !st.usedSec.has(g.key) && (!st.RG || st.inRegionG(g));
+    try{ _computeHotPlaces().filter(ok).forEach(g=>secs.push({type:'popular', data:g})); }catch(e){}
+    try{ _t100Groups(st.fBase, 6, st.RG?st.RG.radius*1.5:0, g=>!ok(g)).forEach(g=>secs.push({type:'popular', data:g})); }catch(e){}
+    try{ _computeTrending().filter(ok).forEach(g=>secs.push({type:'hot', data:g})); }catch(e){}
+    if(!st.noFest) try{ _computeFestivals(st.fBase, st.RG?st.RG.radius*1.5:Infinity, {limit:12}).filter(ok).forEach(g=>secs.push({type:'fest', data:g})); }catch(e){}
+    const seenK=new Set(); secs=secs.filter(s=>!seenK.has(s.data.key) && seenK.add(s.data.key));
+    secs.sort((a,b)=>dB(a.data)-dB(b.data));
+    secs.forEach(s=>{ s.data.posts=_feedArrange(s.data.posts||[], s.data.key, true); });
+  }
+  const sent=document.createElement('div'); sent.className='feed-more'; sent.innerHTML='<span class="fm-dot"></span>';
+  feed.appendChild(sent);
+  const addPage=()=>{
+    if(!sent.isConnected) return;
+    const frag=document.createDocumentFragment(); let n=0;
+    while(n<FEED_PAGE && rest.length){
+      const p=rest.shift(); if(st.shown.has(p.id)) continue; st.shown.add(p.id);
+      frag.appendChild(mkCard(p)); n++;
+      if(n===4 && secs.length){ const s=secs.shift(); frag.appendChild(_mkHotSection(s.data, s.type)); (s.data.posts||[]).slice(0,8).forEach(q=>st.shown.add(q.id)); }
+    }
+    if(n<4 && secs.length){ const s=secs.shift(); frag.appendChild(_mkHotSection(s.data, s.type)); (s.data.posts||[]).slice(0,8).forEach(q=>st.shown.add(q.id)); n++; }
+    sent.parentNode.insertBefore(frag, sent);
+    try{ _seenWatch(feed); }catch(e){}
+    if(!rest.length && !secs.length){
+      if(io) io.disconnect();
+      sent.className='feed-end empty';
+      sent.innerHTML=`<p>여기까지 다 봤어요</p><div class="eacts"><button class="ebtn" onclick="_feedToTop(this)">맨 위로</button></div>`;
+    }
+  };
+  let io=null;
+  if(!rest.length && !secs.length){ addPage(); return; }
+  if('IntersectionObserver' in window){
+    io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)) addPage(); }, {rootMargin:'0px 0px 900px 0px'});
+    io.observe(sent);
+  } else addPage();
+}
+function _feedToTop(btn){
+  const sc=btn.closest('.scr')||document.getElementById('s-home');
+  try{ sc.scrollTo({top:0,behavior:'smooth'}); }catch(e){ sc.scrollTop=0; }
 }
 // 서브모드 피드(핫플/명소 '게시물 더보기'): 그 범위 안 게시물만, 일반 카드로. 상단에 작은 헤더(이름 · N개).
 // 장소·축제 공용 정보 머리 — 장소 페이지와 축제 피드가 같은 모양을 쓴다.

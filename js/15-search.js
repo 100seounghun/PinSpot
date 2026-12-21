@@ -360,7 +360,7 @@ function _renderSearchRegionBody(rg, first){
     if(list.length) _srchRegionContinue(feed, rg, {noFest:true});
   } else if(rg.cat){
     // 카페·맛집(12-21 사용자 결정): 그 종류 글을 먼저 보여주고, 다 보면 그 지역 피드로 자연스럽게 이어진다
-    const shown=renderNewsFeed(feed,{region:rg, noEmpty:true});
+    const shown=renderNewsFeed(feed,{region:rg, noEmpty:true, noMore:true});   // 끝없이 내리기는 이어 붙는 지역 피드가 맡는다
     _srchRegionContinue(feed, rg, {exclude:shown, none:!(shown&&shown.size)});
   } else renderNewsFeed(feed,{region:rg});
   if(!first){ _srchRegionPin=''; _srchRegionFollow(); }

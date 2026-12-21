@@ -1726,3 +1726,10 @@ body.uprof-open .tbar{z-index:830}
 
 /* 검색 지역 피드 안에서 묶음 [더보기]로 들어갔을 때 지역 머리 자리에 뜨는 뒤로 줄(12-21) */
 .rg-sub-back{display:block;width:100%;text-align:left;border:none;background:none;padding:12px 16px 6px;font-size:16px;font-weight:800;color:var(--text);font-family:inherit;cursor:pointer}
+
+/* 끝없이 내리기(12-21): 다음 글을 부르는 자리 · 끝 표시 */
+.feed-more{height:56px;display:flex;align-items:center;justify-content:center}
+.feed-more .fm-dot{width:18px;height:18px;border-radius:50%;border:2px solid #ddd;border-top-color:#111;animation:fmspin .8s linear infinite}
+@keyframes fmspin{to{transform:rotate(360deg)}}
+.feed-end{padding:26px 16px 120px;text-align:center;color:var(--text3);font-size:13px;background:#fff}
+.feed-end p{margin:0 0 10px}

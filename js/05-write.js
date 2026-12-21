@@ -842,3 +842,8 @@ function _doPostNow(){
     _focusHomeMapOn(baseLat, baseLng); });
 }
 
+// 삼성 인터넷: 사진 고르기 창에 '갤러리'가 안 나오던 고장(12-21 사용자). 여러 장 고르기(multiple)를 켜면
+//  삼성 갤러리 앱이 그 방식을 지원하지 않아 목록에서 빠진다(삼성 개발자 포럼에 알려진 문제). 삼성 인터넷에서만 한 장씩 고르게 해 갤러리가 나오게 한다 —
+//  더 넣을 땐 작은 사진 줄의 [+]. 크롬은 여러 장 고르기 그대로(안드로이드 사진 고르기 창이 갤러리처럼 나옴).
+(function(){ try{ if(/SamsungBrowser/i.test(navigator.userAgent)){ const f=document.getElementById('fileIn'); if(f) f.removeAttribute('multiple'); } }catch(e){} })();
+
