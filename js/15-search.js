@@ -279,6 +279,25 @@ function setRegionRadius(v){
   const rg=_srchRegion; if(!rg) return;
   rg.radius=v; _renderSearchRegion(rg);
 }
+// '직접' 칸: 숫자로 범위 정하기. '3' 또는 '3km' = 3km, '500m' = 500m. 100m~50km.
+function _parseRadius(t){
+  t=String(t||'').replace(/\s/g,'').replace(/,/g,'').toLowerCase(); if(!t) return null;
+  const m=t.match(/^(\d+(?:\.\d+)?)(km|킬로|키로|킬로미터|m|미터)?$/); if(!m) return NaN;
+  let v=parseFloat(m[1]); const u=m[2]||'';
+  v = (u==='m'||u==='미터') ? v : v*1000;
+  return Math.round(v);
+}
+async function askRegionRadius(){
+  const rg=_srchRegion; if(!rg) return;
+  const cur=rg.radius||1000;
+  const t=await uiAsk('범위를 숫자로 넣어 주세요\n(예: 3 → 3km, 500m → 500m)',{input:String(cur>=1000?cur/1000:cur+'m'), placeholder:'예: 3', ok:'적용', inputmode:'decimal'});
+  if(t===null) return;
+  const v=_parseRadius(t);
+  if(v===null) return;
+  if(!(v>0)){ toast('숫자로 넣어 주세요 (예: 3 또는 500m)'); return; }
+  if(v<100||v>50000){ toast('100m에서 50km 사이로 넣어 주세요'); return; }
+  setRegionRadius(v); _renderMapOpt();
+}
 function _renderSearchRegion(rg){
   _srchEnsureHist();
   _srchRegion=rg; _srchRegionPin='';

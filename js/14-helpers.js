@@ -55,13 +55,13 @@ function uiAsk(msg, opt){
     const ov=document.createElement('div'); ov.className='ui-ask';
     ov.innerHTML=`<div class="ua-box"><div class="ua-msg"></div>${opt.input!==undefined?'<input class="ua-inp" maxlength="30">':''}<div class="ua-btns"><button class="ua-no">취소</button><button class="ua-ok${opt.danger?' danger':''}"></button></div></div>`;
     ov.querySelector('.ua-msg').textContent=msg; ov.querySelector('.ua-ok').textContent=opt.ok||'확인'; if(opt.no) ov.querySelector('.ua-no').textContent=opt.no;
-    const inp=ov.querySelector('.ua-inp'); if(inp){ inp.value=opt.input||''; inp.placeholder=opt.placeholder||''; }
+    const inp=ov.querySelector('.ua-inp'); if(inp){ inp.value=opt.input||''; inp.placeholder=opt.placeholder||''; if(opt.inputmode) inp.setAttribute('inputmode',opt.inputmode); }
     const done=v=>{ ov.remove(); res(v); };
     ov.querySelector('.ua-no').onclick=()=>done(inp?null:false);
     ov.querySelector('.ua-ok').onclick=()=>done(inp?inp.value:true);
     ov.onclick=e=>{ if(e.target===ov) done(opt.dismiss!==undefined?opt.dismiss:(inp?null:false)); };   // 바깥을 누르면 취소(dismiss 값을 주면 그 값)
     if(inp) inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) done(inp.value); };
-    document.body.appendChild(ov); if(inp) setTimeout(()=>inp.focus(),50);
+    document.body.appendChild(ov); if(inp) setTimeout(()=>{ inp.focus(); try{ inp.select(); }catch(e){} },50);
   });
 }
 // 나중에 연 창이 항상 맨 위에 온다. (예전엔 창들이 같은 높이라, 알림 창에서 글을 열면 글이 알림 창 '뒤'에 열려 아무 일도 없는 것처럼 보였음)
