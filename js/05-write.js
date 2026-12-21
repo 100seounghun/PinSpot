@@ -841,7 +841,7 @@ function _doPostNow(){
 //  사진도 카드도 없이 글만 쓴 모먼트는 올릴 때 그 글로 카드를 자동으로 만든다(_mkAutoCard). 핀은 지금처럼 글.
 // ═══════════════════════════════════════════════
 const TC_FONT='Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-const TC_COLORS=[ {k:'yellow',bg:'#FFD43B'}, {k:'coral',bg:'#FF6B4A'}, {k:'mint',bg:'#3DD6A3'}, {k:'sky',bg:'#4DA8FF'}, {k:'pink',bg:'#FF8FB8'}, {k:'cream',bg:'#F4EFE6'}, {k:'white',bg:'#FFFFFF'}, {k:'black',bg:'#141416'} ];
+const TC_COLORS=[ {k:'white',bg:'#FFFFFF'}, {k:'yellow',bg:'#FFD43B'}, {k:'coral',bg:'#FF6B4A'}, {k:'mint',bg:'#3DD6A3'}, {k:'sky',bg:'#4DA8FF'}, {k:'pink',bg:'#FF8FB8'}, {k:'cream',bg:'#F4EFE6'}, {k:'black',bg:'#141416'} ];   // 처음 고른 색(흰색)이 맨 앞
 function _tcInk(bg){ const h=bg.replace('#',''); const r=parseInt(h.slice(0,2),16), g=parseInt(h.slice(2,4),16), b=parseInt(h.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)>150 ? '#111111' : '#FFFFFF'; }
 // 글을 폭에 맞춰 줄 나누기(한글은 글자 단위, 띄어쓰기가 가까우면 띄어쓰기에서)
 function _tcWrap(ctx, txt, maxW){
