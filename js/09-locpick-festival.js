@@ -47,10 +47,12 @@ function _mkNearRender(){
   const picked=all.find(same); if(picked && !_mkNearList.includes(picked)) _mkNearList=[picked].concat(_mkNearList.slice(0,MK_NEAR_SHOW-1));
   const open=(document.getElementById('ckPlaceList')||{}).style?.display==='block';
   box.style.display='flex';
-  box.innerHTML=`<button class="mk-near-b${!postLoc?' on':''}" onclick="mkNearPick(-1)">내 위치</button>`
+  // 줄 맨 왼쪽에 체크인 핀 그림 하나(12-21 사용자 결정) — 글자 설명 없이 '내가 체크인한 곳'임을 알린다
+  box.innerHTML=`<span class="mk-near-ic" role="img" aria-label="내가 체크인한 곳"></span><button class="mk-near-b${!postLoc?' on':''}" onclick="mkNearPick(-1)">내 위치</button>`
     +_mkNearList.map((c,i)=>`<button class="mk-near-b${same(c)?' on':''}" onclick="mkNearPick(${i})"${c.place?'':` data-ll="${c.lat},${c.lng}"`}>${esc(c.place||'이 근처')}</button>`).join('')
     +(all.length>MK_NEAR_SHOW?`<button class="mk-near-b more" onclick="toggleCkPlaceList();_mkNearRender()">${open?'접기':'더보기'}</button>`:'');
   _ckFillDong(box);
+  box.scrollLeft=0;   // 다시 그릴 때마다 맨 앞([내 위치])부터 보이게
 }
 // 이름 없이 체크인한 곳은 동네 이름으로(예: '청담동 근처')
 function _ckFillDong(root){
