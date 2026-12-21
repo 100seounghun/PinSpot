@@ -82,9 +82,9 @@ body.bars-hidden #s-home,
 body.bars-hidden #s-profile,
 body.bars-hidden #s-notifications{padding-top:0;padding-bottom:0}
 /* ── '새 게시물 보기' 플로팅 버튼 ── */
-.new-posts-btn{position:absolute;top:calc(var(--hh) + 10px);left:50%;transform:translateX(-50%) translateY(-8px) scale(.96);z-index:180;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:22px;background:var(--grad);color:#fff;font-size:13px;font-weight:800;border:none;box-shadow:0 6px 18px rgba(142,47,201,.42);cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease,top .28s cubic-bezier(.4,0,.2,1)}
+.new-posts-btn{position:absolute;top:calc(var(--hh) + var(--npb-map,0px) + 10px);left:50%;transform:translateX(-50%) translateY(-8px) scale(.96);z-index:180;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:22px;background:var(--grad);color:#fff;font-size:13px;font-weight:800;border:none;box-shadow:0 6px 18px rgba(142,47,201,.42);cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease,top .28s cubic-bezier(.4,0,.2,1)}
 .new-posts-btn.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0) scale(1)}
-body.bars-hidden .new-posts-btn{top:10px}
+body.bars-hidden .new-posts-btn{top:calc(var(--npb-map,0px) + 10px)}
 .new-posts-btn svg{width:14px;height:14px}
 .tbar.on{display:flex}
 .tb{flex:1;height:100%;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:all .2s}

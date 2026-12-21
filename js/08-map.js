@@ -575,6 +575,9 @@ function _refreshNewPostsBtn(){
   const sc=which && _feedScroller(which);
   if(!which || !_incoming.length || !sc || sc.scrollTop<=_BAR_HIDE_START){ _hideNewPostsBtn(); return; }
   const n=_incoming.length;
+  // 지도 위 말풍선(장소 이름 +N)과 겹치지 않게 지도 바로 아래에 띄운다(12-21 사용자: 위쪽 버튼이 겹쳐 있음)
+  const mw=which==='home'?document.querySelector('#s-home .home-map-wrap'):null;
+  btn.style.setProperty('--npb-map', (mw?mw.offsetHeight:0)+'px');
   btn.querySelector('.npb-label').textContent = n>1 ? `새 게시물 ${n}개 보기` : '새 게시물 보기';
   btn.classList.add('show');
 }
