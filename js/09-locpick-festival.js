@@ -40,7 +40,7 @@ function _mkMyCkPlaces(){
 function _mkNearRender(){
   const box=document.getElementById('mkNear'); if(!box) return;
   const all=_mkMyCkPlaces();
-  if(!all.length || postScope==='area'){ box.style.display='none'; return; }
+  if(postScope==='area'){ box.style.display='none'; return; }
   _mkNearList=all.slice(0,MK_NEAR_SHOW);
   const same=c=>postLoc && Math.abs(postLoc.lat-c.lat)<1e-5 && Math.abs(postLoc.lng-c.lng)<1e-5;
   // 고른 곳이 앞 4개 밖이면 맨 앞에 끼워 보여준다(골랐는데 줄에 안 보이면 헷갈리므로)
@@ -58,7 +58,8 @@ function _ckFillDong(root){
   root.querySelectorAll('[data-ll]').forEach(el=>{ const [la,ln]=el.dataset.ll.split(',').map(Number); _dongName(la,ln,nm=>{ if(nm && el.isConnected) el.textContent=nm+' 근처'; }); });
 }
 function mkNearPick(i){
-  if(i<0){ postLoc=null; updateLocTxt(); _refreshPinEligibility(); _collapseCkPlaceList(); _mkNearRender(); return; }
+  // [내 위치] = 지금 여기에 체크인하고 그곳을 글 위치로(체크인 버튼이 하던 일, 12-21). 같은 곳 체크인은 시각만 갱신된다.
+  if(i<0){ postLoc=null; _collapseCkPlaceList(); updateLocTxt(); _refreshPinEligibility(); _mkNearRender(); if(_ckState()==='can') checkinAndWritePin(); return; }
   const c=_mkNearList[i]; if(!c) return;
   pickCkPlace(c.id, true); _mkNearRender();
 }

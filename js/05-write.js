@@ -97,19 +97,17 @@ function _refreshPinEligibility(){
   if(rl){ rl.style.display='none'; }   // (12-21) 체크인한 곳 버튼 줄(`#mkNear`)과 [더보기]가 대신한다
   // 핀: 체크인은 선택 — 아직 체크인 전이면 버튼 아래에 한 줄로 알려준다
   const ph=document.getElementById('ckPinHint');
-  if(ph) ph.style.display=(postKind!=='moment' && _ckState()!=='done')?'block':'none';
+  if(ph) ph.style.display='none';
   // [지금 위치 체크인][체크인 목록] 행: 이 지점(정확 위치) 모드에서 노출
+  // 체크인 버튼 줄은 없앴다(12-21 사용자 결정) — 체크인은 아래 버튼 줄의 [내 위치]가 한다
   const ckWrap=document.getElementById('ckPlaceWrap');
-  if(ckWrap){
-    ckWrap.style.display=(postScope!=='area')?'flex':'none';
-    if(postScope==='area') _collapseCkPlaceList();
-  }
+  if(ckWrap){ ckWrap.style.display='none'; if(postScope==='area') _collapseCkPlaceList(); }
   // 위치행: 핀·모먼트 모두 표시(동네명 + '지도에서 변경'). 핀도 이제 위치를 자유롭게 지정한다.
   const locRow=document.getElementById('locRow'), locTag=document.getElementById('locRowTag');
   const mapChangeable = postScope!=='area';
   const showLocRow = postScope!=='area';
   if(locRow){
-    locRow.style.display = showLocRow ? '' : 'none';
+    locRow.style.display = (showLocRow && postKind!=='moment') ? '' : 'none';   // 모먼트는 체크인한 곳에서만 → 아무 데나 고르는 '변경' 줄 없음
     locRow.classList.toggle('loc-row-btn', mapChangeable);
   }
   if(locTag) locTag.style.display = mapChangeable ? '' : 'none';
@@ -156,8 +154,8 @@ function _ckAutoOpen(){ _collapseCkPlaceList(); }   // (예전: 목록 자동 �
 // 잠긴 글 칸을 누르면: 체크인 목록을 펼치고 버튼을 한 번 흔든다
 function _ckNudge(){
   if(!_momentLocked()) return;
-  const b=document.getElementById('ckWriteBtn'); if(b){ b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); b.scrollIntoView({block:'center',behavior:'smooth'}); }
-  toast('모먼트는 먼저 체크인해야 쓸 수 있어요');
+  const b=document.getElementById('mkNear'); if(b){ b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+  toast('모먼트는 체크인한 곳에서만 올려요 · [내 위치]를 누르면 지금 여기 체크인돼요');
 }
 function viewCkPlaceOnMap(id){
   const c=_ckById(id);

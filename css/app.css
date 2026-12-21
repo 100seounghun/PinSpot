@@ -1699,4 +1699,7 @@ body.uprof-open .tbar{z-index:830}
 #s-post .mk-stk-tg.on{background:rgba(255,255,255,.92);color:#111}
 #s-post .mk-near{padding:0 0 10px}
 #s-post .mk-near-b.more{background:#fff;box-shadow:inset 0 0 0 1px var(--border);color:var(--text2)}
+/* 글 위치 줄을 지도 위로(12-21) */
+#s-post .mk-loc-top{position:static;margin:0 0 10px;background:var(--soft,#F1F1F4);border:none;box-shadow:none;border-radius:12px;padding:11px 13px}
+#s-post .mk-near.nudge{animation:ckNudge .45s}
 

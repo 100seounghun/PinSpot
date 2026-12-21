@@ -246,15 +246,17 @@ window.addEventListener('error', function(ev){
     <!-- 내가 체크인한 곳 버튼 줄(12-21 사용자 결정): 지도 위에. 몇 개만 보이고 끝에 [더보기] = 아래 목록 펼침 -->
     <div class="mk-near" id="mkNear" style="display:none"></div>
     <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
+    <!-- 글 위치 줄(12-21 사용자 결정: 지도 아래 → 지도 위로). 누르면 위치 고르기 창 = 체크인하지 않은 곳 찾기 -->
+    <div class="loc-row loc-row-btn mk-loc-top" id="locRow" onclick="if(postScope!=='area')openLocPicker()">
+        <span style="line-height:0;color:var(--brand-strong)"><svg viewBox="0 0 26 34" fill="none" aria-hidden="true" style="width:10.7px;height:14px;vertical-align:-.22em"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg></span>
+        <span id="locTxt" style="flex:1">위치 확인 중…</span>
+        <span id="locRowTag" style="font-size:11px;color:var(--text2);font-weight:700;margin-left:4px">변경 ›</span>
+      </div>
     <div class="mk-map-wrap" id="mkMapWrap">
       <div id="postMap"></div>
       <!-- 지도 위 검색창은 없앴다(12-21 사용자: 아래 `변경 ›`과 같은 기능) — 위치 바꾸기는 아래 줄 하나로 -->
       <div class="mk-search-res" id="mkSearchRes" style="display:none"></div>
-      <div class="loc-row loc-row-btn mk-map-loc" id="locRow" onclick="if(postScope!=='area')openLocPicker()">
-        <span style="line-height:0;color:var(--brand-strong)"><svg viewBox="0 0 26 34" fill="none" aria-hidden="true" style="width:10.7px;height:14px;vertical-align:-.22em"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg></span>
-        <span id="locTxt" style="flex:1">위치 확인 중…</span>
-        <span id="locRowTag" style="font-size:11px;color:var(--text2);font-weight:700;margin-left:4px">지도에서 변경 ›</span>
-      </div>
+
     </div>
     
     </div>
