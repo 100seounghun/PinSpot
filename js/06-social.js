@@ -540,7 +540,7 @@ function _festIntro(contentid){
   if(_festIntroMem[contentid]) return _festIntroMem[contentid];
   const store=S.g('festIntro',{}), c=store[contentid];
   if(c && Date.now()-c.ts<7*DAY) return (_festIntroMem[contentid]=Promise.resolve(c));
-  const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,' / ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,80);
+  const clean=s=>{ const t=String(s||'').replace(/<br\s*\/?>/gi,' / ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim(); return t.length>80?t.slice(0,79)+'…':t; };   // 잘릴 땐 '…'(12-22 점검)
   const p=fetch('https://apis.data.go.kr/B551011/KorService2/detailIntro2?'+new URLSearchParams({serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot', _type:'json', contentId:String(contentid), contentTypeId:'15'}))
     .then(r=>r.json()).then(j=>{
       let it=j&&j.response&&j.response.body&&j.response.body.items; it=it?(it.item||it):null; if(Array.isArray(it)) it=it[0];

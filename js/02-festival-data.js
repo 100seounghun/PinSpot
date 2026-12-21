@@ -110,7 +110,7 @@ async function fetchTourFestivals(){
     desc:(it.addr1||'').trim(),          // 목록 API엔 소개글이 없어 주소로 대체
     url:'', tel:(it.tel||'').trim(),
     contentid:(it.contentid||'').toString().trim(),  // detailCommon2로 홈페이지 조회용
-    img:(it.firstimage||it.firstimage2||'').trim(),
+    img:(it.firstimage||it.firstimage2||'').trim().replace(/^http:/,'https:'),   // https 페이지에서 http 사진은 막힐 수 있다(12-22 점검)
     cls:String(it.lclsSystm2||''), cat2:String(it.cat2||''),   // 분류: EV01=축제 · EV02=공연 · EV03=행사(전시·박람회·기타)
     typeId:'15', typeName:'축제', src:'tour'
   }))
@@ -250,7 +250,7 @@ function finalizeEvents(parsed){
       dday:(e.start||e.end)?_daysUntil(e.start||e.end):null,
       ongoing:(e.start||e.end)?_evtOngoing(e, today):false,
       desc:e.desc||'공공데이터 기준 장소 정보입니다.',
-      url:e.url||'', tel:e.tel||'', img:e.img||'',
+      url:e.url||'', tel:e.tel||'', img:(e.img||'').replace(/^http:/,'https:'),
       typeName:e.typeName||'', typeId:e.typeId||'',   // typeId → 실내/실외 마커·태그 판정에 사용
       contentid:e.contentid||''   // TourAPI 상세(홈페이지) 조회용
     };

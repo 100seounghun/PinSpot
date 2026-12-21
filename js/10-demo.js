@@ -259,10 +259,15 @@ function addFestivalStoryDemos(){
   ];
   evs.forEach((ev,ei)=>{
     // 축제 좌표 기준 500m 안(약 120~320m)에 고정 오프셋으로 배치 → 재호출해도 위치 안정
-    const tmpl=[
+    // 실제 축제에 붙이는 견본 글이라, 아직 시작 안 한 축제에 '지금 분위기 좋아요' 같은 거짓 실황을 쓰지 않는다(12-22 점검).
+    const live=!!ev.ongoing;
+    const tmpl= live ? [
       {kind:'pin',    likes:14, dLat: 120, dLng:  90, txt:'여기 작년에 왔었는데 진짜 좋았어요 🎉 올해도 기대돼요!'},
-      {kind:'pin',    likes:6,  dLat:-260, dLng:-140, txt:'축제 준비 중이래요 🚧 주말에 딱 맞춰 오면 좋을 듯!'},
+      {kind:'pin',    likes:6,  dLat:-260, dLng:-140, txt:'주말엔 사람 많대요. 평일 낮에 오면 여유로울 듯!'},
       {kind:'moment', likes:8,  dLat: 300, dLng:-200, mins:35, txt:'지금 여기 분위기 완전 좋아요 🎪 사람 점점 모이는 중!'},
+    ] : [
+      {kind:'pin',    likes:14, dLat: 120, dLng:  90, txt:'여기 작년에 왔었는데 진짜 좋았어요 🎉 올해도 기대돼요!'},
+      {kind:'pin',    likes:6,  dLat:-260, dLng:-140, txt:'곧 시작한대요 🚧 날짜 맞춰서 와 보려고요!'},
     ];
     tmpl.forEach((t,ti)=>{
       const wr=writers[(ei*3+ti)%writers.length];
