@@ -367,7 +367,13 @@ function _srchRegionFollow(){
   if(p){ srchMapMarkers.push(_placePostPin(srchMapObj,p,true,`openDetail('${p.id}')`,7)); _srchBubble=_mapPostBubble(srchMapObj,p,_srchBubble); }
   else if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }
   else { const g=_hotPlaceCache[el.dataset.hot||el.dataset.popular]; srchMapMarkers.push(_placePin(srchMapObj,lat,lng,'pin',{active:true,title:esc((g&&g.name)||''),hot:!!el.dataset.hot,star:!!el.dataset.popular&&!String(el.dataset.popular).startsWith('fest:')},7)); }
-  srchMapObj.panTo(kll(lat,lng));
+  // 지역 범위 원이 있으면 지도는 원이 다 보이게 그대로(원 = 화면 가운데), 원 안의 글은 핀만 바뀐다(12-21 사용자). 원 밖 글일 때만 그 글로 간다.
+  const rg=_srchRegion, R=rg.radius||1000;
+  if(!rg.one && rg.mode!=='fest' && dist(rg.lat,rg.lng,lat,lng)<=R*1.15){
+    const lv=Math.min(9,_radiusToLevel(R)+1);
+    if(srchMapObj.getLevel()!==lv) srchMapObj.setLevel(lv);
+    srchMapObj.panTo(kll(rg.lat,rg.lng));
+  } else srchMapObj.panTo(kll(lat,lng));
 }
 let _srchRegionScrollBound=false, _srchRegionRAF=0;
 function _bindSrchRegionScroll(){

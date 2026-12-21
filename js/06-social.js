@@ -648,9 +648,9 @@ function renderNewsFeed(targetEl, opts){
   // 홈 피드 기본 = 내 위치 기준(반경 RADIUS 안). 다른 지역 글은 🔥핫플레이스·⭐인기명소 섹션('더보기')에서만 보인다.
   const base = RG ? {lat:RG.lat,lng:RG.lng} : (FEED_LOC || LOC);
   const rad = RG ? RG.radius : RADIUS;
-  const nmN = RG ? (RG.name||'').replace(/\s+/g,'').toLowerCase() : '';
   const exSet=(opts&&opts.exclude)||null;   // 지역 피드 이어 붙이기: 위에서 이미 보여 준 글은 빼기
-  const inLocal = p => (!exSet || !exSet.has(p.id)) && (!base || dist(base.lat,base.lng,p.lat,p.lng)<=rad || (nmN && (p.place||'').replace(/\s+/g,'').toLowerCase().includes(nmN))) && (!catKeep || catKeep(p));
+  // 지역 피드도 범위 원 안의 글만(12-21 고장 수정: 예전엔 장소 이름에 지역 이름이 들어가도 넣어서, '서울'을 찾으면 멀리 있는 '서울숲' 글이 범위 밖인데도 나왔다)
+  const inLocal = p => (!exSet || !exSet.has(p.id)) && (!base || dist(base.lat,base.lng,p.lat,p.lng)<=rad) && (!catKeep || catKeep(p));
   const nearRecent = S.visiblePosts().filter(p=> !p.area && _validLatLng(p.lat,p.lng) && !inSec.has(p.id)
       && !(p.kind==='moment'&&(now-p.ts)>DAY) && inLocal(p)).sort((a,b)=>RG?(_decayRank(b,14)-_decayRank(a,14)):(b.ts-a.ts)).slice(0,30);
   const nearIds=new Set(nearRecent.map(p=>p.id));
@@ -1127,6 +1127,7 @@ function _mapPostBubble(mapRef, p, old){
   }
   const bub=new kakao.maps.CustomOverlay({position:kll(p.lat,p.lng), content:el, yAnchor:2.05, zIndex:9}); bub.setMap(mapRef); return bub;
 }
+function _homeNearCircleOn(){ return _homeScope==='near' && !_homeSub && RADIUS<99999 && !!(FEED_LOC||LOC); }
 function _homeFocusActive(a, instant){
   if(!homeMapObj || !a) return;
   const lat=a.p?a.p.lat:a.g.lat, lng=a.p?a.p.lng:a.g.lng;
@@ -1135,6 +1136,12 @@ function _homeFocusActive(a, instant){
     const lv=Math.min(9,_radiusToLevel(a.g.radius||HOT_RANGE_M)+1);
     if(homeMapObj.getLevel()!==lv) homeMapObj.setLevel(lv);
     const c=kll(a.g.lat,a.g.lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
+  } else if(_homeNearCircleOn() && dist((FEED_LOC||LOC).lat,(FEED_LOC||LOC).lng,lat,lng)<=RADIUS*1.15){
+    // 내 주변 보기(반경 원이 있을 때): 지도는 원이 다 보이게 그대로 두고, 핀만 바뀐다(12-21 사용자: 원이 화면 가운데에 있어야 함).
+    //  원 밖 글(멀리 있는 ⭐·🎪 묶음 등)일 때만 아래처럼 그 글로 간다.
+    const lv=Math.min(9,_radiusToLevel(RADIUS)+1), F=FEED_LOC||LOC;
+    if(homeMapObj.getLevel()!==lv) homeMapObj.setLevel(lv);
+    const c=kll(F.lat,F.lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
   } else {
     if(homeMapObj.getLevel()!==_focusLevel()) homeMapObj.setLevel(_focusLevel());
     const c=kll(lat,lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
