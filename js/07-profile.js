@@ -119,13 +119,11 @@ function _pvBuild(c){
   <div id="${c.key}Timeline"></div>`);
 }
 
-// 그 사람의 글: 살아 있는(24시간 안) 모먼트가 맨 위, 그 아래 나머지를 새것부터.
-//  지난 모먼트는 본인 프로필에만 남는다(콘텐츠 규칙).
+// 그 사람의 글: 핀·모먼트 가리지 않고 올린 시간 순서(새것이 맨 위) — 내 프로필·다른 사람 프로필 같다
+//  (12-21 사용자: 방금 올린 핀이 살아 있는 모먼트들 밑에 있어 안 보였다). 지난 모먼트는 본인 프로필에만 남는다(콘텐츠 규칙).
 function _pvPosts(c){
   const now=Date.now(), mine=_pvMine(c);
-  const all=S.posts().filter(p=>p.uid===c.uid && !p.area && (mine || !(p.kind==='moment' && now-p.ts>DAY)));
-  const live=p=>p.kind==='moment' && now-p.ts<=DAY;
-  return all.filter(live).sort((a,b)=>b.ts-a.ts).concat(all.filter(p=>!live(p)).sort((a,b)=>b.ts-a.ts));
+  return S.posts().filter(p=>p.uid===c.uid && !p.area && (mine || !(p.kind==='moment' && now-p.ts>DAY))).sort((a,b)=>b.ts-a.ts);
 }
 
 // 머리(사진·이름·숫자·버튼) 채우기
