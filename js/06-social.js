@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════════════
 // LIKES
 // ═══════════════════════════════════════════════
-// 사진 탭: 한 번 = 크게 보기, 빠르게 두 번 = 좋아요(이미 좋아요면 그대로) + 하트 표시
+// 사진 탭: 한 번 = 피드에선 게시물 상세(상세 안에선 아무 일 없음), 빠르게 두 번 = 좋아요(이미 좋아요면 그대로) + 하트 표시
+//  (12-21 사용자 결정: 사진 한 장만 크게 띄우는 창은 쓰지 않는다)
 let _imgTapT=null, _imgTapEl=null;
 function _imgTap(img,ev){
   if(ev) ev.stopPropagation();
@@ -14,7 +15,10 @@ function _imgTap(img,ev){
     return;
   }
   _imgTapEl=img; clearTimeout(_imgTapT);
-  _imgTapT=setTimeout(()=>{ _imgTapT=null; openImgViewer(img.src); },260);
+  _imgTapT=setTimeout(()=>{ _imgTapT=null;
+    if(img.closest('#mo-detail')) return;
+    const card=img.closest('.post-card'), pid=card&&(card.dataset.pid||card.id.replace(/^pc-/,'')); if(pid) openDetail(pid);
+  },260);
 }
 function toggleLike(id,ev){
   if(ev&&ev.stopPropagation) ev.stopPropagation();

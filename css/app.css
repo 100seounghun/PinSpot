@@ -1592,7 +1592,7 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 .hp-stats .ic-pm .pm-h{fill:#fff;stroke:none}
 
 /* 글쓰기 지도(12-20): 끌어서 핀이 위로 올라가도 검색창·위치 줄 아래로 지나가게 — 지도 안의 핀 겹침을 지도 안에 가둔다 */
-#postMap{isolation:isolate}
+#postMap,#homeMap,#srchMap,#placeMap,#sharedMap,#profMap,#uprofMap,#locPickMap{isolation:isolate}   /* 지도 핀이 지도 위 버튼(점 세 개 줄·◎·체크인)을 덮지 않게 — 핀의 z-index를 지도 안에 가둔다(12-21) */
 
 /* ── 글쓰기 세 단계(12-21 사용자 결정): ① 위치 → ② 사진 → ③ 글. 한 화면에 한 가지만 ── */
 #s-post .mk-step{display:none}

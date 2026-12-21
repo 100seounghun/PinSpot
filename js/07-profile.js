@@ -411,7 +411,18 @@ function toggleMapOptPanel(){
   const cur=document.getElementById('mapOptPanel'); if(cur){ cur.remove(); return; }
   const row=document.getElementById('mapOptRow'); if(!row) return;
   const el=document.createElement('div'); el.id='mapOptPanel'; el.className='map-opt-panel'; el.dataset.w=row.dataset.w;
-  row.parentNode.appendChild(el); _renderMapOpt();
+  // 지도를 작게 줄여도 창이 잘리지 않게(12-21 사용자: '지도는 그대로, 창만 똑같이 다 보이게') — 지도 안이 아니라 화면 위에 띄운다.
+  //  모양·자리는 그대로(지도 폭, 버튼 줄 바로 위). 위에 자리가 모자라면 버튼 줄 바로 아래로.
+  document.body.appendChild(el); _renderMapOpt(); _placeMapOptPanel();
+}
+function _placeMapOptPanel(){
+  const el=document.getElementById('mapOptPanel'), row=document.getElementById('mapOptRow'); if(!el||!row) return;
+  const wrap=row.parentNode.getBoundingClientRect(), r=row.getBoundingClientRect();
+  el.style.cssText=`position:fixed;left:${wrap.left+10}px;width:${Math.max(200,wrap.width-22)}px;right:auto;bottom:auto;top:0;z-index:1500`;
+  const h=el.offsetHeight, hdr=document.getElementById('hdr'), hb=hdr&&getComputedStyle(hdr).display!=='none'?Math.max(0,hdr.getBoundingClientRect().bottom):0;
+  let top=r.top-8-h;
+  if(top<hb+6) top=r.bottom+8;
+  el.style.top=Math.max(6,top)+'px';
 }
 function _mapOptLevel(w){ try{ const m=w==='home'?homeMapObj:w==='prof'?profMapObj:w==='uprof'?uprofMapObj:w==='place'?placeMapObj:srchMapObj; if(m&&m.getLevel) return m.getLevel(); }catch(e){} return w==='prof'?_profMapLevel:_mapScalePref; }
 function _renderMapOpt(){
@@ -440,6 +451,7 @@ function setMapOptLevel(v){
   else if(srchMapObj) srchMapObj.setLevel(v);
   const l=document.getElementById('moLvl'); if(l) l.textContent=v<=3?'가깝게':v<=6?'보통':'멀리';
 }
+window.addEventListener('resize',()=>{ try{ _placeMapOptPanel(); }catch(e){} });
 document.addEventListener('pointerdown', e=>{ if(document.getElementById('mapOptRow') && !e.target.closest('#mapOptPanel,#mapOptRow,.map-opt-btn')) _closeMapOpt(); }, {capture:true});
 // 검색 탭 지도의 내 표시(검색 결과 핀과 따로 관리 — 지도를 다시 그릴 때마다 같이 그림)
 let _srchMyMarks=[];

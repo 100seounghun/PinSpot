@@ -251,7 +251,7 @@ function _postFootHtml(p){
         ${IC_EYE}<span class="act-n">${_fmtViews(p.views||0)}</span>
       </span>`;
 }
-// 글: 첫 줄만 + 오른쪽 더보기(탭하면 전체, 다시 탭하면 접힘). 짧은 글은 더보기 없음.
+// 글: 첫 줄만 + 오른쪽 더보기. 더보기 = 게시물 상세 창(글 전체·사진·댓글, 12-21 사용자 결정 — 카드 안에서 펼치고 접던 것은 없앰). 짧은 글은 더보기 없음.
 function _postBodyHtml(p){
   const t=(p.txt||'').trim(); if(!t) return '';
   const long = t.length>26 || t.includes('\n');
@@ -260,6 +260,8 @@ function _postBodyHtml(p){
 function togglePostBody(btn,ev){
   if(ev) ev.stopPropagation();
   const b=btn.closest('.pc-body'); if(!b) return;
+  const card=btn.closest('.post-card'), pid=card&&(card.dataset.pid||card.id.replace(/^pc-/,''));
+  if(pid && !btn.closest('#mo-detail')){ openDetail(pid); return; }
   const open=b.classList.toggle('clamp')===false;   // clamp 제거되면 펼침
   btn.textContent=open?'접기':'더보기';
 }
