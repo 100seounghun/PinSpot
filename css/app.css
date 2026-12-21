@@ -1764,3 +1764,5 @@ body.uprof-open .tbar{z-index:830}
 .crop-ov-seg button.on{background:#fff;color:#111}
 .pc-body.tc-hide{display:none}
 #mo-detail .pc-body.tc-hide{display:block}
+#s-post .mk-ph-btn{white-space:nowrap}
+#s-post[data-kind="moment"] .mk-cam-lg{display:none}   /* 모먼트는 버튼이 셋이라 '카메라'로 짧게 */
