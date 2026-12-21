@@ -243,7 +243,9 @@ function pickSrchAc(i){
 }
 // 지역 검색 확정 → 지역 중심을 카카오로 찾아 홈 같은 지역 피드를 연다
 function _openRegionFeed(it){
-  const open=c=>_renderSearchRegion({name:it.region, lat:c.lat, lng:c.lng, cat:it.cat||null, radius:3000, key:'rg:'+it.region, mode:it.mode||null, one:it.one||null});
+  // 지역 범위는 홈과 같은 100m/1km/10km(12-21 사용자 결정). 처음엔 시·군·도처럼 넓은 이름이면 10km, 동·역·거리는 1km.
+  const r0=/(시|군|도)$/.test((it.region||'').trim())?10000:1000;
+  const open=c=>_renderSearchRegion({name:it.region, lat:c.lat, lng:c.lng, cat:it.cat||null, radius:r0, key:'rg:'+it.region, mode:it.mode||null, one:it.one||null});
   if(it.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===it.one); if(ev){ open({lat:ev.lat,lng:ev.lng}); return; } }
   const c=_regionPt[it.region];
   if(!c){ toast('찾는 지역이 없어요'); return; }   // 없는 지역이면 내 위치 글을 그 이름으로 보여주지 않는다
@@ -264,12 +266,12 @@ function searchSubmit(){
 let _srchRegion=null, _srchRegionPin='';
 function _srchEnsureHist(){ if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; if(_srchRegion||document.getElementById('s-search').classList.contains('has-place')) clearSearch(true); }); } }
 // 지역 피드 범위(12-21 사용자 결정): 지도 설정 창에서 1km/3km/10km, 기본 3km. 지도에 범위 원.
-const REGION_R_OPTS=[{v:1000,l:'1km'},{v:3000,l:'3km'},{v:10000,l:'10km'}];
+const REGION_R_OPTS=RADIUS_OPTS;   // 홈과 같은 100m/1km/10km(12-21 사용자 결정)
 let _srchRCircle=null;
 function _srchDrawRegionCircle(rg){
   if(_srchRCircle){ try{ _srchRCircle.setMap(null); }catch(e){} _srchRCircle=null; }
   if(!rg || !srchMapObj || rg.mode==='fest' || rg.one || !(window.kakao&&kakao.maps&&kakao.maps.Circle)) return;
-  _srchRCircle=new kakao.maps.Circle({ center:kll(rg.lat,rg.lng), radius:rg.radius||3000,
+  _srchRCircle=new kakao.maps.Circle({ center:kll(rg.lat,rg.lng), radius:rg.radius||1000,
     strokeWeight:1.5, strokeColor:'#A843D7', strokeOpacity:.7, strokeStyle:'solid', fillColor:'#A843D7', fillOpacity:.07 });
   _srchRCircle.setMap(srchMapObj);
 }
@@ -285,11 +287,11 @@ function _renderSearchRegion(rg){
   _hideSrchAc(); try{ inp.blur(); }catch(e){}
   const scr=document.getElementById('s-search'); scr.classList.add('has-place'); scr.scrollTop=0;
   const body=document.getElementById('srchBody');
-  const _rgPosts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(Date.now()-p.ts)>DAY)&&dist(rg.lat,rg.lng,p.lat,p.lng)<=(rg.radius||3000));
-  body.innerHTML=_infoHead({id:'rgHead', plain:true, name:rg.name+(rg.cat?' '+rg.cat:'')+(rg.mode==='fest'&&!rg.one?' 축제·행사':''), sub:`지역 · 주변 ${((rg.radius||3000)/1000).toFixed(0)}km`,
+  const _rgPosts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(Date.now()-p.ts)>DAY)&&dist(rg.lat,rg.lng,p.lat,p.lng)<=(rg.radius||1000));
+  body.innerHTML=_infoHead({id:'rgHead', plain:true, name:rg.name+(rg.cat?' '+rg.cat:'')+(rg.mode==='fest'&&!rg.one?' 축제·행사':''), sub:`지역 · 주변 ${fmtR(rg.radius||1000)}`,
     stats:{saves:0,shares:0,likes:_rgPosts.reduce((n,p)=>n+((p.likedBy||[]).length||p.likes||0),0)}, count:_rgPosts.length, ...(_placeMeta(_rgPosts))})+`<div id="srchRegionFeed"></div>`;
   _renderSearchRegionBody(rg, true);
-  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||3000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); }; setTimeout(fit,150); setTimeout(fit,330); }
+  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); }; setTimeout(fit,150); setTimeout(fit,330); }
   _bindSrchRegionScroll();
 }
 // 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
@@ -303,6 +305,16 @@ function _srchEnterSub(type,key){
   document.getElementById('s-search').scrollTop=0;
   _srchRegionPin=''; _srchRegionFollow();
 }
+// 지역 피드 이어 붙이기: 카페·맛집·축제를 다 본 뒤 그 지역의 일반 피드(글·🔥·⭐ 묶음)가 이어서 나온다.
+//  같은 목록 안에 바로 붙인다(지도가 보는 글을 따라가려면 #srchRegionFeed 바로 아래여야 함).
+function _srchRegionContinue(feed, rg, o){
+  const tmp=document.createElement('div');
+  renderNewsFeed(tmp,{region:Object.assign({},rg,{cat:null,mode:null,one:null}), noEmpty:true, noFest:!!(o&&o.noFest), exclude:(o&&o.exclude)||null});
+  if(!tmp.children.length) return;
+  const h=document.createElement('div'); h.className='rg-more-h'; h.textContent=(o&&o.none)?`${rg.name} ${rg.cat} 글은 아직 없어요 · ${rg.name} 지역 피드`:`${rg.name} 지역 피드`;
+  feed.appendChild(h);
+  while(tmp.firstChild) feed.appendChild(tmp.firstChild);
+}
 function _renderSearchRegionBody(rg, first){
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
   if(rg.mode==='fest'){
@@ -313,6 +325,11 @@ function _renderSearchRegionBody(rg, first){
     feed.innerHTML='';
     if(!list.length){ feed.innerHTML=`<div class="empty"><div class="ei">🎪</div><h4>${esc(rg.name)} 근처에 다가오는 축제가 없어요</h4><p>다른 지역 이름으로 찾아보세요</p><div class="eacts"><button class="ebtn" onclick="clearSearch()">‹ 돌아가기</button></div></div>`; }
     list.forEach(g=>feed.appendChild(_mkHotSection(g,'fest')));
+    if(list.length) _srchRegionContinue(feed, rg, {noFest:true});
+  } else if(rg.cat){
+    // 카페·맛집(12-21 사용자 결정): 그 종류 글을 먼저 보여주고, 다 보면 그 지역 피드로 자연스럽게 이어진다
+    const shown=renderNewsFeed(feed,{region:rg, noEmpty:true});
+    _srchRegionContinue(feed, rg, {exclude:shown, none:!(shown&&shown.size)});
   } else renderNewsFeed(feed,{region:rg});
   if(!first){ _srchRegionPin=''; _srchRegionFollow(); }
 }

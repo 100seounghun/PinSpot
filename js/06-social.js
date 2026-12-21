@@ -630,7 +630,7 @@ function renderNewsFeed(targetEl, opts){
   //   홈: 내 위치 10km(FEST_NEAR_M) 안에 있으면 그 축제들('내 주변 축제'), 없으면 가까운 순으로 다른 축제('festival').
   //   지역 피드는 그 지역 안. 종류(카페·맛집) 필터 땐 생략.
   const fBase = RG ? {lat:RG.lat,lng:RG.lng} : (FEED_LOC||LOC);
-  let fests = catKeep ? [] : _computeFestivals(fBase, RG ? RG.radius*1.5 : FEST_NEAR_M);
+  let fests = (catKeep||(opts&&opts.noFest)) ? [] : _computeFestivals(fBase, RG ? RG.radius*1.5 : FEST_NEAR_M);
   if(!RG && !catKeep){
     if(fests.length) fests.forEach(g=>{ g.near=true; });
     else if(fBase) fests = _computeFestivals(fBase, Infinity);
@@ -649,7 +649,8 @@ function renderNewsFeed(targetEl, opts){
   const base = RG ? {lat:RG.lat,lng:RG.lng} : (FEED_LOC || LOC);
   const rad = RG ? RG.radius : RADIUS;
   const nmN = RG ? (RG.name||'').replace(/\s+/g,'').toLowerCase() : '';
-  const inLocal = p => (!base || dist(base.lat,base.lng,p.lat,p.lng)<=rad || (nmN && (p.place||'').replace(/\s+/g,'').toLowerCase().includes(nmN))) && (!catKeep || catKeep(p));
+  const exSet=(opts&&opts.exclude)||null;   // 지역 피드 이어 붙이기: 위에서 이미 보여 준 글은 빼기
+  const inLocal = p => (!exSet || !exSet.has(p.id)) && (!base || dist(base.lat,base.lng,p.lat,p.lng)<=rad || (nmN && (p.place||'').replace(/\s+/g,'').toLowerCase().includes(nmN))) && (!catKeep || catKeep(p));
   const nearRecent = S.visiblePosts().filter(p=> !p.area && _validLatLng(p.lat,p.lng) && !inSec.has(p.id)
       && !(p.kind==='moment'&&(now-p.ts)>DAY) && inLocal(p)).sort((a,b)=>RG?(_decayRank(b,14)-_decayRank(a,14)):(b.ts-a.ts)).slice(0,30);
   const nearIds=new Set(nearRecent.map(p=>p.id));
@@ -663,6 +664,7 @@ function renderNewsFeed(targetEl, opts){
   _newsHotPlaces=popular.slice(0,8);
   _newsList=items.filter(it=>it.type==='post').map(it=>it.data);
 
+  if(!items.length && opts && opts.noEmpty) return new Set();
   if(!items.length){
     const e=document.createElement('div');
     e.className='empty'; e.style.padding='30px 16px';
@@ -694,6 +696,7 @@ function renderNewsFeed(targetEl, opts){
   });
   feed.appendChild(frag);
   _seenWatch(feed);
+  return new Set(items.filter(it=>it.type==='post').map(it=>it.data.id));
 }
 // 서브모드 피드(핫플/명소 '게시물 더보기'): 그 범위 안 게시물만, 일반 카드로. 상단에 작은 헤더(이름 · N개).
 // 장소·축제 공용 정보 머리 — 장소 페이지와 축제 피드가 같은 모양을 쓴다.

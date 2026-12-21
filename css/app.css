@@ -1714,4 +1714,6 @@ body.uprof-open .tbar{z-index:830}
 .hp-fest-nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 /* 축제 피드 머리의 [홈페이지] 버튼 */
 .ih-acts a.ih-url{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+/* 검색 지역 피드: 카페·맛집·축제 글이 끝나고 그 지역 피드가 이어질 때의 작은 제목(띠·선 없이 글자만) */
+.rg-more-h{font-size:13px;font-weight:800;color:var(--text2);padding:18px 16px 4px}
 
