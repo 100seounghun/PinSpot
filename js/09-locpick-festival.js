@@ -36,12 +36,13 @@ function _mkNearRender(){
   S.visiblePosts().filter(p=>p.place && near(p.lat,p.lng,3000)).forEach(p=>{ const k=p.place; (cnt[k]=cnt[k]||{n:0,lat:p.lat,lng:p.lng}).n++; });
   Object.entries(cnt).sort((a,b)=>b[1].n-a[1].n).forEach(([k,v])=>add(k,v.lat,v.lng));
   _mkNearList=out;
-  if(!out.length){ box.style.display='none'; return; }
   const cur=postLoc&&postLoc.name;
   box.style.display='flex';
-  box.innerHTML=out.map((p,i)=>`<button class="mk-near-b${cur===p.name?' on':''}" onclick="mkNearPick(${i})">${esc(p.name)}</button>`).join('');
+  // 맨 앞은 '내 위치'(기본) — 다른 곳을 골랐다가 다시 지금 있는 곳으로 돌아올 때
+  box.innerHTML=`<button class="mk-near-b${!postLoc?' on':''}" onclick="mkNearPick(-1)">내 위치</button>`+out.map((p,i)=>`<button class="mk-near-b${cur===p.name?' on':''}" onclick="mkNearPick(${i})">${esc(p.name)}</button>`).join('');
 }
 function mkNearPick(i){
+  if(i<0){ postLoc=null; updateLocTxt(); _refreshPinEligibility(); _mkNearRender(); return; }
   const p=_mkNearList[i]; if(!p) return;
   if(postScope==='area') setPostScope('spot');
   postLoc={lat:p.lat,lng:p.lng,name:p.name,placeId:null};
