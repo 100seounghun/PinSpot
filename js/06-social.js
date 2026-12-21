@@ -403,7 +403,7 @@ function _mkHotSection(g, type){
     const fGo=(_groupStats(g).saves||0)+((typeof _festIsSaved==='function'&&_festIsSaved(g))?1:0);
     head=`<div class="hp-sec-head">
       <span class="hp-tag fest">🎪 ${g.near?'내 주변 축제':'festival'}</span>
-      <span class="hp-sec-name">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>
+      ${(!posts.length && ev.img)?`<span class="hp-sec-name hp-sec-when">${esc(_festWhen(ev))}</span>`:`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>`}
       ${fGo?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
       <button class="hp-more" onclick="homeEnterSubMode('fest','${g.key}')">더보기</button>
     </div>`;
@@ -424,7 +424,7 @@ function _mkHotSection(g, type){
   const fWhen = (type==='fest' && g.ev && g.ev.date) ? `<span class="hf-row"><b>기간</b>${esc(g.ev.date)}</span>` : '아직 글이 없어요';
   if(type==='fest' && !posts.length) _festHeroCss();
   const emptyRow = (type==='fest' && !posts.length)
-    ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-info">${fWhen}</span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
+    ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'축제')}</b><span class="hf-info">${fWhen}</span></span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
             : `<div class="hp-fest-empty"><span class="hf-info">${fWhen}</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`)
     : '';
   sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
@@ -701,7 +701,7 @@ function renderNewsFeed(targetEl, opts){
 const _ihData={};   // 머리별 '정보 더보기' 내용(주소·전화·홈페이지·소개 등) — 늦게 오는 정보도 여기에 합쳐 다시 그림
 function _infoHead(o){
   const st=o.stats||{saves:0,shares:0,likes:0};
-  _ihData[o.id]={addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
+  _ihData[o.id]={showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
   // 모양(12-16 사용자 결정): 이름 옆에 핀마크(숫자)·공유 / 한 줄(분류 · 게시물 수) / [글쓰기][정보 더보기] — 주소·전화·홈페이지·소개는 '정보 더보기' 안에. 하트·거리는 없음.
   // 지역(plain)은 장소가 아니라서 이름과 한 줄만.
   const sub=o.plain ? [o.sub, `게시물 ${o.count||0}개`, o.week?`이번 주 ${fmtCount(o.week)}개`:''].filter(Boolean).join(' · ')
@@ -713,7 +713,7 @@ function _infoHead(o){
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}</button>`}
     </div>
     <div class="ih-sub">${esc(sub)}</div>
-    ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button><button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
+    ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button>${o.showUrl?`<a class="sp-btn ih-url" target="_blank" rel="noopener" style="display:none">홈페이지</a>`:''}<button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
     <div class="hp-info ih-box" style="display:none"></div>`}
   </div>`;
 }
@@ -729,7 +729,7 @@ function _ihRenderMore(id){
   const meta=[d.visit?`체크인 ${fmtCount(d.visit)}명`:'', d.week?`이번 주 글 ${fmtCount(d.week)}개`:''].filter(Boolean).join(' · ');
   box.innerHTML = row('주소', (d.addr?esc(d.addr):'')+(d.nav?`${d.addr?' · ':''}<a href="javascript:void 0" onclick="_ihNav('${id}')">길찾기</a>`:''))
     + row('전화', d.phone?`<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`:'')
-    + row(d.urlLabel||'홈페이지', d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${d.urlLabel==='카카오맵'?'카카오맵에서 보기':'열기'}</a>`:'')
+    + row(d.urlLabel||'홈페이지', (d.url&&!d.showUrl)?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${d.urlLabel==='카카오맵'?'카카오맵에서 보기':'열기'}</a>`:'')
     + row('활동', meta) + row('소개', d.desc?esc(d.desc):'')
     || '<div class="row"><span class="v">아직 정보가 없어요</span></div>';
 }
@@ -746,6 +746,8 @@ function _infoHeadFill(id, d){
   const root=document.getElementById(id), cur=_ihData[id]; if(!root||!cur||!d) return;
   Object.keys(d).forEach(k=>{ if(d[k]) cur[k]=d[k]; });
   if(d.sub){ cur.cat=d.sub; const sub=root.querySelector('.ih-sub'); if(sub && !cur.plain) sub.textContent=[cur.cat, `게시물 ${cur.count}개`].filter(Boolean).join(' · '); }
+  // 축제는 홈페이지를 '정보 더보기' 안이 아니라 버튼 줄에 바로(12-21 사용자 결정)
+  const ub=root.querySelector('.ih-url'); if(ub && cur.url){ ub.href=cur.url; ub.style.display=''; }
   const box=root.querySelector('.ih-box'); if(box && box.style.display!=='none') _ihRenderMore(id);
 }
 function _festIsSaved(g){ return isPlaceSaved({placeId:null, lat:g.lat, lng:g.lng, name:g.name}); }
@@ -773,7 +775,7 @@ function _festHead(g, count){
   const ev=g.ev||{};
   const id='ih-'+Math.random().toString(36).slice(2,8);
   const html=_infoHead({id, tag:'<span class="hp-tag fest">🎪</span>', name:g.name||'축제', sub:_festWhen(ev)||ev.date||'', addr:ev.place||'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(g.posts)),
-    stats:_groupStats(g), count, saved:_festIsSaved(g), onSave:`festPinmark(this,'${g.key}')`, onShare:`festShare('${g.key}')`, onWrite:`_festWrite('${g.key}')`});
+    stats:_groupStats(g), count, saved:_festIsSaved(g), onSave:`festPinmark(this,'${g.key}')`, onShare:`festShare('${g.key}')`, onWrite:`_festWrite('${g.key}')`, showUrl:true});
   const local=(ev.desc && ev.desc!==ev.place && !/공공데이터 기준/.test(ev.desc))?ev.desc:'';
   setTimeout(()=>{
     _infoHeadFill(id,{phone:ev.tel||'', desc:local});

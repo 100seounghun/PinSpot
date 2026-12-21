@@ -1706,4 +1706,12 @@ body.uprof-open .tbar{z-index:830}
 #s-post .mk-near{align-items:center}
 #s-post .mk-near-ic{position:sticky;left:0;z-index:1;flex:0 0 auto;width:26px;height:36px;margin-right:-2px;background:#fff;display:flex;align-items:center}
 #s-post .mk-near-ic::before{content:'';display:block;width:15px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 34'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23C359E5'/%3E%3Cstop offset='1' stop-color='%238E2FC9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z' fill='url(%23g)'/%3E%3Cpath d='M8.2 13.6L11.6 17L18 10' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+/* 축제 묶음(12-21 사용자 결정): 글 없는 축제는 이름을 사진 안 기간·장소 위에 크게(잘리지 않게 두 줄까지). 위 머리 줄엔 꼬리표·D-day·더보기만 */
+.hp-fest-hero .hf-wrap{display:flex;flex-direction:column;min-width:0;flex:1}
+.hp-fest-hero .hf-title{font-size:17px;font-weight:900;line-height:1.3;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.hp-sec-when{font-size:12.5px;color:var(--text2);font-weight:700}
+/* 글 있는 축제는 머리 줄 이름이 두 줄까지 내려가서 잘리지 않게 */
+.hp-fest-nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* 축제 피드 머리의 [홈페이지] 버튼 */
+.ih-acts a.ih-url{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 
