@@ -23,30 +23,49 @@ function _mkPick(i){
   document.getElementById('mkSearchRes').style.display='none';
   updateLocTxt(); _refreshPinEligibility();
 }
-// 근처 장소 버튼 줄(12-21 사용자 결정, 틱톡 '위치' 줄 참고): 핀 글쓰기 ① 위치 단계 지도 아래에
-//  내가 전에 체크인한 곳(가까운 것, 최근 순) + 근처 글이 많이 올라온 장소를 버튼으로. 누르면 그곳이 바로 글 위치.
+// 내가 체크인한 곳 버튼 줄(12-21 사용자 결정): 글쓰기 ① 위치 단계, 지도 위.
+//  [내 위치] + 내가 체크인한 곳(최근 순, 같은 곳은 하나) 4개 + [더보기](전체 목록 펼침). 누르면 그곳이 글 위치(체크인한 곳이라 모먼트도 됨).
+//  체크인하지 않은 곳은 지도 아래 `변경 ›`(위치 고르기 창)에서 찾는다.
+const MK_NEAR_SHOW=4;
 let _mkNearList=[];
+function _mkMyCkPlaces(){
+  const seen=new Set(), out=[];
+  checkinsOf(ME&&ME.id).slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(c=>{
+    if(!_validLatLng(c.lat,c.lng)) return;
+    if(out.some(o=>dist(o.lat,o.lng,c.lat,c.lng)<80)) return;   // 80m 안 같은 곳은 하나(최근 것)
+    out.push(c);
+  });
+  return out;
+}
 function _mkNearRender(){
   const box=document.getElementById('mkNear'); if(!box) return;
-  if(postKind!=='pin' || !LOC){ box.style.display='none'; return; }
-  const near=(lat,lng,m)=>_validLatLng(lat,lng) && dist(LOC.lat,LOC.lng,lat,lng)<=m, out=[], seen=new Set();
-  const add=(name,lat,lng)=>{ name=(name||'').trim(); if(!name||seen.has(name)||out.length>=6) return; seen.add(name); out.push({name,lat:+lat,lng:+lng}); };
-  checkinsOf(ME&&ME.id).filter(c=>near(c.lat,c.lng,5000)).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(c=>add(c.name||c.place,c.lat,c.lng));
-  const cnt={};
-  S.visiblePosts().filter(p=>p.place && near(p.lat,p.lng,3000)).forEach(p=>{ const k=p.place; (cnt[k]=cnt[k]||{n:0,lat:p.lat,lng:p.lng}).n++; });
-  Object.entries(cnt).sort((a,b)=>b[1].n-a[1].n).forEach(([k,v])=>add(k,v.lat,v.lng));
-  _mkNearList=out;
-  const cur=postLoc&&postLoc.name;
+  const all=_mkMyCkPlaces();
+  if(!all.length || postScope==='area'){ box.style.display='none'; return; }
+  _mkNearList=all.slice(0,MK_NEAR_SHOW);
+  const same=c=>postLoc && Math.abs(postLoc.lat-c.lat)<1e-5 && Math.abs(postLoc.lng-c.lng)<1e-5;
+  // 고른 곳이 앞 4개 밖이면 맨 앞에 끼워 보여준다(골랐는데 줄에 안 보이면 헷갈리므로)
+  const picked=all.find(same); if(picked && !_mkNearList.includes(picked)) _mkNearList=[picked].concat(_mkNearList.slice(0,MK_NEAR_SHOW-1));
+  const open=(document.getElementById('ckPlaceList')||{}).style?.display==='block';
   box.style.display='flex';
-  // 맨 앞은 '내 위치'(기본) — 다른 곳을 골랐다가 다시 지금 있는 곳으로 돌아올 때
-  box.innerHTML=`<button class="mk-near-b${!postLoc?' on':''}" onclick="mkNearPick(-1)">내 위치</button>`+out.map((p,i)=>`<button class="mk-near-b${cur===p.name?' on':''}" onclick="mkNearPick(${i})">${esc(p.name)}</button>`).join('');
+  box.innerHTML=`<button class="mk-near-b${!postLoc?' on':''}" onclick="mkNearPick(-1)">내 위치</button>`
+    +_mkNearList.map((c,i)=>`<button class="mk-near-b${same(c)?' on':''}" onclick="mkNearPick(${i})"${c.place?'':` data-ll="${c.lat},${c.lng}"`}>${esc(c.place||'이 근처')}</button>`).join('')
+    +(all.length>MK_NEAR_SHOW?`<button class="mk-near-b more" onclick="toggleCkPlaceList();_mkNearRender()">${open?'접기':'더보기'}</button>`:'');
+  _ckFillDong(box);
+}
+// 이름 없이 체크인한 곳은 동네 이름으로(예: '청담동 근처')
+function _ckFillDong(root){
+  if(!root || typeof _dongName!=='function') return;
+  root.querySelectorAll('[data-ll]').forEach(el=>{ const [la,ln]=el.dataset.ll.split(',').map(Number); _dongName(la,ln,nm=>{ if(nm && el.isConnected) el.textContent=nm+' 근처'; }); });
 }
 function mkNearPick(i){
-  if(i<0){ postLoc=null; updateLocTxt(); _refreshPinEligibility(); _mkNearRender(); return; }
-  const p=_mkNearList[i]; if(!p) return;
-  if(postScope==='area') setPostScope('spot');
-  postLoc={lat:p.lat,lng:p.lng,name:p.name,placeId:null};
-  updateLocTxt(); _refreshPinEligibility(); _mkNearRender();
+  if(i<0){ postLoc=null; updateLocTxt(); _refreshPinEligibility(); _collapseCkPlaceList(); _mkNearRender(); return; }
+  const c=_mkNearList[i]; if(!c) return;
+  pickCkPlace(c.id, true); _mkNearRender();
+}
+// 글쓰기를 열 때 기본 위치 = 가장 최근에 체크인한 곳(12-21 사용자 결정). 체크인 기록이 없으면 지금 내 위치.
+function _mkDefaultToRecentCk(){
+  if(postLoc) return;   // 장소 화면·축제에서 [글쓰기]로 이미 정해진 곳은 그대로
+  const c=_mkMyCkPlaces()[0]; if(c) pickCkPlace(c.id, true);
 }
 // 글쓰기 지도 위 검색창 = 위치 고르기 창 하나로(12-21 사용자: '지도에서 선택하는 것과 검색이 중복') — 누르면 그 창이 열리고 검색칸에 바로 글자를 친다
 function mkOpenPlacePick(){

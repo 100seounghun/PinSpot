@@ -1697,4 +1697,6 @@ body.uprof-open .tbar{z-index:830}
 #s-post .mk-stk svg{width:10px;height:13px;flex:0 0 auto}
 #s-post .mk-stk-tg{position:absolute;left:10px;top:44px;border:none;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:12px;padding:7px 11px;border-radius:15px;font-family:inherit;cursor:pointer}
 #s-post .mk-stk-tg.on{background:rgba(255,255,255,.92);color:#111}
+#s-post .mk-near{padding:0 0 10px}
+#s-post .mk-near-b.more{background:#fff;box-shadow:inset 0 0 0 1px var(--border);color:var(--text2)}
 

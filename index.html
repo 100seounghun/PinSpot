@@ -243,6 +243,8 @@ window.addEventListener('error', function(ev){
     </div>
     <button class="ck-recent-link" id="ckRecentLink" onclick="toggleCkPlaceList()" style="display:none">전에 체크인한 곳에서 고르기 <span id="ckRecentCar">▾</span></button>
     <div class="ck-pin-hint" id="ckPinHint" style="display:none">핀은 체크인하지 않아도 올릴 수 있어요</div>
+    <!-- 내가 체크인한 곳 버튼 줄(12-21 사용자 결정): 지도 위에. 몇 개만 보이고 끝에 [더보기] = 아래 목록 펼침 -->
+    <div class="mk-near" id="mkNear" style="display:none"></div>
     <div class="ckplace-list" id="ckPlaceList" style="display:none"></div>
     <div class="mk-map-wrap" id="mkMapWrap">
       <div id="postMap"></div>
@@ -254,7 +256,6 @@ window.addEventListener('error', function(ev){
         <span id="locRowTag" style="font-size:11px;color:var(--text2);font-weight:700;margin-left:4px">지도에서 변경 ›</span>
       </div>
     </div>
-    <div class="mk-near" id="mkNear" style="display:none"></div>
     
     </div>
 

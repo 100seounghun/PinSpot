@@ -94,7 +94,7 @@ function _refreshPinEligibility(){
     ckBtn.classList.toggle('done',st==='done'); ckBtn.classList.toggle('need',st==='can'); ckBtn.classList.toggle('off',st==='cannot'); }
   // 모먼트: 체크인 기록이 있으면 '전에 체크인한 곳에서 고르기' 줄을 늘 보여줌 — 지금 체크인한 뒤에도, 예전에 체크인한 곳도 고를 수 있다(12-16 사용자 결정)
   const rl=document.getElementById('ckRecentLink');
-  if(rl){ const has=postKind==='moment' && checkinsOf(ME&&ME.id).length>0; rl.style.display=has?'block':'none'; if(!has) _collapseCkPlaceList(); }
+  if(rl){ rl.style.display='none'; }   // (12-21) 체크인한 곳 버튼 줄(`#mkNear`)과 [더보기]가 대신한다
   // 핀: 체크인은 선택 — 아직 체크인 전이면 버튼 아래에 한 줄로 알려준다
   const ph=document.getElementById('ckPinHint');
   if(ph) ph.style.display=(postKind!=='moment' && _ckState()!=='done')?'block':'none';
@@ -146,12 +146,10 @@ function _renderCkPlaceList(){
   const box=document.getElementById('ckPlaceList');
   if(!box) return;
   const seen=new Set(), items=[];
-  checkinsOf(ME&&ME.id).slice().sort((a,b)=>b.ts-a.ts).forEach(c=>{
-    const key=(c.place||'')+'@'+c.lat.toFixed(4)+','+c.lng.toFixed(4);   // 같은 장소 중복 제거
-    if(seen.has(key) || items.length>=40) return; seen.add(key); items.push(c);
-  });
+  (typeof _mkMyCkPlaces==='function'?_mkMyCkPlaces():[]).slice(0,40).forEach(c=>items.push(c));   // 같은 곳(80m 안)은 하나, 최근 순 — 위 버튼 줄과 같은 목록
   box.innerHTML=`<div class="ckplace-sub">지금까지 체크인한 곳</div>`
-    +items.map(c=>`<div class="ckplace-item" id="cpi-${c.id}"><button class="cpi-main" onclick="pickCkPlace('${c.id}')"><span class="cpi-ico">✓</span><span class="cpi-txt"><span class="cpi-name">${esc(c.place||'여기')}</span><span class="cpi-time">${fmtTime(c.ts)} 체크인<span class="cpi-hint"></span></span></span></button></div>`).join('');
+    +items.map(c=>`<div class="ckplace-item" id="cpi-${c.id}"><button class="cpi-main" onclick="pickCkPlace('${c.id}')"><span class="cpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="cpi-txt"><span class="cpi-name"${c.place?'':` data-ll="${c.lat},${c.lng}"`}>${esc(c.place||'이 근처')}</span><span class="cpi-time">${fmtTime(c.ts)} 체크인<span class="cpi-hint"></span></span></span></button></div>`).join('');
+  if(typeof _ckFillDong==='function') _ckFillDong(box);
 }
 // 모먼트인데 아직 체크인 전이면 목록을 미리 펼쳐서 '체크인이 먼저'임을 보여준다
 function _ckAutoOpen(){ _collapseCkPlaceList(); }   // (예전: 목록 자동 펼침) 이제 버튼이 곧 체크인이라 펼치지 않음
@@ -177,7 +175,7 @@ function viewCkPlaceOnMap(id){
     [60,200,400].forEach(t=>setTimeout(fix,t));
   });
 }
-function pickCkPlace(id){
+function pickCkPlace(id, silent){
   const c=_ckById(id);
   if(!c) return;
   if(false && _ckPreviewId!==id){   // (예전) 첫 탭 미리보기 → 두 번째 탭 선택. 이제 한 번 탭 = 바로 선택 + 목록 닫힘(12-15)
@@ -194,7 +192,8 @@ function pickCkPlace(id){
   updateLocTxt();
   _refreshPinEligibility();                           // 체크인한 곳 → 핀도 바로 작성 가능
   _collapseCkPlaceList();
-  toast((c.place?`'${c.place}'`:'체크인 장소')+'(으)로 설정됐어요 📍');
+  if(!silent) toast((c.place?`'${c.place}'`:'체크인 장소')+'(으)로 설정됐어요');
+  if(typeof _mkNearRender==='function') _mkNearRender();
 }
 function onFileIn(e){
   let files=Array.from(e.target.files||[]);
@@ -650,7 +649,7 @@ function onMakeTab(){
 }
 function pickMakeKind(k){
   const pop=document.getElementById('mkPop'); if(pop) pop.style.display='none';
-  _tabFresh(()=>{ goTab('post'); _mkStep=1; _mkStepUI(); setTimeout(()=>setPostKind(k),0); });
+  _tabFresh(()=>{ goTab('post'); _mkStep=1; _mkStepUI(); setTimeout(()=>{ setPostKind(k); _mkDefaultToRecentCk(); },0); });
 }
 // ⑤ 사진: 카메라 / 갤러리 선택 시트
 function openPhotoPick(){ openM('photopick'); }
