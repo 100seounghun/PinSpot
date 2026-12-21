@@ -1737,3 +1737,10 @@ body.uprof-open .tbar{z-index:830}
 /* 방금 쓴 글이 홈 맨 위에 왔을 때 잠깐 옅게 비춰 '이게 내 글'임을 알린다(12-21) */
 .post-card.my-new{animation:mynew 2.2s ease-out}
 @keyframes mynew{0%,35%{background:#efefef}100%{background:#fff}}
+
+/* 게시물 상세 창이 옆으로 밀리던 고장(12-21 사용자 영상): 창 안 내용이 몇 px 넓어 아이폰에서 옆으로 끌리면 글·사진이 비뚤어졌다.
+   옆으로는 절대 안 움직이게. 사진 넘기기는 사진 줄이 따로 한다. */
+#mo-detail .modal,#mo-detail .m-body{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+#mo-detail .m-body .pc-imgs-scroll{touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-x:contain}
+/* 원인: 댓글 줄 오른쪽 ⋯ 버튼의 바깥 여백(-8px)이 줄 밖으로 4px 나가 창 전체가 옆으로 움직일 수 있었다 */
+.cmt-item .more-btn{margin-right:0}
