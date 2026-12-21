@@ -780,7 +780,7 @@ const _PIN_SPEC={
   pin:    {w:26,h:34,tip:[13,33],disp:22},
   moment: {w:26,h:34,tip:[13,33],disp:22},
   checkin:{w:26,h:34,tip:[13,33],disp:22},
-  saved:  {w:26,h:34,tip:[13,33],disp:22},
+  saved:  {w:24,h:24,tip:[12,12],disp:22},   // 12-21 사용자 결정: 핀마크는 물방울이 아니라 동그라미(가운데가 좌표) + 흰 맨발 하나
   search: {w:26,h:34,tip:[13,33]},
   flag:   {w:32,h:38,tip:[7.5,36]},     // 깃대 밑동(왼쪽 하단) — 하단 중앙 아님
   evt:    {w:26,h:34,tip:[13,33],disp:22}   // 축제도 같은 물방울(보라 + 흰 깃발, 12-19 B안)
@@ -803,20 +803,23 @@ const PIN_OUT='#7A22A8', PIN_IN='#FFFFFF', PIN_BOLT='#F5B400';
 // ── 12-19 사용자 결정(B안): 지도 표시는 로고와 같은 '꽉 찬 그라데이션 물방울 + 흰 기호' ──
 //  핀=보라+흰 점 셋 / 모먼트=노랑+흰 번개 / 체크인=보라+흰 체크 / 핀마크=보라+흰 북마크 / 축제=보라+흰 깃발. 크기는 모두 같다.
 //  그라데이션은 SVG마다 같은 내용으로 넣는다(id가 겹쳐도 내용이 같아 문제없음, 지도 묶음 그림(embed)에서도 그대로 보임).
+const _CIRC_D="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22Z";
 const _LOGO_D="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z";
 const _PS_DEFS='<defs><linearGradient id="psP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C359E5"/><stop offset="1" stop-color="#8E2FC9"/></linearGradient><linearGradient id="psY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#F5A300"/></linearGradient></defs>';
 const _PS_SYM={
   pin:'<circle cx="8.5" cy="13.5" r="1.8" fill="#fff"/><circle cx="13" cy="13.5" r="1.8" fill="#fff"/><circle cx="17.5" cy="13.5" r="1.8" fill="#fff"/>',
   moment:'<path d="M14.4 6.2 L8.6 15 H12.6 L11.2 21.4 L17.6 12.2 H13.6 Z" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>',
   checkin:'<path d="M8.2 13.6L11.6 17L18 10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  saved:'<path d="M9.4 8h7.2v10l-3.6-2.7L9.4 18Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>',
+  saved:'<g transform="translate(12 12.6) rotate(10) scale(1.9)" fill="#fff"><path d="M0-1.4c1 0 1.4.9 1.3 2-.1 1.2-.5 2-1.3 2S-1.2 1.8-1.3.6C-1.4-.5-1-1.4 0-1.4Z"/><circle cx="-.95" cy="-2.3" r=".42"/><circle cx="-.1" cy="-2.65" r=".45"/><circle cx=".75" cy="-2.4" r=".38"/></g>',
   evt:'<path d="M9.6 20V7" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M10.2 7.4C13 6 14.6 9 18 7.6V14C14.6 15.4 13 12.4 10.2 13.8Z" fill="#fff"/>'
 };
 function _pinShape(kind, opts){
   if(_PS_SYM[kind]){
     // 색(psP 보라·psY 노랑)은 index.html 맨 위 한 곳에만 둔다(12-20 고장 수정): 핀마다 같은 이름으로 넣으면 문서의 '첫 번째'를 쓰는데,
     //  그게 숨겨진 화면 안에 있으면 색이 안 칠해져 흰 기호만 남았다(축제 [글쓰기] 지도에서 핀이 안 보이던 원인). 그림 파일(embed)로 만들 때만 안에 넣는다.
-    return {ringPath:_LOGO_D, body:`${opts.embed?_PS_DEFS:''}<path d="${_LOGO_D}" fill="url(#${kind==='moment'?'psY':'psP'})"/>`, icon:_PS_SYM[kind]};
+    // 핀마크(저장한 곳)만 물방울이 아니라 동그라미(12-21 사용자 결정 — 카카오 즐겨찾기처럼, 글 핀과 구분)
+    const body=kind==='saved'?_CIRC_D:_LOGO_D;
+    return {ringPath:body, body:`${opts.embed?_PS_DEFS:''}<path d="${body}" fill="url(#${kind==='moment'?'psY':'psP'})"/>`, icon:_PS_SYM[kind]};
   }
   const grad=opts.grad||'url(#sunsetGrad)';
   const bs='stroke="#fff" stroke-width="1.5"';
