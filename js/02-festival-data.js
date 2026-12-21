@@ -466,9 +466,10 @@ function _tourItems(j){ let it=j&&j.response&&j.response.body&&j.response.body.i
 //  돌려주는 것: {cid, tid, title, lat, lng, img, addr} / 없으면 {cid:0} / 연결 실패면 null.
 //  결과는 기기에 30일(이름+자리 단위). 같은 장소를 여러 번 열어도 한 번만 묻는다.
 const _tourFindMem={};
-function _tourFind(name, lat, lng, maxM){
+try{ localStorage.removeItem('ps_tour100'); }catch(e){}   // 예전 저장(사진 없는 결과가 30일 남아 있던 것) 지움
+function _tourFind(name, lat, lng, maxM, needImg){   // needImg: 대표 사진이 있는 것만
   if(!FESTIVAL_API_KEY || !name || !_validLatLng(lat,lng)) return Promise.resolve(null);
-  const key=String(name).replace(/\s+/g,'')+'@'+(+lat).toFixed(2)+','+(+lng).toFixed(2);
+  const key=String(name).replace(/\s+/g,'')+'@'+(+lat).toFixed(2)+','+(+lng).toFixed(2)+(needImg?'+img':'');
   if(_tourFindMem[key]) return _tourFindMem[key];
   const st=S.g('tourFind',{}), c=st[key];
   if(c && Date.now()-c.ts<TOUR_KEEP_MS) return (_tourFindMem[key]=Promise.resolve(c.d));
@@ -478,6 +479,7 @@ function _tourFind(name, lat, lng, maxM){
       _tourItems(j).forEach(x=>{
         const t=String(x.contenttypeid||'');
         if(t==='15'||t==='25'||t==='32'||t==='39') return;           // 행사·코스·숙박·음식점은 장소 소개로 안 씀
+        if(needImg && !x.firstimage) return;
         const y=+x.mapy, xx=+x.mapx; if(!_validLatLng(y,xx)) return;
         const d=dist(lat,lng,y,xx); if(d<bd){ bd=d; best=x; }
       });
@@ -523,14 +525,21 @@ function _tourPlaceInfo(pl){
 
 // ── 100선 → ⭐ popular 묶음 후보 ──
 const _t100Mem={};   // id → 찾은 결과(_tourFind 결과) / 'wait'
-function _t100Data(e){ const st=S.g('tour100',{}), c=st[e.id]; return (c && Date.now()-c.ts<TOUR_KEEP_MS) ? c.d : (_t100Mem[e.id]&&_t100Mem[e.id]!=='wait' ? _t100Mem[e.id] : null); }
+function _t100Data(e){ const st=S.g('tour100b',{}), c=st[e.id]; return (c && Date.now()-c.ts<TOUR_KEEP_MS) ? c.d : (_t100Mem[e.id]&&_t100Mem[e.id]!=='wait' ? _t100Mem[e.id] : null); }
+function _t100HasPosts(e,d){ const p=(d&&d.cid)?d:e, now=Date.now(); return S.visiblePosts().some(q=>!q.area && _validLatLng(q.lat,q.lng) && !(q.kind==='moment'&&(now-q.ts)>DAY) && dist(p.lat,p.lng,q.lat,q.lng)<=e.r); }
 let _t100Redraw=null;
 function _t100Resolve(e){
   if(_t100Mem[e.id]) return;
   _t100Mem[e.id]='wait';
-  _tourFind(e.q, e.lat, e.lng, Math.max(3000, e.r*1.5)).then(d=>{
+  // 사진 있는 자료를 먼저 찾는다(12-21 고장 수정: '인천 차이나타운'처럼 관광공사 자료에 사진이 아예 없는 곳이 있다).
+  //  검색어 → 보이는 이름의 각 부분(개항장·인천차이나타운 → '개항장', '인천차이나타운') 순서로, 이 장소 반경 안에서 사진 있는 것.
+  //  끝까지 없으면 사진 없이 정보만이라도.
+  const maxM=Math.max(3000, e.r*1.5), qs=[...new Set([e.q, ...e.n.split('·')].map(x=>x.trim()).filter(Boolean))];
+  const tryImg=i=> i>=qs.length ? _tourFind(e.q, e.lat, e.lng, maxM)
+    : _tourFind(qs[i], e.lat, e.lng, Math.max(e.r,1000), true).then(d=> (d && d.cid) ? d : (d===null && i===0 ? null : tryImg(i+1)));
+  tryImg(0).then(d=>{
     _t100Mem[e.id] = d || {cid:0, fail:1};   // 연결 실패도 기록(이번 실행 동안 다시 묻지 않음) — 대략 위치·글자만으로 보여준다
-    if(d){ const st=S.g('tour100',{}); st[e.id]={ts:Date.now(), d}; try{ S.s('tour100',st); }catch(err){} }
+    if(d){ const st=S.g('tour100b',{}); st[e.id]={ts:Date.now(), d}; try{ S.s('tour100b',st); }catch(err){} }
     // 다 찾으면 피드를 한 번 다시 그린다(사용자가 글을 보며 내려가 있으면 다음에 그릴 때 반영)
     clearTimeout(_t100Redraw);
     _t100Redraw=setTimeout(()=>{ try{ const sc=document.getElementById('s-home'); if(CURTAB==='home' && !_homeSub && (!sc || sc.scrollTop<120)) renderFeed(); }catch(err){} },700);
@@ -549,6 +558,7 @@ function _t100Groups(base, k, maxM, skip){
   for(const o of near){
     if(out.length>=k) break;
     const e=o.e, d=_t100Data(e); if(!d) continue;                 // 아직 찾는 중
+    if(!(d.cid && d.img) && !_t100HasPosts(e,d)) continue;        // 사진도 글도 없으면 띄우지 않는다(12-21 사용자: 글자만 있는 묶음은 보기 싫다)
     const p=pos(e);
     const posts=S.visiblePosts().filter(q=>!q.area && _validLatLng(q.lat,q.lng) && !(q.kind==='moment'&&(now-q.ts)>DAY) && dist(p.lat,p.lng,q.lat,q.lng)<=e.r)
       .sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
