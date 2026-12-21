@@ -1717,3 +1717,9 @@ body.uprof-open .tbar{z-index:830}
 /* 검색 지역 피드: 카페·맛집·축제 글이 끝나고 그 지역 피드가 이어질 때의 작은 제목(띠·선 없이 글자만) */
 .rg-more-h{font-size:13px;font-weight:800;color:var(--text2);padding:18px 16px 4px}
 
+/* 장소·축제 머리의 핀마크(누르면 켜짐/꺼짐)도 묶음 머리·지도와 같은 '꽉 찬 핀 + 흰 북마크' 모양(12-21 사용자: 더보기로 들어가면 그림이 달랐음).
+   꺼짐 = 회색으로 꽉 찬 핀, 켜짐 = 보라로 꽉 찬 핀 */
+.ih-pm .ic-pm path:first-child{fill:#B4B4BC;stroke:#B4B4BC}
+.ih-pm .ic-pm .pm-h,.ih-pm.on .ic-pm .pm-h{fill:#fff;stroke:none}
+.ih-pm.on .ic-pm path:first-child{fill:#9B3FD6;stroke:#9B3FD6}
+.ih-pm.on{color:var(--text2)}
