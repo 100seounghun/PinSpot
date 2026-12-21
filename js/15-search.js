@@ -380,7 +380,7 @@ function _srchRegionFollow(){
   if(p){ srchMapMarkers.push(_placePostPin(srchMapObj,p,true,`openDetail('${p.id}')`,7)); _srchBubble=_mapPostBubble(srchMapObj,p,_srchBubble); }
   else if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }
   else { const g=_hotPlaceCache[el.dataset.hot||el.dataset.popular]; srchMapMarkers.push(_placePin(srchMapObj,lat,lng,'pin',{active:true,title:esc((g&&g.name)||''),hot:!!el.dataset.hot,star:!!el.dataset.popular&&!String(el.dataset.popular).startsWith('fest:')},7)); }
-  // 지역 범위 원이 있으면 지도는 원이 다 보이게 그대로(원 = 화면 가운데), 원 안의 글은 핀만 바뀐다(12-21 사용자). 원 밖 글일 때만 그 글로 간다.
+  // 지역 범위 원이 있으면(3km 이하) 지도는 원이 보이는 넓이로, 가운데는 보는 글을 따라간다. 넓은 범위면 글 쪽으로 더 가까이.
   const rg=_srchRegion, R=rg.radius||1000;
   if(_srchSubG){   // 지역 피드 안에서 들어간 축제·명소 더보기: 그 자리 핀(축제는 깃발)을 늘 같이, 지도는 보는 글로
     const sg=_srchSubG; srchMapMarkers.push(_placePin(srchMapObj,sg.lat,sg.lng,String(sg.key||'').startsWith('fest:')?'festival':'pin',{active:!p,title:esc(sg.name||''),star:!!sg.t100},6));
@@ -388,9 +388,10 @@ function _srchRegionFollow(){
     srchMapObj.panTo(kll(lat,lng)); return;
   }
   if(!rg.one && rg.mode!=='fest' && _circleHolds(R) && dist(rg.lat,rg.lng,lat,lng)<=R*1.15){
+    // 12-21 사용자('검색해서 들어가면 홈처럼 게시물에 따라 지도가 안 움직인다'): 원이 보이는 넓이는 그대로 두고, 가운데는 보는 글로 옮긴다
     const lv=Math.min(9,_radiusToLevel(R)+1);
     if(srchMapObj.getLevel()!==lv) srchMapObj.setLevel(lv);
-    srchMapObj.panTo(kll(rg.lat,rg.lng));
+    srchMapObj.panTo(kll(lat,lng));
   } else { if(!_circleHolds(R) && srchMapObj.getLevel()>_focusLevel()) srchMapObj.setLevel(_focusLevel()); srchMapObj.panTo(kll(lat,lng)); }
 }
 let _srchRegionScrollBound=false, _srchRegionRAF=0;

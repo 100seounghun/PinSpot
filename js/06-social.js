@@ -1277,9 +1277,10 @@ function _homeFocusActive(a, instant){
   } else if(_homeNearCircleOn() && _circleHolds(RADIUS) && dist((FEED_LOC||LOC).lat,(FEED_LOC||LOC).lng,lat,lng)<=RADIUS*1.15){
     // 내 주변 보기(반경 원이 있을 때): 지도는 원이 다 보이게 그대로 두고, 핀만 바뀐다(12-21 사용자: 원이 화면 가운데에 있어야 함).
     //  원 밖 글(멀리 있는 ⭐·🎪 묶음 등)일 때만 아래처럼 그 글로 간다.
-    const lv=Math.min(9,_radiusToLevel(RADIUS)+1), F=FEED_LOC||LOC;
+    //  12-21 사용자('게시물에 따라 지도가 움직여야'): 원이 보이는 넓이는 그대로, 가운데는 보는 글로 옮긴다.
+    const lv=Math.min(9,_radiusToLevel(RADIUS)+1);
     if(homeMapObj.getLevel()!==lv) homeMapObj.setLevel(lv);
-    const c=kll(F.lat,F.lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
+    const c=kll(lat,lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
   } else {
     if(homeMapObj.getLevel()!==_focusLevel()) homeMapObj.setLevel(_focusLevel());
     const c=kll(lat,lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
