@@ -263,6 +263,20 @@ function searchSubmit(){
 // ── 지역 피드(검색 탭 안) ── 지도 240px(위, 고정) + 그 지역의 홈 같은 피드(게시물·🔥·🎪·⭐). 탭 이동 없음.
 let _srchRegion=null, _srchRegionPin='';
 function _srchEnsureHist(){ if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; if(_srchRegion||document.getElementById('s-search').classList.contains('has-place')) clearSearch(true); }); } }
+// 지역 피드 범위(12-21 사용자 결정): 지도 설정 창에서 1km/3km/10km, 기본 3km. 지도에 범위 원.
+const REGION_R_OPTS=[{v:1000,l:'1km'},{v:3000,l:'3km'},{v:10000,l:'10km'}];
+let _srchRCircle=null;
+function _srchDrawRegionCircle(rg){
+  if(_srchRCircle){ try{ _srchRCircle.setMap(null); }catch(e){} _srchRCircle=null; }
+  if(!rg || !srchMapObj || rg.mode==='fest' || rg.one || !(window.kakao&&kakao.maps&&kakao.maps.Circle)) return;
+  _srchRCircle=new kakao.maps.Circle({ center:kll(rg.lat,rg.lng), radius:rg.radius||3000,
+    strokeWeight:1.5, strokeColor:'#A843D7', strokeOpacity:.7, strokeStyle:'solid', fillColor:'#A843D7', fillOpacity:.07 });
+  _srchRCircle.setMap(srchMapObj);
+}
+function setRegionRadius(v){
+  const rg=_srchRegion; if(!rg) return;
+  rg.radius=v; _renderSearchRegion(rg);
+}
 function _renderSearchRegion(rg){
   _srchEnsureHist();
   _srchRegion=rg; _srchRegionPin='';
@@ -275,7 +289,7 @@ function _renderSearchRegion(rg){
   body.innerHTML=_infoHead({id:'rgHead', plain:true, name:rg.name+(rg.cat?' '+rg.cat:'')+(rg.mode==='fest'&&!rg.one?' 축제·행사':''), sub:`지역 · 주변 ${((rg.radius||3000)/1000).toFixed(0)}km`,
     stats:{saves:0,shares:0,likes:_rgPosts.reduce((n,p)=>n+((p.likedBy||[]).length||p.likes||0),0)}, count:_rgPosts.length, ...(_placeMeta(_rgPosts))})+`<div id="srchRegionFeed"></div>`;
   _renderSearchRegionBody(rg, true);
-  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius))); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); }; setTimeout(fit,150); setTimeout(fit,330); }
+  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||3000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); }; setTimeout(fit,150); setTimeout(fit,330); }
   _bindSrchRegionScroll();
 }
 // 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
@@ -328,7 +342,7 @@ function _bindSrchRegionScroll(){
 let _srchPlaceHist=false;   // 장소 페이지가 히스토리 항목을 하나 쓰고 있는지
 function clearSearch(fromHistory){
   const inp=document.getElementById('srchInp'); if(inp) inp.value='';
-  _srchQ=''; _srchRegion=null; _hideSrchAc();
+  _srchQ=''; _srchRegion=null; _hideSrchAc(); _srchDrawRegionCircle(null);
   document.getElementById('srchClear').style.display='none';
   _srchShowMapOnly();
   // ✕로 직접 닫았으면 쌓아둔 히스토리 항목도 소비(안 그러면 뒤로가기가 한 번 헛돎)

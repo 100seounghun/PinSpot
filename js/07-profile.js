@@ -417,7 +417,10 @@ function _mapOptLevel(w){ try{ const m=w==='home'?homeMapObj:w==='prof'?profMapO
 function _renderMapOpt(){
   const el=document.getElementById('mapOptPanel'); if(!el) return;
   const w=el.dataset.w, lv=Math.max(1,Math.min(9,_mapOptLevel(w)));
+  // 검색 탭 지역 피드: '이 지역 범위'(홈의 '내 주변 반경'과 같은 자리·모양, 12-21 사용자 결정)
+  const rg=(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && !_srchRegion.one && _srchRegion.mode!=='fest') ? _srchRegion : null;
   el.innerHTML=(w==='home'?`<div class="mo-lbl">내 주변 반경</div><div class="pms-row">${RADIUS_OPTS.map(o=>`<button class="pms-tog${RADIUS===o.v?' on':''}" onclick="setRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}</div>`:'')
+    +(rg?`<div class="mo-lbl">이 지역 범위</div><div class="pms-row">${REGION_R_OPTS.map(o=>`<button class="pms-tog${(rg.radius||3000)===o.v?' on':''}" onclick="setRegionRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}</div>`:'')
     +`<div class="pms-scale"><span>스케일</span><input type="range" min="1" max="9" step="1" value="${lv}" oninput="setMapOptLevel(+this.value)"><span id="moLvl">${lv<=3?'가깝게':lv<=6?'보통':'멀리'}</span></div>`;
 }
 function setMapShow(k){

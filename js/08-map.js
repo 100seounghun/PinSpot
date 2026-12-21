@@ -84,6 +84,8 @@ function setRadius(r){
   else { renderFeed(); _renderHomeModeLabel(); }
   if(mapReady) refreshMapPins();
   if(homeMapExpanded) collapseHomeMap();
+  // 반경을 고르면 지도가 그 원이 다 보이게(12-21)
+  setTimeout(()=>{ const c=FEED_LOC||LOC; if(homeMapObj&&c){ homeMapObj.setLevel(Math.min(9,_radiusToLevel(r)+1)); homeMapObj.setCenter(kll(c.lat,c.lng)); try{ refreshHomeMapPins(true); }catch(e){} } }, 250);
   toast(`반경 ${fmtR(r)}로 설정됐어요.`);
 }
 function updateRadiusDisplay(){
@@ -704,13 +706,19 @@ function refreshHomeMapPins(force){
   const svd=_mapShow.saved===false?[]:savedPlaces().filter(s=>_validLatLng(s.lat,s.lng)&&inView(s.lat,s.lng)).slice(0,15);
   const bms=[];   // 북마크한 글은 홈 지도에 표시하지 않음(12-16)
   const akey=a?(a.type+':'+(a.p?a.p.id:(a.g&&a.g.key))):'-';
-  const sig=[ akey, LOC?(LOC.lat.toFixed(5)+','+LOC.lng.toFixed(5)):'-', myCk.map(c=>c.id).join(','), svd.map(s=>s.id).join(','), bms.map(p=>p.id).join(','), (a&&a.type==='hot')?homeMapObj.getLevel():'' ].join('|');
+  const sig=[ akey, _homeScope+(_homeSub?'s':'')+RADIUS, LOC?(LOC.lat.toFixed(5)+','+LOC.lng.toFixed(5)):'-', myCk.map(c=>c.id).join(','), svd.map(s=>s.id).join(','), bms.map(p=>p.id).join(','), (a&&a.type==='hot')?homeMapObj.getLevel():'' ].join('|');
   if(!force && _homeMapState.sig===sig && homeMapMarkers.length) return;
   _homeMapState.sig=sig;
   homeMapMarkers.forEach(m=>{ try{ m.setMap(null); }catch(e){} }); homeMapMarkers.length=0;
   _clearCheckinPop();
   if(homeMapCircle){ homeMapCircle.setMap(null); homeMapCircle=null; }
   _drawMyLoc(homeMapObj, homeMapMarkers);
+  // 내 주변 보기: 반경(100m/1km/10km)을 핫플레이스 범위처럼 원으로(12-21 사용자 결정). 핫플 묶음을 보고 있으면 그 범위 원이 대신 그려진다.
+  if(_homeScope==='near' && !_homeSub && !(a&&a.type==='hot') && RADIUS<99999){
+    const c=FEED_LOC||LOC;
+    if(c){ homeMapCircle=new kakao.maps.Circle({ center:kll(c.lat,c.lng), radius:RADIUS,
+      strokeWeight:1.5, strokeColor:'#A843D7', strokeOpacity:.7, strokeStyle:'solid', fillColor:'#A843D7', fillOpacity:.07 }); homeMapCircle.setMap(homeMapObj); }
+  }
   // 작은 것들 — 내 체크인 / 저장한 곳 (활성 핀과 겹치면 활성 핀이 위)
   const aLat=a?(a.p?a.p.lat:a.g.lat):null, aLng=a?(a.p?a.p.lng:a.g.lng):null;
   const nearActive=(lat,lng)=> aLat!=null && dist(lat,lng,aLat,aLng)<25;
