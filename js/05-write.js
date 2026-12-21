@@ -888,7 +888,8 @@ function _tcMake(txt, bg, ratio){
   const W=1080, H=Math.round(W/(ratio||1)), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   _tcDraw(cv, txt, bg); return cv.toDataURL('image/jpeg',0.9);
 }
-function _tcLastBg(){ return S.g('tcardBg')||TC_COLORS[0].bg; }
+// 새 카드의 처음 바탕은 늘 흰색, 카드 창에서 바꿀 수 있다(12-22 사용자: '첫 배경은 흰색으로 하고 고칠 수 있게')
+function _tcLastBg(){ return '#FFFFFF'; }
 
 // ── 글 카드 편집 창 ──
 let _tc={i:-1, bg:null};
@@ -923,7 +924,6 @@ function tcardDone(){
   const first=!selImgs.length || (_tc.i===0 && selImgs.length===1);
   const r=first ? 1 : (_postRatio||1);
   const out=_tcMake(txt, _tc.bg, r), meta={card:{txt, bg:_tc.bg}};
-  S.s('tcardBg', _tc.bg);
   if(first) _postRatio=1;
   if(_tc.i>=0){ selImgs[_tc.i]=out; selEdit[_tc.i]=meta; _mkPhSel=_tc.i; }
   else { selImgs.push(out); selEdit[selImgs.length-1]=meta; _mkPhSel=selImgs.length-1; }
