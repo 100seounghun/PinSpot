@@ -1166,6 +1166,10 @@ function _mapPostBubble(mapRef, p, old){
   }
   const bub=new kakao.maps.CustomOverlay({position:kll(p.lat,p.lng), content:el, yAnchor:2.05, zIndex:9}); bub.setMap(mapRef); return bub;
 }
+// 범위 원이 지도를 붙잡아 두는 것은 원이 '어디인지' 보일 만큼 작을 때만(3km 이하).
+//  그보다 넓으면(10km·30km 등) 원 전체를 보는 지도는 너무 멀어서 핀이 바뀌어도 알아볼 수 없다 → 보는 글로 간다(12-21 사용자: '30km로 넓히니 글을 넘겨도 지도가 안 움직인다').
+const CIRCLE_HOLD_MAX_M=3000;
+function _circleHolds(R){ return (R||0)<=CIRCLE_HOLD_MAX_M; }
 function _homeNearCircleOn(){ return _homeScope==='near' && !_homeSub && RADIUS<99999 && !!(FEED_LOC||LOC); }
 function _homeFocusActive(a, instant){
   if(!homeMapObj || !a) return;
@@ -1175,7 +1179,7 @@ function _homeFocusActive(a, instant){
     const lv=Math.min(9,_radiusToLevel(a.g.radius||HOT_RANGE_M)+1);
     if(homeMapObj.getLevel()!==lv) homeMapObj.setLevel(lv);
     const c=kll(a.g.lat,a.g.lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
-  } else if(_homeNearCircleOn() && dist((FEED_LOC||LOC).lat,(FEED_LOC||LOC).lng,lat,lng)<=RADIUS*1.15){
+  } else if(_homeNearCircleOn() && _circleHolds(RADIUS) && dist((FEED_LOC||LOC).lat,(FEED_LOC||LOC).lng,lat,lng)<=RADIUS*1.15){
     // 내 주변 보기(반경 원이 있을 때): 지도는 원이 다 보이게 그대로 두고, 핀만 바뀐다(12-21 사용자: 원이 화면 가운데에 있어야 함).
     //  원 밖 글(멀리 있는 ⭐·🎪 묶음 등)일 때만 아래처럼 그 글로 간다.
     const lv=Math.min(9,_radiusToLevel(RADIUS)+1), F=FEED_LOC||LOC;

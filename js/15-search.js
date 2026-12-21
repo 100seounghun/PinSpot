@@ -300,7 +300,7 @@ async function askRegionRadius(){
 }
 function _renderSearchRegion(rg){
   _srchEnsureHist();
-  _srchRegion=rg; _srchRegionPin='';
+  _srchRegion=rg; _srchRegionPin=''; _srchSubG=null;
   const inp=document.getElementById('srchInp'); if(inp) inp.value=rg.name+(rg.cat?' '+rg.cat:'');
   document.getElementById('srchClear').style.display='inline-flex';
   _hideSrchAc(); try{ inp.blur(); }catch(e){}
@@ -314,15 +314,28 @@ function _renderSearchRegion(rg){
   _bindSrchRegionScroll();
 }
 // 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
+let _srchSubG=null;   // 지역 피드 안에서 들어간 묶음(축제·명소·핫플) — 지도가 그 자리를 보여 주고, 위에 뒤로 줄
 function _srchEnterSub(type,key){
   const g=_hotPlaceCache[key]; if(!g||!_srchRegion) return;
   const rg=_srchRegion;
-  pushScreen(()=>{ if(_srchRegion===rg) _renderSearchRegionBody(rg); });
+  pushScreen(()=>{ _srchSubG=null; const h=document.getElementById('rgHead'), b=document.getElementById('rgSubBack'); if(h) h.style.display=''; if(b) b.remove();
+    if(_srchRegion===rg){ _renderSearchRegionBody(rg); if(srchMapObj){ srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); } } });
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
+  // 뒤로 줄(12-21 고장 수정: 검색 지역 피드에서 축제 [더보기]로 들어가면 돌아갈 버튼이 없었다) — 지역 머리 자리에 '‹ 지역 이름'
+  _srchSubG=type==='hot'?null:g;
+  const head=document.getElementById('rgHead'); if(head) head.style.display='none';
+  if(!document.getElementById('rgSubBack')) feed.insertAdjacentHTML('beforebegin',`<button id="rgSubBack" class="rg-sub-back" onclick="history.back()">‹ ${esc(rg.name+(rg.cat?' '+rg.cat:''))}</button>`);
   const prev=_homeSub; _homeSub={type,g}; try{ _renderSubModeFeed(feed); } finally { _homeSub=prev; }
   feed.querySelectorAll('.empty .ebtn').forEach(b=>{ if((b.getAttribute('onclick')||'').includes('homeExitSubMode')) b.setAttribute('onclick','history.back()'); });
   document.getElementById('s-search').scrollTop=0;
+  _srchDrawRegionCircle(null);   // 지역 범위 원은 그 묶음을 보는 동안 치운다
   _srchRegionPin=''; _srchRegionFollow();
+  // 글이 없으면 따라갈 글이 없으니 그 자리로 바로(핀 하나)
+  if(_srchSubG && srchMapObj && !feed.querySelector('[data-pid]')){
+    srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0; _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks();
+    srchMapMarkers.push(_placePin(srchMapObj,g.lat,g.lng,String(g.key||'').startsWith('fest:')?'festival':'pin',{active:true,title:esc(g.name||''),star:!!g.t100},7));
+    srchMapObj.setLevel(_focusLevel()); srchMapObj.setCenter(kll(g.lat,g.lng));
+  }
 }
 // 지역 피드 이어 붙이기: 카페·맛집·축제를 다 본 뒤 그 지역의 일반 피드(글·🔥·⭐ 묶음)가 이어서 나온다.
 //  같은 목록 안에 바로 붙인다(지도가 보는 글을 따라가려면 #srchRegionFeed 바로 아래여야 함).
@@ -369,11 +382,16 @@ function _srchRegionFollow(){
   else { const g=_hotPlaceCache[el.dataset.hot||el.dataset.popular]; srchMapMarkers.push(_placePin(srchMapObj,lat,lng,'pin',{active:true,title:esc((g&&g.name)||''),hot:!!el.dataset.hot,star:!!el.dataset.popular&&!String(el.dataset.popular).startsWith('fest:')},7)); }
   // 지역 범위 원이 있으면 지도는 원이 다 보이게 그대로(원 = 화면 가운데), 원 안의 글은 핀만 바뀐다(12-21 사용자). 원 밖 글일 때만 그 글로 간다.
   const rg=_srchRegion, R=rg.radius||1000;
-  if(!rg.one && rg.mode!=='fest' && dist(rg.lat,rg.lng,lat,lng)<=R*1.15){
+  if(_srchSubG){   // 지역 피드 안에서 들어간 축제·명소 더보기: 그 자리 핀(축제는 깃발)을 늘 같이, 지도는 보는 글로
+    const sg=_srchSubG; srchMapMarkers.push(_placePin(srchMapObj,sg.lat,sg.lng,String(sg.key||'').startsWith('fest:')?'festival':'pin',{active:!p,title:esc(sg.name||''),star:!!sg.t100},6));
+    if(srchMapObj.getLevel()>_focusLevel()) srchMapObj.setLevel(_focusLevel());
+    srchMapObj.panTo(kll(lat,lng)); return;
+  }
+  if(!rg.one && rg.mode!=='fest' && _circleHolds(R) && dist(rg.lat,rg.lng,lat,lng)<=R*1.15){
     const lv=Math.min(9,_radiusToLevel(R)+1);
     if(srchMapObj.getLevel()!==lv) srchMapObj.setLevel(lv);
     srchMapObj.panTo(kll(rg.lat,rg.lng));
-  } else srchMapObj.panTo(kll(lat,lng));
+  } else { if(!_circleHolds(R) && srchMapObj.getLevel()>_focusLevel()) srchMapObj.setLevel(_focusLevel()); srchMapObj.panTo(kll(lat,lng)); }
 }
 let _srchRegionScrollBound=false, _srchRegionRAF=0;
 function _bindSrchRegionScroll(){
@@ -384,7 +402,7 @@ function _bindSrchRegionScroll(){
 let _srchPlaceHist=false;   // 장소 페이지가 히스토리 항목을 하나 쓰고 있는지
 function clearSearch(fromHistory){
   const inp=document.getElementById('srchInp'); if(inp) inp.value='';
-  _srchQ=''; _srchRegion=null; _hideSrchAc(); _srchDrawRegionCircle(null);
+  _srchQ=''; _srchRegion=null; _srchSubG=null; _hideSrchAc(); _srchDrawRegionCircle(null);
   document.getElementById('srchClear').style.display='none';
   _srchShowMapOnly();
   // ✕로 직접 닫았으면 쌓아둔 히스토리 항목도 소비(안 그러면 뒤로가기가 한 번 헛돎)

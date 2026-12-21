@@ -1726,3 +1726,6 @@ body.uprof-open .tbar{z-index:830}
 /* 글 저장 그림 = 지도 + 꽂힌 화살표(12-21). 채워진 상태에선 지도 안 화살표만 흰색, 밖으로 나온 꼬리는 그대로 */
 .act-btn.bm-btn.saved .ic-bm .bm-in,.pis-ghost.bm-place.saved .ic-bm .bm-in,.ed-act-btn.bm-evt.on .ic-bm .bm-in{stroke:#fff}
 .ic-bm .bm-in,.ic-bm .bm-out{fill:none!important}
+
+/* 검색 지역 피드 안에서 묶음 [더보기]로 들어갔을 때 지역 머리 자리에 뜨는 뒤로 줄(12-21) */
+.rg-sub-back{display:block;width:100%;text-align:left;border:none;background:none;padding:12px 16px 6px;font-size:16px;font-weight:800;color:var(--text);font-family:inherit;cursor:pointer}
