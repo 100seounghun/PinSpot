@@ -35,6 +35,7 @@ function openDetail(id, rerender){
       const n=document.createElement('span'); n.className='act-n'; bm.appendChild(n);
       const upd=()=>{ const q=S.posts().find(x=>x.id===p.id)||p; n.textContent=fmtCount(typeof _postSaves==='function'?_postSaves(q):0); };
       upd(); bm.addEventListener('click',()=>setTimeout(upd,0));
+      row.appendChild(bm);   // 저장은 줄 오른쪽 끝(12-19 규칙)
     }
     acts.remove();
     (foot||card.lastElementChild).before(row);
@@ -113,7 +114,7 @@ function _pvBuild(c){
   <div class="prof-seg" id="${c.key}Seg">
     <button class="ps-opt active" data-mode="posts" onclick="pvSetMode('${k}','posts')" aria-label="게시물" title="게시물"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="9" cy="9.5" r="1.7"/><path d="M20.5 15.5l-5-5-9 9.5"/></svg></button>
     <button class="ps-opt" data-mode="checkin" onclick="pvSetMode('${k}','checkin')" aria-label="체크인" title="체크인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M9.3 10.2l1.9 1.9 3.6-3.7"/></svg></button>
-    ${mine?`<button class="ps-opt" data-mode="saved" onclick="pvSetMode('${k}','saved')" aria-label="저장" title="저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button>`:''}
+    ${mine?`<button class="ps-opt" data-mode="saved" onclick="pvSetMode('${k}','saved')" aria-label="저장" title="저장"><svg viewBox="1.4 0 23 23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.3C5 5.6 6.7 4.6 8.5 4.6c2.6 0 4.4 2.9 7 2.9 1.8 0 3.6-1 5.5-2.6v11.8c-1.9 1.6-3.7 2.6-5.5 2.6-2.6 0-4.4-2.9-7-2.9-1.8 0-3.5 1-5.5 2.7Z"/><path d="M10.5 14L17 2.74M9.34 9.65L10.5 14L14.85 12.84"/></svg></button>`:''}
   </div>
   <div id="${c.key}Timeline"></div>`);
 }

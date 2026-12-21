@@ -1723,3 +1723,6 @@ body.uprof-open .tbar{z-index:830}
 .ih-pm .ic-pm .pm-h,.ih-pm.on .ic-pm .pm-h{fill:#fff;stroke:none}
 .ih-pm.on .ic-pm path:first-child{fill:#9B3FD6;stroke:#9B3FD6}
 .ih-pm.on{color:var(--text2)}
+/* 글 저장 그림 = 지도 + 꽂힌 화살표(12-21). 채워진 상태에선 지도 안 화살표만 흰색, 밖으로 나온 꼬리는 그대로 */
+.act-btn.bm-btn.saved .ic-bm .bm-in,.pis-ghost.bm-place.saved .ic-bm .bm-in,.ed-act-btn.bm-evt.on .ic-bm .bm-in{stroke:#fff}
+.ic-bm .bm-in,.ic-bm .bm-out{fill:none!important}
