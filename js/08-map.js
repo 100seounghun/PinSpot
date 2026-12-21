@@ -740,6 +740,12 @@ function refreshHomeMapPins(force){
       const isF = p.id===focusId;
       homeMapMarkers.push(_placePostPin(homeMapObj,p,isF,`homePostPinTap('${p.id}')`,isF?7:5,{dim:!!focusId&&!isF}));
     });
+  } else if(a.type==='fest'){
+    // 🎪 축제 피드(축제 [더보기]로 들어간 화면) = 축제 자리에 축제 핀(보라 + 흰 깃발) 1개.
+    //  지금 보는 글이 축제 자리에서 떨어져 있으면 그 글 핀도 또렷하게(12-21 고장 수정: 이 종류를 그리는 줄이 없어 지도에 핀이 하나도 안 보였다)
+    const g=a.g;
+    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'festival',{onclick:`openFest('${String(g.key||'').replace(/^fest:/,'')}')`,title:esc(g.name||''),active:true},7));
+    if(a.p && _validLatLng(a.p.lat,a.p.lng) && dist(a.p.lat,a.p.lng,g.lat,g.lng)>25) homeMapMarkers.push(_placePostPin(homeMapObj,a.p,true,`homePostPinTap('${a.p.id}')`,6));
   } else if(a.type==='popular'){
     // 인기 명소 = 한 위치에 쌓인 곳 → 핀 1개 + ⭐
     const g=a.g;
