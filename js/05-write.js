@@ -157,22 +157,6 @@ function _ckNudge(){
   const b=document.getElementById('mkNear'); if(b){ b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
   toast('모먼트는 체크인한 곳에서만 올려요 · [내 위치]를 누르면 지금 여기 체크인돼요');
 }
-function viewCkPlaceOnMap(id){
-  const c=_ckById(id);
-  if(!c) return;
-  document.getElementById('ckMapTitle').textContent='📍 '+(c.place||'체크인 장소');
-  openM('ckmap');
-  _whenKakao(function(){
-    const el=document.getElementById('ckMapEl'); if(!el) return;
-    if(!_ckMapObj){ _ckMapObj=new kakao.maps.Map(el,{center:kll(c.lat,c.lng), level:3}); }
-    if(_ckMapMarker){ _ckMapMarker.setMap(null); _ckMapMarker=null; }
-    _ckMapMarker=_placePin(_ckMapObj, c.lat, c.lng, 'checkin', {}, 5);
-    // 모달이 펼쳐진 뒤 relayout(+중심 재설정)로 반쪽 로딩 방지
-    const fix=()=>{ if(!_ckMapObj) return; _ckMapObj.relayout(); _ckMapObj.setCenter(kll(c.lat,c.lng)); };
-    if(window.requestAnimationFrame) requestAnimationFrame(fix);
-    [60,200,400].forEach(t=>setTimeout(fix,t));
-  });
-}
 function pickCkPlace(id, silent){
   const c=_ckById(id);
   if(!c) return;
@@ -566,12 +550,6 @@ function _mkThumbDragInit(wrap){
     el.addEventListener('touchmove',e=>{ if(drag) e.preventDefault(); },{passive:false});   // 폰: 꾹 누른 뒤 끌 때 줄이 옆으로 밀리며 끌기가 끊기지 않게
   });
 }
-// 사진 순서 바꾸기(이웃한 사진과 자리 바꿈)
-function moveImg(i,d){
-  const j=i+d; if(j<0||j>=selImgs.length) return;
-  [selImgs[i],selImgs[j]]=[selImgs[j],selImgs[i]]; [selEdit[i],selEdit[j]]=[selEdit[j],selEdit[i]];
-  _renderImgPreview();
-}
 function rmImgAt(i){
   selImgs.splice(i,1); selEdit.splice(i,1); if(!selImgs.length) _postRatio=1;
   if(_mkPhSel>i || _mkPhSel>=selImgs.length) _mkPhSel=Math.max(0,_mkPhSel-1);
@@ -651,8 +629,6 @@ function pickMakeKind(k){
   const pop=document.getElementById('mkPop'); if(pop) pop.style.display='none';
   _tabFresh(()=>{ goTab('post'); _mkStep=1; _mkStepUI(); setTimeout(()=>{ setPostKind(k); _mkDefaultToRecentCk(); },0); });
 }
-// ⑤ 사진: 카메라 / 갤러리 선택 시트
-function openPhotoPick(){ openM('photopick'); }
 // ═══ 글쓰기 단계(12-21 사용자 결정): ① 위치 → ② 사진 → ③ 글 ═══
 //  한 화면에 한 가지만. 휴대폰 뒤로가기 = 앞 단계(첫 단계에서는 글쓰기 나가기).
 let _mkStep=1;

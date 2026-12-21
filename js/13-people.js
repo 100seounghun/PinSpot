@@ -7,7 +7,6 @@ const _DEMO_USERS=[
   {id:'d5',name:'정태양',col:'c3'},{id:'d6',name:'한가영',col:'c6'},
   {id:'d7',name:'오세훈',col:'c5'},
 ];
-function openMeFollowList(type){ openFollowList(ME.id,type); }
 function openFollowList(uid,type){
   const isFollowers=type==='followers';
   const {followers,following}=fakeFollowStats(uid);

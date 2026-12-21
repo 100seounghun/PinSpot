@@ -138,7 +138,7 @@ SVG에 없는 걸 넣고 싶으면 먼저 물어본다. 아래 "화면별 구조
 - **글 상세 창의 버튼 줄**(12-19 사용자 결정, `openDetail`): 카드 위 오른쪽의 저장·공유·좋아요를 **사진 아래 한 줄**(`.dt-acts`)로 내리고 숫자를 함께 보여준다 — 좋아요 n · 댓글 n · 공유 … 저장 n(오른쪽 끝, 모먼트는 저장 없음). 사진 아래 댓글 한 줄 미리보기는 아래 댓글 목록과 겹쳐서 상세에서는 없앤다. 피드 카드는 그대로.
 - **게시물 상세 창은 옆으로 움직이지 않는다**(12-21 고장 수정, 사용자 영상: 창 안 내용이 옆으로 밀려 오른쪽에 빈 곳이 보였다 — 댓글 줄 ⋯ 버튼의 바깥 여백이 4px 밖으로 나간 것). 창은 `overflow-x:hidden`, 사진 넘기기는 사진 줄만. 새 줄을 넣을 땐 음수 여백이 창 밖으로 나가지 않게.
 - **댓글** = 글 상세 안의 댓글 하나. `openCmt(id)`는 상세를 열고 입력칸에 포커스(별도 댓글 창 없음).
-- **장소 찾기** = 엔진 하나: `_fetchKakaoPlaces` → `_placeRows`. 검색 탭(`_kakaoAc`, 지역 줄 추가)·핀 글쓰기(`_mkSearch`)·지도에서 변경(`lpSearchPlaces`)·내 위치 고르기(`_mlocSearch`)는 `_findPlaces(q,cb)`로 같은 결과.
+- **장소 찾기** = 엔진 하나: `_fetchKakaoPlaces` → `_placeRows`. 검색 탭(`_kakaoAc`, 지역 줄 추가)·지도에서 변경(`lpSearchPlaces`)·내 위치 고르기(`_mlocSearch`)는 `_findPlaces(q,cb)`로 같은 결과.
 - 🔥 hot [게시물 더보기]만 홈 피드가 그 범위 글로 바뀜(범위라서 장소 페이지가 아님).
 - **장소·축제 정보 머리는 하나**(`_infoHead` + `_infoHeadFill`, 12-16 사용자 결정): 이름 **옆에** `핀마크 n(토글)` · `공유` / 한 줄 `분류(또는 기간·D-day) · 게시물 n개` / `[글쓰기][정보 더보기]`. 주소(길찾기 `_navTo`)·전화·카카오맵/홈페이지·체크인 n명·이번 주 글 n개·소개는 **'정보 더보기' 안**(`_ihRenderMore`). 하트와 '내 위치에서 거리'는 넣지 않는다. 검색 탭 **지역 피드** 머리는 장소가 아니므로 이름 + 한 줄(`지역 · 주변 1km · 게시물 n개 · 이번 주 n개`)만(`plain:true`). 장소 사진을 따로 모은 줄은 넣지 않는다(글은 세로 스크롤, 사진은 글 안에서 가로 넘김). 장소 공유 링크 = `?place=이름&ll=위도,경도`. 피드 안의 🎪·⭐ 묶음과 프로필 핀마크 줄에는 '기본정보' 펼침이 없다 — 정보는 [게시물 더보기]로 들어간 화면에서.
 - 검색 자동완성의 지역 줄은 `_markRegion`이 지역으로 확인한 이름만(그 이름으로 시작하는 지하철역 / 주소 한 마디가 그 이름 / 이름이 같은 지명·거리).
@@ -197,7 +197,7 @@ SVG에 없는 걸 넣고 싶으면 먼저 물어본다. 아래 "화면별 구조
 - 서버가 생기면: 한국관광공사 **여행지 자료 전부**(몇만 곳)를 서버에 넣어 두고 매일 바뀐 것만 받아 검색에 다 나오게(지금은 휴대폰마다 직접 받아와서 통째로는 무리).
 
 ## 레거시(진입 경로 없음, 정리 대상)
-`#s-notifications`·`enterNewsTab`·`newsMapObj`·`renderNewsFeed()` 인자 없는 호출, `_renderMapView`(홈은 더 이상 안 씀), `popularStrip`·`homeRTabs`·`homeFeedMode`(숨김), `openEvtDetail` 본문·`_placeToEvt`·`#mo-comment`/`renderCmts`(진입 경로 없음), `homeEnterSubMode('popular')`, `_filterPlaces`·`_keywordSearchAll`, `showPlaceInfo` 시트.
+`#s-notifications`·`enterNewsTab`·`newsMapObj`·`renderNewsFeed()` 인자 없는 호출, `_renderMapView`(홈은 더 이상 안 씀), `popularStrip`·`homeRTabs`·`homeFeedMode`(숨김), `openEvtDetail` 본문·`#mo-comment`/`renderCmts`(진입 경로 없음), `_filterPlaces`·`_keywordSearchAll`, `showPlaceInfo` 시트. (12-22 밤 정리: 아무도 부르지 않는 함수 64개를 지웠다 — `/tmp/qa/rmdead.js` 방식. 위 남은 것들은 서로 엮여 있어 다음에. `homeEnterSubMode('popular')`는 12-21부터 다시 쓰는 기능이라 목록에서 뺌)
 
 ## 작업 방식
 

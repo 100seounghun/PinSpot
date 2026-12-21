@@ -133,41 +133,6 @@ function _validLatLng(la,lo){
   return isFinite(la)&&isFinite(lo)&&la!==0&&lo!==0&&Math.abs(la)<=90&&Math.abs(lo)<=180;
 }
 let _fitSeq=0;
-function fitMapToMarkers(map, pts, opts){
-  if(!map || !pts) return;
-  opts = opts || {};
-  // 방어적으로 유효 좌표만 사용
-  const clean = pts.filter(p=>_validLatLng(p.lat,p.lng)).map(p=>({lat:+p.lat,lng:+p.lng}));
-  if(!clean.length){
-    // 유효 마커가 없으면 내 GPS 중심(없으면 그대로 둠)
-    if(opts.fallback && _validLatLng(opts.fallback.lat,opts.fallback.lng)){
-      map.setCenter(kll(+opts.fallback.lat,+opts.fallback.lng));
-      map.setLevel(opts.emptyLevel||6);
-    }
-    return;
-  }
-  const pad = opts.padding==null ? 34 : opts.padding;
-  const label = opts.label || '지도';
-  const myTok = ++_fitSeq; map._fitTok = myTok;   // 최신 fit 토큰(지연 재보정이 예전 목록으로 되돌리는 것 방지)
-  const apply=()=>{
-    if(map._fitTok!==myTok) return;               // 더 최근 fit이 있으면 이 재보정은 취소
-    if(map.relayout) map.relayout();
-    if(clean.length===1){
-      map.setCenter(kll(clean[0].lat,clean[0].lng));
-      map.setLevel(opts.singleLevel||5);
-    } else {
-      const bounds=new kakao.maps.LatLngBounds();
-      clean.forEach(p=>bounds.extend(kll(p.lat,p.lng)));
-      map.setBounds(bounds, pad, pad, pad, pad);
-      // 마커가 너무 넓게 흩어져 줌이 과하게 빠지면(레벨 10 초과) 최대 레벨(기본 8)로 제한
-      const cap = opts.maxLevel||8;
-      if(map.getLevel && map.getLevel()>10) map.setLevel(cap);
-    }
-    if(map.getLevel) console.log(`[지도줌] ${label}: 유효마커 ${clean.length}개 → 레벨 ${map.getLevel()}`);
-  };
-  apply();
-  setTimeout(apply, 320);   // 패널 슬라이드-인 등 늦게 그려지는 경우 재보정(단, 토큰이 최신일 때만)
-}
 
 // 내 위치 파란점은 항상 최상단(다른 어떤 마커보다 위) — 큰 z-index로 고정
 const MY_LOC_Z=100000;
@@ -913,9 +878,6 @@ function _brandPinHtml(kind, opts){
 // 마커 본체 SVG는 기존 _pinSVG/_evtMarkerSVG 시스템(핀=보라 물방울·모먼트=보라 말풍선·실외=선글라스·실내=건물)을 그대로 사용.
 function pinIcon(opts){ return _pinSVG('pin', opts||{}); }         // 핀(보라 물방울)
 function momentIcon(opts){ return _pinSVG('moment', opts||{}); }   // 모먼트(보라 말풍선)
-function spotOutdoorIcon(){ return _evtMarkerSVG(false); }         // 가볼만한곳 실외(선글라스 얼굴)
-function spotIndoorIcon(){ return _evtMarkerSVG(true); }           // 가볼만한곳 실내(건물)
-function checkinIcon(opts){ return _pinSVG('checkin', opts||{}); } // 체크인(물방울 + 흰 체크)
 // 조회수 배지(모먼트) — .mk-views 유지(제스처 필터가 이 클래스로 마커를 식별하므로 클래스명 불변).
 function viewBadge(count){ return `<div class="mk-views">${count}</div>`; }
 // 핫 배지(핀·가볼만한곳이 핫플일 때) — 🔥. .pinmk 안에 들어가 탭은 마커로 처리됨.
@@ -924,8 +886,6 @@ function hotBadge(){ return `<div class="mk-hot">🔥</div>`; }
 function starBadge(){ return `<div class="mk-star">⭐</div>`; }
 // 내 위치 점 — 전 지도 공통 단일 디자인(파란 헤일로 + 파란 점). 이전 변형(파랑 헤일로 3: 홈·소식·#map + 보라 소형 3: 프로필2·반경맵1)을 하나로 통일.
 function myLocDot(){ return '<div class="my-loc-marker"><div class="my-loc-halo"></div><div class="my-loc-dot"></div></div>'; }
-// 저장(북마크) 아이콘 — 🔖 이모지 대신 앱 벡터 북마크. .sv-marker span(45° 역회전) 안에서 사용 → 똑바로 표시.
-function savedIcon(){ return `<svg viewBox="0 0 24 24" width="15" height="15" style="fill:var(--primary)" aria-hidden="true"><path d="M12 20.5l-1.3-1.2C5.4 14.6 2 11.5 2 7.8 2 4.9 4.3 2.7 7.1 2.7c1.9 0 3.7 1.1 4.9 2.9 1.2-1.8 3-2.9 4.9-2.9C19.7 2.7 22 4.9 22 7.8c0 3.7-3.4 6.8-8.7 11.5L12 20.5z"/></svg>`; }   // 핀마크 = 핀 모양(.sv-marker) 안의 보라 하트
 
 // ── 핫플 판정(배지용) ── 기존 _computeHotPlaces(게시물이 HOT_MIN=4개↑ 쌓인 장소, _newsScore 정렬) 재활용.
 //   같은 렌더 배치 안에서 반복 호출되므로 게시물 시그니처로 메모이즈(마커마다 전수 재계산 방지).
@@ -1033,72 +993,9 @@ function _drawSpotMarkers(mapObj, markersArr, events, z){
 function _footprintMarkerHtml(p, active, onclick){
   return _brandPinHtml(_postPinKind(p), {onclick, active, ring:_isMinePost(p)?'mine':null});
 }
-// 내 글 마커 탭 → 인기 스트립에 있으면 그 위치로 스크롤+강조, 없으면 상세 열기.
-function homeMinePinTap(id){
-  _markHomePinTap();
-  if(homeMapExpanded) collapseHomeMap();
-  const idx=(_popularPins||[]).findIndex(p=>p.id===id);
-  if(idx>=0){
-    const scroll=document.getElementById('popStripScroll');
-    if(scroll){ scroll.scrollTo({left:(scroll.clientWidth||1)*idx, behavior:'smooth'}); }
-    _highlightHomePin(idx);
-  } else {
-    _popActiveId=id; refreshHomeMapPins();
-    openDetail(id);
-  }
-}
-// 인기 마커 탭 → 최상단 인기 스트립을 그 게시물로 스크롤 + 지도 마커 강조(모달 없음)
-function homePopPinTap(id){
-  _markHomePinTap();
-  const idx=_popularPins.findIndex(p=>p.id===id);
-  if(idx<0) return;
-  if(homeMapExpanded) collapseHomeMap();     // 피드 시트가 보이도록
-  const scroll=document.getElementById('popStripScroll');
-  if(scroll){ scroll.scrollTo({left:(scroll.clientWidth||1)*idx, behavior:'smooth'}); }
-  _highlightHomePin(idx);
-}
 // 최상단 "🔥 인기 게시물" 스트립 — 현재 반경 인기 게시물(_popularPins)을 상시 표시.
 // 목록(id 조합)이 그대로면 재구성하지 않아 스와이프 위치가 유지된다.
 let _popStripKey='', _popStripIdx=0;
-function renderPopularStrip(force){
-  const strip=document.getElementById('popularStrip');
-  if(!strip) return;
-  if(_homeFeedMode==='places'){ strip.style.display='none'; return; }   // 가볼 만한 곳 모드에선 인기 스트립 숨김
-  if(_homeScope!=='near'){ strip.style.display='none'; return; }        // 전국 모드: 피드 자체가 인기/핫플 구성이므로 스트립 중복 → 숨김
-  const list=_popularPins||[];
-  const key=list.map(p=>p.id).join(',');
-  if(!force && key===_popStripKey) return;    // 동일 목록 → DOM 유지
-  _popStripKey=key; _popStripIdx=0;
-  if(!list.length){ strip.style.display='none'; strip.innerHTML=''; return; }
-  strip.style.display='block';
-  // (상단 '인기 게시물 / 이 반경에서 지금 인기' 헤더 줄 제거 — 그 줄이 차지하던 세로 공간까지 없앰. 카드 스트립은 유지)
-  strip.innerHTML=`<div class="pop-strip-scroll" id="popStripScroll"></div>
-    <div class="pop-strip-dots" id="popStripDots"></div>`;
-  const scroll=document.getElementById('popStripScroll');
-  const dots=document.getElementById('popStripDots');
-  list.forEach((p,i)=>{
-    const slide=document.createElement('div'); slide.className='pop-strip-slide';
-    slide.appendChild(mkCard(p));
-    scroll.appendChild(slide);
-    const d=document.createElement('span'); d.className='psd'+(i===0?' on':''); dots.appendChild(d);
-  });
-  let _t=null;
-  scroll.onscroll=()=>{
-    const w=scroll.clientWidth||1, i=Math.round(scroll.scrollLeft/w);
-    if(i!==_popStripIdx && i>=0 && i<list.length){
-      _popStripIdx=i;
-      Array.from(dots.children).forEach((d,j)=>d.classList.toggle('on',j===i));
-      clearTimeout(_t); _t=setTimeout(()=>_highlightHomePin(i),90); // 스와이프 멈추면 지도 마커 강조
-    }
-  };
-}
-// 인기 마커 강조 — 지도 마커만 다시 그림(스트립은 목록 동일하면 유지됨)
-function _highlightHomePin(idx){
-  const p=_popularPins[idx]; if(!p||!homeMapObj) return;
-  _popActiveId=p.id;
-  homeMapObj.panTo(kll(p.lat,p.lng));
-  refreshHomeMapPins();
-}
 // 빈 지도 더블탭 → 그 위치 기준으로 피드/축제 재탐색 + 피드 올림
 function homeExploreAt(lat,lng){
   _feedFocus=null;
@@ -1138,10 +1035,6 @@ function centerHomeMap(){
 // ── 체크인 ──
 // 현재 GPS 위치에 체크인 기록을 localStorage(ps_checkins)에 저장하고 지도에 🚩 마커로 표시.
 let _checkinInFlight=false, _checkinPopOv=null;
-function _checkinMarkerHtml(c){
-  // 통일 브랜드 핀 + ✓ 아이콘 → '체크인된 곳'
-  return _brandPinHtml('checkin', {onclick:`checkinTap('${c.id}')`, title:`${esc(c.place||'여기')} 체크인`});
-}
 // placeId: 카카오 장소를 골라 체크인하면 그 place_id(문자열), 좌표만 찍으면 null.
 // 기존(placeId 없이 저장된) 체크인과의 하위 호환을 위해 항상 ||null 로 정규화해 읽는다.
 function _saveCheckin(lat,lng,place,placeId,cb){
@@ -1215,11 +1108,6 @@ const CHECKIN_CATS=['FD6','CE7','CT1','AT4','AD5','MT1','CS2','SW8']; // 음식�
 //   _checkinNearby: 근처 장소 목록(검색창을 비우면 이걸로 복귀) · _checkinCand: 현재 표시 중인 후보(근처 또는 검색결과)
 let _checkinGps=null, _checkinCand=[], _checkinNearby=[], _checkinMode='checkin', _ckSearchT=null;
 function _renderCheckinState(html){ const b=document.getElementById('ckBody'); if(b) b.innerHTML=html; }
-function _renderCheckinLoading(msg){ _renderCheckinState(`<div class="ck-load"><div class="ck-spin"></div>${esc(msg||'불러오는 중…')}</div>`); }
-function _renderCheckinError(){
-  document.getElementById('ckSub').textContent='';
-  _renderCheckinState(`<div class="ck-empty">실제 위치를 확인할 수 없어요.<br>위치 권한을 허용한 뒤 다시 시도해 주세요.</div>`);
-}
 // 통일된 장소 선택 진입점(홈 체크인·핀 작성 공용).
 //   mode==='write' → 선택/체크인 후 이어서 핀 글쓰기로 연결. 그 외(홈 버튼 등) → 체크인만.
 // 모달을 먼저 '위치 확인 중' 상태로 열고, 실제 GPS를 잡은 뒤 근처 장소를 조회한다.
@@ -1228,33 +1116,6 @@ function startCheckin(mode){
   if(_checkinInFlight) return;
   const m=(mode==='write')?'write':'checkin';
   doCheckin((la,lo,pl,pid)=>_afterCheckin(m,la,lo,pl,pid));
-}
-// 현재 GPS 기준 근처 장소를 카테고리별로 모아(services.Places.categorySearch) 거리순 정렬해 표시.
-function _loadCheckinPlaces(lat,lng){
-  if(!(window.kakao && kakao.maps && kakao.maps.services)){ _renderCheckinPlaces([]); return; }
-  const ps=new kakao.maps.services.Places();
-  const center=new kakao.maps.LatLng(lat,lng);
-  const opts={location:center, radius:500, sort:kakao.maps.services.SortBy.DISTANCE, size:15};
-  const acc={}; let pending=CHECKIN_CATS.length, finished=false;
-  const finish=()=>{
-    if(finished) return; finished=true;
-    const arr=Object.keys(acc).map(k=>acc[k]);
-    arr.forEach(p=>{ p._d=dist(lat,lng,Number(p.y),Number(p.x)); });
-    arr.sort((a,b)=>a._d-b._d);
-    _checkinNearby=arr.slice(0,25);
-    // 검색 중이면(입력값 있음) 근처 목록으로 덮어쓰지 않는다.
-    const si=document.getElementById('ckSearchInp');
-    if(!(si && si.value.trim())) _renderCheckinPlaces(_checkinNearby);
-  };
-  CHECKIN_CATS.forEach(code=>{
-    ps.categorySearch(code,(data,status)=>{
-      if(status===kakao.maps.services.Status.OK && data){
-        data.forEach(p=>{ if(!acc[p.id]) acc[p.id]=p; });
-      }
-      if(--pending<=0) finish();
-    },opts);
-  });
-  setTimeout(finish,4500);   // 콜백 지연/누락 대비 안전망
 }
 function _renderCheckinPlaces(list, subOverride){
   _checkinCand=list||[];
@@ -1439,16 +1300,6 @@ function homeEnterSubMode(type, key){
   _renderHomeModeLabel();
   renderFeed();
 }
-// 지역 검색 → 홈과 같은 피드(그 지역 기준). 종류(cat: '카페'|'맛집')가 있으면 그 종류 글만.
-function homeEnterRegion(name, lat, lng, cat, radius){
-  _homeSub={type:'region', g:{name, lat, lng, cat:cat||null, radius:radius||3000, key:'rg:'+name, fromTab:CURTAB}};
-  _pushHistory({type:'homeSub'});
-  goTab('home',false);
-  const home=document.getElementById('s-home'); if(home) home.scrollTop=0;
-  _homeActiveKey=null; _homeActive=null; _popActiveId=null;
-  _renderHomeModeLabel();
-  setTimeout(()=>{ renderFeed(); if(homeMapObj) homeMapObj.relayout(); },120);
-}
 let _homeScrollBeforeSub=0;
 function homeExitSubMode(fromHistory){
   if(_homeSub){
@@ -1490,27 +1341,6 @@ function _bindHomeLocBtn(){
   // 슬라이더/반경바를 만지면 타이머 연장, 바깥 탭하면 닫기
   ['homeRadiusBar','homeScaleBar'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('pointerdown',()=>{ clearTimeout(_homeRadiusUIT); _homeRadiusUIT=setTimeout(_hideHomeRadiusUI,4500); }); } });
   document.addEventListener('pointerdown', e=>{ if(_homeRadiusUIT && !e.target.closest('#homeRadiusBar,#homeScaleBar,#homeLocBtn')) _hideHomeRadiusUI(); }, {capture:true});
-}
-function setHomeFeedMode(m){
-  if(_homeFeedMode===m) return;
-  _homeFeedMode=m;
-  renderHomeFeedMode();
-  // 인기 게시물 스트립은 '피드' 모드에서만 표시(가볼 만한 곳일 땐 숨김)
-  const strip=document.getElementById('popularStrip'); if(strip) strip.style.display = (m==='places')?'none':'';
-  const home=document.getElementById('s-home');
-  // 가볼 만한 곳 모드: 지도를 위에 고정하고 목록만 스크롤(전체보기와 동일). 확장돼 있었으면 접는다.
-  if(m==='places' && homeMapExpanded) collapseHomeMap();
-  if(home){ home.classList.toggle('places-mode', m==='places'); if(home.scrollTop>0) home.scrollTop=0; }
-  const fw=document.getElementById('feedWrap'); if(fw) fw.scrollTop=0;
-  renderFeed();
-  // 레이아웃 전환 후 지도 크기 재계산(고정 높이로 바뀌므로) + 목록 스크롤 스파이 연결/해제
-  if(m==='places'){
-    if(homeMapReady && homeMapObj) setTimeout(()=>{ homeMapObj.relayout(); refreshHomeMapPins(); }, 60);
-    setTimeout(_setupHomePlacesScrollSpy, 90);   // 목록이 그려진 뒤 스파이 연결
-  } else {
-    _teardownHomePlacesScrollSpy();
-    if(homeMapReady && homeMapObj) setTimeout(()=>{ homeMapObj.relayout(); refreshHomeMapPins(); }, 60);
-  }
 }
 
 // ─── 확장 모드 장소 검색(카카오 장소검색 API) ───
@@ -1607,10 +1437,6 @@ function _regionItem(data,q){
   if(!ps.length) return null;
   const lat=ps.reduce((s,a)=>s+a[0],0)/ps.length, lng=ps.reduce((s,a)=>s+a[1],0)/ps.length;
   return {name:best, lat, lng};
-}
-// 검색 장소 마커 — 통일 브랜드 핀 + 🔍 아이콘.
-function _searchPinHtml(onclick){
-  return _brandPinHtml('search', {onclick});
 }
 
 // ── 장소 정보 하단 시트(검색으로 찾은 장소) ──

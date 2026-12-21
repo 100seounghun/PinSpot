@@ -126,114 +126,9 @@ function _festPrep(list){
     .filter(e=> isFest(e) && (e.start||e.end) && _evtNotEnded(e, today) && (!e.start || e.start<=until));
 }
 
-// ── 전국문화축제표준데이터(기존) ──
-async function fetchStdFestivals(){
-  const url=`${FESTIVAL_API_URL}?serviceKey=${FESTIVAL_API_KEY}&pageNo=1&numOfRows=1000&type=json`;
-  const res=await fetch(url);
-  if(!res.ok) throw new Error('STD HTTP '+res.status);
-  const json=await res.json();
-  const head=json&&json.response&&json.response.header;
-  if(head && head.resultCode && head.resultCode!=='00')
-    throw new Error(head.resultMsg||('resultCode '+head.resultCode));
-  let items=(json&&json.response&&json.response.body&&json.response.body.items)||[];
-  if(items && !Array.isArray(items)) items=items.item||[];
-  if(!Array.isArray(items)) items=[items];
-  const today=new Date(); today.setHours(0,0,0,0);
-  return items.map(it=>({
-    title:(it.fstvlNm||'').trim(),
-    place:(it.opar||it.rdnmadr||it.lnmadr||'').trim(),
-    lat:parseFloat(it.latitude), lng:parseFloat(it.longitude),
-    start:_parseYMD(it.fstvlStartDate), end:_parseYMD(it.fstvlEndDate),
-    sdRaw:it.fstvlStartDate, edRaw:it.fstvlEndDate,
-    desc:(it.fstvlCo||'').trim(), url:(it.homepageUrl||'').trim(),
-    img:'', src:'std'
-  }))
-  .filter(e=> e.title && isFinite(e.lat) && isFinite(e.lng) && e.lat!==0 && e.lng!==0)
-  .filter(e=> _evtNotEnded(e, today));   // 진행 중(종료일 미도래) + 예정 모두 포함
-}
 
-// ── (지금은 안 씀, 12-16) 한국관광공사 TourAPI(locationBasedList2) — 위치+반경 기반, 콘텐츠 타입별 조회 ──
-// 날짜가 없어 끝난 축제가 섞이고 사소한 공원·박물관까지 나와서, 축제는 위의 searchFestival2 만 쓴다.
-// contentTypeId 하나(축제/문화시설/관광지)에 대해 (lat,lng) 중심 radiusM 안의 장소를 거리순으로 반환.
-async function fetchNearbyByType(type, lat, lng, radiusM){
-  const params=new URLSearchParams({
-    serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot', _type:'json',
-    mapX:String(lng), mapY:String(lat), radius:String(Math.min(radiusM,20000)),
-    // E: 거리순. (KorService2엔 조회순 정렬이 없고, 이미지필수 정렬 O/Q/R은 사진 없는 큰 곳까지
-    //  걸러버리므로 안 씀.) 사진 없는 큰 곳/작은 곳 구분은 조회 후 개요 길이로 처리한다.
-    contentTypeId:type.id, arrange:'E',
-    numOfRows:'100', pageNo:'1'
-  });
-  const url=`${TOUR_LOCLIST_URL}?${params.toString()}`;
-  const res=await fetch(url);
-  if(!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json=await res.json();
-  const head=json&&json.response&&json.response.header;
-  const code=head&&head.resultCode;
-  // 정상 코드(0000/00)가 아니면 권한/한도 등 오류 → 호출한 쪽에서 콘솔에 명확히 출력한다.
-  if(code && code!=='0000' && code!=='00') throw new Error(`${head.resultMsg||'API 오류'} (resultCode=${code})`);
-  let items=(json&&json.response&&json.response.body&&json.response.body.items)||[];
-  if(items && !Array.isArray(items)) items=items.item||[];
-  if(!Array.isArray(items)) items=items?[items]:[];
-  return items.map(it=>({
-    title:(it.title||'').trim(),
-    place:(it.addr1||it.addr2||'').trim(),
-    lat:parseFloat(it.mapy), lng:parseFloat(it.mapx),
-    start:null, end:null, sdRaw:'', edRaw:'',        // 위치기반 목록엔 행사 일정이 없음 → 일정 없이 장소로 취급
-    desc:(it.addr1||'').trim(),
-    url:'', tel:(it.tel||'').trim(),
-    contentid:(it.contentid||'').toString().trim(),
-    typeId:type.id, typeName:type.name,
-    img:(it.firstimage||it.firstimage2||'').trim(),
-    src:'loc'
-  }))
-  // 사진 없는 큰 곳(상동호수공원 등)도 후보에 남긴다 — 규모 필터는 개요 길이로 뒤에서 처리.
-  .filter(e=> e.title && isFinite(e.lat) && isFinite(e.lng) && e.lat!==0 && e.lng!==0);
-}
 
-// 축제(15)+문화시설(14)+관광지(12)를 한 번에 조회해 하나의 '가볼 만한 곳' 후보로 병합.
-// 타입별로 독립 조회(allSettled)하고, 실패한 타입은 콘솔에 오류를 명확히 출력한다.
-async function fetchNearbyPlaces(lat, lng, radiusM){
-  const results=await Promise.allSettled(
-    NEARBY_TYPES.map(t=>fetchNearbyByType(t, lat, lng, radiusM))
-  );
-  let merged=[];
-  results.forEach((r,i)=>{
-    const t=NEARBY_TYPES[i];
-    if(r.status==='fulfilled'){
-      console.info(`[가볼만한곳] ${t.name}(${t.id}) ${r.value.length}곳 조회`);
-      merged=merged.concat(r.value);
-    } else {
-      const msg=(r.reason&&r.reason.message)||r.reason;
-      console.error(`[가볼만한곳] ${t.name}(contentTypeId=${t.id}) 조회 실패 — API 권한/한도 등 확인 필요:`, msg);
-    }
-  });
-  return merged;
-}
 
-// 이름 정규화(공백/특수문자 제거) — 중복 판정용
-function _normName(s){ return (s||'').replace(/\s+/g,'').replace(/[^가-힣a-z0-9]/gi,'').toLowerCase(); }
-// primary(TourAPI, 이미지 우선) → secondary(표준데이터) 순으로 병합, 이름+장소 유사 중복은 제거
-function mergeFestivals(primary, secondary){
-  const out=[];
-  const tryAdd=(e)=>{
-    if(!e || !e.title) return;
-    // 같은 콘텐츠(contentid)면 즉시 중복 처리 — 서로 다른 장소를 이름 유사로 잘못 합치는 것 방지
-    if(e.contentid && out.some(o=>o.contentid && o.contentid===e.contentid)) return;
-    const na=_normName(e.title);
-    const dup=out.find(o=>{
-      const nb=_normName(o.title);
-      const nameSim = na===nb || (na.length>=5 && nb.length>=5 && (na.includes(nb)||nb.includes(na)));
-      if(!nameSim) return false;
-      // 이름 유사 + (위치 3km 이내 OR 장소명 동일) → 같은 축제로 간주
-      return dist(o.lat,o.lng,e.lat,e.lng)<3000 || _normName(o.place)===_normName(e.place);
-    });
-    if(!dup) out.push(e);
-  };
-  (primary||[]).forEach(tryAdd);
-  (secondary||[]).forEach(tryAdd);
-  return out;
-}
 // 병합 결과를 화면용 이벤트 객체로 변환(id/이모지/그라데이션/D-day/이미지)
 function finalizeEvents(parsed){
   const today=new Date(); today.setHours(0,0,0,0);
@@ -284,23 +179,6 @@ async function _fetchTourDetail(contentId){
 async function fetchEventLinks(contentId){
   const d=await _fetchTourDetail(contentId);
   return d.urls;
-}
-// 규모 필터: 사진 있는 곳은 통과, 사진 없는 곳은 가까운 순 상위 N개만 개요를 조회해
-//  개요가 충분히 긴(=큰/알려진) 곳만 남긴다. 큰 곳(상동호수공원)은 살고 작은 곳(강줌공원)은 걸러진다.
-async function _filterNotablePlaces(list, center){
-  const withImg = list.filter(e=> e.img);
-  let noImg = list.filter(e=> !e.img && e.contentid);
-  noImg.sort((a,b)=> dist(center.lat,center.lng,a.lat,a.lng)-dist(center.lat,center.lng,b.lat,b.lng));
-  const pool = noImg.slice(0, NOIMG_DETAIL_MAX);
-  const rescued=[];
-  const results=await Promise.allSettled(pool.map(async e=>{
-    const d=await _fetchTourDetail(e.contentid);
-    if((d.overview||'').length >= OVERVIEW_MIN){ e.desc = d.overview.slice(0,500); return e; }
-    return null;
-  }));
-  results.forEach(r=>{ if(r.status==='fulfilled' && r.value) rescued.push(r.value); });
-  console.info(`[가볼만한곳] 규모 필터: 사진 있는 곳 ${withImg.length} + 개요 충분(≥${OVERVIEW_MIN}자) ${rescued.length}곳(사진無 ${pool.length}개 조회) = ${withImg.length+rescued.length}곳`);
-  return withImg.concat(rescued);
 }
 
 // 실제 축제 로드(12-16 사용자 결정: 플랫폼이 채워 넣는 것은 '축제'만 — 박물관·공원 같은 곳은 넣지 않는다.

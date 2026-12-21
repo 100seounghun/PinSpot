@@ -565,54 +565,11 @@ function _hpCardsScroll(el){
   clearTimeout(_hpScrollT);
   _hpScrollT=setTimeout(()=>{ if(_homeActive && _homeActive.g && (sec.dataset.hot===_homeActive.g.key||sec.dataset.popular===_homeActive.g.key)){ _homeActiveKey=null; _setHomeActive(_activeFromEl(sec), false); } },120);
 }
-// 축제 기본정보 — 기간·장소·소개(펼침)
-function toggleFestInfo(btn,key){
-  const sec=btn.closest('.hp-sec'), box=sec&&sec.querySelector('.hp-info'); if(!box) return;
-  const open=box.style.display==='none';
-  box.style.display=open?'block':'none'; btn.classList.toggle('open',open);
-  if(open && !box.dataset.filled){
-    box.dataset.filled='1';
-    const g=_hotPlaceCache[key], ev=(g&&g.ev)||{};
-    const row=(k,v)=>v?`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`:'';
-    const dd=ev.dday==null?'':(ev.ongoing||ev.dday<=0?' (진행 중)':` (D-${ev.dday})`);
-    const desc=(ev.desc && ev.desc!==ev.place && !/공공데이터 기준/.test(ev.desc))?ev.desc:'';
-    const draw=(ov,urls)=>{ box.innerHTML=row('기간',ev.date?esc(ev.date)+dd:'')+row('장소',esc(ev.place||''))+row('전화',esc(ev.tel||''))
-      +row('소개',ov?`<span class="fest-ov">${esc(ov.length>220?ov.slice(0,220)+'…':ov)}</span>`:(desc?esc(desc):''))
-      +row('홈페이지',urls&&urls[0]?`<a href="${esc(urls[0])}" target="_blank" rel="noopener">${esc(urls[0].replace(/^https?:\/\//,'').slice(0,40))}</a>`:'')
-      +row('게시물',`${g?g.count:0}개`); };
-    draw('',null);
-    // 관광공사 상세(소개글·홈페이지)는 펼칠 때 한 번 불러온다
-    if(ev.contentid && typeof _fetchTourDetail==='function'){ box.insertAdjacentHTML('beforeend','<div class="row"><span class="k"></span><span class="v" style="color:var(--text2)">소개 불러오는 중…</span></div>');
-      _fetchTourDetail(ev.contentid).then(d=>draw(d.overview,d.urls)).catch(()=>draw('',null)); }
-  }
-}
 // 축제 섹션 '첫 글 쓰기' — 그 축제 장소를 글 위치로(핀). 모먼트는 체크인이 필요하므로 핀으로 연다.
 function _festWrite(key){
   const g=_hotPlaceCache[key]; if(!g) return;
   goTab('post'); setPostKind('pin'); postScope='spot';
   postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:null,fixed:true}; updateLocTxt();
-}
-// 인기 명소 '기본정보' — 주소·분류·전화·홈페이지(카카오 장소 상세) + 축제/장소면 개요. 열 때 한 번 채운다.
-function toggleHpInfo(btn, key){
-  const sec=btn.closest('.hp-sec'), box=sec&&sec.querySelector('.hp-info'); if(!box) return;
-  const open=box.style.display==='none';
-  box.style.display=open?'block':'none'; btn.classList.toggle('open',open);
-  if(open && !box.dataset.filled){
-    box.dataset.filled='1';
-    const g=_hotPlaceCache[key];
-    box.innerHTML=`<div class="row"><span class="k">장소</span><span class="v">${esc(g?g.name:'')}</span></div><div class="row"><span class="k">주소</span><span class="v">불러오는 중…</span></div>`;
-    _fillPlaceBasicInfo(g, box);
-  }
-}
-// 카카오 장소 상세(place_id → 주소/전화/분류/URL) 또는 좌표→주소. 실패해도 주소만이라도.
-function _fillPlaceBasicInfo(g, box){
-  if(!g){ box.innerHTML='<div class="row"><span class="v">정보 없음</span></div>'; return; }
-  const row=(k,v)=>v?`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`:'';
-  _placeBasicData(g, d=>{
-    box.innerHTML = row('장소', esc(g.name||'')) + row('분류', d.cat?esc(d.cat):'') + row('주소', d.addr?esc(d.addr):'—')
-      + row('전화', d.phone?`<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`:'') + row('홈페이지', d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">카카오맵에서 보기</a>`:'')
-      + row('게시물', `${g.count||((g.posts||[]).length)}개`);
-  });
 }
 // 장소의 분류·주소·전화·카카오맵 주소를 카카오에서 찾아 돌려준다(없으면 좌표의 주소만)
 function _placeBasicData(g, cb){
@@ -1151,17 +1108,6 @@ function refreshNewsMapPins(force){
     clearExtra:()=>{ if(newsMapCircle){ newsMapCircle.setMap(null); newsMapCircle=null; } },
   });
 }
-// 첫(또는 현재) 대상 위치로 지도 이동
-function _newsFollowFocus(){
-  if(!newsMapObj) return;
-  const list=(_newsList||[]).filter(p=>_validLatLng(p.lat,p.lng));
-  const target=list.find(p=>p.id===_newsActivePid)||list[0]||(_newsHotPlaces&&_newsHotPlaces[0]);
-  if(!target){ if(LOC) newsMapObj.setCenter(kll(LOC.lat,LOC.lng)); return; }
-  _newsActivePid=target.id||null; _newsActiveKey=target.id?target.id:('hp:'+target.key);
-  if(newsMapObj.getLevel()>5) newsMapObj.setLevel(4);
-  newsMapObj.setCenter(kll(target.lat,target.lng));
-  refreshNewsMapPins();
-}
 // 피드 스크롤 → 화면에 들어온 카드(게시물·핫플레이스) 위치로 지도 부드럽게 이동
 function _onNewsFeedScroll(){
   const feed=document.getElementById('newsFeed'); if(!feed) return;
@@ -1317,8 +1263,6 @@ function _homeSyncFirst(){
 
 // 지도 게시물 핀 탭 → 상세
 function newsPinTap(id){ openDetail(id); }
-// 지도 핫플레이스 배지 탭 → 장소 상세
-function newsHotPinTap(i){ const g=(_newsHotPlaces||[])[i]; if(g) openPlaceDetail(g.key); }
 
 // ── 팔로우 저장/복원 ──
 function _saveFollowing(){ try{ S.s('following',[..._uprofFollowed]); }catch(e){} }

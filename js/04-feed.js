@@ -414,11 +414,6 @@ function _tabFresh(fn){
   else if(_histSkip) _histAfter=run; else run();
 }
 function _openPlaceFromCard(p, altName){ openPlacePage({name:altName||p.place, lat:p.lat, lng:p.lng, placeId:p.placeId||null}); }
-// 홈 피드 인기 장소 묶음의 [게시물 더보기] · 홈 지도의 ⭐ 핀 → 장소 페이지
-function openPopularPlace(key){
-  const g=_hotPlaceCache[key]; if(!g){ toast('장소 정보를 불러올 수 없어요'); return; }
-  openPlacePage({name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g), r:g.t100?g.r:0, tour:g.tour||null, cat:g.t100?'한국관광 100선':null});
-}
 function mkCard(p, opts){
   opts=opts||{};
   const el=document.createElement('div');

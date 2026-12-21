@@ -520,27 +520,12 @@ function renderProfSaved(tl){
 }
 function focusSavedPlace(id){ const sp=savedPlaces().find(x=>x.id===id); if(sp&&profMapObj){ profMapObj.panTo(kll(sp.lat,sp.lng)); } }
 function openSavedPlacePosts(id){ const sp=savedPlaces().find(x=>x.id===id); if(!sp) return; openPlacePage({name:sp.name, lat:sp.lat, lng:sp.lng, placeId:sp.placeId||null, cat:sp.cat||null}); }
-function toggleSvInfo(btn,id){
-  const box=btn.parentElement.querySelector('.hp-info'); if(!box) return;
-  const open=box.style.display==='none'; box.style.display=open?'block':'none'; btn.classList.toggle('open',open);
-  if(open && !box.dataset.filled){ box.dataset.filled='1'; const sp=savedPlaces().find(x=>x.id===id); if(!sp) return; const ps=_postsAtPlace({name:sp.name,lat:sp.lat,lng:sp.lng,placeId:sp.placeId||null}); _fillPlaceBasicInfo({name:sp.name,lat:sp.lat,lng:sp.lng,posts:ps,count:ps.length,key:sp.placeId?('pid:'+sp.placeId):('nm:'+sp.name)}, box); }
-}
 
 // 프로필(내/타인) 발자국 지도 마커 — 홈 지도와 동일한 디자인.
 // 마커 탭 → 아래 목록에서 해당 게시물로 스크롤 + 강조.
 function _profPinHtml(p, active){
   return _footprintMarkerHtml(p, active, `profMapMarkerTap('${p.id}')`);
 }
-// 지도 설정(우상단): 종류 토글 + 스케일
-function toggleProfMapSettings(){ const el=document.getElementById('profMapSettings'); if(!el) return; el.style.display = el.style.display==='none'?'flex':'none'; _syncProfMapSettingsUI(); }
-function _syncProfMapSettingsUI(){
-  document.querySelectorAll('#profMapSettings .pms-tog').forEach(b=>b.classList.toggle('on', _profMapShow[b.dataset.k]!==false));
-  const inp=document.getElementById('profScaleInp'); if(inp) inp.value=_profMapLevel;
-  const lbl=document.getElementById('profScaleLbl'); if(lbl) lbl.textContent=_profMapLevel<=3?'가깝게':_profMapLevel<=6?'보통':'멀리';
-}
-function setProfMapKind(k,on){ _profMapShow[k]=!!on; S.s('profMapShow',_profMapShow); if(document.getElementById('s-profile').classList.contains('active')) initProfMapAll(); }
-function toggleProfMapKind(k,btn){ _profMapShow[k]=_profMapShow[k]===false; S.s('profMapShow',_profMapShow); if(btn) btn.classList.toggle('on',_profMapShow[k]!==false); initProfMapAll(); }
-function setProfMapLevel(v){ _profMapLevel=Math.max(1,Math.min(9,+v||5)); S.s('profMapLevel',_profMapLevel); if(profMapObj) profMapObj.setLevel(_profMapLevel); _syncProfMapSettingsUI(); }
 
 // 발자국 지도 초기 위치: 여러 지역에 흩어져 있어도 전체(setBounds)로 멀리 보여주지 않고,
 // "가장 최근 게시물"(리스트 맨 앞 = ts 내림차순) 중심으로 레벨 5~6 정도 가깝게 보여준다.

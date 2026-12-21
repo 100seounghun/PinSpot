@@ -5,8 +5,6 @@
 // 내(ME) 아바타는 ME.pic(사진)이 있으면 사진, 없으면 이름 첫 글자.
 // 데모/다른 사용자는 uid 기반 결정적 이모지 + 색으로 "각각 다른 느낌"의 이미지를 자동 생성.
 const _AV_EMOJIS=['🦊','🐱','🐼','🐨','🐯','🦁','🐸','🐵','🦄','🐧','🐰','🐻','🦉','🐙','🦩','🐢','🐝','🦖','🐬','🦋','🐳','🦕','🐷','🐮'];
-function _avSeedHash(s){ let h=0; s=String(s||''); for(let i=0;i<s.length;i++) h=(Math.imul(h,31)+s.charCodeAt(i))|0; return Math.abs(h); }
-function _genAvatarEmoji(seed){ return _AV_EMOJIS[_avSeedHash(seed)%_AV_EMOJIS.length]; }
 // 인라인 아바타 HTML(게시물·댓글·목록 등에서 사용)
 function avHtml(uid, uname, col, sz){
   sz=sz||'m';

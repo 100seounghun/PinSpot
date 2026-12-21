@@ -512,19 +512,7 @@ function _placeRender(){
   });
   const sc=document.getElementById('s-place'); if(sc) sc.scrollTop=0;
 }
-function _renderSearchPlace(){ _placeRender(); }
 function shareSearchPlace(){ const pl=_placeCur; if(pl) _sharePlace(pl.name,pl.lat,pl.lng); }
-function toggleSpInfo(btn){
-  const box=document.getElementById('spInfo'); if(!box) return;
-  const open=box.style.display==='none'; box.style.display=open?'block':'none'; btn.classList.toggle('open',open);
-  if(open && !box.dataset.filled){ box.dataset.filled='1'; const pl=_placeCur; const g={name:pl.name,lat:pl.lat,lng:pl.lng,posts:_postsAtPlace(pl)}; g.count=g.posts.length; if(pl.address||pl.cat||pl.url){ box.innerHTML=[['장소',esc(pl.name)],['분류',pl.cat?esc(pl.cat):''],['주소',pl.address?esc(pl.address):''],['홈페이지',pl.url?`<a href="${esc(pl.url)}" target="_blank" rel="noopener">카카오맵에서 보기</a>`:''],['게시물',g.count+'개']].filter(r=>r[1]).map(r=>`<div class="row"><span class="k">${r[0]}</span><span class="v">${r[1]}</span></div>`).join(''); } else _fillPlaceBasicInfo(g, box); }
-}
-function checkinAtSearchPlace(){
-  const pl=_placeCur; if(!pl) return;
-  if(_checkinInFlight) return;
-  _checkinInFlight=true;
-  _saveCheckin(pl.lat, pl.lng, pl.name||null, pl.placeId||null, ()=>{ _checkinInFlight=false; _renderSearchPlace(); });
-}
 function toggleSaveSearchPlace(btn){
   const pl=_placeCur; if(!pl) return;
   const on=togglePlaceSave({placeId:pl.placeId||null, lat:pl.lat, lng:pl.lng, name:pl.name, cat:pl.cat||null});
@@ -536,11 +524,4 @@ function writeAtSearchPlace(){
   postScope='spot'; postLoc={lat:pl.lat,lng:pl.lng,name:pl.name,placeId:pl.placeId||null,fixed:true}; updateLocTxt();   // fixed = 이 장소에 대해 쓰는 글(체크인해도 위치가 내 위치로 바뀌지 않음)
   toast('📍 '+pl.name+' 위치로 설정했어요');
 }
-// (하위 호환) 옛 호출부
-function onSearch(q){ onSearchInput(q); }
-function renderSearchPosts(){ enterSearchTab(); }
-function switchSrchTab(){ }
-function _srchAsPlace(){ }
-function searchPlace(){ searchSubmit(); }
-function goToPlace(i){ pickSpaceResult(i); }
 

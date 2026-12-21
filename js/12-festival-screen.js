@@ -63,42 +63,6 @@ function _renderHomePlaces(wrap){
 }
 // 홈 '가볼 만한 곳' 목록 스크롤 → 화면 중앙 카드 위치로 홈 지도 이동(전체보기와 동일 동작)
 let _homePlacesSpyHandler=null, _homePlacesSpyActiveId=null;
-function _homePlacesScroller(){ return document.querySelector('#s-home .feed-sheet'); }
-function _setupHomePlacesScrollSpy(){
-  const root=_homePlacesScroller();
-  if(!root) return;
-  _teardownHomePlacesScrollSpy();
-  let pending=false;
-  const findActive=()=>{
-    pending=false;
-    if(_homeFeedMode!=='places') return;
-    const cards=root.querySelectorAll('.evtf-card[id^="homeEvtCard-"]');
-    if(!cards.length) return;
-    const rr=root.getBoundingClientRect();
-    const centerY=(rr.top+rr.bottom)/2;                 // 목록 뷰포트 수직 중앙
-    let pick=null, pickScore=Infinity;
-    for(const c of cards){
-      const r=c.getBoundingClientRect();
-      const dd=Math.abs((r.top+r.bottom)/2-centerY);
-      if(dd<pickScore){ pickScore=dd; pick=c; }
-    }
-    if(pick){
-      const id=pick.id.replace(/^homeEvtCard-/,'');
-      if(id!==_homePlacesSpyActiveId){
-        _homePlacesSpyActiveId=id;
-        const ev=EVENTS.find(e=>e.id===id);
-        if(ev && homeMapReady && homeMapObj) homeMapObj.panTo(kll(ev.lat,ev.lng));
-      }
-    }
-  };
-  _homePlacesSpyHandler=()=>{ if(pending) return; pending=true; requestAnimationFrame(findActive); };
-  root.addEventListener('scroll',_homePlacesSpyHandler,{passive:true});
-}
-function _teardownHomePlacesScrollSpy(){
-  const root=_homePlacesScroller();
-  if(_homePlacesSpyHandler&&root) root.removeEventListener('scroll',_homePlacesSpyHandler);
-  _homePlacesSpyHandler=null; _homePlacesSpyActiveId=null;
-}
 // 전체보기 하단 카드 목록을 현재 EVENTS로 다시 그린다.
 function _renderEvtFullList(){
   const list=document.getElementById('evtFullList');

@@ -3,26 +3,6 @@
 // ═══════════════════════════════════════════════
 // 글쓰기(핀) 지도 위 검색창 — 화면을 바꾸지 않고 그 자리에서 장소를 찾아 위치로 정한다
 let _mkST=null, _mkRes=[];
-function _mkSearch(v, now){
-  clearTimeout(_mkST); const q=(v||'').trim(), box=document.getElementById('mkSearchRes');
-  if(q.length<2){ box.style.display='none'; return; }
-  _mkST=setTimeout(()=>{
-    _findPlaces(q, list=>{
-      if((document.getElementById('mkSearchInp').value||'').trim()!==q) return;   // 그새 다른 글자를 쳤으면 버림
-      _mkRes=list.slice(0,8);
-      box.style.display='block';
-      box.innerHTML=_mkRes.length?_mkRes.map((p,i)=>`<div class="mk-sr-item" onclick="_mkPick(${i})"><span class="sr-txt"><b>${_hl(p.name,p.hlq||q)}</b><small>${esc(p.sub||'')}</small></span>${p.dist?`<span class="sr-dist">${p.dist}</span>`:''}</div>`).join(''):'<div class="mk-sr-item none">찾는 곳이 없어요</div>';
-    });
-  }, now?0:250);
-}
-function _mkPick(i){
-  const p=_mkRes[i]; if(!p) return;
-  if(postScope==='area') setPostScope('spot');
-  postLoc={lat:+p.lat,lng:+p.lng,name:p.name,placeId:p.placeId||null};
-  const inp=document.getElementById('mkSearchInp'); inp.value=''; inp.blur();
-  document.getElementById('mkSearchRes').style.display='none';
-  updateLocTxt(); _refreshPinEligibility();
-}
 // 내가 체크인한 곳 버튼 줄(12-21 사용자 결정): 글쓰기 ① 위치 단계, 지도 위.
 //  [내 위치] + 내가 체크인한 곳(최근 순, 같은 곳은 하나) 4개 + [더보기](전체 목록 펼침). 누르면 그곳이 글 위치(체크인한 곳이라 모먼트도 됨).
 //  체크인하지 않은 곳은 지도 아래 `변경 ›`(위치 고르기 창)에서 찾는다.
@@ -69,11 +49,6 @@ function mkNearPick(i){
 function _mkDefaultToRecentCk(){
   if(postLoc) return;   // 장소 화면·축제에서 [글쓰기]로 이미 정해진 곳은 그대로
   const c=_mkMyCkPlaces()[0]; if(c) pickCkPlace(c.id, true);
-}
-// 글쓰기 지도 위 검색창 = 위치 고르기 창 하나로(12-21 사용자: '지도에서 선택하는 것과 검색이 중복') — 누르면 그 창이 열리고 검색칸에 바로 글자를 친다
-function mkOpenPlacePick(){
-  openLocPicker();
-  setTimeout(()=>{ const i=document.getElementById('lpSearchInp'); if(i){ try{ i.focus(); }catch(e){} } }, 60);
 }
 function openLocPicker(){
   if(postKind==='moment'){ toast('모먼트는 체크인한 곳에서만 올릴 수 있어요'); return; }
@@ -298,10 +273,6 @@ function scrollEvtTo(idx){
   if(_evtScrollEl) _evtScrollEl.scrollTo({left:idx*158,behavior:'smooth'});
 }
 
-function evtArrow(dir){
-  const newIdx = Math.max(0, Math.min(EVENTS.length-1, _curEvtIdx + dir));
-  scrollEvtTo(newIdx);
-}
 
 // ═══════════════════════════════════════════════
 // EVENT DETAIL

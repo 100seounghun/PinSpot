@@ -351,16 +351,6 @@ function togglePlaceSave(o){
   if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved');
   return saved;
 }
-// 장소 저장(중복 없이 '추가만'). 새로 저장하면 true, 이미 저장돼 있으면 false.
-function savePlace(o){
-  if(!o || !_validLatLng(o.lat,o.lng)) return false;
-  if(isPlaceSaved(o)) return false;            // 이미 있으면 중복 저장 안 함
-  const list=savedPlaces();
-  list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, ts:Date.now()});
-  S.s('savedPlaces',list);
-  if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved');
-  return true;
-}
 function isPostSaved(pid){ return savedPosts().some(s=>s.pid===pid); }
 // 게시물 저장 토글. 저장되면 true, 해제되면 false 반환.
 function togglePostSave(pid){
@@ -429,13 +419,6 @@ function deleteSavedList(id){
   S.s('savedPlaces', savedPlaces().map(s=>s.list===id?Object.assign({},s,{list:'default'}):s));
 }
 let _bmkKind='post';
-function openPostBookmarkChoice(id){
-  _bmkPid=id;
-  const p=S.posts().find(x=>x.id===id); if(!p) return;
-  _bmkKind = (p.kind||'pin')==='moment' ? 'place' : 'post';   // 모먼트는 24h 뒤 사라지므로 장소 저장이 기본
-  _renderBmkSheet();
-  openM('bmk');
-}
 function bmkSetKind(k){ _bmkKind=k; _renderBmkSheet(); }
 function _renderBmkSheet(){
   const id=_bmkPid, p=S.posts().find(x=>x.id===id); if(!p) return;
@@ -486,82 +469,12 @@ async function bmkDeleteList(lid){
   if(!await uiAsk(`'${_bmkListName(lid)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`,{ok:'삭제',danger:true})) return;
   deleteSavedList(lid); _renderBmkSheet(); _refreshBookmarkBtns(_bmkPid);
 }
-// (하위 호환) 예전 2버튼 시트 호출부
-function bmkChoose(which){ _bmkKind = which==='place'?'place':'post'; bmkToggleIn('default'); }
 
 // ── 저장된 게시물(설정 메뉴) — 핀터레스트풍 2열 그리드 ──
 // 사진 있으면 썸네일, 글만 있으면 색 배경 + 글 미리보기 텍스트 카드. 누르면 상세로.
 const _SP_TXT_BG=['#FEF3C7','#DBEAFE','#FCE7F3','#DCFCE7','#EDE9FE','#FEE2E2','#CCFBF1','#FFEDD5'];
 function _spTextBg(id){ let h=0; for(let i=0;i<id.length;i++) h=(Math.imul(h,31)+id.charCodeAt(i))>>>0; return _SP_TXT_BG[h%_SP_TXT_BG.length]; }
-function openSavedPosts(){
-  const body=document.getElementById('savedPostsBody'); if(!body) return;
-  const posts=S.posts();
-  const list=savedPosts().map(s=>posts.find(p=>p.id===s.pid)).filter(Boolean);
-  if(!list.length){
-    body.innerHTML=`<div class="empty"><div class="ei">🔖</div><h4>저장된 게시물이 없어요</h4><p>게시물의 🔖 버튼으로<br>나중에 볼 글을 저장해보세요</p></div>`;
-  } else {
-    body.innerHTML=`<div class="sp-grid">`+list.map(p=>{
-      const imgs=_postImgs(p);
-      if(imgs.length){
-        return `<button class="sp-cell sp-photo" onclick="openDetail('${p.id}')" aria-label="저장한 게시물">
-          <img src="${imgs[0]}" alt="" loading="lazy">${imgs.length>1?'<span class="sp-multi">▦</span>':''}
-        </button>`;
-      }
-      const txt=(p.txt||'').trim()||'(내용 없음)';
-      const meta=(p.kind==='moment'?'⚡ ':'📌 ')+esc(p.place||fmtTime(p.ts));
-      return `<button class="sp-cell sp-text" style="background:${_spTextBg(p.id)}" onclick="openDetail('${p.id}')" aria-label="저장한 게시물">
-        <span class="sp-text-body">${esc(txt)}</span>
-        <span class="sp-text-meta">${meta}</span>
-      </button>`;
-    }).join('')+`</div>`;
-  }
-  openM('savedPosts');
-}
 
-// ── 저장 장소(프로필) ── 목록 + 지도 마커(체크인과 다른 🔖 앰버 스타일)
-function _renderSavedPlaceList(tl, mapKey){
-  if(!tl) return; tl.style.display='block';
-  const list=savedPlaces().slice().sort((a,b)=>b.ts-a.ts);
-  if(!list.length){
-    tl.innerHTML=`<div class="empty"><div class="ei">🔖</div><h4>저장한 장소가 없어요</h4><p>장소·핫플레이스·볼거리에서<br>🔖 저장을 눌러 모아보세요</p></div>`;
-    return;
-  }
-  tl.innerHTML=list.map(s=>`
-    <div class="ck-item" onclick="openSavedPlaceDetail('${s.id}')">
-      <div class="ck-badge sv">🔖</div>
-      <div class="ck-info">
-        <div class="ck-place">${esc(s.name)}${s.cat?` <span class="ck-suffix">${esc(s.cat)}</span>`:''}</div>
-        <div class="ck-time">${fmtTime(s.ts)} 저장</div>
-      </div>
-      <button class="ck-del" onclick="event.stopPropagation();unsaveSavedPlace('${s.id}')" aria-label="저장 해제">✕</button>
-    </div>`).join('');
-}
-// ── 공용 장소 상세 열기 ──────────────────────────────────────────────
-// 검색·저장 장소·핫플레이스·지도마커 등 어디서 열든 '가볼 만한 곳'과 똑같은
-// 리치 상세 화면(openEvtDetail, 화면 A)으로 통일해서 연다.
-//   1) 가진 정보로 즉시 표시(반응성)
-//   2) 카카오 검색으로 주소·카테고리·카카오맵 링크·place_id 등을 보강해 내용만 갱신
-// data: {name, lat, lng, placeId?, cat?, address?, url?, img?, savedId?}
-// 장소 데이터 → openEvtDetail이 쓰는 이벤트 객체로 합성(비-축제 장소 = isPlace)
-function _placeToEvt(data){
-  const name=data.name||'선택한 장소';
-  const lat=+data.lat, lng=+data.lng;
-  let img=data.img||null;   // 대표 이미지: 이 장소 게시물 중 사진 있는 첫 글을 히어로로
-  if(!img){
-    const posts=_placeMatchedPosts(data.placeId||null, lat, lng, name);
-    for(let k=0;k<posts.length;k++){ const im=_postImgs(posts[k]); if(im.length){ img=im[0]; break; } }
-  }
-  return {
-    id:'place_'+(data.placeId || (lat.toFixed(5)+'_'+lng.toFixed(5))),
-    isPlace:true,
-    title:name, matchName:name,              // matchName = 게시물 매칭용 장소명
-    place:data.address||name,                // '장소' 행: 주소(없으면 이름)
-    lat, lng, placeId:data.placeId||null, cat:data.cat||null,
-    img, grad:'var(--grad)', emoji:'📍',
-    desc:data.address||data.cat||'',
-    url:data.url||null, contentid:null, dday:null, date:null
-  };
-}
 // 실제 장소명이 없는(임의 지점) 저장의 기본 이름 — 보강 검색을 건너뛸 판별용
 const _GENERIC_PLACE_NAMES=['저장한 장소','선택한 장소'];
 function openPlaceCard(data){ openPlacePage(data); }   // 예전 장소 창은 장소 페이지로 대체
@@ -570,19 +483,6 @@ function openSavedPlaceDetail(id){
   const s=savedPlaces().find(x=>x.id===id);
   if(!s) return;
   openPlaceCard({name:s.name, lat:s.lat, lng:s.lng, placeId:s.placeId||null, cat:s.cat||null, savedId:s.id});
-}
-// 카카오 보강 결과로 저장 장소 레코드를 채운다(빈 필드만) — 다음부터 검색과 100% 동일하게 열림
-function _enrichSavedPlace(savedId, k){
-  const list=savedPlaces(); const s=list.find(x=>x.id===savedId); if(!s) return;
-  let changed=false;
-  if(!s.placeId && k.id){ s.placeId=k.id; changed=true; }
-  if(!s.cat){ const c=_placeCategory(k); if(c){ s.cat=c; changed=true; } }
-  if(changed) S.s('savedPlaces',list);
-}
-function unsaveSavedPlace(id){
-  S.s('savedPlaces', savedPlaces().filter(s=>s.id!==id));
-  toast('핀마크를 해제했어요');
-  if(_profMode==='saved') setProfMode('saved');
 }
 // 프로필 지도에 저장 장소 마커 추가(🔖 앰버 물방울 — 체크인 민트 티어와 시각적으로 구분)
 function _addSavedPlaceOverlays(mapObj, markersArr, mapKey){
