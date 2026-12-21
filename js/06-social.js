@@ -417,7 +417,7 @@ function _mkHotSection(g, type){
     const pmN=g.t100 ? (st.saves||0)+(_festIsSaved(g)?1:0) : st.saves;
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">⭐ popular</span>
-      <span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>${g.t100&&!g.count?'한국관광 100선':`게시물 ${g.count}개`}</small></span>
+      ${(g.t100&&!posts.length&&g.tour&&g.tour.img)?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>${g.t100&&!g.count?'한국관광 100선':`게시물 ${g.count}개`}</small></span>`}
       ${(pmN||!g.t100)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(pmN)}</span></span>`:''}
       <button class="hp-more" onclick="openPopularPlace('${g.key}')">게시물<br>더보기</button>
     </div>`;
@@ -438,7 +438,7 @@ function _mkHotSection(g, type){
   if(type==='popular' && g.t100 && !posts.length){
     _festHeroCss();
     const where=g.tour&&g.tour.addr ? `<span class="hf-row"><b>위치</b>${esc(g.tour.addr.split(' ').slice(0,3).join(' '))}</span>` : '<span class="hf-row">아직 글이 없어요</span>';
-    emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><span class="hf-info">${where}</span></span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
+    emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'명소')}</b><span class="hf-info">${where}</span></span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
       : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`;
   }
   sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
