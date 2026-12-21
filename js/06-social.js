@@ -330,7 +330,7 @@ function _computeHotPlaces(){
     return {key:k, name:groups[k].name, lat, lng, count:ps.length, posts:ps};
   }).filter(g=>g.count>=HOT_MIN).sort((a,b)=>b.count-a.count);
   // 캐시 갱신 — 인기 명소(pid:/nm:) 항목만 교체. 핫플레이스(hot:) 항목은 _computeTrending이 관리.
-  Object.keys(_hotPlaceCache).forEach(k=>{ if(!k.startsWith('hot:')&&!k.startsWith('fest:')) delete _hotPlaceCache[k]; });
+  Object.keys(_hotPlaceCache).forEach(k=>{ if(!k.startsWith('hot:')&&!k.startsWith('fest:')&&!k.startsWith('t100:')) delete _hotPlaceCache[k]; });
   list.forEach(g=>_hotPlaceCache[g.key]=g);
   return list;
 }
@@ -409,10 +409,12 @@ function _mkHotSection(g, type){
     </div>`;
   } else {
     const st=_groupStats(g);
+    // 100선 명소는 글이 없을 때가 많아 핀마크 수를 축제처럼 '내가 누른 것'까지 더하고, 0이면 숨긴다.
+    const pmN=g.t100 ? (st.saves||0)+(_festIsSaved(g)?1:0) : st.saves;
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">⭐ popular</span>
-      <span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>게시물 ${g.count}개</small></span>
-      <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves)}</span></span>
+      <span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>${g.t100&&!g.count?'한국관광 100선':`게시물 ${g.count}개`}</small></span>
+      ${(pmN||!g.t100)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(pmN)}</span></span>`:''}
       <button class="hp-more" onclick="openPopularPlace('${g.key}')">게시물<br>더보기</button>
     </div>`;
   }
@@ -423,10 +425,18 @@ function _mkHotSection(g, type){
   // 기간은 받아오기를 기다리지 않고 바로 보인다(목록 자료에 이미 있음). 장소·시간·요금은 뒤에 채운다.
   const fWhen = (type==='fest' && g.ev && g.ev.date) ? `<span class="hf-row"><b>기간</b>${esc(g.ev.date)}</span>` : '아직 글이 없어요';
   if(type==='fest' && !posts.length) _festHeroCss();
-  const emptyRow = (type==='fest' && !posts.length)
+  let emptyRow = (type==='fest' && !posts.length)
     ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'축제')}</b><span class="hf-info">${fWhen}</span></span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
             : `<div class="hp-fest-empty"><span class="hf-info">${fWhen}</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`)
     : '';
+  // 100선 명소에 글이 없으면: 관광공사 사진을 크게 + 위치·이용시간·쉬는 날 + '첫 글 쓰기'(축제와 같은 모양). 사진도 없으면 한 줄만.
+  const tImg = type==='popular' && g.t100 && !posts.length && g.tour && g.tour.img;
+  if(type==='popular' && g.t100 && !posts.length){
+    _festHeroCss();
+    const where=g.tour&&g.tour.addr ? `<span class="hf-row"><b>위치</b>${esc(g.tour.addr.split(' ').slice(0,3).join(' '))}</span>` : '<span class="hf-row">아직 글이 없어요</span>';
+    emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><span class="hf-info">${where}</span></span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
+      : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`;
+  }
   sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
   // 글이 없는 축제: '아직 글이 없어요' 자리에 장소·시간·요금 세 줄(관광공사 자료)을 채운다. 못 받으면 원래 글자 그대로.
   if(type==='fest' && !posts.length && g.ev && g.ev.contentid){
@@ -441,6 +451,20 @@ function _mkHotSection(g, type){
       const key=u=>String(u||'').replace(/^https?:/,'').split('/').pop();
       const more=list.filter(im=>key(im.u)!==key(g.ev.img)).slice(0,5); if(!more.length) return;
       _festHeroCss();
+      sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
+      _festHeroDots(sc);
+    }).catch(()=>{});
+  }
+  if(tImg && g.tour.cid){
+    _tourIntro(g.tour.cid, g.tour.tid).then(d=>{
+      const box=sec.querySelector('.hf-info'); if(!box || !d) return;
+      const rows=[['위치',g.tour.addr?g.tour.addr.split(' ').slice(0,3).join(' '):''],['시간',d.hours],['쉬는 날',d.rest]].filter(r=>r[1]);
+      if(rows.length) box.innerHTML=rows.map(r=>`<span class="hf-row"><b>${r[0]}</b>${esc(r[1].slice(0,60))}</span>`).join('');
+    }).catch(()=>{});
+    _festImages(g.tour.cid).then(list=>{
+      const sc=sec.querySelector('.hfh-sc'); if(!sc || !list || !list.length) return;
+      const key=u=>String(u||'').replace(/^https?:/,'').split('/').pop();
+      const more=list.filter(im=>key(im.u)!==key(g.tour.img)).slice(0,5); if(!more.length) return;
       sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
       _festHeroDots(sc);
     }).catch(()=>{});
@@ -624,7 +648,7 @@ function renderNewsFeed(targetEl, opts){
   const catKeep=RG&&RG.cat ? (p=>_postMatchesCat(p,RG.cat)) : null;
   // 섹션은 많이 쌓지 않는다: 🔥 hot 최대 2개 + ⭐ popular 최대 2개를 일반 글 사이사이에 끼운다(SVG: "피드 내리다 몇 개 내리면 핫 플레이스가 뜸").
   const inRegionG = g => !RG || dist(RG.lat,RG.lng,g.lat,g.lng)<=RG.radius;
-  const popular=catKeep?[]:_computeHotPlaces().filter(inRegionG).slice(0,2);   // ⭐ 인기 명소(누적, 지점)
+  let popular=catKeep?[]:_computeHotPlaces().filter(inRegionG).slice(0,2);   // ⭐ 인기 명소(누적, 지점)
   const trending=catKeep?[]:_computeTrending().filter(inRegionG).slice(0,2);   // 🔥 핫플레이스(급증, 범위)
   // 🎪 축제(12-17 사용자 결정): 축제 하나 = 묶음 하나, 최대 2개를 글 사이에 떨어뜨려 넣는다.
   //   홈: 내 위치 10km(FEST_NEAR_M) 안에 있으면 그 축제들('내 주변 축제'), 없으면 가까운 순으로 다른 축제('festival').
@@ -634,6 +658,13 @@ function renderNewsFeed(targetEl, opts){
   if(!RG && !catKeep){
     if(fests.length) fests.forEach(g=>{ g.near=true; });
     else if(fBase) fests = _computeFestivals(fBase, Infinity);
+  }
+  // ⭐ 한국관광 100선(12-21 사용자 결정): popular 묶음 2자리 중 1자리는 근처 100선 명소에(글이 쌓인 인기 명소가 없으면 2자리 다).
+  //  묶음 하나 = 장소 하나. 인기 명소·축제가 이미 있는 곳은 겹치지 않게 뺀다.
+  if(!catKeep){
+    const near=(g,list)=>list.some(o=>dist(o.lat,o.lng,g.lat,g.lng)<=Math.max(g.r||0,300));
+    const t=_t100Groups(fBase, popular.length?1:2, RG?RG.radius*1.5:0, g=>near(g,popular)||near(g,fests));
+    if(t.length) popular=popular.slice(0,2-t.length).concat(t);
   }
   // 같은 곳이 축제 기간에 핫·인기 조건도 채우면 축제 섹션으로만(겹침 방지)
   const nearFest = g => fests.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=(g.radius||300));
@@ -733,7 +764,11 @@ function _ihRenderMore(id){
   box.innerHTML = row('주소', (d.addr?esc(d.addr):'')+(d.nav?`${d.addr?' · ':''}<a href="javascript:void 0" onclick="_ihNav('${id}')">길찾기</a>`:''))
     + row('전화', d.phone?`<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`:'')
     + row(d.urlLabel||'홈페이지', (d.url&&!d.showUrl)?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${d.urlLabel==='카카오맵'?'카카오맵에서 보기':'열기'}</a>`:'')
+    + row('홈페이지', d.home?`<a href="${esc(d.home)}" target="_blank" rel="noopener">열기</a>`:'')
+    + row('이용시간', d.hours?esc(d.hours):'') + row('쉬는 날', d.rest?esc(d.rest):'') + row('요금', d.fee?esc(d.fee):'') + row('주차', d.parking?esc(d.parking):'')
+    + row('문의', (!d.phone&&d.tphone)?esc(d.tphone):'')
     + row('활동', meta) + row('소개', d.desc?esc(d.desc):'')
+    + (d.tour?'<div class="row"><span class="v" style="font-size:11px;color:#999">소개·이용 정보 한국관광공사</span></div>':'')
     || '<div class="row"><span class="v">아직 정보가 없어요</span></div>';
 }
 function _ihNav(id){ const d=_ihData[id]; if(d&&d.nav) _navTo(d.nav.name, d.nav.lat, d.nav.lng); }

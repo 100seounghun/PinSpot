@@ -447,7 +447,7 @@ function _postsAtPlace(pl){
     if(pl.placeId && p.placeId && p.placeId===pl.placeId) return true;
     if(named && (p.place||'').replace(/\s+/g,'').toLowerCase()===nm) return true;
     if(named && _realPlaceName(p.place)) return false;          // 다른 장소 이름이 붙은 글은 섞지 않음
-    return dist(pl.lat,pl.lng,p.lat,p.lng)<=SAME_SPOT_M;
+    return dist(pl.lat,pl.lng,p.lat,p.lng)<=(pl.r||SAME_SPOT_M);   // 100선 명소(산·섬·공원)는 넓어서 그 반경 안 글을 모은다
   }).sort((a,b)=>_newsScore(b)-_newsScore(a)||b.ts-a.ts);
 }
 function _otherPostsHere(p){
@@ -467,6 +467,8 @@ function _placeRender(){
   // 분류·주소·전화는 카카오에서 찾아 채운다(이 장소를 보고 있는 동안만)
   if(!/ 근처$/.test(pl.name||'')) _placeBasicData(g, d=>{ if(_placeCur!==pl) return;
     _infoHeadFill('spHead',{sub:d.cat||pl.cat||'', addr:d.addr||pl.address||'', phone:d.phone, url:d.url||pl.url, urlLabel:'카카오맵'}); });
+  // 관광공사 여행지 자료(12-21 사용자 결정): 이 장소가 관광공사 자료에 있으면 소개·홈페이지·이용시간·쉬는 날·주차를 '정보 더보기'에 붙인다.
+  _tourPlaceInfo(pl).then(d=>{ if(d && _placeCur===pl) _infoHeadFill('spHead', d); }).catch(()=>{});
   if(!posts.length){
     body.innerHTML+=`<div class="empty" style="padding:26px 16px"><div class="ei">📍</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="writeAtSearchPlace()">+ 첫 글 쓰기</button></div></div>`;
   } else {
@@ -479,7 +481,7 @@ function _placeRender(){
     if(!placeMapObj) placeMapObj=_smHandle('place',el,{center:kll(pl.lat,pl.lng),level:_focusLevel()}); else _smSync();
     placeMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); placeMapMarkers.length=0;
     _drawMyLoc(placeMapObj, placeMapMarkers); _placeDrawMyMarks();
-    const isPop=_computeHotPlaces().some(x=>x.key===g.key);
+    const isPop=!!pl.r || _computeHotPlaces().some(x=>x.key===g.key);   // 100선 명소(pl.r)도 ⭐
     placeMapMarkers.push(_placePin(placeMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:isPop},7));
     const fit=()=>{ if(_placeCur!==pl) return; placeMapObj.relayout(); placeMapObj.setLevel(_focusLevel()); placeMapObj.setCenter(kll(pl.lat,pl.lng)); };
     const from=_placeFrom; _placeFrom=null;

@@ -395,3 +395,167 @@ function _eventsForMap(mapObj, cap){
   return cap ? list.slice(0,cap) : list;
 }
 
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 명소 = 한국관광 100선(12-21 사용자 결정) — 홈 피드의 ⭐ popular 묶음으로 처음부터 띄운다.
+//  묶음 하나 = 장소 하나. 글이 있으면 그 장소 글이 옆으로 넘어가고, 없으면 관광공사 사진·이용시간을 보여준다.
+//  목록 출처: 대한민국 구석구석 「2025-2026 한국관광 100선 스탬프투어」 84곳(제주올레길은 길이라 뺌)
+//   + 100선이지만 스탬프투어에 없는 곳 중 확인된 8곳. 2년마다 새로 발표되면 이 표만 바꾼다.
+//  좌표는 '가까운 곳 고르기'용 대략값이다. 실제로 띄울 땐 관광공사 자료(searchKeyword2)로 찾아
+//  정확한 좌표·대표 사진·contentid로 바꾼다(기기에 30일 저장 'tour100').
+//  [번호, 보이는 이름, 관광공사 검색어, 위도, 경도, 이 장소 글로 칠 반경(m)]
+// ═══════════════════════════════════════════════════════════════════════════
+const TOUR100 = [
+  [1,'뚝섬한강공원','뚝섬한강공원',37.5296,127.0700,600],[2,'서울숲·성수동','서울숲',37.5444,127.0374,600],
+  [3,'홍대 레드로드','홍대 레드로드',37.5531,126.9227,500],[4,'N서울타워','N서울타워',37.5512,126.9882,500],
+  [5,'롯데월드·석촌호수','석촌호수',37.5096,127.1035,600],[6,'광화문광장·청계광장','광화문광장',37.5725,126.9769,500],
+  [7,'청와대 앞길·서촌','서촌',37.5800,126.9700,600],[85,'경복궁','경복궁',37.5796,126.9770,500],
+  [86,'창덕궁','창덕궁',37.5794,126.9910,500],[87,'국립중앙박물관','국립중앙박물관',37.5239,126.9803,500],
+  [8,'교동도','교동도',37.7760,126.2700,3000],[9,'개항장·인천차이나타운','인천 차이나타운',37.4757,126.6176,600],
+  [88,'송도 센트럴파크','송도 센트럴파크',37.3925,126.6390,700],
+  [10,'수원화성','수원 화성',37.2870,127.0110,1200],[11,'임진각·파주 DMZ','임진각',37.8890,126.7400,1000],
+  [12,'아침고요수목원','아침고요수목원',37.7440,127.3530,600],[13,'두물머리','두물머리',37.5330,127.3140,600],
+  [14,'헤이리 예술마을','헤이리 예술마을',37.7890,126.6980,800],[15,'국립현대미술관 과천관','국립현대미술관 과천',37.4300,127.0060,800],
+  [16,'한국민속촌','한국민속촌',37.2590,127.1180,600],[17,'제부도','제부도',37.1660,126.6200,1500],
+  [18,'광명동굴','광명동굴',37.4260,126.8660,500],[89,'에버랜드','에버랜드',37.2940,127.2020,1000],
+  [19,'공산성·무령왕릉','공주 공산성',36.4630,127.1240,800],[20,'궁남지·부소산성','부여 궁남지',36.2700,126.9140,800],
+  [21,'대천해수욕장','대천해수욕장',36.3150,126.5130,1000],[22,'독립기념관','독립기념관',36.7830,127.2230,800],
+  [23,'꽃지해수욕장','꽃지해수욕장',36.4960,126.3350,800],[24,'현충사','아산 현충사',36.8130,127.0270,600],
+  [25,'서산 해미읍성','해미읍성',36.7130,126.5490,500],[26,'예당호 출렁다리','예당호 출렁다리',36.6290,126.8070,800],
+  [27,'청남대','청남대',36.4630,127.4880,1000],[28,'법주사·속리산','법주사',36.5430,127.8330,1500],
+  [29,'청풍호','청풍호',36.9950,128.1690,2000],[30,'장태산자연휴양림','장태산자연휴양림',36.2190,127.3410,1000],
+  [31,'국립세종수목원','국립세종수목원',36.4980,127.2800,700],
+  [32,'설악산국립공원','설악산',38.1730,128.4880,4000],[33,'대관령','대관령 양떼목장',37.6880,128.7480,2000],
+  [34,'원대리 자작나무숲','원대리 자작나무숲',37.9970,128.2010,1500],[35,'무릉계곡·무릉별유천지','무릉계곡',37.4630,129.0110,2000],
+  [36,'정동심곡 바다부채길','바다부채길',37.6860,129.0390,1500],[37,'발왕산 천년주목숲길','발왕산',37.6430,128.6800,1500],
+  [38,'남이섬','남이섬',37.7910,127.5260,1000],[39,'속초관광수산시장','속초관광수산시장',38.2040,128.5900,400],
+  [90,'뮤지엄산·소금산 그랜드밸리','뮤지엄 산',37.4160,127.8300,2500],[91,'한탄강 주상절리길','한탄강 주상절리길',38.1630,127.3060,2500],
+  [92,'도째비골 스카이밸리','도째비골',37.5420,129.1170,700],
+  [40,'순천만국가정원·순천만습지','순천만국가정원',34.9300,127.5000,2500],[41,'죽녹원·관방제림','죽녹원',35.3270,126.9860,800],
+  [42,'퍼플섬','퍼플섬',34.7350,126.0950,2000],[43,'광양 매화마을','청매실농원',35.1050,127.7120,1200],
+  [44,'여수 엑스포해양공원','엑스포해양공원',34.7520,127.7470,800],[45,'목포근대역사문화공간','목포근대역사문화공간',34.7870,126.3830,800],
+  [46,'섬진강기차마을','섬진강기차마을',35.2810,127.2950,700],[47,'정남진 편백숲 우드랜드','정남진 편백숲 우드랜드',34.6920,126.9170,1000],
+  [48,'전주한옥마을','전주한옥마을',35.8150,127.1530,800],[49,'마이산','마이산',35.7600,127.4150,2000],
+  [50,'내장산국립공원','내장산',35.4880,126.8870,3000],[51,'변산반도국립공원','변산반도국립공원',35.6240,126.4700,4000],
+  [52,'강천산','강천산',35.4050,127.1300,2000],[53,'광한루원','광한루원',35.4030,127.3800,600],
+  [54,'오성한옥마을','오성한옥마을',35.8850,127.2550,800],[55,'태권도원·반디랜드','태권도원',35.9270,127.7250,1500],
+  [56,'국립아시아문화전당','국립아시아문화전당',35.1470,126.9200,500],
+  [57,'통도사','통도사',35.4880,129.0640,1000],[58,'남해 독일마을','독일마을',34.7980,128.0410,600],
+  [59,'진주성','진주성',35.1890,128.0810,500],[60,'쌍계사·화개장터','화개장터',35.1880,127.6250,2500],
+  [61,'우포늪','우포늪',35.5500,128.4170,2500],[62,'사천바다케이블카','사천바다케이블카',34.9350,128.0680,1000],
+  [63,'동의보감촌','동의보감촌',35.4250,127.8550,1000],[64,'통영 디피랑','디피랑',34.8450,128.4230,500],
+  [65,'경주 대릉원·황리단길','경주 대릉원',35.8380,129.2120,1200],[66,'울릉도·독도','울릉도',37.4840,130.9060,6000],
+  [67,'안동하회마을','안동하회마을',36.5390,128.5180,1000],[68,'주왕산·주산지','주왕산국립공원',36.3900,129.1600,3000],
+  [69,'국립백두대간수목원','국립백두대간수목원',36.9550,128.9350,1500],[70,'포항 스페이스워크','스페이스워크',36.0640,129.3830,500],
+  [71,'광안리해변','광안리해수욕장',35.1530,129.1180,800],[72,'해운대·송정해수욕장','해운대해수욕장',35.1590,129.1600,1000],
+  [73,'태종대','태종대',35.0530,129.0870,1000],[74,'해동용궁사·오시리아','해동용궁사',35.1880,129.2230,1000],
+  [75,'감천문화마을','감천문화마을',35.0970,129.0110,500],[76,'해운대 그린레일웨이','그린레일웨이',35.1580,129.1720,1200],
+  [77,'서문시장·동성로','서문시장',35.8690,128.5810,800],[78,'대왕암공원','대왕암공원',35.4920,129.4400,800],
+  [79,'한라산국립공원','한라산',33.3620,126.5330,5000],[80,'성산일출봉','성산일출봉',33.4580,126.9420,800],
+  [82,'우도','우도',33.5040,126.9530,2500],[83,'비자림','비자림',33.4870,126.8060,700],
+  [84,'머체왓숲길','머체왓숲길',33.3300,126.6800,1500]
+].map(r=>({id:r[0], n:r[1], q:r[2], lat:r[3], lng:r[4], r:r[5]}));
+
+const TOUR_SEARCH_URL='https://apis.data.go.kr/B551011/KorService2/searchKeyword2';
+const TOUR_INTRO_URL ='https://apis.data.go.kr/B551011/KorService2/detailIntro2';
+const TOUR_KEEP_MS = 30*24*3600*1000;   // 찾은 결과는 30일 기억(인증키 하루 호출 횟수 제한)
+const _tourClean = s=>String(s||'').replace(/<br\s*\/?>/gi,' / ').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
+function _tourItems(j){ let it=j&&j.response&&j.response.body&&j.response.body.items; it=it?(it.item||it):[]; if(!Array.isArray(it)) it=it?[it]:[]; return it; }
+
+// 이름 + 대략 위치로 관광공사 여행지 하나 찾기 — 이름으로 찾고 그 근처(maxM 안)에서 가장 가까운 것.
+//  돌려주는 것: {cid, tid, title, lat, lng, img, addr} / 없으면 {cid:0} / 연결 실패면 null.
+//  결과는 기기에 30일(이름+자리 단위). 같은 장소를 여러 번 열어도 한 번만 묻는다.
+const _tourFindMem={};
+function _tourFind(name, lat, lng, maxM){
+  if(!FESTIVAL_API_KEY || !name || !_validLatLng(lat,lng)) return Promise.resolve(null);
+  const key=String(name).replace(/\s+/g,'')+'@'+(+lat).toFixed(2)+','+(+lng).toFixed(2);
+  if(_tourFindMem[key]) return _tourFindMem[key];
+  const st=S.g('tourFind',{}), c=st[key];
+  if(c && Date.now()-c.ts<TOUR_KEEP_MS) return (_tourFindMem[key]=Promise.resolve(c.d));
+  const p=fetch(TOUR_SEARCH_URL+'?'+new URLSearchParams({serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot', _type:'json', numOfRows:'30', pageNo:'1', keyword:String(name)}))
+    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(j=>{
+      let best=null, bd=Infinity;
+      _tourItems(j).forEach(x=>{
+        const t=String(x.contenttypeid||'');
+        if(t==='15'||t==='25'||t==='32'||t==='39') return;           // 행사·코스·숙박·음식점은 장소 소개로 안 씀
+        const y=+x.mapy, xx=+x.mapx; if(!_validLatLng(y,xx)) return;
+        const d=dist(lat,lng,y,xx); if(d<bd){ bd=d; best=x; }
+      });
+      const d = (best && bd<=(maxM||1500)) ? {cid:String(best.contentid), tid:String(best.contenttypeid||'12'), title:_tourClean(best.title),
+          lat:+best.mapy, lng:+best.mapx, img:String(best.firstimage||'').replace(/^http:/,'https:'), addr:_tourClean(best.addr1)} : {cid:0};
+      const s2=S.g('tourFind',{}); Object.keys(s2).forEach(k=>{ if(Date.now()-(s2[k].ts||0)>TOUR_KEEP_MS) delete s2[k]; });
+      s2[key]={ts:Date.now(), d}; try{ S.s('tourFind',s2); }catch(e){}
+      return d;
+    }).catch(()=>{ delete _tourFindMem[key]; return null; });
+  return (_tourFindMem[key]=p);
+}
+// 이용시간·쉬는 날·주차·문의·요금 — 관광공사 detailIntro2. 종류(관광지·문화시설·레포츠·쇼핑)마다 칸 이름이 달라 앞글자로 찾는다.
+const _tourIntroMem={};
+function _tourIntro(cid, tid){
+  if(!FESTIVAL_API_KEY || !cid) return Promise.resolve(null);
+  if(_tourIntroMem[cid]) return _tourIntroMem[cid];
+  const st=S.g('tourIntro',{}), c=st[cid];
+  if(c && Date.now()-c.ts<7*DAY) return (_tourIntroMem[cid]=Promise.resolve(c));
+  const p=fetch(TOUR_INTRO_URL+'?'+new URLSearchParams({serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot', _type:'json', contentId:String(cid), contentTypeId:String(tid||'12')}))
+    .then(r=>r.json()).then(j=>{
+      const it=_tourItems(j)[0]; if(!it) return null;
+      const pick=re=>{ const k=Object.keys(it).find(k=>re.test(k) && _tourClean(it[k])); return k?_tourClean(it[k]).slice(0,120):''; };
+      const d={hours:pick(/^(usetime(?!festival)|opentime)/), rest:pick(/^restdate/), parking:pick(/^parking(?!fee)/), tel:pick(/^infocenter/), fee:pick(/^usefee/), ts:Date.now()};
+      const s2=S.g('tourIntro',{}); Object.keys(s2).forEach(k=>{ if(Date.now()-(s2[k].ts||0)>7*DAY) delete s2[k]; });
+      s2[cid]=d; try{ S.s('tourIntro',s2); }catch(e){}
+      return d;
+    }).catch(()=>{ delete _tourIntroMem[cid]; return null; });
+  return (_tourIntroMem[cid]=p);
+}
+// 장소 화면 '정보 더보기'에 붙일 관광공사 정보 한 묶음(소개·홈페이지·이용시간·쉬는 날·주차·문의).
+//  pl.tour(100선 묶음에서 온 것)가 있으면 그것을, 없으면 이름·자리로 찾는다(500m 안). 없으면 null.
+function _tourPlaceInfo(pl){
+  if(!pl || / 근처$/.test(pl.name||'')) return Promise.resolve(null);
+  const found = (pl.tour && pl.tour.cid) ? Promise.resolve(pl.tour) : _tourFind(pl.name, pl.lat, pl.lng, 500);
+  return found.then(t=>{
+    if(!t || !t.cid) return null;
+    return Promise.all([_fetchTourDetail(t.cid).catch(()=>null), _tourIntro(t.cid, t.tid)]).then(([c,i])=>{
+      i=i||{};
+      return {desc:c&&c.overview?c.overview.slice(0,600):'', home:c&&c.urls&&c.urls[0]||'', hours:i.hours, rest:i.rest, parking:i.parking, fee:i.fee, tphone:i.tel, tour:1};
+    });
+  });
+}
+
+// ── 100선 → ⭐ popular 묶음 후보 ──
+const _t100Mem={};   // id → 찾은 결과(_tourFind 결과) / 'wait'
+function _t100Data(e){ const st=S.g('tour100',{}), c=st[e.id]; return (c && Date.now()-c.ts<TOUR_KEEP_MS) ? c.d : (_t100Mem[e.id]&&_t100Mem[e.id]!=='wait' ? _t100Mem[e.id] : null); }
+let _t100Redraw=null;
+function _t100Resolve(e){
+  if(_t100Mem[e.id]) return;
+  _t100Mem[e.id]='wait';
+  _tourFind(e.q, e.lat, e.lng, Math.max(3000, e.r*1.5)).then(d=>{
+    _t100Mem[e.id] = d || {cid:0, fail:1};   // 연결 실패도 기록(이번 실행 동안 다시 묻지 않음) — 대략 위치·글자만으로 보여준다
+    if(d){ const st=S.g('tour100',{}); st[e.id]={ts:Date.now(), d}; try{ S.s('tour100',st); }catch(err){} }
+    // 다 찾으면 피드를 한 번 다시 그린다(사용자가 글을 보며 내려가 있으면 다음에 그릴 때 반영)
+    clearTimeout(_t100Redraw);
+    _t100Redraw=setTimeout(()=>{ try{ const sc=document.getElementById('s-home'); if(CURTAB==='home' && !_homeSub && (!sc || sc.scrollTop<120)) renderFeed(); }catch(err){} },700);
+  });
+}
+// base 근처 100선 중 k개를 묶음(g)으로. 가까운 6곳 안에서 새로고침마다 바뀌게 고른다(_feedMixSeed).
+//  maxM: 이 거리 안만(지역 피드). skip(g): 이미 다른 묶음(인기 명소·축제)이 있는 곳 빼기.
+function _t100Groups(base, k, maxM, skip){
+  if(!base || !_validLatLng(base.lat,base.lng) || k<=0) return [];
+  const pos=e=>{ const d=_t100Data(e); return (d&&d.cid)?{lat:d.lat,lng:d.lng}:{lat:e.lat,lng:e.lng}; };
+  let near=TOUR100.map(e=>({e, d:dist(base.lat,base.lng,pos(e).lat,pos(e).lng)})).filter(o=>!maxM||o.d<=maxM).sort((a,b)=>a.d-b.d).slice(0,6);
+  near.forEach(o=>{ if(!_t100Data(o.e)) _t100Resolve(o.e); });
+  let x=((_feedMixSeed||1)^0x5bd1e995)>>>0||1; const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
+  near=near.map(o=>({o, k:rnd()*(1+o.d/50000)})).sort((a,b)=>a.k-b.k).map(z=>z.o);   // 가까울수록 앞에 올 확률이 높게
+  const now=Date.now(), out=[];
+  for(const o of near){
+    if(out.length>=k) break;
+    const e=o.e, d=_t100Data(e); if(!d) continue;                 // 아직 찾는 중
+    const p=pos(e);
+    const posts=S.visiblePosts().filter(q=>!q.area && _validLatLng(q.lat,q.lng) && !(q.kind==='moment'&&(now-q.ts)>DAY) && dist(p.lat,p.lng,q.lat,q.lng)<=e.r)
+      .sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
+    const g={key:'t100:'+e.id, name:e.n, lat:p.lat, lng:p.lng, r:e.r, posts, count:posts.length, t100:1,
+      tour:d.cid?{cid:d.cid, tid:d.tid, img:d.img, addr:d.addr}:null};
+    if(skip && skip(g)) continue;
+    _hotPlaceCache[g.key]=g; out.push(g);
+  }
+  return out;
+}
