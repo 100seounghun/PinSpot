@@ -1744,3 +1744,23 @@ body.uprof-open .tbar{z-index:830}
 #mo-detail .m-body .pc-imgs-scroll{touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-x:contain}
 /* 원인: 댓글 줄 오른쪽 ⋯ 버튼의 바깥 여백(-8px)이 줄 밖으로 4px 나가 창 전체가 옆으로 움직일 수 있었다 */
 .cmt-item .more-btn{margin-right:0}
+
+/* ── 모먼트 글 카드 · 사진 위 글(12-22) ── */
+#s-post .mk-tc-btn{display:none}
+#s-post[data-kind="moment"] .mk-tc-btn{display:flex}
+.tc-modal{height:92vh;max-height:92vh}
+.tc-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 12px}
+.tc-stage canvas{border-radius:6px;box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.tc-cols{display:flex;gap:10px;justify-content:center;padding:12px 12px 6px;flex-shrink:0}
+.tc-col{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.tc-col.on{border-color:#fff;box-shadow:0 0 0 2px #0d0d0f,0 0 0 4px #fff}
+.tc-txt{flex-shrink:0;margin:8px 14px calc(14px + env(safe-area-inset-bottom));min-height:84px;border:none;border-radius:12px;background:#1d1d22;color:#fff;font-weight:600;font-size:15px;line-height:1.45;font-family:inherit;padding:12px 14px;resize:none;outline:none}
+.crop-ov-cv{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+.crop-txt-panel{gap:10px;padding:0 14px}
+.crop-txt-panel textarea{width:100%;border:none;border-radius:10px;background:#1d1d22;color:#fff;font-weight:600;font-size:14px;line-height:1.4;font-family:inherit;padding:10px 12px;resize:none;outline:none;box-sizing:border-box}
+.crop-ov-row{display:flex;gap:8px;justify-content:space-between}
+.crop-ov-seg{display:flex;background:#1d1d22;border-radius:9px;padding:3px}
+.crop-ov-seg button{border:none;background:none;color:#8a8a92;font-weight:800;font-size:13px;font-family:inherit;padding:7px 11px;border-radius:7px;cursor:pointer}
+.crop-ov-seg button.on{background:#fff;color:#111}
+.pc-body.tc-hide{display:none}
+#mo-detail .pc-body.tc-hide{display:block}

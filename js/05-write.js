@@ -341,7 +341,7 @@ function _loadCropImage(src, st){
       const r = rk==='lock' ? (_postRatio||1) : rk==='45' ? 0.8 : rk==='orig' ? Math.max(0.8,Math.min(1.91,iw/ih)) : 1;
       _cropLayoutFrame(r,(fw,fh)=>{
         const baseScale=Math.max(fw/iw, fh/ih);   // 틀을 빈틈없이 덮는 기본 배율
-        const s=_cropState={src:disp, orig:src, rot, rk, r, fx, iw, ih, fw, fh, baseScale, dispBaseW:iw*baseScale, dispBaseH:ih*baseScale, f:1, tx:0, ty:0, thumb:null};
+        const s=_cropState={src:disp, orig:src, rot, rk, r, fx, iw, ih, fw, fh, baseScale, dispBaseW:iw*baseScale, dispBaseH:ih*baseScale, f:1, tx:0, ty:0, thumb:null, ov:st.ov?Object.assign({},st.ov):{t:'',pos:'mid',col:'w'}};
         if(st.f){ s.f=Math.max(1,Math.min(4,st.f)); s.tx=(st.tx||0)*fw; s.ty=(st.ty||0)*fh; }
         const img=document.getElementById('cropImg');
         img.src=disp;
@@ -353,7 +353,7 @@ function _loadCropImage(src, st){
         _clampCrop(); _applyCropTransform();
         const zi=document.getElementById('cropZoom'); if(zi) zi.value=s.f;
         try{ const t=document.createElement('canvas'), k=96/Math.min(iw,ih); t.width=Math.round(iw*k); t.height=Math.round(ih*k); t.getContext('2d').drawImage(stImg,0,0,t.width,t.height); s.thumb=t.toDataURL('image/jpeg',0.7); }catch(e){ s.thumb=disp; }
-        _updateCropLabel(); _cropRenderTools();
+        _updateCropLabel(); _cropRenderTools(); _cropOvTools(); _cropOvPaint();
       });
     };
     stImg.onerror=()=>{ toast('사진을 불러오지 못했어요.'); _cropSkip(); };
@@ -371,16 +371,16 @@ function _cropRenderTools(){
   [['cropAdjB','b'],['cropAdjC','c'],['cropAdjS','s']].forEach(([id,k])=>{ const e=document.getElementById(id); if(e) e.value=s.fx[k]; });
 }
 function cropTab(t){
-  [['crop','cropPanelCrop'],['filter','cropPanelFilter'],['adjust','cropPanelAdjust']].forEach(([k,id])=>{ const e=document.getElementById(id); if(e) e.style.display=(k===t)?'flex':'none'; });
+  [['crop','cropPanelCrop'],['filter','cropPanelFilter'],['adjust','cropPanelAdjust'],['text','cropPanelText']].forEach(([k,id])=>{ const e=document.getElementById(id); if(e) e.style.display=(k===t)?'flex':'none'; });
   document.querySelectorAll('#cropTabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
 }
 function setCropRatio(rk){
   const s=_cropState; if(!s || !_cropCanPickRatio() || s.rk===rk) return;
-  _cropLastRk=rk; _loadCropImage(s.orig,{rot:s.rot, fx:s.fx, rk});
+  _cropLastRk=rk; _loadCropImage(s.orig,{rot:s.rot, fx:s.fx, rk, ov:s.ov});
 }
 function cropRotate(){
   const s=_cropState; if(!s) return;
-  _loadCropImage(s.orig,{rot:(s.rot+1)%4, fx:s.fx, rk:s.rk==='lock'?undefined:s.rk});
+  _loadCropImage(s.orig,{rot:(s.rot+1)%4, fx:s.fx, rk:s.rk==='lock'?undefined:s.rk, ov:s.ov});
 }
 function _cropFxPaint(){ const s=_cropState; if(!s) return; const img=document.getElementById('cropImg'); if(img) img.style.filter=_fxCss(s.fx); }
 function setCropFx(k){ const s=_cropState; if(!s) return; s.fx.p=k; _cropFxPaint(); document.querySelectorAll('#cropFilters .cf-item').forEach((b,i)=>b.classList.toggle('on', _FX_PRESETS[i].k===k)); }
@@ -481,6 +481,7 @@ function _renderCropCanvas(){
     ctx.imageSmoothingQuality='high';
     ctx.drawImage(im, sx, sy, sW, sH, 0, 0, CROP_OUT_W, outH);
     if(!_fxIsNone(s.fx)) _fxApply(ctx, CROP_OUT_W, outH, s.fx);
+    if(typeof _ovDraw==='function') _ovDraw(ctx, CROP_OUT_W, outH, s.ov);   // 사진 위 글(12-22)
     return cv.toDataURL('image/jpeg',0.85);
   }catch(e){ return null; }
 }
@@ -489,8 +490,8 @@ function cropConfirm(){
   const s=_cropState; if(!s) return;
   const out=_renderCropCanvas();
   if(!out){ toast('사진 편집에 실패했어요. 다시 시도해주세요.'); return; }
-  const meta={src:s.orig, st:{rot:s.rot, fx:Object.assign({},s.fx), rk:s.rk==='lock'?undefined:s.rk, f:s.f, tx:s.tx/s.fw, ty:s.ty/s.fh}};
-  if(_cropCanPickRatio()) _postRatio=s.r;   // 첫 사진이 이 글의 비율을 정한다
+  const meta={src:s.orig, st:{rot:s.rot, fx:Object.assign({},s.fx), rk:s.rk==='lock'?undefined:s.rk, f:s.f, tx:s.tx/s.fw, ty:s.ty/s.fh, ov:(s.ov&&(s.ov.t||'').trim())?Object.assign({},s.ov):undefined}};
+  if(_cropCanPickRatio()){ const ch=Math.abs((_postRatio||1)-s.r)>0.001; _postRatio=s.r; if(ch && typeof _tcReflow==='function') _tcReflow(); }   // 첫 사진이 이 글의 비율을 정한다(카드도 따라감)
   if(_cropEditIndex>=0){                 // 재편집
     selImgs[_cropEditIndex]=out; selEdit[_cropEditIndex]=meta; _cropCommitted=true;
     _renderImgPreview(); _updateSubBtn();
@@ -508,7 +509,7 @@ function _cleanupCrop(){
   if(!_cropCommitted && _cropEditIndex<0 && selImgs.length>_cropBaseLen){ selImgs.length=_cropBaseLen; selEdit.length=_cropBaseLen; }
   if(!selImgs.length) _postRatio=1;
   cropTab('crop');
-  _cropQueue=[]; _cropState=null; _cropEditIndex=-1; _cropCommitted=false;
+  _cropQueue=[]; _cropState=null; try{ _cropOvPaint(); }catch(e){} _cropEditIndex=-1; _cropCommitted=false;
   _cropPtrs.clear(); _cropPinch=null;
   const f=document.getElementById('cropFrame'); if(f) f.classList.remove('grabbing');
   _renderImgPreview(); _updateSubBtn();
@@ -603,6 +604,7 @@ function _downscaleImage(dataUrl, maxDim, quality, cb){
 }
 function setPostKind(k){
   postKind=k;
+  { const sp=document.getElementById('s-post'); if(sp) sp.dataset.kind=k; }   // 모먼트에만 [글 카드] 버튼(12-22)
   if(k==='moment' && postLoc && !postLoc.ck){ postLoc=null; }   // 모먼트는 체크인한 곳에서만
   document.getElementById('pkMoment').classList.toggle('active',k==='moment');
   document.getElementById('pkPin').classList.toggle('active',k==='pin');
@@ -689,7 +691,7 @@ function mkBackTo(n){ let k=_mkStep-n; const one=()=>{ if(k-->0 && _mkStep>n){ h
 function _mkDraftPost(){
   const area=postScope==='area', L=(!area&&postLoc)?postLoc:(LOC||{lat:0,lng:0});
   return { id:'mkprev', uid:ME.id, uname:ME.name, col:ME.col,
-    txt:(document.getElementById('pta')||{}).value||'', imgs:_mkStickerOn()?selImgs.map((x,i)=>i===0&&_mkStickerPrev?_mkStickerPrev:x):selImgs.slice(), kind:postKind,
+    txt:(document.getElementById('pta')||{}).value||'', imgs:_mkAutoCardNeeded()?[_mkAutoCard()]:(_mkStickerOn()?selImgs.map((x,i)=>i===0&&_mkStickerPrev?_mkStickerPrev:x):selImgs.slice()), kind:postKind, tcard:_mkAutoCardNeeded()||undefined,
     ir:(selImgs.length && Math.abs(_postRatio-1)>0.01) ? +(+_postRatio).toFixed(4) : undefined,
     lat:L.lat, lng:L.lng, place:(!area&&postLoc&&postLoc.name)||null, area, here:_ckState()==='done',
     ts:Date.now(), likes:0, likedBy:[], cmts:[], views:0 };
@@ -783,9 +785,12 @@ function setPostScope(s){
   _refreshPinEligibility();
 }
 function doPost(){
+  // 글만 쓴 모먼트는 글 카드 한 장을 자동으로 붙여 올린다(12-22 사용자 결정)
+  if(_mkAutoCardNeeded()){ selImgs=[_mkAutoCard()]; selEdit=[{card:{txt:'',bg:_tcLastBg(),auto:true}}]; _postRatio=1; window._mkAutoCardPost=true; }
   // 장소·시간 스티커를 켰으면 첫 사진에 그려 넣은 뒤 올린다
   if(_mkStickerOn()){ _mkStickerMake(out=>{ if(out) selImgs[0]=out; _mkSticker=false; _mkStickerPrev=null; _doPostNow(); }); return; }
   _doPostNow();
+  if(window._mkAutoCardPost){ window._mkAutoCardPost=false; selImgs=[]; selEdit=[]; _postRatio=1; _renderImgPreview(); }   // 올리지 못했으면 자동 카드를 다시 뺀다
 }
 function _doPostNow(){
   const txt=document.getElementById('pta').value.trim();
@@ -801,7 +806,7 @@ function _doPostNow(){
   const baseLng = (!area && postLoc) ? postLoc.lng : LOC.lng+off();
   const p={
     id:uid(), uid:ME.id, uname:ME.name, col:ME.col,
-    txt, imgs:selImgs.slice(), kind:postKind,
+    txt, imgs:selImgs.slice(), kind:postKind, tcard:window._mkAutoCardPost?true:undefined,
     ir:(selImgs.length && Math.abs(_postRatio-1)>0.01) ? +(+_postRatio).toFixed(4) : undefined,   // 사진 비율(가로÷세로) — 1:1이면 안 적음
     lat:baseLat, lng:baseLng, place:(!area&&postLoc&&postLoc.name)||null,
     placeId:(!area&&postLoc&&postLoc.placeId)||null,   // 검색/체크인으로 고른 장소면 카카오 place_id, 지도 직접 지정이면 null
@@ -821,6 +826,7 @@ function _doPostNow(){
   }
   document.getElementById('pta').value='';
   document.getElementById('charC').textContent='0 / 500';
+  window._mkAutoCardPost=false;
   rmImg();
   // 게시 후 새 글이 반드시 피드에 보이도록 기준 위치를 정리한다.
   //  • 지도에서 고른 위치(postLoc)로 올렸으면 그 위치로 피드 이동
@@ -851,3 +857,141 @@ function _doPostNow(){
 //  더 넣을 땐 작은 사진 줄의 [+]. 크롬은 여러 장 고르기 그대로(안드로이드 사진 고르기 창이 갤러리처럼 나옴).
 (function(){ try{ if(/SamsungBrowser/i.test(navigator.userAgent)){ const f=document.getElementById('fileIn'); if(f) f.removeAttribute('multiple'); } }catch(e){} })();
 
+
+// ═══════════════════════════════════════════════
+// 모먼트 글 카드 · 사진 위 글 (12-22 사용자 결정)
+//  모먼트는 24시간 뒤 사라지니 눈길을 끌어야 한다 → 글을 정사각형(또는 이 글의 사진 비율) '카드뉴스' 그림으로 만든다.
+//  카드는 사진 줄에 한 장의 그림으로 들어가 사진과 순서를 섞을 수 있고([글 카드] 버튼), 사진 위에도 글을 쓸 수 있다(사진 편집 창 [글]).
+//  사진도 카드도 없이 글만 쓴 모먼트는 올릴 때 그 글로 카드를 자동으로 만든다(_mkAutoCard). 핀은 지금처럼 글.
+// ═══════════════════════════════════════════════
+const TC_FONT='Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+const TC_COLORS=[ {k:'yellow',bg:'#FFD43B'}, {k:'coral',bg:'#FF6B4A'}, {k:'mint',bg:'#3DD6A3'}, {k:'sky',bg:'#4DA8FF'}, {k:'pink',bg:'#FF8FB8'}, {k:'cream',bg:'#F4EFE6'}, {k:'white',bg:'#FFFFFF'}, {k:'black',bg:'#141416'} ];
+function _tcInk(bg){ const h=bg.replace('#',''); const r=parseInt(h.slice(0,2),16), g=parseInt(h.slice(2,4),16), b=parseInt(h.slice(4,6),16); return (0.299*r+0.587*g+0.114*b)>150 ? '#111111' : '#FFFFFF'; }
+// 글을 폭에 맞춰 줄 나누기(한글은 글자 단위, 띄어쓰기가 가까우면 띄어쓰기에서)
+function _tcWrap(ctx, txt, maxW){
+  const out=[];
+  String(txt).replace(/\r/g,'').split('\n').forEach(par=>{
+    let line='';
+    for(const ch of [...par]){
+      const t=line+ch;
+      if(line && ctx.measureText(t).width>maxW){
+        const sp=line.lastIndexOf(' ');
+        if(sp>0 && line.length-sp<8){ out.push(line.slice(0,sp)); line=line.slice(sp+1)+ch; }
+        else { out.push(line); line=ch===' '?'':ch; }
+      } else line=t;
+    }
+    out.push(line);
+  });
+  while(out.length>1 && !out[out.length-1].trim()) out.pop();
+  return out;
+}
+// 상자(w×h)에 들어가는 가장 큰 글씨로 맞추기. 너무 길면 가장 작은 글씨에서 잘라 '…'
+function _tcFit(ctx, txt, w, h, maxFs, minFs, weight){
+  for(let fs=maxFs; fs>=minFs; fs-=Math.max(1,Math.round(maxFs/40))){
+    ctx.font=`${weight} ${fs}px ${TC_FONT}`;
+    const lines=_tcWrap(ctx,txt,w), lh=Math.round(fs*1.34);
+    if(lines.length*lh<=h) return {fs,lines,lh};
+  }
+  ctx.font=`${weight} ${minFs}px ${TC_FONT}`;
+  const lh=Math.round(minFs*1.34), max=Math.max(1,Math.floor(h/lh));
+  let lines=_tcWrap(ctx,txt,w);
+  if(lines.length>max){ lines=lines.slice(0,max); let l=lines[max-1]; while(l && ctx.measureText(l+'…').width>w) l=l.slice(0,-1); lines[max-1]=l+'…'; }
+  return {fs:minFs,lines,lh};
+}
+// 글 카드 그림 그리기 → 캔버스
+function _tcDraw(cv, txt, bg){
+  const W=cv.width, H=cv.height, c=cv.getContext('2d');
+  c.fillStyle=bg; c.fillRect(0,0,W,H);
+  const pad=Math.round(W*0.1), ink=_tcInk(bg);
+  const f=_tcFit(c, (txt||'').trim()||' ', W-pad*2, H-pad*2, Math.round(W*0.105), Math.round(W*0.042), 800);
+  c.font=`800 ${f.fs}px ${TC_FONT}`; c.fillStyle=ink; c.textAlign='center'; c.textBaseline='middle';
+  const total=f.lines.length*f.lh; let y=(H-total)/2+f.lh/2;
+  f.lines.forEach(l=>{ c.fillText(l, W/2, y); y+=f.lh; });
+}
+function _tcMake(txt, bg, ratio){
+  const W=1080, H=Math.round(W/(ratio||1)), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  _tcDraw(cv, txt, bg); return cv.toDataURL('image/jpeg',0.9);
+}
+function _tcLastBg(){ return S.g('tcardBg')||TC_COLORS[0].bg; }
+
+// ── 글 카드 편집 창 ──
+let _tc={i:-1, bg:null};
+function openTextCard(i){
+  if(i==null || i<0){ if(selImgs.length>=MAX_IMGS){ toast(`사진·카드는 최대 ${MAX_IMGS}장까지예요`); return; } i=-1; }
+  const meta=i>=0?(selEdit[i]||{}).card:null;
+  _tc={i, bg:(meta&&meta.bg)||_tcLastBg()};
+  const ta=document.getElementById('tcTxt');
+  if(ta){ ta.value=meta ? meta.txt : (i<0 && !selImgs.length ? ((document.getElementById('pta')||{}).value||'') : ''); }
+  _tcRenderCols(); openM('tcard'); setTimeout(()=>{ _tcPaint(); if(ta) ta.focus(); },60);
+  try{ document.fonts && document.fonts.load(`800 40px ${TC_FONT}`).then(()=>_tcPaint()); }catch(e){}   // 글꼴이 늦게 오면 다시 그림
+}
+function _tcRenderCols(){
+  const el=document.getElementById('tcCols'); if(!el) return;
+  el.innerHTML=TC_COLORS.map(c=>`<button class="tc-col${c.bg===_tc.bg?' on':''}" style="background:${c.bg}" onclick="tcPickBg('${c.bg}')" aria-label="바탕색"></button>`).join('');
+}
+function tcPickBg(bg){ _tc.bg=bg; _tcRenderCols(); _tcPaint(); }
+function _tcPaint(){
+  const cv=document.getElementById('tcCv'), stg=document.getElementById('tcStage'); if(!cv||!stg) return;
+  const r=selImgs.length&&!(_tc.i===0&&selImgs.length===1) ? (_postRatio||1) : 1;
+  const sw=Math.max(120,stg.clientWidth-24), sh=Math.max(120,stg.clientHeight-12);
+  let w=Math.min(sw,330), h=w/r; if(h>sh){ h=sh; w=h*r; }
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.style.width=Math.round(w)+'px'; cv.style.height=Math.round(h)+'px';
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  const t=(document.getElementById('tcTxt')||{}).value||'';
+  _tcDraw(cv, t.trim()?t:'글을 쓰면\n여기에 보여요', _tc.bg);
+}
+function tcardDone(){
+  const txt=((document.getElementById('tcTxt')||{}).value||'').trim();
+  if(!txt){ toast('카드에 넣을 글을 써 주세요'); return; }
+  const first=!selImgs.length || (_tc.i===0 && selImgs.length===1);
+  const r=first ? 1 : (_postRatio||1);
+  const out=_tcMake(txt, _tc.bg, r), meta={card:{txt, bg:_tc.bg}};
+  S.s('tcardBg', _tc.bg);
+  if(first) _postRatio=1;
+  if(_tc.i>=0){ selImgs[_tc.i]=out; selEdit[_tc.i]=meta; _mkPhSel=_tc.i; }
+  else { selImgs.push(out); selEdit[selImgs.length-1]=meta; _mkPhSel=selImgs.length-1; }
+  history.back();
+  setTimeout(()=>{ _renderImgPreview(); _updateSubBtn(); },30);
+}
+// 사진 줄의 [편집]: 카드면 카드 편집 창, 사진이면 사진 편집 창
+const _recropAtPhoto=recropAt;
+recropAt=function(i){ const m=selEdit[i]; if(m && m.card){ openTextCard(i); return; } _recropAtPhoto(i); };
+// 비율이 바뀌면(첫 사진을 4:5로 자르는 등) 뒤의 카드도 그 비율로 다시 그린다
+function _tcReflow(){
+  selEdit.forEach((m,i)=>{ if(m && m.card){ const r=(i===0)?(_postRatio||1):(_postRatio||1); selImgs[i]=_tcMake(m.card.txt, m.card.bg, r); } });
+}
+// 사진·카드 없이 글만 쓴 모먼트 → 올릴 때 글 카드 한 장을 자동으로
+function _mkAutoCardNeeded(){ const t=((document.getElementById('pta')||{}).value||'').trim(); return postKind==='moment' && !selImgs.length && !!t; }
+function _mkAutoCard(){ const t=((document.getElementById('pta')||{}).value||'').trim(); return _tcMake(t, _tcLastBg(), 1); }
+
+// ── 사진 위 글(사진 편집 창 [글] 칸) ──
+//  st.ov = {t:글, pos:'top'|'mid'|'bot', col:'w'|'b'} — 다시 편집할 때 남는다. 미리 보기와 저장 결과가 같은 함수(_ovDraw)로 그려진다.
+function _ovDraw(c, W, H, ov){
+  if(!ov || !(ov.t||'').trim()) return;
+  const padX=Math.round(W*0.08), boxH=Math.round(H*0.42);
+  const f=_tcFit(c, ov.t.trim(), W-padX*2, boxH, Math.round(W*0.085), Math.round(W*0.04), 800);
+  c.save(); c.font=`800 ${f.fs}px ${TC_FONT}`; c.textAlign='center'; c.textBaseline='middle';
+  const total=f.lines.length*f.lh, m=Math.round(H*0.07);
+  let y = ov.pos==='top' ? m+f.lh/2 : ov.pos==='bot' ? H-m-total+f.lh/2 : (H-total)/2+f.lh/2;
+  const white=ov.col!=='b';
+  c.fillStyle=white?'#FFFFFF':'#111111';
+  c.shadowColor=white?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)'; c.shadowBlur=Math.round(W*0.018); c.shadowOffsetY=Math.round(W*0.003);
+  f.lines.forEach(l=>{ c.fillText(l, W/2, y); y+=f.lh; });
+  c.restore();
+}
+function _cropOv(){ const s=_cropState; if(!s) return null; if(!s.ov) s.ov={t:'',pos:'mid',col:'w'}; return s.ov; }
+function _cropOvPaint(){
+  const s=_cropState, cv=document.getElementById('cropOvCv'); if(!cv) return;
+  if(!s){ cv.width=cv.width; return; }
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.style.width=s.fw+'px'; cv.style.height=s.fh+'px'; cv.width=Math.round(s.fw*dpr); cv.height=Math.round(s.fh*dpr);
+  _ovDraw(cv.getContext('2d'), cv.width, cv.height, s.ov);
+}
+function _cropOvTools(){
+  const ov=_cropOv(); if(!ov) return;
+  const ta=document.getElementById('cropOvTxt'); if(ta && document.activeElement!==ta) ta.value=ov.t||'';
+  document.querySelectorAll('#cropOvPos button').forEach(b=>b.classList.toggle('on', b.dataset.v===ov.pos));
+  document.querySelectorAll('#cropOvCol button').forEach(b=>b.classList.toggle('on', b.dataset.v===ov.col));
+}
+function cropOvSet(k,v){ const ov=_cropOv(); if(!ov) return; ov[k]=v; _cropOvTools(); _cropOvPaint(); }

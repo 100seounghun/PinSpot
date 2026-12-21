@@ -267,6 +267,7 @@ window.addEventListener('error', function(ev){
       <div class="img-prev-wrap" id="imgPrevWrap" style="display:none"></div>
       <div class="mk-ph-btns">
         <button class="mk-ph-btn" onclick="document.getElementById('fileIn').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8.5"/></svg>앨범에서</button>
+        <button class="mk-ph-btn mk-tc-btn" onclick="openTextCard()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 9h8M12 9v7"/></svg>글 카드</button>
         <button class="mk-ph-btn" onclick="document.getElementById('fileCam').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4Z"/><circle cx="12" cy="13.2" r="3.4"/></svg>카메라로 찍기</button>
       </div>
       <div class="mk-ph-note" id="mkPhNote">최대 10장 · 사진을 꾹 눌러 끌면 순서가 바뀌어요</div>
@@ -957,6 +958,7 @@ window.addEventListener('error', function(ev){
     <div class="crop-stage" id="cropStage">
       <div class="crop-frame" id="cropFrame">
         <img id="cropImg" alt="">
+        <canvas id="cropOvCv" class="crop-ov-cv"></canvas>
         <div class="crop-grid"></div>
       </div>
     </div>
@@ -979,11 +981,33 @@ window.addEventListener('error', function(ev){
       <label class="crop-adj"><span>채도</span><input type="range" id="cropAdjS" min="0" max="2" step="0.01" value="1" oninput="cropAdj('s',this.value)"></label>
       <button class="crop-adj-reset" onclick="cropAdjReset()">처음으로</button>
     </div>
+    <div class="crop-panel crop-txt-panel" id="cropPanelText" style="display:none">
+      <textarea id="cropOvTxt" maxlength="120" rows="2" placeholder="사진 위에 쓸 글" oninput="cropOvSet('t',this.value)"></textarea>
+      <div class="crop-ov-row">
+        <div class="crop-ov-seg" id="cropOvPos"><button data-v="top" onclick="cropOvSet('pos','top')">위</button><button data-v="mid" onclick="cropOvSet('pos','mid')">가운데</button><button data-v="bot" onclick="cropOvSet('pos','bot')">아래</button></div>
+        <div class="crop-ov-seg" id="cropOvCol"><button data-v="w" onclick="cropOvSet('col','w')">흰 글씨</button><button data-v="b" onclick="cropOvSet('col','b')">검은 글씨</button></div>
+      </div>
+    </div>
     <div class="crop-tabs" id="cropTabs">
       <button class="on" data-t="crop" onclick="cropTab('crop')">자르기</button>
       <button data-t="filter" onclick="cropTab('filter')">필터</button>
       <button data-t="adjust" onclick="cropTab('adjust')">보정</button>
+      <button data-t="text" onclick="cropTab('text')">글</button>
     </div>
+  </div>
+</div>
+
+<!-- ═══════════ 모먼트 글 카드 만들기(12-22) ═══════════ -->
+<div class="overlay" id="mo-tcard">
+  <div class="crop-modal tc-modal">
+    <div class="crop-head">
+      <button class="crop-cancel" onclick="history.back()">취소</button>
+      <span class="crop-title">글 카드</span>
+      <button class="crop-next" onclick="tcardDone()">넣기</button>
+    </div>
+    <div class="tc-stage" id="tcStage"><canvas id="tcCv"></canvas></div>
+    <div class="tc-cols" id="tcCols"></div>
+    <textarea id="tcTxt" class="tc-txt" maxlength="300" placeholder="카드에 넣을 글을 쓰세요" oninput="_tcPaint()"></textarea>
   </div>
 </div>
 

@@ -255,7 +255,8 @@ function _postFootHtml(p){
 function _postBodyHtml(p){
   const t=(p.txt||'').trim(); if(!t) return '';
   const long = t.length>26 || t.includes('\n');
-  return `<div class="pc-body${long?' clamp':''}" onclick="if(!this.closest('#mo-detail'))openDetail('${p.id}')"><div class="pc-txt">${esc(t)}</div>${long?`<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>`:''}</div>`;
+  // 글만 쓴 모먼트(p.tcard)는 글이 카드 그림 안에 있으니 피드에선 글 줄을 숨기고, 상세 창에서만 보인다(12-22)
+  return `<div class="pc-body${long?' clamp':''}${p.tcard?' tc-hide':''}" onclick="if(!this.closest('#mo-detail'))openDetail('${p.id}')"><div class="pc-txt">${esc(t)}</div>${long?`<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>`:''}</div>`;
 }
 function togglePostBody(btn,ev){
   if(ev) ev.stopPropagation();
