@@ -419,7 +419,7 @@ function _mkHotSection(g, type){
       <span class="hp-tag pop">⭐ popular</span>
       ${(g.t100&&!posts.length&&g.tour&&g.tour.img)?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>${g.t100&&!g.count?'한국관광 100선':`게시물 ${g.count}개`}</small></span>`}
       ${(pmN||!g.t100)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(pmN)}</span></span>`:''}
-      <button class="hp-more" onclick="openPopularPlace('${g.key}')">게시물<br>더보기</button>
+      <button class="hp-more" onclick="homeEnterSubMode('popular','${g.key}')">게시물<br>더보기</button>
     </div>`;
   }
   const slides=posts.map(p=>`<div class="hp-slide" data-pid="${p.id}"></div>`).join('');
@@ -825,6 +825,24 @@ function _festHead(g, count){
   },0);
   return html;
 }
+// ⭐ 인기 명소 [게시물 더보기]도 새 화면(장소 화면)이 아니라 보던 화면 안에서(12-21 사용자 결정 — 🔥·🎪와 같게).
+//  머리는 장소 화면과 같은 정보 머리(핀마크·공유 / 분류·게시물 수 / [글쓰기][정보 더보기]).
+function _popPl(g){ return {name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g), r:g.t100?g.r:0, tour:g.tour||null, cat:g.t100?'한국관광 100선':null}; }
+function _popHead(g, posts){
+  const pl=_popPl(g), id='ih-'+Math.random().toString(36).slice(2,8);
+  const html=_infoHead({id, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),
+    stats:_groupStats(Object.assign({},g,{posts})), count:posts.length, saved:isPlaceSaved({placeId:pl.placeId, lat:g.lat, lng:g.lng, name:g.name}),
+    onSave:`popPinmark(this,'${g.key}')`, onShare:`popShare('${g.key}')`, onWrite:`popWrite('${g.key}')`});
+  setTimeout(()=>{
+    try{ _placeBasicData(Object.assign({},g,{posts}), d=>_infoHeadFill(id,{sub:d.cat||pl.cat||'', addr:d.addr||'', phone:d.phone, url:d.url, urlLabel:'카카오맵'})); }catch(e){}
+    try{ _tourPlaceInfo(pl).then(d=>{ if(d) _infoHeadFill(id,d); }).catch(()=>{}); }catch(e){}
+  },0);
+  return html;
+}
+function popPinmark(btn,key){ const g=_hotPlaceCache[key]; if(!g) return; const pl=_popPl(g); _ihPmPaint(btn, togglePlaceSave({placeId:pl.placeId, lat:g.lat, lng:g.lng, name:g.name, cat:pl.cat})); }
+function popShare(key){ const g=_hotPlaceCache[key]; if(g) _sharePlace(g.name,g.lat,g.lng); }
+function popWrite(key){ const g=_hotPlaceCache[key]; if(!g) return;
+  goTab('post'); setPostKind('pin'); postScope='spot'; postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:_hotPlaceId(g),fixed:true}; updateLocTxt(); }
 function _renderSubModeFeed(wrap){
   const sub=_homeSub, g=sub.g;
   wrap.innerHTML='';
@@ -836,6 +854,12 @@ function _renderSubModeFeed(wrap){
     posts=posts.slice().sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
   }
   const head=document.createElement('div');
+  if(sub.type==='popular'){
+    { const seen=new Set(), all=[]; (g.posts||[]).concat(_postsAtPlace({name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g)})).forEach(p=>{ if(!seen.has(p.id)){ seen.add(p.id); all.push(p); } });   // 묶음의 글 + 그 장소의 글
+      posts=all.filter(p=>!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts); }
+    head.innerHTML=_popHead(g, posts); wrap.appendChild(head);
+    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">📍</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="popWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
+    posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
   if(sub.type==='fest'){ head.innerHTML=_festHead(g, posts.length); wrap.appendChild(head);
     if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">🎪</div><h4>아직 이 축제의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="_festWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
     posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
