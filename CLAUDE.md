@@ -179,6 +179,10 @@ SVG에 없는 걸 넣고 싶으면 먼저 물어본다. 아래 "화면별 구조
 - 로그인/온보딩(카카오 → 위치 권한 → 닉네임) — **미구현(Supabase와 함께)**
 - 빈 상태엔 항상 다음 행동 버튼(`.empty .eacts .ebtn`)
 
+## 나중에 할 일 (12-21 사용자: "서버는 나중에")
+- **서버(Supabase) 만들기**: 로그인 + 글·사용자를 한곳에 모아 모든 사람이 같은 걸 보게. 지금은 글이 각자 휴대폰에만 저장된다.
+- 서버가 생기면: 한국관광공사 **여행지 자료 전부**(몇만 곳)를 서버에 넣어 두고 매일 바뀐 것만 받아 검색에 다 나오게(지금은 휴대폰마다 직접 받아와서 통째로는 무리).
+
 ## 레거시(진입 경로 없음, 정리 대상)
 `#s-notifications`·`enterNewsTab`·`newsMapObj`·`renderNewsFeed()` 인자 없는 호출, `_renderMapView`(홈은 더 이상 안 씀), `popularStrip`·`homeRTabs`·`homeFeedMode`(숨김), `openEvtDetail` 본문·`_placeToEvt`·`#mo-comment`/`renderCmts`(진입 경로 없음), `homeEnterSubMode('popular')`, `_filterPlaces`·`_keywordSearchAll`, `showPlaceInfo` 시트.
 
