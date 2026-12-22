@@ -296,7 +296,10 @@ function _rotSrc(src, rot, cb){
   im.src=src;
 }
 // 비율은 글 한 개에 하나 — 첫 사진(또는 한 장뿐인 사진)에서만 고를 수 있다
-function _cropCanPickRatio(){ return _cropEditIndex>=0 ? (_cropEditIndex===0 && selImgs.length===1) : selImgs.length===0; }
+// 비율은 어느 사진에서든 고를 수 있다(12-23 사용자: '왜 비율이 비활성화?'). 바꾸면 이 글의 사진·카드가 모두 그 비율로 같이 바뀐다(_cropRecutOthers)
+function _cropCanPickRatio(){ return true; }
+function _cropHasOthers(){ return _cropEditIndex>=0 ? selImgs.length>1 : selImgs.length>0; }
+function _rkOfRatio(r){ return Math.abs(r-1)<0.001?'1':Math.abs(r-0.8)<0.001?'45':'lock'; }
 // 자르는 틀의 크기를 비율에 맞춰 잡는다(화면에 다 들어오게)
 function _cropLayoutFrame(r, cb, tries){
   tries=tries||0;
@@ -321,7 +324,7 @@ function _loadCropImage(src, st){
     stImg.onload=()=>{
       const iw=stImg.naturalWidth||stImg.width, ih=stImg.naturalHeight||stImg.height;
       if(!iw||!ih){ toast('사진을 불러오지 못했어요.'); _cropSkip(); return; }
-      const rk=_cropCanPickRatio() ? (st.rk||_cropLastRk||'1') : 'lock';
+      const rk=st.rk || (_cropHasOthers() ? _rkOfRatio(_postRatio||1) : (_cropLastRk||'1'));   // 다른 사진이 있으면 지금 글 비율로 시작
       const r = rk==='lock' ? (_postRatio||1) : rk==='45' ? 0.8 : rk==='orig' ? Math.max(0.8,Math.min(1.91,iw/ih)) : 1;
       _cropLayoutFrame(r,(fw,fh)=>{
         const baseScale=Math.max(fw/iw, fh/ih);   // 틀을 빈틈없이 덮는 기본 배율
@@ -348,8 +351,8 @@ function _loadCropImage(src, st){
 function _cropRenderTools(){
   const s=_cropState; if(!s) return;
   const can=_cropCanPickRatio(), rb=document.getElementById('cropRatios');
-  if(rb) rb.innerHTML=[['1','1:1'],['45','4:5'],['orig','원본']].map(([k,n])=>`<button class="${(can?s.rk===k:false)?'on':''}" ${can?'':'disabled'} onclick="setCropRatio('${k}')">${n}</button>`).join('');
-  const hint=document.getElementById('cropHint'); if(hint) hint.textContent=can?'사진을 끌어 보여줄 부분을 고르세요 · 두 손가락이나 막대로 확대':'비율은 첫 사진을 따라가요 · 사진을 끌어 보여줄 부분을 고르세요';
+  if(rb) rb.innerHTML=[['1','1:1'],['45','4:5'],['orig','원본']].map(([k,n])=>`<button class="${s.rk===k?'on':''}" onclick="setCropRatio('${k}')">${n}</button>`).join('');
+  const hint=document.getElementById('cropHint'); if(hint) hint.textContent=_cropHasOthers()?'비율을 바꾸면 이 글의 사진이 모두 같이 바뀌어요 · 사진을 끌어 보여줄 부분을 고르세요':'사진을 끌어 보여줄 부분을 고르세요 · 두 손가락이나 막대로 확대';
   const fb=document.getElementById('cropFilters');
   if(fb) fb.innerHTML=_FX_PRESETS.map(p=>`<button class="cf-item${s.fx.p===p.k?' on':''}" onclick="setCropFx('${p.k}')"><span class="cf-th" style="background-image:url(${s.thumb||''});filter:${_fxCss({p:p.k,b:1,c:1,s:1})}"></span><span>${p.n}</span></button>`).join('');
   [['cropAdjB','b'],['cropAdjC','c'],['cropAdjS','s']].forEach(([id,k])=>{ const e=document.getElementById(id); if(e) e.value=s.fx[k]; });
@@ -473,13 +476,41 @@ function _renderCropCanvas(){
     return cv.toDataURL('image/jpeg',0.85);
   }catch(e){ return null; }
 }
+// 글 비율이 바뀌면 다른 사진을 원본에서 다시 자른다(확대·위치·필터·사진 위 글은 그대로)
+function _cropRecutOthers(skip){
+  const r=_postRatio||1;
+  selEdit.forEach((m,i)=>{
+    if(i===skip || !m || m.card || !m.src) return;
+    const st=m.st||{};
+    _rotSrc(m.src, (st.rot||0)%4, (disp)=>{
+      const im=new Image();
+      im.onload=()=>{ try{
+        const iw=im.naturalWidth, ih=im.naturalHeight; if(!iw||!ih) return;
+        const fw=320, fh=320/r, base=Math.max(fw/iw, fh/ih), f=Math.max(1,Math.min(4,st.f||1));
+        const dW=iw*base*f, dH=ih*base*f, mx=(dW-fw)/2, my=(dH-fh)/2;
+        const tx=Math.max(-mx,Math.min(mx,(st.tx||0)*fw)), ty=Math.max(-my,Math.min(my,(st.ty||0)*fh));
+        const sc=base*f; let sx=((dW-fw)/2-tx)/sc, sy=((dH-fh)/2-ty)/sc, sW=fw/sc, sH=fh/sc;
+        if(sx<0) sx=0; if(sy<0) sy=0; if(sx+sW>iw) sx=iw-sW; if(sy+sH>ih) sy=ih-sH;
+        const oh=Math.round(CROP_OUT_W/r), cv=document.createElement('canvas'); cv.width=CROP_OUT_W; cv.height=oh;
+        const ctx=cv.getContext('2d',{willReadFrequently:true}); ctx.imageSmoothingQuality='high';
+        ctx.drawImage(im, sx, sy, sW, sH, 0, 0, CROP_OUT_W, oh);
+        const fx=Object.assign({p:'none',b:1,c:1,s:1}, st.fx||{}); if(!_fxIsNone(fx)) _fxApply(ctx, CROP_OUT_W, oh, fx);
+        if(st.ov && typeof _ovDraw==='function') _ovDraw(ctx, CROP_OUT_W, oh, st.ov);
+        if(selEdit[i]!==m) return;   // 그 사이 빠졌거나 바뀌었으면 그만
+        selImgs[i]=cv.toDataURL('image/jpeg',0.85); m.st=Object.assign({},st,{rk:_rkOfRatio(r)==='lock'?undefined:_rkOfRatio(r)});
+        _renderImgPreview();
+      }catch(e){} };
+      im.src=disp;
+    });
+  });
+}
 // '다음/완료' — 현재 사진 크롭 확정
 function cropConfirm(){
   const s=_cropState; if(!s) return;
   const out=_renderCropCanvas();
   if(!out){ toast('사진 편집에 실패했어요. 다시 시도해주세요.'); return; }
   const meta={src:s.orig, st:{rot:s.rot, fx:Object.assign({},s.fx), rk:s.rk==='lock'?undefined:s.rk, f:s.f, tx:s.tx/s.fw, ty:s.ty/s.fh, ov:(s.ov&&(s.ov.t||'').trim())?Object.assign({},s.ov):undefined}};
-  if(_cropCanPickRatio()){ const ch=Math.abs((_postRatio||1)-s.r)>0.001; _postRatio=s.r; if(ch && typeof _tcReflow==='function') _tcReflow(); }   // 첫 사진이 이 글의 비율을 정한다(카드도 따라감)
+  { const ch=Math.abs((_postRatio||1)-s.r)>0.001; _postRatio=s.r; if(ch){ if(typeof _tcReflow==='function') _tcReflow(); _cropRecutOthers(_cropEditIndex); } }   // 고른 비율이 이 글의 비율(다른 사진·카드도 따라감)
   if(_cropEditIndex>=0){                 // 재편집
     selImgs[_cropEditIndex]=out; selEdit[_cropEditIndex]=meta; _cropCommitted=true;
     _renderImgPreview(); _updateSubBtn();
