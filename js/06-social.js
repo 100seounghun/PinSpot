@@ -518,9 +518,8 @@ function _festHeroCss(){
     +'.hp-fest-hero.noimg .hfh-src{display:none}';
   document.head.appendChild(st);
 }
-// 사진을 다 넘긴 뒤 한 번 더 넘기면 홈페이지로(12-23 사용자 결정): 마지막 사진 오른쪽 끝에 작은 '홈페이지 ›' 표시,
-//  그 뒤에 좁은 칸 하나(.hfh-go). 손을 떼는 순간 그 칸으로 넘어와 있으면 홈페이지를 새 창으로 열고 마지막 사진으로 되돌린다.
-//  (손을 떼는 순간에 열어야 휴대폰이 '사용자가 누른 것'으로 보고 막지 않는다.) 홈페이지가 없으면 아무것도 붙이지 않는다.
+// 사진을 다 넘긴 뒤 한 번 더 넘기면 좁은 검은 칸(.hfh-go)이 보이고, 그 안의 [홈페이지 열기] 버튼을 누르면 홈페이지가 새 창으로
+//  (12-23 사용자 결정 — 넘기기만으로는 열지 않는다). 마지막 사진 오른쪽 끝에 작은 '›' 표시. 홈페이지가 없으면 아무것도 붙이지 않는다.
 function _heroGoAdd(sec, cid){
   if(!sec || !cid || typeof fetchEventLinks!=='function') return;
   const sc=sec.querySelector('.hfh-sc'); if(!sc || sc._go) return;
@@ -528,29 +527,25 @@ function _heroGoAdd(sec, cid){
     const u=(urls||[]).find(x=>/^https?:\/\//.test(x)); if(!u || sc._go) return;
     sc._go=u.replace(/^http:/,'https:');
     _heroGoCss();
-    sc.insertAdjacentHTML('beforeend',`<div class="hfh-go" onclick="event.stopPropagation();_heroGoOpen(this.parentElement)"><span>홈페이지<br>열기</span></div>`);
-    sc.addEventListener('touchend',()=>{ const go=sc.querySelector('.hfh-go'); if(!go) return;
-      const last=go.previousElementSibling; if(!last) return;
-      if(sc.scrollLeft > last.offsetLeft + go.offsetWidth*0.45){ _heroGoOpen(sc); } },{passive:true});
+    sc.insertAdjacentHTML('beforeend',`<div class="hfh-go"><button class="hfh-go-btn" onclick="event.stopPropagation();_heroGoOpen(this.closest('.hfh-sc'))">홈페이지<br>열기</button></div>`);
     _festHeroDots(sc);
   }).catch(()=>{});
 }
 function _heroGoMark(sc){
   sc.querySelectorAll('.hfh-sl .hfh-next').forEach(e=>e.remove());
   const go=sc.querySelector('.hfh-go'), last=go&&go.previousElementSibling; if(!last) return;
-  last.insertAdjacentHTML('beforeend','<span class="hfh-next">홈페이지 ›</span>');
+  last.insertAdjacentHTML('beforeend','<span class="hfh-next" aria-label="넘기면 홈페이지">›</span>');
 }
 function _heroGoOpen(sc){
   if(!sc || !sc._go) return;
   window.open(sc._go,'_blank','noopener');
-  const go=sc.querySelector('.hfh-go'), last=go&&go.previousElementSibling;
-  if(last) setTimeout(()=>sc.scrollTo({left:last.offsetLeft,behavior:'smooth'}),60);
 }
 function _heroGoCss(){
   if(document.getElementById('heroGoCss')) return;
   const st=document.createElement('style'); st.id='heroGoCss';
-  st.textContent='.hfh-go{flex:0 0 22%;min-width:0;height:100%;scroll-snap-align:end;display:flex;align-items:center;justify-content:center;background:#111;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:1.35;cursor:pointer}'
-    +'.hfh-next{position:absolute;right:10px;top:42%;transform:translateY(-50%);padding:5px 9px;border-radius:14px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:700;pointer-events:none;z-index:2}';
+  st.textContent='.hfh-go{flex:0 0 22%;min-width:0;height:100%;scroll-snap-align:end;display:flex;align-items:center;justify-content:center;background:#111;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:1.35}'
+    +'.hfh-go-btn{border:1.5px solid rgba(255,255,255,.85);background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:700;line-height:1.35;border-radius:12px;padding:8px 8px;cursor:pointer}'
+    +'.hfh-next{position:absolute;right:8px;top:42%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:26px;text-align:center;font-weight:700;pointer-events:none;z-index:2}';
   document.head.appendChild(st);
 }
 function _festHeroDots(el){
