@@ -416,7 +416,7 @@ function _mkHotSection(g, type){
   if(type==='hot'){
     head=`<div class="hp-sec-head">
       <span class="hp-tag hot">🔥 hot</span>
-      <span class="hp-sec-name">요새 뜨는 곳${g.name?` · ${esc(g.name)}`:''}<small>반경 ${fmtR(g.radius||HOT_RANGE_M)}</small></span>
+      <span class="hp-sec-name">요새 뜨는 곳<small>반경 ${fmtR(g.radius||HOT_RANGE_M)}</small></span>
       <span class="hp-act">활동 <b>+${fmtCount(g.act7||g.count||0)}</b></span>
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('hot','${g.key}')">${IC_MORE}</button>
     </div>`;
@@ -426,8 +426,8 @@ function _mkHotSection(g, type){
     const fGo=(_groupStats(g).saves||0)+((typeof _festIsSaved==='function'&&_festIsSaved(g))?1:0);
     head=`<div class="hp-sec-head">
       <span class="hp-tag fest">🎪 ${g.near?'내 주변 축제':'festival'}</span>
-      ${(!posts.length && ev.img)?`<span class="hp-sec-name hp-sec-when">${esc(_festWhen(ev))}</span>`:`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>`}
-      ${fGo?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
+      ${ev.img?(posts.length?`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}</span>`:'<span class="hp-sec-name"></span>'):`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>`}
+      ${(fGo&&!ev.img)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
       <button class="hp-more" aria-label="더보기" onclick="homeEnterSubMode('fest','${g.key}')">${IC_MORE}</button>
     </div>`;
   } else {
@@ -437,7 +437,7 @@ function _mkHotSection(g, type){
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">⭐ popular</span>
       ${(g.t100&&!posts.length&&g.tour&&g.tour.img)?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>${g.t100&&!g.count?'한국관광 100선':`게시물 ${g.count}개`}</small></span>`}
-      ${(pmN||!g.t100)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(pmN)}</span></span>`:''}
+      ${((pmN||!g.t100)&&!(g.t100&&g.tour&&g.tour.img))?`<span class="hp-stats"><span>${IC_PM}${fmtCount(pmN)}</span></span>`:''}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}</button>
     </div>`;
   }
@@ -449,7 +449,7 @@ function _mkHotSection(g, type){
   const fWhen = (type==='fest' && g.ev && g.ev.date) ? `<span class="hf-row"><b>기간</b>${esc(g.ev.date)}</span>` : '아직 글이 없어요';
   if(type==='fest' && (!posts.length || fImg)) _festHeroCss();
   let emptyRow = (type==='fest' && (!posts.length || fImg))
-    ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'축제')}</b><span class="hf-info">${fWhen}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
+    ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'축제')}</b><span class="hf-info">${fWhen}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>${_bunActs('fest',g)}`
             : `<div class="hp-fest-empty"><span class="hf-info">${fWhen}</span></div>`)
     : '';
   // 100선 명소에 글이 없으면: 관광공사 사진을 크게 + 위치·이용시간·쉬는 날(축제와 같은 모양, '첫 글 쓰기'는 뺌). 사진도 없으면 한 줄만.
@@ -457,7 +457,7 @@ function _mkHotSection(g, type){
   if(type==='popular' && g.t100 && (!posts.length || tImg)){
     _festHeroCss();
     const where=g.tour&&g.tour.addr ? `<span class="hf-row"><b>위치</b>${esc(g.tour.addr.split(' ').slice(0,3).join(' '))}</span>` : '<span class="hf-row">아직 글이 없어요</span>';
-    emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'명소')}</b><span class="hf-info">${where}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
+    emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'명소')}</b><span class="hf-info">${where}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>${_bunActs('popular',g)}`
       : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span></div>`;
   }
   const heroSlide = (posts.length && emptyRow.indexOf('hp-fest-hero')>=0) ? `<div class="hp-slide hp-hero-slide" data-pid="">${emptyRow}</div>` : '';
@@ -954,6 +954,23 @@ function festPinmark(btn,key){
   const g=_hotPlaceCache[key]; if(!g) return;
   const on=togglePlaceSave({placeId:null, lat:g.lat, lng:g.lng, name:g.name, cat:'축제'});
   _ihPmPaint(btn,on);
+}
+// 축제·100선 묶음 사진 아래 버튼 줄(12-23 사용자 결정 '다' — 글 버튼 줄과 같은 모양·자리): 댓글 n · 하트 n · 공유 · 핀마크 n.
+//  댓글·하트 수 = 그 묶음 글들을 합친 수(+ 내가 이 묶음에 누른 하트). 말풍선 = 묶음 더보기(글·댓글이 있는 곳)로, 핀마크 = 그 장소 핀마크.
+function _bunActs(type,g){
+  const ps=g.posts||[], nC=ps.reduce((n,p)=>n+_visCmts(p).length,0);
+  const liked=(S.g('bunLikes',[])||[]).includes(g.key), nL=ps.reduce((n,p)=>n+(p.likes||0),0);
+  const saved=_festIsSaved(g), base=(_groupStats(g).saves||0);
+  return `<div class="pc-acts hp-bacts"><button class="act-btn dt-cmt" onclick="event.stopPropagation();const m=this.closest('.hp-sec').querySelector('.hp-more');if(m)m.click()" aria-label="댓글 ${nC}개">${IC_CMT_ROUND}<span class="act-n">${_cntTxt(nC)}</span></button>`
+   +`<button class="act-btn${liked?' liked':''}" data-n="${nL}" onclick="_bunLike(this,'${g.key}',event)" aria-label="좋아요">${IC_HEART}<span class="act-n">${_cntTxt(nL+(liked?1:0))}</span></button>`
+   +`<button class="act-btn act-share" onclick="event.stopPropagation();${type==='fest'?'festShare':'popShare'}('${g.key}')" aria-label="공유">${IC_SHARE}</button>`
+   +`<button class="act-btn bm-btn${saved?' saved on':''}" data-n="${base}" onclick="event.stopPropagation();${type==='fest'?'festPinmark':'popPinmark'}(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(base+(saved?1:0))}</span></button></div>`;
+}
+function _bunLike(btn,key,ev){
+  if(ev) ev.stopPropagation();
+  let a=S.g('bunLikes',[])||[]; const on=!a.includes(key);
+  a=on?a.concat(key):a.filter(k=>k!==key); S.s('bunLikes',a);
+  btn.classList.toggle('liked',on); const sp=btn.querySelector('.act-n'); if(sp) sp.textContent=_cntTxt((+btn.dataset.n||0)+(on?1:0));
 }
 function festShare(key){ const g=_hotPlaceCache[key]; if(g) _sharePlace(g.name,g.lat,g.lng); }
 // 축제 기간 한 줄(12-16): '진행 중 · 12월 22일까지' / '3일 뒤 시작 · 12.20 – 12.22' / '오늘 마지막 날'. 날짜 정보가 없으면 빈 글자.
