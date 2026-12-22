@@ -1842,3 +1842,5 @@ body.uprof-open .tbar{z-index:830}
   font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:800;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;padding-bottom:0;-webkit-appearance:none}
 .tc-in::placeholder{color:var(--tcph,rgba(0,0,0,.38))}
 .tc-modal .tc-cols{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+/* 옆으로 넘기는 사진·묶음은 한 번에 한 장씩(12-23 사용자: 휙 넘기면 여러 장이 지나가 너무 빨랐다) */
+.pc-imgs-scroll .pc-img,.hp-slide,.hfh-sl,.hfh-go{scroll-snap-stop:always}
