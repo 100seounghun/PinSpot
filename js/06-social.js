@@ -397,7 +397,9 @@ function _mkHotSection(g, type){
   // 묶음에서는 사진 있는 글을 먼저(12-19 사용자 결정): 사람들은 사진을 보려고 옆으로 넘기는데, 사진 없는 글이 끼면 묶음 높이가
   //  줄었다 늘었다 해서 아래 글이 오르내린다. 사진 있는 글끼리·없는 글끼리의 순서(인기·최신)는 그대로 둔다.
   const _all=(g.posts||[]);
-  const posts=_all.filter(p=>_postImgs(p).length).concat(_all.filter(p=>!_postImgs(p).length)).slice(0,8);
+  // 축제·100선은 관광공사 사진을 맨 앞에 두고(글이 있어도) 그 뒤에 글 4개까지, 끝에 [홈페이지 열기](12-23 사용자 결정)
+  const _heroImg = (type==='fest' && g.ev && g.ev.img) ? g.ev.img : ((type==='popular' && g.t100 && g.tour && g.tour.img) ? g.tour.img : '');
+  const posts=_all.filter(p=>_postImgs(p).length).concat(_all.filter(p=>!_postImgs(p).length)).slice(0,_heroImg?4:8);
   if(posts[0]) sec.dataset.curPid=posts[0].id;
   let head;
   if(type==='hot'){
@@ -434,22 +436,26 @@ function _mkHotSection(g, type){
   const fImg = type==='fest' && g.ev && g.ev.img;
   // 기간은 받아오기를 기다리지 않고 바로 보인다(목록 자료에 이미 있음). 장소·시간·요금은 뒤에 채운다.
   const fWhen = (type==='fest' && g.ev && g.ev.date) ? `<span class="hf-row"><b>기간</b>${esc(g.ev.date)}</span>` : '아직 글이 없어요';
-  if(type==='fest' && !posts.length) _festHeroCss();
-  let emptyRow = (type==='fest' && !posts.length)
+  if(type==='fest' && (!posts.length || fImg)) _festHeroCss();
+  let emptyRow = (type==='fest' && (!posts.length || fImg))
     ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'축제')}</b><span class="hf-info">${fWhen}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
             : `<div class="hp-fest-empty"><span class="hf-info">${fWhen}</span></div>`)
     : '';
   // 100선 명소에 글이 없으면: 관광공사 사진을 크게 + 위치·이용시간·쉬는 날(축제와 같은 모양, '첫 글 쓰기'는 뺌). 사진도 없으면 한 줄만.
-  const tImg = type==='popular' && g.t100 && !posts.length && g.tour && g.tour.img;
-  if(type==='popular' && g.t100 && !posts.length){
+  const tImg = type==='popular' && g.t100 && g.tour && g.tour.img;
+  if(type==='popular' && g.t100 && (!posts.length || tImg)){
     _festHeroCss();
     const where=g.tour&&g.tour.addr ? `<span class="hf-row"><b>위치</b>${esc(g.tour.addr.split(' ').slice(0,3).join(' '))}</span>` : '<span class="hf-row">아직 글이 없어요</span>';
     emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'명소')}</b><span class="hf-info">${where}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
       : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span></div>`;
   }
-  sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
+  const heroSlide = (posts.length && emptyRow.indexOf('hp-fest-hero')>=0) ? `<div class="hp-slide hp-hero-slide" data-pid="">${emptyRow}</div>` : '';
+  if(heroSlide){ emptyRow=''; sec.classList.add('has-hero'); }
+  const nSl=posts.length+(heroSlide?1:0);
+  const dotsAll=Array.from({length:nSl},(_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
+  sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${heroSlide}${slides}</div>${nSl>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${nSl>1?`<div class="hp-dots">${dotsAll}</div>`:''}`;
   // 글이 없는 축제: '아직 글이 없어요' 자리에 장소·시간·요금 세 줄(관광공사 자료)을 채운다. 못 받으면 원래 글자 그대로.
-  if(type==='fest' && !posts.length && g.ev && g.ev.contentid){
+  if(type==='fest' && (!posts.length || fImg) && g.ev && g.ev.contentid){
     _festIntro(g.ev.contentid).then(d=>{
       const box=sec.querySelector('.hf-info'); if(!box || !d) return;
       const rows=[['기간',g.ev.date],['장소',d.place],['시간',d.time],['요금',d.fee]].filter(r=>r[1]);
@@ -480,7 +486,7 @@ function _mkHotSection(g, type){
     }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.tour.cid, g.name));
   }
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
-  sec.querySelectorAll('.hp-slide').forEach((sl,i)=>{
+  sec.querySelectorAll('.hp-slide:not(.hp-hero-slide)').forEach((sl,i)=>{
     const card=mkCard(posts[i]); delete card.dataset.lat; delete card.dataset.lng;
     sl.appendChild(card);
   });
@@ -503,7 +509,7 @@ function _hpEdgeSwipe(sc){
   if(sc._edge) return; sc._edge=1;
   let st=null;
   sc.addEventListener('touchstart',e=>{
-    const inner=e.target.closest&&e.target.closest('.pc-imgs-scroll'); const t=e.touches[0];
+    const inner=e.target.closest&&e.target.closest('.pc-imgs-scroll,.hfh-sc'); const t=e.touches[0];
     if(!inner || !sc.contains(inner) || !t){ st=null; return; }
     const max=inner.scrollWidth-inner.clientWidth, w=sc.clientWidth||1;
     st={x:t.clientX,y:t.clientY,end:inner.scrollLeft>=max-2,start:inner.scrollLeft<=2,i:Math.round(sc.scrollLeft/w)};
@@ -547,13 +553,14 @@ function _festHeroCss(){
 //  관광공사 자료에 홈페이지가 없거나 못 받아 오면 같은 칸에 [검색해 보기](네이버에서 그 이름 검색)를 둔다(12-23 — 아차산 해맞이축제처럼 홈페이지가 비어 있는 곳).
 function _heroGoAdd(sec, cid, name){
   if(!sec) return;
-  const sc=sec.querySelector('.hfh-sc'); if(!sc || sc._go) return;
+  // 글이 있는 묶음이면 끝 칸은 글 뒤(묶음 줄 맨 끝), 글이 없으면 사진 줄 맨 끝
+  const sc=sec.querySelector('.hp-cards')||sec.querySelector('.hfh-sc'); if(!sc || sc._go) return;
   const put=(url,label)=>{
     if(sc._go) return;
     sc._go=url;
     _heroGoCss();
-    sc.insertAdjacentHTML('beforeend',`<div class="hfh-go"><button class="hfh-go-btn" onclick="event.stopPropagation();_heroGoOpen(this.closest('.hfh-sc'))">${label}</button></div>`);
-    _festHeroDots(sc);
+    sc.insertAdjacentHTML('beforeend',`<div class="hfh-go"><button class="hfh-go-btn" onclick="event.stopPropagation();_heroGoOpen(this.closest('.hfh-sc,.hp-cards'))">${label}</button></div>`);
+    if(sc.classList.contains('hfh-sc')) _festHeroDots(sc); else _heroGoMark(sc);
   };
   const search=()=>{ if(name) put('https://search.naver.com/search.naver?query='+encodeURIComponent(name),'검색해<br>보기'); };
   if(!cid || typeof fetchEventLinks!=='function'){ search(); return; }
@@ -563,7 +570,7 @@ function _heroGoAdd(sec, cid, name){
   }).catch(search);
 }
 function _heroGoMark(sc){
-  sc.querySelectorAll('.hfh-sl .hfh-next').forEach(e=>e.remove());
+  sc.querySelectorAll('.hfh-next').forEach(e=>e.remove());
   const go=sc.querySelector('.hfh-go'), last=go&&go.previousElementSibling; if(!last) return;
   last.insertAdjacentHTML('beforeend','<span class="hfh-next" aria-label="넘기면 홈페이지">›</span>');
 }
@@ -575,6 +582,8 @@ function _heroGoCss(){
   if(document.getElementById('heroGoCss')) return;
   const st=document.createElement('style'); st.id='heroGoCss';
   st.textContent='.hfh-go{flex:0 0 22%;min-width:0;height:100%;scroll-snap-align:end;display:flex;align-items:center;justify-content:center;background:#111;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:1.35}'
+    +'.hp-cards>.hfh-go{flex:0 0 22%;align-self:stretch;height:auto}.hp-slide{position:relative}'
+    +'.hp-hero-slide .hp-dots.fh{position:absolute;left:0;right:0;bottom:8px;margin:0;z-index:2}.hp-cards .hfh-sc{overscroll-behavior-x:contain}'
     +'.hfh-go-btn{border:1.5px solid rgba(255,255,255,.85);background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:700;line-height:1.35;border-radius:12px;padding:8px 8px;cursor:pointer}'
     +'.hfh-next{position:absolute;right:8px;top:42%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:26px;text-align:center;font-weight:700;pointer-events:none;z-index:2}';
   document.head.appendChild(st);
@@ -636,7 +645,7 @@ let _hpScrollT=null;
 function _hpCardsScroll(el){
   const w=el.clientWidth||1, i=Math.max(0,Math.min(el.children.length-1,Math.round(el.scrollLeft/w)));
   const sec=el.closest('.hp-sec'); if(!sec) return;
-  sec.querySelectorAll('.hp-dots .hpd').forEach((d,j)=>d.classList.toggle('on',j===i));
+  sec.querySelectorAll('.hp-dots:not(.fh) .hpd').forEach((d,j)=>d.classList.toggle('on',j===i));
   _hpFitH(el,i);
   const slide=el.children[i]; if(!slide) return;
   if(sec.dataset.curPid===slide.dataset.pid) return;
