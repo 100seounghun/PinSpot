@@ -230,9 +230,10 @@ const IC_CMT_ROUND='<svg class="ic ic-cmt" viewBox="0 0 24 24"><path d="M12 3.5a
 function _postActionsHtml(p, withPrev){
   const liked=p.likedBy&&p.likedBy.includes(ME.id), nC=(p.cmts||[]).length;
   const nS=(typeof _postSaves==='function')?_postSaves(p):0;
-  // 피드 카드에선 버튼 줄 왼쪽 빈 곳에 댓글 한 줄 미리보기(누르면 그 자리에서 펼침) — 12-22 사용자. 상세 창엔 없음
+  // 피드 카드에선 버튼 줄 왼쪽 빈 곳에 댓글 한 줄 미리보기 — 12-22 사용자. 상세 창엔 없음
   const top=withPrev?_topComment(p):null;
-  const prev=top?`<button class="pc-prev" onclick="_postCmtsOpen(this,event)" aria-label="댓글 펼치기"><b>${esc(top.uname||'')}</b>${esc((top.txt||'').replace(/\s+/g,' '))}</button>`:'';
+  // 미리보기는 보여 주기만 한다(12-23 사용자: 누르면 아무 일 없음 — 댓글을 다 보려면 말풍선)
+  const prev=top?`<span class="pc-prev"><b>${esc(top.uname||'')}</b>${esc((top.txt||'').replace(/\s+/g,' '))}</span>`:'';
   // 순서(12-22 사용자): 댓글 · 좋아요 · 공유 · 저장 — 모두 오른쪽 끝. 모먼트는 저장 없음
   return `${prev}<button class="act-btn dt-cmt" onclick="_postCmtTap('${p.id}',this,event)" aria-label="댓글 ${nC}개">
         ${IC_CMT_ROUND}<span class="act-n">${_cntTxt(nC)}</span>

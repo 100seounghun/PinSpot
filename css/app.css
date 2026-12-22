@@ -1834,3 +1834,4 @@ body.uprof-open .tbar{z-index:830}
 .pc-acts .pc-prev b{font-weight:700;margin-right:6px}
 .post-card:has(.pc-cmts) .pc-acts .pc-prev{visibility:hidden}
 #mo-detail .pc-acts .pc-prev{display:none}
+.pc-acts .pc-prev{cursor:default;pointer-events:none}
