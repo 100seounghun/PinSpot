@@ -223,18 +223,29 @@ const IC_PINDROP='<svg class="ic ic-pin" viewBox="0 0 24 28"><path d="M12 1C6 1 
 // 동그라미 말풍선(댓글) — 메시지(네모 말풍선)와 구분
 const IC_CMT_ROUND='<svg class="ic ic-cmt" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 1 0 17c-1.3 0-2.5-.3-3.6-.8L4 21l1.4-4.2A8.5 8.5 0 0 1 12 3.5Z"/></svg>';
 // 헤더 우측 액션(SVG 스펙 순서): 저장 · 공유 · 좋아요 n
+// 글 버튼 줄(12-22 사용자 결정): 사진 바로 아래(사진 없으면 글 아래) 한 줄 — 좋아요 n · 댓글 n · 공유 …… 저장 n(오른쪽 끝).
+//  게시물 상세 창도 같은 줄을 쓴다. 모먼트는 저장 없음.
 function _postActionsHtml(p){
-  const liked=p.likedBy&&p.likedBy.includes(ME.id);
-  // 모먼트는 저장 없음(24시간 뒤 사라지는 글이라 '저장 = 장소 저장'이 헷갈림, 2026-12-15 결정)
-  return `${p.kind==='moment'?'':`<button class="act-btn bm-btn${_postBookmarkOn(p)?' saved':''}" data-pid="${p.id}" onclick="postBookmarkTap('${p.id}',event)" aria-label="저장">
-        ${IC_BM}
-      </button>`}
+  const liked=p.likedBy&&p.likedBy.includes(ME.id), nC=(p.cmts||[]).length;
+  const nS=(typeof _postSaves==='function')?_postSaves(p):0;
+  return `<button class="act-btn${liked?' liked':''}" onclick="toggleLike('${p.id}',event)" aria-label="좋아요">
+        ${IC_HEART}<span class="act-n">${_cntTxt(p.likes)}</span>
+      </button>
+      <button class="act-btn dt-cmt" onclick="_postCmtTap('${p.id}',this,event)" aria-label="댓글 ${nC}개">
+        ${IC_CMT_ROUND}<span class="act-n">${_cntTxt(nC)}</span>
+      </button>
       <button class="act-btn act-share" onclick="sharePost('${p.id}',event)" aria-label="공유">
         ${IC_SHARE}
       </button>
-      <button class="act-btn${liked?' liked':''}" onclick="toggleLike('${p.id}',event)" aria-label="좋아요">
-        ${IC_HEART}<span class="act-n">${fmtCount(p.likes||0)}</span>
-      </button>`;
+      ${p.kind==='moment'?'':`<button class="act-btn bm-btn${_postBookmarkOn(p)?' saved':''}" data-pid="${p.id}" onclick="postBookmarkTap('${p.id}',event)" aria-label="저장">
+        ${IC_BM}<span class="act-n bm-n">${_cntTxt(nS)}</span>
+      </button>`}`;
+}
+const _cntTxt=n=>(n>0?fmtCount(n):'');   // 0은 숫자를 비운다(12-22)
+function _postCmtTap(id,btn,ev){
+  if(ev) ev.stopPropagation();
+  if(btn.closest('#mo-detail')){ const i=document.getElementById('dtCmtInp'); if(i) i.focus(); return; }
+  openCmt(id);
 }
 // 푸터: 댓글(동그라미 말풍선 + 인기/최상단 댓글 미리보기) ............ 👁 조회수
 function _topComment(p){
@@ -252,24 +263,42 @@ function _postFootHtml(p){
         ${IC_EYE}<span class="act-n">${_fmtViews(p.views||0)}</span>
       </span>`;
 }
-// 글: 사진 있는 글은 첫 줄, 사진 없는 글은 세 줄까지 + 오른쪽 더보기(12-22 사용자 결정).
-//  더보기(또는 접힌 글)를 누르면 그 자리에서 펼친다 — 새 창을 띄우지 않는다. 펼친 글을 누르면 게시물 상세 창(댓글).
+// 글(12-22 사용자 결정): 사진 있는 글은 첫 줄, 사진 없는 글은 사진 한 장 높이만큼(카드 폭과 같은 높이)까지 보여 준다.
+//  그보다 길 때만 '더보기'. 진짜로 넘치는지는 화면에 그린 뒤 잰다(_postBodyFit) — 다 들어가면 더보기를 지운다.
+//  더보기(또는 접힌 글)를 누르면 그 자리에서 글 전체와 댓글이 펼쳐진다(_postBodyOpen, 새 창 없음).
+//  펼친 글을 누르면 게시물 상세 창.
 function _postBodyHtml(p){
   const t=(p.txt||'').trim(); if(!t) return '';
-  const many=_postImgs(p).length>0;
+  const photo=_postImgs(p).length>0;
   const nl=(t.match(/\n/g)||[]).length;
-  const long = many ? (t.length>26 || nl>0) : (t.length>60 || nl>2);
+  const maybe = photo ? (t.length>14 || nl>0) : (t.length>120 || nl>4);
   // 글만 쓴 모먼트(p.tcard)는 글이 카드 그림 안에 있으니 피드에선 글 줄을 숨기고, 상세 창에서만 보인다(12-22)
-  return `<div class="pc-body${long?' clamp':''}${many?'':' clamp3'}${p.tcard?' tc-hide':''}" onclick="_postBodyTap(this,event,'${p.id}')"><div class="pc-txt">${esc(t)}</div>${long?`<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>`:''}</div>`;
+  return `<div class="pc-body${maybe?' clamp':''}${photo?'':' clampsq'}${p.tcard?' tc-hide':''}" onclick="_postBodyTap(this,event,'${p.id}')"><div class="pc-txt">${esc(t)}</div>${maybe?`<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>`:''}</div>`;
+}
+function _postBodyFit(b){
+  if(!b || !b.classList.contains('clamp') || b.closest('#mo-detail')) return;
+  const t=b.querySelector('.pc-txt'); if(!t || !t.clientHeight) return;   // 아직 화면에 없음 → 그대로 둔다
+  if(t.scrollHeight<=t.clientHeight+2){ b.classList.remove('clamp'); const m=b.querySelector('.pc-more'); if(m) m.remove(); }
 }
 function _postBodyTap(b,ev,id){
   if(b.closest('#mo-detail')) return;
   if(b.classList.contains('clamp')){ _postBodyOpen(b); return; }
   openDetail(id);
 }
+const CMT_INLINE_MAX=5;
 function _postBodyOpen(b){
   b.classList.remove('clamp');
   const m=b.querySelector('.pc-more'); if(m) m.remove();
+  const card=b.closest('.post-card'); if(!card || card.closest('#mo-detail')) return;
+  const pid=card.dataset.pid||card.id.replace(/^pc-/,'');
+  const p=S.posts().find(x=>x.id===pid); if(!p) return;
+  card.querySelectorAll('.pc-foot,.pc-cmts').forEach(e=>e.remove());
+  const cs=(p.cmts||[]).slice().sort((x,y)=>x.ts-y.ts);
+  const box=document.createElement('div'); box.className='pc-cmts';
+  box.innerHTML=cs.slice(0,CMT_INLINE_MAX).map(c=>`<div class="pcc-row"><b onclick="event.stopPropagation();openUserProf('${c.uid}')">${esc(c.uname||'')}</b>${c.here?'<span class="here-badge sm">체크인</span>':''} ${esc(c.txt||'')}</div>`).join('')
+    + (cs.length>CMT_INLINE_MAX ? `<button class="pcc-all" onclick="event.stopPropagation();openDetail('${pid}')">댓글 ${cs.length}개 모두 보기</button>`
+                               : `<button class="pcc-all" onclick="event.stopPropagation();openCmt('${pid}')">${cs.length?'댓글 달기':'첫 댓글 달기'}</button>`);
+  card.appendChild(box);
 }
 function togglePostBody(btn,ev){
   if(ev) ev.stopPropagation();
@@ -451,16 +480,17 @@ function mkCard(p, opts){
           <div class="pc-sub"><span class="pc-time" data-ts="${p.ts}">${fmtTime(p.ts)}</span></div>
         </div>
       </div>
-      <div class="pc-acts">${_postActionsHtml(p)}</div>
     </div>
     ${_postBodyHtml(p)}
     ${liveMoment?_moBarHtml(p.ts):''}
     ${_postImgsHtml(p)}
+    <div class="pc-acts">${_postActionsHtml(p)}</div>
     <div class="pc-foot">
       ${_postFootHtml(p)}
     </div>`;
   // 신고·차단·삭제(⋯)는 헤더에 두지 않고(스펙에 없음) 카드 길게 누르기로 연다.
   _bindLongPress(el, ()=>openPostMenu(p.id));
+  requestAnimationFrame(()=>_postBodyFit(el.querySelector('.pc-body')));   // 글이 다 들어가면 더보기를 지운다
   // 작성자·시간 옆에 장소명 표시. 저장된 p.place가 있으면 그대로, 없으면 좌표 → 동네 이름으로 대체.
   const sub=el.querySelector('.pc-sub');
   if(p.place && _isAddrName(p.place)){ const dg=_dongFromAddr(p.place); if(dg) p={...p, _locLabel:dg}; }

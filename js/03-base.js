@@ -376,7 +376,8 @@ function _postBookmarkOn(p){
 function _refreshBookmarkBtns(id){
   const p=S.posts().find(x=>x.id===id); if(!p) return;
   const on=_postBookmarkOn(p);
-  document.querySelectorAll('.bm-btn[data-pid="'+id+'"]').forEach(b=>b.classList.toggle('saved',on));
+  const n=(typeof _postSaves==='function')?_postSaves(p):0;
+  document.querySelectorAll('.bm-btn[data-pid="'+id+'"]').forEach(b=>{ b.classList.toggle('saved',on); const c=b.querySelector('.bm-n'); if(c) c.textContent=_cntTxt(n); });
 }
 // 버튼에 짧은 팝 애니메이션 — 눌렀을 때 반응이 확실히 보이도록.
 function _pulseBookmarkBtns(id){

@@ -18,28 +18,8 @@ function openDetail(id, rerender){
   body.innerHTML='';
   const card=mkCard(p,{showLoc:true});   // 상세엔 지도가 없으니 위치 줄을 보여준다
   const pb=card.querySelector('.pc-body'); if(pb){ pb.classList.remove('clamp'); const m=pb.querySelector('.pc-more'); if(m) m.remove(); }   // 상세에선 글 전체
-  // 상세 창 모양(12-19 사용자 결정): 위 오른쪽의 저장·공유·좋아요를 사진 아래 한 줄로 내리고 숫자를 함께 보여준다.
-  //  사진 아래 댓글 한 줄 미리보기는 아래 댓글 목록과 겹쳐서 상세에서는 없앤다.
-  const acts=card.querySelector('.pc-acts'), foot=card.querySelector('.pc-foot');
-  if(acts){
-    const row=document.createElement('div'); row.className='dt-acts';
-    const nC=(p.cmts||[]).length;
-    const cb=document.createElement('button'); cb.className='act-btn dt-cmt'; cb.setAttribute('aria-label','댓글 '+nC+'개');
-    cb.innerHTML=`${IC_CMT_ROUND}<span class="act-n">${fmtCount(nC)}</span>`;
-    cb.onclick=e=>{ e.stopPropagation(); const i=document.getElementById('dtCmtInp'); if(i) i.focus(); };
-    [...acts.children].forEach(b=>row.appendChild(b));   // 저장·공유·좋아요 버튼을 그대로 옮긴다(누르면 하는 일은 같다)
-    const like=row.querySelector('.ic-heart'); if(like) row.insertBefore(like.closest('.act-btn'), row.firstChild);
-    row.insertBefore(cb, row.children[1]||null);
-    const bm=row.querySelector('.bm-btn');
-    if(bm){
-      const n=document.createElement('span'); n.className='act-n'; bm.appendChild(n);
-      const upd=()=>{ const q=S.posts().find(x=>x.id===p.id)||p; n.textContent=fmtCount(typeof _postSaves==='function'?_postSaves(q):0); };
-      upd(); bm.addEventListener('click',()=>setTimeout(upd,0));
-      row.appendChild(bm);   // 저장은 줄 오른쪽 끝(12-19 규칙)
-    }
-    acts.remove();
-    (foot||card.lastElementChild).before(row);
-  }
+  // 상세 창도 피드 카드와 같은 버튼 줄(사진 아래 좋아요·댓글·공유 … 저장, 12-22). 사진 아래 댓글 한 줄 미리보기는 아래 댓글 목록과 겹쳐 없앤다.
+  const foot=card.querySelector('.pc-foot');
   if(foot) foot.remove();
   body.appendChild(card);
   const ch=document.createElement('div');

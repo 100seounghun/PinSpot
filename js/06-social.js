@@ -40,7 +40,7 @@ function toggleLike(id,ev){
   document.querySelectorAll('[id="pc-'+id+'"] .act-btn .ic-heart').forEach(ic=>{
     const b=ic.closest('.act-btn');
     b.className='act-btn'+(liked?' liked':'');
-    b.innerHTML=`${IC_HEART}<span class="act-n">${fmtCount(p.likes||0)}</span>`;
+    b.innerHTML=`${IC_HEART}<span class="act-n">${_cntTxt(p.likes)}</span>`;
   });
 }
 // 길게 누르기(0.5초) — 카드 ⋯ 메뉴 등. 스크롤/드래그 중이면 취소.

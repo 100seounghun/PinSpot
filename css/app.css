@@ -1783,5 +1783,34 @@ body.uprof-open .tbar{z-index:830}
 .tc-opts [data-k="fs"][data-v="s"]{font-size:11px}
 .tc-opts [data-k="fs"][data-v="l"]{font-size:16px}
 
-/* 사진 없는 글은 세 줄까지 보인다(12-22 사용자 결정, _postBodyHtml) */
-.pc-body.clamp.clamp3 .pc-txt{-webkit-line-clamp:3;white-space:pre-wrap}
+
+/* ── 12-22 사용자 결정: 글 카드 ──
+   사진 없는 글은 사진 한 장 높이(카드 폭)까지 글을 보여 주고, 넘치면 더보기(_postBodyFit이 실제로 넘치는지 잰다) */
+.pc-body.clamp.clampsq .pc-txt{display:block;-webkit-line-clamp:unset;white-space:pre-wrap;max-height:min(100vw,480px);overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 48px),transparent);mask-image:linear-gradient(#000 calc(100% - 48px),transparent)}
+.pc-body.clampsq{flex-direction:column;gap:2px}
+.pc-body.clampsq .pc-more{padding:0}
+/* 하트·댓글·공유 …… 저장 버튼 줄은 사진 바로 아래(사진 없으면 글 아래), 전보다 조금 작게. 상세 창도 같은 줄 */
+.post-card .pc-acts{display:flex;align-items:center;gap:14px;margin:0;padding:8px 16px 4px}
+.post-card .pc-acts .act-btn{padding:4px 0;color:var(--text);gap:5px}
+.post-card .pc-acts .act-btn .ic{width:22px;height:22px;stroke-width:1.9}
+.post-card .pc-acts .act-btn .act-n{font-size:14px;font-weight:700}
+.post-card .pc-acts .bm-btn{margin-left:auto}
+.post-card .pc-acts .act-btn.liked{color:var(--red)}
+.post-card .pc-acts .bm-btn.saved{color:var(--text)}
+.post-card .pc-acts .bm-btn.saved .ic-bm{fill:var(--text);stroke:var(--text)}
+/* 더보기로 펼친 글 아래 댓글(새 창 없이 카드 안에서) */
+.pc-cmts{padding:2px 16px 10px;display:flex;flex-direction:column;gap:6px}
+.pcc-row{font-size:15px;line-height:1.45;color:var(--text);word-break:break-word}
+.pcc-row b{font-weight:700;margin-right:4px;cursor:pointer}
+.pcc-all{align-self:flex-start;border:none;background:none;padding:2px 0;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
+/* 장소·축제 머리의 핀마크·공유 버튼도 글 버튼과 같은 굵기·크기 */
+.ih-st{color:var(--text);font-size:14px;gap:5px}
+.ih-st .ic,.ih-st .ic-pm{width:22px;height:22px}
+.ih-st .ic{stroke-width:1.9}
+.ih-st .ic-pm .pm-h,.ih-pm .ic-pm path:first-child{stroke-width:1.9}
+.ih-pm.on .ic-pm .pm-h{fill:var(--text);stroke:var(--text)}
+/* 프로필 사진: 동그라미 대신 모서리가 둥근 네모(12-22 사용자 결정) */
+.av,.av img{border-radius:32%}
+#ivAvatar{border-radius:32%}
+.post-card .pc-head{padding-right:16px}
