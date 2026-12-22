@@ -425,13 +425,22 @@ function _t100Resolve(e){
 }
 // base 근처 100선 중 k개를 묶음(g)으로. 가까운 6곳 안에서 새로고침마다 바뀌게 고른다(_feedMixSeed).
 //  maxM: 이 거리 안만(지역 피드). skip(g): 이미 다른 묶음(인기 명소·축제)이 있는 곳 빼기.
-function _t100Groups(base, k, maxM, skip){
+function _t100Groups(base, k, maxM, skip, homeR){
   if(!base || !_validLatLng(base.lat,base.lng) || k<=0) return [];
   const pos=e=>{ const d=_t100Data(e); return (d&&d.cid)?{lat:d.lat,lng:d.lng}:{lat:e.lat,lng:e.lng}; };
-  let near=TOUR100.map(e=>({e, d:dist(base.lat,base.lng,pos(e).lat,pos(e).lng)})).filter(o=>!maxM||o.d<=maxM).sort((a,b)=>a.d-b.d).slice(0,6);
-  near.forEach(o=>{ if(!_t100Data(o.e)) _t100Resolve(o.e); });
   let x=((_feedMixSeed||1)^0x5bd1e995)>>>0||1; const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
-  near=near.map(o=>({o, k:rnd()*(1+o.d/50000)})).sort((a,b)=>a.k-b.k).map(z=>z.o);   // 가까울수록 앞에 올 확률이 높게
+  let all=TOUR100.map(e=>({e, d:dist(base.lat,base.lng,pos(e).lat,pos(e).lng)}));
+  let near;
+  if(homeR){
+    // 홈(12-22 사용자 결정): 내가 정한 반경 안 100선 먼저, 없으면 전국에서 무작위.
+    const inR=all.filter(o=>o.d<=homeR+o.e.r);
+    near = inR.length ? inR.sort((a,b)=>a.d-b.d) : all.map(o=>({o,k:rnd()})).sort((a,b)=>a.k-b.k).map(z=>z.o);
+    near=near.slice(0,6);
+  } else {
+    near=all.filter(o=>!maxM||o.d<=maxM).sort((a,b)=>a.d-b.d).slice(0,6);
+    near=near.map(o=>({o, k:rnd()*(1+o.d/50000)})).sort((a,b)=>a.k-b.k).map(z=>z.o);   // 가까울수록 앞에 올 확률이 높게
+  }
+  near.forEach(o=>{ if(!_t100Data(o.e)) _t100Resolve(o.e); });
   const now=Date.now(), out=[];
   for(const o of near){
     if(out.length>=k) break;

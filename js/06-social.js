@@ -626,7 +626,7 @@ function renderNewsFeed(targetEl, opts){
   //  묶음 하나 = 장소 하나. 인기 명소·축제가 이미 있는 곳은 겹치지 않게 뺀다.
   if(!catKeep){
     const near=(g,list)=>list.some(o=>dist(o.lat,o.lng,g.lat,g.lng)<=Math.max(g.r||0,300));
-    const t=_t100Groups(fBase, popular.length?1:2, RG?RG.radius*1.5:0, g=>near(g,popular)||near(g,fests));
+    const t=_t100Groups(fBase, popular.length?1:2, RG?RG.radius*1.5:0, g=>near(g,popular)||near(g,fests), RG?0:RADIUS);
     if(!RG) t.forEach(g=>{ g.inRad=inRad(g); });
     if(t.length) popular=popular.slice(0,2-t.length).concat(t);
   }
@@ -723,7 +723,7 @@ function _feedMoreSetup(feed, st){
     const dB=g=>B?dist(B.lat,B.lng,g.lat,g.lng):0;
     const ok=g=>g && !st.usedSec.has(g.key) && (!st.RG || st.inRegionG(g));
     try{ _computeHotPlaces().filter(ok).forEach(g=>secs.push({type:'popular', data:g})); }catch(e){}
-    try{ _t100Groups(st.fBase, 6, st.RG?st.RG.radius*1.5:0, g=>!ok(g)).forEach(g=>secs.push({type:'popular', data:g})); }catch(e){}
+    try{ _t100Groups(st.fBase, 6, st.RG?st.RG.radius*1.5:0, g=>!ok(g), st.RG?0:RADIUS).forEach(g=>secs.push({type:'popular', data:g})); }catch(e){}
     try{ _computeTrending().filter(ok).forEach(g=>secs.push({type:'hot', data:g})); }catch(e){}
     if(!st.noFest) try{ _computeFestivals(st.fBase, st.RG?st.RG.radius*1.5:Infinity, {limit:12}).filter(ok).forEach(g=>secs.push({type:'fest', data:g})); }catch(e){}
     const seenK=new Set(); secs=secs.filter(s=>!seenK.has(s.data.key) && seenK.add(s.data.key));
