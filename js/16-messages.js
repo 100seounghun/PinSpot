@@ -188,3 +188,28 @@ window.addEventListener('popstate', e=>{
     }
   },0);
 });
+
+// ── 새 버전 저절로 받기(12-23 고장 수정) ──
+// 실제 주소(GitHub Pages)는 휴대폰에 화면을 최대 10분 넣어 두게 해서, 올린 지 몇 분이 지나도 예전 판이 보였다.
+// 앱을 열 때와 다른 앱에 갔다 돌아올 때 서버의 버전 시각(#appVer)을 새로 받아 비교하고,
+// 다르면 새 주소로 다시 연다(글을 쓰는 중이거나 창이 열려 있으면 알림만). 같은 버전으로 두 번 다시 열지는 않는다.
+function _verCheck(){
+  try{
+    if(!/github\.io$/.test(location.hostname)) return;          // 실제 주소에서만(미리보기·내 컴퓨터 제외)
+    const cur=(document.getElementById('appVer')||{}).textContent||''; if(!cur) return;
+    fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(h=>{
+      const m=h&&h.match(/id="appVer"[^>]*>([^<]*)/); if(!m) return;
+      const nv=m[1].trim(); if(!nv || nv===cur.trim()) return;
+      if(sessionStorage.getItem('verTried')===nv) return;
+      const busy=(typeof CURTAB!=='undefined'&&CURTAB==='post') || document.querySelector('.overlay.on');
+      if(busy){ if(typeof toast==='function') toast('새 버전이 있어요 · 앱을 다시 열면 바뀌어요'); return; }
+      sessionStorage.setItem('verTried',nv);
+      location.replace(location.pathname+'?r='+Date.now()+location.hash);
+    }).catch(()=>{});
+  }catch(e){}
+}
+(function(){
+  try{ const u=new URL(location.href); if(u.searchParams.has('r')){ u.searchParams.delete('r'); history.replaceState(history.state,'',u.pathname+(u.search||'')+u.hash); } }catch(e){}
+  setTimeout(_verCheck,2500);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) _verCheck(); });
+})();
