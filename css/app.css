@@ -1824,3 +1824,8 @@ body.uprof-open .tbar{z-index:830}
 /* 글 버튼 줄: 버튼 전부 오른쪽 끝에 모아서 ♡·댓글·공유·저장(12-22 사용자). 모먼트는 저장 버튼이 원래 없음 */
 .pc-acts,.dt-acts,#mo-detail .dt-acts{justify-content:flex-end}
 .pc-acts .act-btn,.dt-acts .act-btn,.post-card .pc-acts .bm-btn,#mo-detail .dt-acts .bm-btn,#mo-detail .pc-acts .bm-btn{margin-left:0}
+
+/* 검색 지역 피드·장소 화면 지도 손잡이(12-22 사용자: 홈처럼 높낮이 조절) — 높이는 손잡이가 정한 --gh */
+#s-search.has-place .srch-map-wrap,#s-place .srch-map-wrap{flex:0 0 var(--gh,240px);height:var(--gh,240px)}
+#s-search:not(.has-place) .map-grip{display:none}
+#srchMapWrap.grip-drag,#placeMapWrap.grip-drag{transition:none}

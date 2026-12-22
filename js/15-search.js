@@ -243,8 +243,8 @@ function pickSrchAc(i){
 }
 // 지역 검색 확정 → 지역 중심을 카카오로 찾아 홈 같은 지역 피드를 연다
 function _openRegionFeed(it){
-  // 지역 범위는 홈과 같은 100m/1km/10km(12-21 사용자 결정). 처음엔 시·군·도처럼 넓은 이름이면 10km, 동·역·거리는 1km.
-  const r0=/(시|군|도)$/.test((it.region||'').trim())?10000:1000;
+  // 지역 범위는 홈과 같은 100m/1km/10km. 처음 범위는 어느 지역이든 10km(12-22 사용자 결정 — 예전 '동·역은 1km'는 없앰).
+  const r0=10000;
   const open=c=>_renderSearchRegion({name:it.region, lat:c.lat, lng:c.lng, cat:it.cat||null, radius:r0, key:'rg:'+it.region, mode:it.mode||null, one:it.one||null});
   if(it.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===it.one); if(ev){ open({lat:ev.lat,lng:ev.lng}); return; } }
   const c=_regionPt[it.region];

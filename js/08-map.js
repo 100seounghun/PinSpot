@@ -1856,12 +1856,15 @@ const _GRIPS={
   home:{wrap:'homeMapWrap', key:'homeMapH', def:_GRIP_DEF, map:()=>homeMapObj},
   prof:{wrap:'profMapWrap', key:'profMapH', def:252, map:()=>profMapObj},
   uprof:{wrap:'uprofMapWrap', key:'profMapH', def:200, map:()=>uprofMapObj},
+  // 검색 지역 피드·장소 화면 지도도 홈처럼(12-22 사용자). 검색 첫 화면은 지도가 화면 가득이라 높이를 css 변수(--gh)로만 준다.
+  srch:{wrap:'srchMapWrap', key:'srchMapH', def:240, map:()=>srchMapObj, cssVar:true},
+  place:{wrap:'placeMapWrap', key:'srchMapH', def:240, map:()=>placeMapObj, cssVar:true},
 };
 function _gripMax(){ const app=document.getElementById('app'); const h=app?app.clientHeight:700; return Math.max(_GRIP_DEF, h-56-68-150); }
 function _gripApply(h, save, k){
   const G=_GRIPS[k||'home'], wrap=document.getElementById(G.wrap); if(!wrap) return;
   h=Math.round(Math.min(_gripMax(), Math.max(_GRIP_MIN, h)));
-  wrap.style.height=h+'px';
+  if(G.cssVar) wrap.style.setProperty('--gh',h+'px'); else wrap.style.height=h+'px';
   wrap.classList.toggle('is-small', h<=_GRIP_MIN+8);
   if(save) S.s(G.key, h);
   return h;
@@ -1892,6 +1895,6 @@ function _gripInit(k){
   };
   g.addEventListener('pointerup',end); g.addEventListener('pointercancel',end);
 }
-document.addEventListener('DOMContentLoaded',()=>_gripInit('home'));
-if(document.readyState!=='loading') setTimeout(()=>_gripInit('home'),0);
+document.addEventListener('DOMContentLoaded',()=>['home','srch','place'].forEach(_gripInit));
+if(document.readyState!=='loading') setTimeout(()=>['home','srch','place'].forEach(_gripInit),0);
 
