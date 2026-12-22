@@ -1817,3 +1817,7 @@ body.uprof-open .tbar{z-index:830}
 /* 펼친 글·댓글 맨 아래 줄: 왼쪽 [댓글 달기], 오른쪽 [접기](12-22 사용자) */
 .pcc-end{display:flex;align-items:center;justify-content:space-between}
 .pcc-fold{border:none;background:none;padding:2px 0 2px 12px;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
+
+/* 댓글 한 줄 미리보기 오른쪽 '펼치기'(접으면 펼치기, 펼치면 접기 — 12-22 사용자) */
+.pc-foot .pc-cmt{flex:1;min-width:0}
+.pc-cmt-open{flex:none;border:none;background:none;padding:4px 0 4px 8px;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}

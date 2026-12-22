@@ -489,10 +489,21 @@ function _mkHotSection(g, type){
   return sec;
 }
 function _hpFitH(sc, i){
+  _hpWatch(sc);
   if(i==null){ const w=sc.clientWidth||1; i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); }
   const sl=sc.children[i]; if(!sl) return;
   const h=sl.firstElementChild ? sl.firstElementChild.offsetHeight : sl.offsetHeight;
   if(h>0) sc.style.height=h+'px';
+}
+// 묶음 안 글의 키가 바뀌면(사진이 늦게 뜸·더보기로 펼침·접기) 묶음 높이를 저절로 다시 맞춘다
+//  (12-22 고장 수정: 펼치면 아래가 잘리고, 접으면 빈 칸이 남았다 — 처음 잰 높이에 묶여 있었음)
+function _hpWatch(sc){
+  if(sc._ro || typeof ResizeObserver==='undefined') return;
+  let t=null;
+  sc._ro=new ResizeObserver(()=>{ clearTimeout(t); t=setTimeout(()=>{ const w=sc.clientWidth||1;
+    const i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); const sl=sc.children[i]; if(!sl) return;
+    const h=sl.firstElementChild?sl.firstElementChild.offsetHeight:sl.offsetHeight; if(h>0 && Math.abs(h-sc.offsetHeight)>1) sc.style.height=h+'px'; },30); });
+  [...sc.children].forEach(sl=>sc._ro.observe(sl.firstElementChild||sl));
 }
 // 글 없는 축제 묶음의 사진 줄(12-19 사용자 결정): 첫 장 = 대표 사진 + 기간·장소·시간·요금, 뒤 장 = 관광공사 사진 최대 5장(포스터 먼저).
 //  포스터는 잘리지 않게 통째로 보여준다(관광공사 사진은 '출처 표시·변경 금지' 조건이라 사진 위에 출처를 적는다).

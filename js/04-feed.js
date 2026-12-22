@@ -256,9 +256,10 @@ function _postFootHtml(p){
   const n=(p.cmts||[]).length, top=_topComment(p);
   const prev = top ? `<span class="pc-cmt-prev"><b>${esc(top.uname||'')}</b>${esc((top.txt||'').replace(/\s+/g,' '))}</span>`
                    : `<span class="pc-cmt-prev">첫 댓글을 남겨보세요</span>`;
-  return `<button class="act-btn pc-cmt" onclick="openCmt('${p.id}')" aria-label="댓글 ${n}개">
+  // 댓글 한 줄 미리보기를 누르거나 오른쪽 '펼치기'를 누르면 그 자리에서 글 전체 + 댓글이 펼쳐진다(12-22 사용자: 펼치면 접기, 접으면 펼치기)
+  return `<button class="act-btn pc-cmt" onclick="_postCmtsOpen(this,event)" aria-label="댓글 ${n}개 펼치기">
         ${IC_CMT_ROUND}<span class="pc-cmt-lbl">댓글${n?' '+fmtCount(n):''}</span>${prev}
-      </button>
+      </button>${n?`<button class="pc-cmt-open" onclick="_postCmtsOpen(this,event)">펼치기</button>`:''}
       <span class="act-btn act-views" aria-label="조회수">
         ${IC_EYE}<span class="act-n">${_fmtViews(p.views||0)}</span>
       </span>`;
@@ -286,10 +287,9 @@ function _postBodyTap(b,ev,id){
   openDetail(id);
 }
 const CMT_INLINE_MAX=5;
-function _postBodyOpen(b){
-  b.classList.remove('clamp');
-  const m=b.querySelector('.pc-more'); if(m) m.remove();
-  const card=b.closest('.post-card'); if(!card || card.closest('#mo-detail')) return;
+function _postBodyOpen(b, cardIn){
+  if(b){ b.classList.remove('clamp'); const m=b.querySelector('.pc-more'); if(m) m.remove(); }
+  const card=b?b.closest('.post-card'):cardIn; if(!card || card.closest('#mo-detail')) return;
   const pid=card.dataset.pid||card.id.replace(/^pc-/,'');
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
   const foots=[...card.querySelectorAll('.pc-foot')]; foots.forEach(e=>e.remove());
@@ -303,6 +303,7 @@ function _postBodyOpen(b){
                                : `<button class="pcc-all" onclick="event.stopPropagation();openCmt('${pid}')">${cs.length?'댓글 달기':'첫 댓글 달기'}</button>`)
     + `<button class="pcc-fold" onclick="_postBodyFold(this,event)">접기</button></div>`;   // 12-22 사용자: 펼친 글·댓글 다시 접기
   card.appendChild(box);
+  _hpRefit(card);
 }
 // 펼친 글·댓글을 처음 모양(글 줄임 + 더보기)으로 되돌린다. 카드 머리가 화면 위로 지나갔으면 카드 머리로 돌아온다.
 function _postBodyFold(btn,ev){
@@ -311,8 +312,18 @@ function _postBodyFold(btn,ev){
   const box=btn.closest('.pc-cmts'), b=card.querySelector('.pc-body');
   if(b && !b.querySelector('.pc-more')){ b.classList.add('clamp'); b.insertAdjacentHTML('beforeend','<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>'); _postBodyFit(b); }
   if(box){ (box._foots||[]).forEach(f=>card.appendChild(f)); box.remove(); }
+  _hpRefit(card);
   const r=card.getBoundingClientRect(); if(r.top<0) card.scrollIntoView({block:'start',behavior:'smooth'});
 }
+function _postCmtsOpen(btn,ev){
+  if(ev) ev.stopPropagation();
+  const card=btn.closest('.post-card'); if(!card) return;
+  if(card.closest('#mo-detail')){ const i=document.getElementById('dtCmtInp'); if(i) i.focus(); return; }
+  const b=card.querySelector('.pc-body');
+  if(b) _postBodyOpen(b); else _postBodyOpen(null, card);
+}
+// 묶음(옆으로 넘기는 칸) 안 글을 펼치거나 접으면 묶음 높이를 다시 맞춘다 — 접은 뒤 빈 칸이 남던 것(12-22)
+function _hpRefit(card){ const sc=card&&card.closest('.hp-cards'); if(sc && typeof _hpFitH==='function') requestAnimationFrame(()=>_hpFitH(sc)); }
 function togglePostBody(btn,ev){
   if(ev) ev.stopPropagation();
   const b=btn.closest('.pc-body'); if(b) _postBodyOpen(b);
