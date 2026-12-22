@@ -908,7 +908,7 @@ function _tcDraw(cv, txt, bg, opt, noText){
   c.fillStyle=bg; c.fillRect(0,0,W,H);
   const L=_tcLayout(c, txt, W, H, opt);
   if(noText) return L;
-  c.font=`800 ${L.fs}px ${TC_FONT}`; c.fillStyle=_tcInk(bg); c.textBaseline='middle';
+  c.font=`800 ${L.fs}px ${TC_FONT}`; c.fillStyle=(opt&&opt.ink)||_tcInk(bg); c.textBaseline='middle';
   c.textAlign=L.al==='l'?'left':'center';
   const x=L.al==='l'?L.left:L.cx; let y=L.top+L.lh/2;
   L.lines.forEach(l=>{ c.fillText(l, x, y); y+=L.lh; });
@@ -924,21 +924,57 @@ function _tcLastBg(){ return '#FFFFFF'; }
 // ── 글 카드 편집 창 ──
 // 카드 위 글을 한 번 누르면 그 자리에서 쓰기(키보드), 끌면 옮기기, 두 손가락으로 벌리면 크기.
 // 글씨 크기·정렬·바탕색 줄은 늘 보이고, 쓰는 동안엔 키보드 바로 위에 있다. 쓰기를 끝낼 땐 오른쪽 위 [완료].
-let _tc={i:-1, bg:null, txt:'', x:.5, y:.5, k:1, al:'c', edit:false, L:null};
+let _tc={i:-1, bg:null, ink:null, tgt:'bg', spec:false, txt:'', x:.5, y:.5, k:1, al:'c', edit:false, L:null};
 function openTextCard(i){
   if(i==null || i<0){ if(selImgs.length>=MAX_IMGS){ toast(`사진·카드는 최대 ${MAX_IMGS}장까지예요`); return; } i=-1; }
   const meta=i>=0?(selEdit[i]||{}).card:null, o=_tcOpt(meta);
   const txt=meta ? meta.txt : (i<0 && !selImgs.length ? ((document.getElementById('pta')||{}).value||'') : '');
-  _tc={i, bg:(meta&&meta.bg)||_tcLastBg(), txt, x:o.x, y:o.y, k:o.k, al:o.al, edit:false, L:null};
+  _tc={i, bg:(meta&&meta.bg)||_tcLastBg(), ink:(meta&&meta.ink)||null, tgt:'bg', spec:false, txt, x:o.x, y:o.y, k:o.k, al:o.al, edit:false, L:null};
   const ta=document.getElementById('tcTxt'); if(ta) ta.value=txt;
   _tcRenderCols(); _tcRenderOpts(); _tcSetEdit(false,true); openM('tcard'); setTimeout(_tcPaint,60);
   try{ document.fonts && document.fonts.load(`800 40px ${TC_FONT}`).then(()=>_tcPaint()); }catch(e){}
 }
+// 색 고르기(12-23 사용자: '글자색도 바꾸고, 색을 내가 다채롭게 고를 수 있게'):
+//  [바탕|글자] 중 고른 쪽에 색이 들어간다. 8가지 색 + 맨 끝 무지개 동그라미 = 무지개 띠를 손가락으로 훑어 아무 색이나.
+//  글자색을 따로 안 고르면 바탕 밝기에 맞춰 검정/흰색(_tcInk).
+const TC_INK_COLS=['#111111','#FFFFFF','#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#8B5CF6'];
+const TC_SPEC=['#FFFFFF','#FF3B30','#FF9500','#FFCC00','#34C759','#00C7BE','#007AFF','#5856D6','#AF52DE','#FF2D55','#000000'];
+function _tcCur(){ return _tc.tgt==='ink' ? (_tc.ink||_tcInk(_tc.bg)) : _tc.bg; }
 function _tcRenderCols(){
   const el=document.getElementById('tcCols'); if(!el) return;
-  el.innerHTML=TC_COLORS.map(c=>`<button class="tc-col${c.bg===_tc.bg?' on':''}" style="background:${c.bg}" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="tcPickBg('${c.bg}')" aria-label="바탕색"></button>`).join('');
+  const pd='onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()"';
+  document.querySelectorAll('#tcTgt button').forEach(b=>b.classList.toggle('on', b.dataset.t===_tc.tgt));
+  if(_tc.spec){
+    el.innerHTML=`<canvas id="tcSpec" class="tc-spec" width="600" height="40" aria-label="색 고르기"></canvas><button class="tc-col tc-cur" style="background:${_tcCur()}" ${pd} onclick="tcSpecOff()" aria-label="색 고르기 끝"></button>`;
+    _tcSpecDraw(); return;
+  }
+  const list=_tc.tgt==='ink'?TC_INK_COLS:TC_COLORS.map(c=>c.bg), cur=_tcCur().toUpperCase();
+  const custom=!list.some(c=>c.toUpperCase()===cur);
+  el.innerHTML=list.map(c=>`<button class="tc-col${c.toUpperCase()===cur?' on':''}" style="background:${c}" ${pd} onclick="tcPickBg('${c}')" aria-label="${_tc.tgt==='ink'?'글자색':'바탕색'}"></button>`).join('')
+    +`<button class="tc-col tc-rainbow${custom?' on':''}" ${pd} onclick="tcSpecOn()" aria-label="다른 색 고르기">${custom?`<i style="background:${cur}"></i>`:''}</button>`;
 }
-function tcPickBg(bg){ _tc.bg=bg; _tcRenderCols(); _tcPaint(); }
+function tcTarget(t){ _tc.tgt=t; _tcRenderCols(); }
+function tcPickBg(c){ if(_tc.tgt==='ink') _tc.ink=c; else _tc.bg=c; _tcRenderCols(); _tcPaint(); }
+function tcSpecOn(){ _tc.spec=true; _tcRenderCols(); }
+function tcSpecOff(){ _tc.spec=false; _tcRenderCols(); }
+function _tcSpecDraw(){
+  const cv=document.getElementById('tcSpec'); if(!cv) return;
+  const c=cv.getContext('2d'), g=c.createLinearGradient(0,0,cv.width,0);
+  TC_SPEC.forEach((col,i)=>g.addColorStop(i/(TC_SPEC.length-1), col));
+  c.fillStyle=g; c.fillRect(0,0,cv.width,cv.height);
+  let drag=false;
+  const pick=e=>{
+    const r=cv.getBoundingClientRect(), x=Math.max(0,Math.min(cv.width-1, (e.clientX-r.left)/r.width*cv.width));
+    const d=c.getImageData(Math.round(x), cv.height>>1, 1, 1).data;
+    const hex='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+    if(_tc.tgt==='ink') _tc.ink=hex; else _tc.bg=hex;
+    const cur=document.querySelector('#tcCols .tc-cur'); if(cur) cur.style.background=hex;
+    _tcPaint();
+  };
+  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); drag=true; try{cv.setPointerCapture(e.pointerId);}catch(_){} pick(e); });
+  cv.addEventListener('pointermove',e=>{ if(drag) pick(e); });
+  const end=()=>{ drag=false; }; cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+}
 function tcSet(k,v){
   if(k==='al') _tc.al = _tc.al==='c'?'l':'c';
   if(k==='size') _tc.k=Math.max(0.5, Math.min(2.6, _tc.k*(v>0?1.15:1/1.15)));
@@ -975,7 +1011,7 @@ function _tcPaint(){
     const fs=L.fs/dpr, lh=L.lh/dpr, bw=Math.max(L.bw, cv.width*0.84)/dpr;
     const left=Math.max(0, Math.min(w-bw, L.cx/dpr-bw/2));
     Object.assign(ta.style,{left:left+'px', width:bw+'px', fontSize:fs+'px', lineHeight:lh+'px', height:'auto',
-      textAlign:_tc.al==='l'?'left':'center', color:_tcInk(_tc.bg), caretColor:_tcInk(_tc.bg)});
+      textAlign:_tc.al==='l'?'left':'center', color:_tc.ink||_tcInk(_tc.bg), caretColor:_tc.ink||_tcInk(_tc.bg)});
     ta.style.setProperty('--tcph', ph);
     const th=Math.max(lh, ta.scrollHeight);
     ta.style.height=th+'px';
@@ -1029,7 +1065,7 @@ function tcardDone(){
   const r=first ? 1 : (_postRatio||1);
   // 카드 밖으로 나가지 않게 맞춘 자리를 그대로 남긴다
   if(_tc.L){ const cv=document.getElementById('tcCv'); if(cv&&cv.width){ _tc.x=_tc.L.cx/cv.width; _tc.y=_tc.L.cy/cv.height; } }
-  const opt={x:_tc.x, y:_tc.y, k:_tc.k, al:_tc.al};
+  const opt={x:_tc.x, y:_tc.y, k:_tc.k, al:_tc.al}; if(_tc.ink) opt.ink=_tc.ink;
   const out=_tcMake(txt, _tc.bg, r, 1080, opt), meta={card:Object.assign({txt, bg:_tc.bg}, opt)};
   if(first) _postRatio=1;
   if(_tc.i>=0){ selImgs[_tc.i]=out; selEdit[_tc.i]=meta; _mkPhSel=_tc.i; }

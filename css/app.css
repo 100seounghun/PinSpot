@@ -1870,3 +1870,16 @@ body.uprof-open .tbar{z-index:830}
 .tc-in{display:none;overflow:hidden}
 /* 묶음 안 글의 사진 줄은 끝에서 묶음까지 같이 밀리지 않게(묶음 넘기기는 _hpEdgeSwipe가 한 번에) */
 .hp-cards .pc-imgs-scroll{overscroll-behavior-x:contain}
+
+/* 글 카드 색: [바탕|글자] 고르기 + 색 줄(무지개 = 직접 고르기) — 12-23 */
+.tc-bar{padding-bottom:6px!important}
+.tc-tgt{display:flex;background:#26262b;border-radius:10px;padding:3px;margin-left:6px;flex-shrink:0}
+.tc-tgt button{border:none;background:none;color:rgba(255,255,255,.6);font:700 13px/1 inherit;padding:8px 11px;border-radius:8px;cursor:pointer}
+.tc-tgt button.on{background:#fff;color:#111}
+.tc-colrow{flex-shrink:0;padding:4px 10px calc(12px + env(safe-area-inset-bottom))}
+#mo-tcard .tc-modal.typing .tc-colrow{padding-bottom:10px}
+#mo-tcard .tc-colrow .tc-cols{display:flex!important;gap:7px;justify-content:center;align-items:center;padding:0}
+#mo-tcard .tc-colrow .tc-col{width:26px;height:26px;flex-shrink:0;position:relative}
+.tc-rainbow{background:conic-gradient(#FF3B30,#FF9500,#FFCC00,#34C759,#00C7BE,#007AFF,#AF52DE,#FF2D55,#FF3B30)!important}
+.tc-rainbow i{position:absolute;inset:5px;border-radius:50%;border:1.5px solid #fff}
+.tc-spec{flex:1;min-width:0;height:26px;border-radius:13px;touch-action:none;cursor:crosshair;border:2px solid rgba(255,255,255,.25)}
