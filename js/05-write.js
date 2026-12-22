@@ -878,21 +878,41 @@ function _tcFit(ctx, txt, w, h, maxFs, minFs, weight){
   if(lines.length>max){ lines=lines.slice(0,max); let l=lines[max-1]; while(l && ctx.measureText(l+'…').width>w) l=l.slice(0,-1); lines[max-1]=l+'…'; }
   return {fs:minFs,lines,lh};
 }
-// 글 카드 그림 그리기 → 캔버스
-// opt = {fs:'s'|'m'|'l' 글씨 크기, pos:'top'|'mid'|'bot' 세로 자리, al:'c'|'l' 정렬} — 12-22 사용자: '글자 크기·위치를 바꿀 수 있게'
+// 글 카드 그림 그리기 → 캔버스 (12-23 사용자: '카드뉴스 만드는 곳처럼' — 글 덩어리를 끌어 옮기고 두 손가락으로 크기 조절)
+// opt = {x,y: 글 덩어리 가운데 자리(0~1), k: 글씨 크기 배율, al:'c'|'l'}. 예전 카드(fs·pos)도 그대로 읽는다.
 const TC_FS={s:0.68, m:1, l:1.32};
-function _tcDraw(cv, txt, bg, opt){
+function _tcOpt(opt){
   opt=opt||{};
+  const k = opt.k!=null ? opt.k : (TC_FS[opt.fs]||1);
+  const y = opt.y!=null ? opt.y : (opt.pos==='top'?0.27 : opt.pos==='bot'?0.73 : 0.5);
+  return {x:opt.x!=null?opt.x:0.5, y, k, al:opt.al==='l'?'l':'c'};
+}
+// 글 덩어리 배치 계산(그리기·누르기 판정이 같은 값을 쓴다)
+function _tcLayout(c, txt, W, H, opt){
+  const o=_tcOpt(opt), maxW=W*0.84;
+  let fs=Math.round(W*0.088*o.k), f;
+  for(;;){
+    c.font=`800 ${fs}px ${TC_FONT}`;
+    const lines=_tcWrap(c, (txt||'').replace(/\s+$/,'')||' ', maxW), lh=Math.round(fs*1.32);
+    f={fs, lh, lines, h:lines.length*lh, w:Math.max(...lines.map(l=>c.measureText(l).width),1)};
+    if(f.h<=H*0.92 || fs<=Math.round(W*0.03)) break;
+    fs=Math.max(Math.round(W*0.03), Math.round(fs*0.92));   // 카드보다 길면 저절로 줄인다
+  }
+  const bw=o.al==='l'?Math.min(maxW,f.w):f.w;
+  let cx=o.x*W, cy=o.y*H;
+  const m=Math.round(W*0.05); cx=Math.min(W-m-bw/2, Math.max(m+bw/2, cx)); cy=Math.min(H-m-f.h/2, Math.max(m+f.h/2, cy));   // 카드 밖으로 나가지 않게
+  return Object.assign(f,{cx, cy, bw, left:cx-bw/2, top:cy-f.h/2, al:o.al});
+}
+function _tcDraw(cv, txt, bg, opt, noText){
   const W=cv.width, H=cv.height, c=cv.getContext('2d');
   c.fillStyle=bg; c.fillRect(0,0,W,H);
-  const k=TC_FS[opt.fs]||1, pad=Math.round(W*0.1), ink=_tcInk(bg);
-  const f=_tcFit(c, (txt||'').trim()||' ', W-pad*2, H-pad*2, Math.round(W*0.105*k), Math.round(W*0.042*Math.min(1,k)), 800);
-  const left=opt.al==='l';
-  c.font=`800 ${f.fs}px ${TC_FONT}`; c.fillStyle=ink; c.textAlign=left?'left':'center'; c.textBaseline='middle';
-  const total=f.lines.length*f.lh;
-  let y = opt.pos==='top' ? pad+f.lh/2 : opt.pos==='bot' ? H-pad-total+f.lh/2 : (H-total)/2+f.lh/2;
-  const x = left ? pad : W/2;
-  f.lines.forEach(l=>{ c.fillText(l, x, y); y+=f.lh; });
+  const L=_tcLayout(c, txt, W, H, opt);
+  if(noText) return L;
+  c.font=`800 ${L.fs}px ${TC_FONT}`; c.fillStyle=_tcInk(bg); c.textBaseline='middle';
+  c.textAlign=L.al==='l'?'left':'center';
+  const x=L.al==='l'?L.left:L.cx; let y=L.top+L.lh/2;
+  L.lines.forEach(l=>{ c.fillText(l, x, y); y+=L.lh; });
+  return L;
 }
 function _tcMake(txt, bg, ratio, size, opt){
   const W=size||1080, H=Math.round(W/(ratio||1)), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
@@ -902,63 +922,114 @@ function _tcMake(txt, bg, ratio, size, opt){
 function _tcLastBg(){ return '#FFFFFF'; }
 
 // ── 글 카드 편집 창 ──
-let _tc={i:-1, bg:null};
+// 카드 위 글을 한 번 누르면 그 자리에서 쓰기(키보드), 끌면 옮기기, 두 손가락으로 벌리면 크기.
+// 글씨 크기·정렬·바탕색 줄은 늘 보이고, 쓰는 동안엔 키보드 바로 위에 있다. 쓰기를 끝낼 땐 오른쪽 위 [완료].
+let _tc={i:-1, bg:null, txt:'', x:.5, y:.5, k:1, al:'c', edit:false, L:null};
 function openTextCard(i){
   if(i==null || i<0){ if(selImgs.length>=MAX_IMGS){ toast(`사진·카드는 최대 ${MAX_IMGS}장까지예요`); return; } i=-1; }
-  const meta=i>=0?(selEdit[i]||{}).card:null;
-  _tc={i, bg:(meta&&meta.bg)||_tcLastBg(), fs:(meta&&meta.fs)||'m', pos:(meta&&meta.pos)||'mid', al:(meta&&meta.al)||'c'};
-  _tcRenderOpts();
-  const ta=document.getElementById('tcTxt');
-  if(ta){ ta.value=meta ? meta.txt : (i<0 && !selImgs.length ? ((document.getElementById('pta')||{}).value||'') : ''); }
-  _tcRenderCols(); openM('tcard'); setTimeout(_tcPaint,60);   // 키보드는 카드를 눌러야 뜬다(12-22 사용자)
-  try{ document.fonts && document.fonts.load(`800 40px ${TC_FONT}`).then(()=>_tcPaint()); }catch(e){}   // 글꼴이 늦게 오면 다시 그림
+  const meta=i>=0?(selEdit[i]||{}).card:null, o=_tcOpt(meta);
+  const txt=meta ? meta.txt : (i<0 && !selImgs.length ? ((document.getElementById('pta')||{}).value||'') : '');
+  _tc={i, bg:(meta&&meta.bg)||_tcLastBg(), txt, x:o.x, y:o.y, k:o.k, al:o.al, edit:false, L:null};
+  const ta=document.getElementById('tcTxt'); if(ta) ta.value=txt;
+  _tcRenderCols(); _tcRenderOpts(); _tcSetEdit(false,true); openM('tcard'); setTimeout(_tcPaint,60);
+  try{ document.fonts && document.fonts.load(`800 40px ${TC_FONT}`).then(()=>_tcPaint()); }catch(e){}
 }
 function _tcRenderCols(){
   const el=document.getElementById('tcCols'); if(!el) return;
-  el.innerHTML=TC_COLORS.map(c=>`<button class="tc-col${c.bg===_tc.bg?' on':''}" style="background:${c.bg}" onclick="tcPickBg('${c.bg}')" aria-label="바탕색"></button>`).join('');
+  el.innerHTML=TC_COLORS.map(c=>`<button class="tc-col${c.bg===_tc.bg?' on':''}" style="background:${c.bg}" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="tcPickBg('${c.bg}')" aria-label="바탕색"></button>`).join('');
 }
 function tcPickBg(bg){ _tc.bg=bg; _tcRenderCols(); _tcPaint(); }
-function tcSet(k,v){ _tc[k]=v; _tcRenderOpts(); _tcPaint(); }
-function _tcRenderOpts(){
-  document.querySelectorAll('#tcOpts [data-k]').forEach(b=>b.classList.toggle('on', _tc[b.dataset.k]===b.dataset.v));
+function tcSet(k,v){
+  if(k==='al') _tc.al = _tc.al==='c'?'l':'c';
+  if(k==='size') _tc.k=Math.max(0.5, Math.min(2.6, _tc.k*(v>0?1.15:1/1.15)));
+  _tcRenderOpts(); _tcPaint();
 }
+function _tcRenderOpts(){
+  const b=document.getElementById('tcAlBtn'); if(b) b.innerHTML=_tc.al==='l'
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h9M5 17h14"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M8 12h8M5 17h14"/></svg>';
+}
+function _tcSetEdit(on, quiet){
+  _tc.edit=!!on;
+  const md=document.querySelector('#mo-tcard .tc-modal'), ta=document.getElementById('tcTxt'), nx=document.getElementById('tcNext');
+  if(md) md.classList.toggle('typing', _tc.edit);
+  if(nx) nx.textContent=_tc.edit?'완료':'넣기';
+  if(ta){ ta.style.display=_tc.edit?'block':'none'; if(_tc.edit){ if(!quiet) ta.focus(); } else ta.blur(); }
+  _tcPaint(); [120,320,600].forEach(t=>setTimeout(_tcPaint,t));   // 키보드가 다 올라온/내려간 뒤 다시 맞춘다
+}
+function tcardNext(){ if(_tc.edit){ _tcSetEdit(false); return; } tcardDone(); }
 function _tcPaint(){
   const cv=document.getElementById('tcCv'), stg=document.getElementById('tcStage'); if(!cv||!stg) return;
   const r=selImgs.length&&!(_tc.i===0&&selImgs.length===1) ? (_postRatio||1) : 1;
   const sw=Math.max(120,stg.clientWidth-24), sh=Math.max(120,stg.clientHeight-12);
-  let w=Math.min(sw,330), h=w/r; if(h>sh){ h=sh; w=h*r; }
+  let w=Math.min(sw,360), h=w/r; if(h>sh){ h=sh; w=h*r; }
   const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.style.width=Math.round(w)+'px'; cv.style.height=Math.round(h)+'px';
   cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
-  // 카드 위에 바로 쓴다(12-22 사용자: '글 칸을 따로 두지 말고 카드에 바로') — 캔버스는 바탕만, 글은 카드 위 입력칸이
-  //  올릴 때(_tcDraw)와 같은 글씨 크기·줄 간격·자리로 보여 준다.
-  const ta=document.getElementById('tcTxt'), t=ta?ta.value:'';
-  const c=cv.getContext('2d'); c.fillStyle=_tc.bg; c.fillRect(0,0,cv.width,cv.height);
-  if(!ta) return;
-  const W=cv.width, H=cv.height, k=TC_FS[_tc.fs]||1, pad=Math.round(W*0.1);
-  const f=_tcFit(c, t.trim()?t:'눌러서 글 쓰기', W-pad*2, H-pad*2, Math.round(W*0.105*k), Math.round(W*0.042*Math.min(1,k)), 800);
-  const fs=f.fs/dpr, lh=f.lh/dpr, pd=pad/dpr, total=f.lines.length*lh;
-  const top=_tc.pos==='top'?pd : _tc.pos==='bot'?Math.max(pd,h-pd-total) : Math.max(pd,(h-total)/2);
-  const ink=_tcInk(_tc.bg);
-  Object.assign(ta.style,{width:Math.round(w)+'px',height:Math.round(h)+'px',fontSize:fs+'px',lineHeight:lh+'px',
-    paddingTop:top+'px',paddingLeft:pd+'px',paddingRight:pd+'px',textAlign:_tc.al==='l'?'left':'center',color:ink,caretColor:ink});
-  ta.style.setProperty('--tcph', ink==='#FFFFFF'?'rgba(255,255,255,.55)':'rgba(0,0,0,.38)');
+  const ta=document.getElementById('tcTxt'); if(ta) _tc.txt=ta.value;
+  const empty=!_tc.txt.trim();
+  const ph=_tcInk(_tc.bg)==='#FFFFFF'?'rgba(255,255,255,.5)':'rgba(0,0,0,.32)';
+  if(_tc.edit){
+    // 쓰는 중: 캔버스는 바탕만, 글은 같은 자리·크기의 입력칸이 보여 준다
+    const L=_tcDraw(cv, _tc.txt||'가', _tc.bg, _tc, true); _tc.L=L;
+    const fs=L.fs/dpr, lh=L.lh/dpr, bw=Math.max(L.bw, cv.width*0.84)/dpr;
+    const left=Math.max(0, Math.min(w-bw, L.cx/dpr-bw/2));
+    Object.assign(ta.style,{left:left+'px', width:bw+'px', fontSize:fs+'px', lineHeight:lh+'px', height:'auto',
+      textAlign:_tc.al==='l'?'left':'center', color:_tcInk(_tc.bg), caretColor:_tcInk(_tc.bg)});
+    ta.style.setProperty('--tcph', ph);
+    const th=Math.max(lh, ta.scrollHeight);
+    ta.style.height=th+'px';
+    ta.style.top=Math.max(0, Math.min(h-th, L.cy/dpr-th/2))+'px';
+  } else if(empty){
+    const c=cv.getContext('2d'); c.fillStyle=_tc.bg; c.fillRect(0,0,cv.width,cv.height);
+    c.font=`700 ${Math.round(cv.width*0.055)}px ${TC_FONT}`; c.fillStyle=ph; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText('눌러서 글 쓰기', cv.width/2, cv.height/2); _tc.L=null;
+  } else {
+    _tc.L=_tcDraw(cv, _tc.txt, _tc.bg, _tc);
+  }
 }
-window.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
-// 글을 쓰는 동안(키보드가 올라온 동안)은 글씨·색 고르는 줄을 접고 카드를 키보드 위 남은 자리에 맞춘다(12-23 사용자: '키보드 때문에 안 보인다')
-//  카드 바깥 검은 곳을 누르면 키보드가 내려가고 고르는 줄이 다시 보인다.
-function _tcTyping(on){
-  const md=document.querySelector('#mo-tcard .tc-modal'); if(!md) return;
-  md.classList.toggle('typing', !!on);
-  [60,250,500].forEach(t=>setTimeout(_tcPaint,t));   // 키보드가 다 올라온 뒤 크기를 다시 맞춘다
-}
-if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
+// 카드 위 손가락: 한 번 누르기 = 쓰기, 끌기 = 글 옮기기, 두 손가락 = 크기
+(function(){
+  const pts=new Map(); let st=null;
+  const card=()=>document.getElementById('tcCv');
+  document.addEventListener('pointerdown',e=>{
+    const cv=card(); if(!cv||e.target!==cv||_tc.edit) return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+    const r=cv.getBoundingClientRect();
+    if(pts.size===1) st={mode:'tap', x0:e.clientX, y0:e.clientY, tx:_tc.x, ty:_tc.y, w:r.width, h:r.height, t:Date.now()};
+    else if(pts.size===2){ const a=[...pts.values()]; st={mode:'pinch', d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, k0:_tc.k}; }
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!st||!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(st.mode==='pinch' && pts.size>=2){
+      const a=[...pts.values()]; const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;
+      _tc.k=Math.max(0.5,Math.min(2.6, st.k0*d/st.d0)); _tcPaint(); return;
+    }
+    const dx=e.clientX-st.x0, dy=e.clientY-st.y0;
+    if(st.mode==='tap' && Math.hypot(dx,dy)>6 && _tc.txt.trim()) st.mode='drag';
+    if(st.mode==='drag'){ _tc.x=Math.max(0,Math.min(1, st.tx+dx/st.w)); _tc.y=Math.max(0,Math.min(1, st.ty+dy/st.h)); _tcPaint(); }
+  });
+  const up=e=>{
+    if(!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+    if(!st) return;
+    if(pts.size===0){
+      if(st.mode==='tap') _tcSetEdit(true);
+      if(st.mode==='drag'||st.mode==='pinch'){ _tc.x=Math.max(0,Math.min(1,_tc.x)); }   // 놓은 자리 그대로
+      st=null;
+    }
+  };
+  document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up);
+})();
 function tcardDone(){
   const txt=((document.getElementById('tcTxt')||{}).value||'').trim();
-  if(!txt){ toast('카드에 넣을 글을 써 주세요'); return; }
+  if(!txt){ toast('카드를 눌러 글을 써 주세요'); return; }
   const first=!selImgs.length || (_tc.i===0 && selImgs.length===1);
   const r=first ? 1 : (_postRatio||1);
-  const opt={fs:_tc.fs, pos:_tc.pos, al:_tc.al};
+  // 카드 밖으로 나가지 않게 맞춘 자리를 그대로 남긴다
+  if(_tc.L){ const cv=document.getElementById('tcCv'); if(cv&&cv.width){ _tc.x=_tc.L.cx/cv.width; _tc.y=_tc.L.cy/cv.height; } }
+  const opt={x:_tc.x, y:_tc.y, k:_tc.k, al:_tc.al};
   const out=_tcMake(txt, _tc.bg, r, 1080, opt), meta={card:Object.assign({txt, bg:_tc.bg}, opt)};
   if(first) _postRatio=1;
   if(_tc.i>=0){ selImgs[_tc.i]=out; selEdit[_tc.i]=meta; _mkPhSel=_tc.i; }
@@ -966,6 +1037,8 @@ function tcardDone(){
   history.back();
   setTimeout(()=>{ _renderImgPreview(); _updateSubBtn(); },30);
 }
+window.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
+if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
 // 사진 줄의 [편집]: 카드면 카드 편집 창, 사진이면 사진 편집 창
 const _recropAtPhoto=recropAt;
 recropAt=function(i){ const m=selEdit[i]; if(m && m.card){ openTextCard(i); return; } _recropAtPhoto(i); };

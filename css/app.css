@@ -1854,3 +1854,17 @@ body.uprof-open .tbar{z-index:830}
 #mo-tcard .tc-modal{max-height:100%}
 #mo-tcard .tc-modal.typing{height:100%;border-radius:0}
 #mo-tcard .tc-modal.typing .tc-opts,#mo-tcard .tc-modal.typing .tc-cols{display:none}
+
+/* 글 카드 편집(12-23 사용자: 카드뉴스 만드는 곳처럼) — 고르는 줄은 늘 보이고, 쓰는 동안엔 키보드 바로 위 */
+#mo-tcard .tc-opts{display:none}
+.tc-hint{flex-shrink:0;text-align:center;font-size:12px;color:rgba(255,255,255,.55);padding:6px 10px 2px}
+#mo-tcard .tc-modal.typing .tc-hint{display:none}
+.tc-bar{flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 8px calc(12px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+.tc-bar::-webkit-scrollbar{display:none}
+.tc-tool{flex-shrink:0;width:32px;height:32px;border-radius:10px;border:none;background:#26262b;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.tc-sep{flex-shrink:0;width:1px;height:24px;background:rgba(255,255,255,.18);margin:0 2px}
+#mo-tcard .tc-bar .tc-cols{display:flex!important;gap:5px;padding:0;flex-shrink:0}
+#mo-tcard .tc-bar .tc-col{width:23px;height:23px;flex-shrink:0}
+#mo-tcard .tc-modal.typing .tc-bar{padding-bottom:10px}
+#tcCv{touch-action:none;cursor:grab}
+.tc-in{display:none;overflow:hidden}
