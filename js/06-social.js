@@ -430,22 +430,22 @@ function _mkHotSection(g, type){
   }
   const slides=posts.map(p=>`<div class="hp-slide" data-pid="${p.id}"></div>`).join('');
   const dots=posts.map((_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
-  // 축제에 글이 없으면: 관광공사 대표 사진을 크게(끌림) + '첫 글 쓰기'. 사진도 없으면 한 줄만.
+  // 축제에 글이 없으면: 관광공사 대표 사진을 크게(끌림). '첫 글 쓰기' 버튼은 뺐다(12-23 사용자). 사진도 없으면 한 줄만.
   const fImg = type==='fest' && g.ev && g.ev.img;
   // 기간은 받아오기를 기다리지 않고 바로 보인다(목록 자료에 이미 있음). 장소·시간·요금은 뒤에 채운다.
   const fWhen = (type==='fest' && g.ev && g.ev.date) ? `<span class="hf-row"><b>기간</b>${esc(g.ev.date)}</span>` : '아직 글이 없어요';
   if(type==='fest' && !posts.length) _festHeroCss();
   let emptyRow = (type==='fest' && !posts.length)
-    ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'축제')}</b><span class="hf-info">${fWhen}</span></span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
-            : `<div class="hp-fest-empty"><span class="hf-info">${fWhen}</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`)
+    ? (fImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.ev.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'축제')}</b><span class="hf-info">${fWhen}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
+            : `<div class="hp-fest-empty"><span class="hf-info">${fWhen}</span></div>`)
     : '';
-  // 100선 명소에 글이 없으면: 관광공사 사진을 크게 + 위치·이용시간·쉬는 날 + '첫 글 쓰기'(축제와 같은 모양). 사진도 없으면 한 줄만.
+  // 100선 명소에 글이 없으면: 관광공사 사진을 크게 + 위치·이용시간·쉬는 날(축제와 같은 모양, '첫 글 쓰기'는 뺌). 사진도 없으면 한 줄만.
   const tImg = type==='popular' && g.t100 && !posts.length && g.tour && g.tour.img;
   if(type==='popular' && g.t100 && !posts.length){
     _festHeroCss();
     const where=g.tour&&g.tour.addr ? `<span class="hf-row"><b>위치</b>${esc(g.tour.addr.split(' ').slice(0,3).join(' '))}</span>` : '<span class="hf-row">아직 글이 없어요</span>';
-    emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'명소')}</b><span class="hf-info">${where}</span></span><button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
-      : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span> · <button onclick="_festWrite('${g.key}')">첫 글 쓰기</button></div>`;
+    emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'명소')}</b><span class="hf-info">${where}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`
+      : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span></div>`;
   }
   sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${slides}</div>${posts.length>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${posts.length>1?`<div class="hp-dots">${dots}</div>`:''}`;
   // 글이 없는 축제: '아직 글이 없어요' 자리에 장소·시간·요금 세 줄(관광공사 자료)을 채운다. 못 받으면 원래 글자 그대로.
@@ -463,7 +463,7 @@ function _mkHotSection(g, type){
       _festHeroCss();
       sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
       _festHeroDots(sc);
-    }).catch(()=>{});
+    }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.ev.contentid));
   }
   if(tImg && g.tour.cid){
     _tourIntro(g.tour.cid, g.tour.tid).then(d=>{
@@ -477,7 +477,7 @@ function _mkHotSection(g, type){
       const more=list.filter(im=>key(im.u)!==key(g.tour.img)).slice(0,5); if(!more.length) return;
       sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
       _festHeroDots(sc);
-    }).catch(()=>{});
+    }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.tour.cid));
   }
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
   sec.querySelectorAll('.hp-slide').forEach((sl,i)=>{
@@ -518,9 +518,45 @@ function _festHeroCss(){
     +'.hp-fest-hero.noimg .hfh-src{display:none}';
   document.head.appendChild(st);
 }
+// 사진을 다 넘긴 뒤 한 번 더 넘기면 홈페이지로(12-23 사용자 결정): 마지막 사진 오른쪽 끝에 작은 '홈페이지 ›' 표시,
+//  그 뒤에 좁은 칸 하나(.hfh-go). 손을 떼는 순간 그 칸으로 넘어와 있으면 홈페이지를 새 창으로 열고 마지막 사진으로 되돌린다.
+//  (손을 떼는 순간에 열어야 휴대폰이 '사용자가 누른 것'으로 보고 막지 않는다.) 홈페이지가 없으면 아무것도 붙이지 않는다.
+function _heroGoAdd(sec, cid){
+  if(!sec || !cid || typeof fetchEventLinks!=='function') return;
+  const sc=sec.querySelector('.hfh-sc'); if(!sc || sc._go) return;
+  fetchEventLinks(cid).then(urls=>{
+    const u=(urls||[]).find(x=>/^https?:\/\//.test(x)); if(!u || sc._go) return;
+    sc._go=u.replace(/^http:/,'https:');
+    _heroGoCss();
+    sc.insertAdjacentHTML('beforeend',`<div class="hfh-go" onclick="event.stopPropagation();_heroGoOpen(this.parentElement)"><span>홈페이지<br>열기</span></div>`);
+    sc.addEventListener('touchend',()=>{ const go=sc.querySelector('.hfh-go'); if(!go) return;
+      const last=go.previousElementSibling; if(!last) return;
+      if(sc.scrollLeft > last.offsetLeft + go.offsetWidth*0.45){ _heroGoOpen(sc); } },{passive:true});
+    _festHeroDots(sc);
+  }).catch(()=>{});
+}
+function _heroGoMark(sc){
+  sc.querySelectorAll('.hfh-sl .hfh-next').forEach(e=>e.remove());
+  const go=sc.querySelector('.hfh-go'), last=go&&go.previousElementSibling; if(!last) return;
+  last.insertAdjacentHTML('beforeend','<span class="hfh-next">홈페이지 ›</span>');
+}
+function _heroGoOpen(sc){
+  if(!sc || !sc._go) return;
+  window.open(sc._go,'_blank','noopener');
+  const go=sc.querySelector('.hfh-go'), last=go&&go.previousElementSibling;
+  if(last) setTimeout(()=>sc.scrollTo({left:last.offsetLeft,behavior:'smooth'}),60);
+}
+function _heroGoCss(){
+  if(document.getElementById('heroGoCss')) return;
+  const st=document.createElement('style'); st.id='heroGoCss';
+  st.textContent='.hfh-go{flex:0 0 22%;min-width:0;height:100%;scroll-snap-align:end;display:flex;align-items:center;justify-content:center;background:#111;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:1.35;cursor:pointer}'
+    +'.hfh-next{position:absolute;right:10px;top:42%;transform:translateY(-50%);padding:5px 9px;border-radius:14px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:700;pointer-events:none;z-index:2}';
+  document.head.appendChild(st);
+}
 function _festHeroDots(el){
   const hero=el.closest ? el.closest('.hp-fest-hero') : null, sec=hero&&hero.closest('.hp-sec'); if(!sec) return;
-  const sc=hero.querySelector('.hfh-sc'), n=sc?sc.children.length:0;
+  const sc=hero.querySelector('.hfh-sc'), n=sc?sc.querySelectorAll('.hfh-sl').length:0;
+  if(sc && sc._go) _heroGoMark(sc);
   let dots=sec.querySelector('.hp-dots.fh');
   if(n<2){ if(dots) dots.remove(); return; }
   if(!dots){ dots=document.createElement('div'); dots.className='hp-dots fh'; hero.insertAdjacentElement('afterend',dots); }
@@ -529,7 +565,7 @@ function _festHeroDots(el){
 }
 function _festHeroScroll(sc){
   const sec=sc.closest('.hp-sec'); if(!sec) return;
-  const w=sc.clientWidth||1, i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w)));
+  const n=sc.querySelectorAll('.hfh-sl').length, w=sc.clientWidth||1, i=Math.max(0,Math.min(n-1,Math.round(sc.scrollLeft/w)));
   sec.querySelectorAll('.hp-dots.fh .hpd').forEach((d,j)=>d.classList.toggle('on',j===i));
 }
 // 축제 사진 목록 — 한국관광공사 detailImage2. 축제마다 한 번만 받고 기기에 7일 넣어 둔다.
