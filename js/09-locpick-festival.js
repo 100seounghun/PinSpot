@@ -37,7 +37,10 @@ function _mkNearRender(){
 // 이름 없이 체크인한 곳은 동네 이름으로(예: '청담동 근처')
 function _ckFillDong(root){
   if(!root || typeof _dongName!=='function') return;
-  root.querySelectorAll('[data-ll]').forEach(el=>{ const [la,ln]=el.dataset.ll.split(',').map(Number); _dongName(la,ln,nm=>{ if(nm && el.isConnected) el.textContent=nm+' 근처'; }); });
+  root.querySelectorAll('[data-ll]').forEach(el=>{ const [la,ln]=el.dataset.ll.split(',').map(Number); _dongName(la,ln,nm=>{ if(!(nm && el.isConnected)) return; el.textContent=nm+' 근처';
+      // 같은 동네의 이름 없는 체크인이 둘이면 '○○동 근처'가 두 번 보여 헷갈린다(12-23 밤 점검) — 최근 것(앞) 하나만 남긴다
+      const bs=[...root.querySelectorAll('.mk-near-b')].filter(b=>b.textContent.trim()===el.textContent.trim());
+      const keep=bs.find(b=>b.classList.contains('on'))||bs[0]; bs.forEach(b=>{ b.style.display=(b===keep)?'':'none'; }); }); });
 }
 function mkNearPick(i){
   // [내 위치] = 지금 여기에 체크인하고 그곳을 글 위치로(체크인 버튼이 하던 일, 12-21). 같은 곳 체크인은 시각만 갱신된다.
