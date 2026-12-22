@@ -1901,3 +1901,8 @@ body.uprof-open .tbar{z-index:830}
 .pc-less{display:block;margin-top:2px;border:none;background:none;padding:2px 0;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
 .pc-body:has(.pc-less){flex-direction:column;align-items:stretch}
 .pc-body .pc-less{align-self:flex-end;text-align:right}   /* 더보기와 같은 오른쪽 자리(12-23 사용자) */
+/* 글쓰기 ② 사진 단계(12-23 사용자 개편): 맨 위 세 버튼 → 작은 네모 줄(사진 + 빈 [+]) → 고른 사진 크게 */
+#s-post .mk-step[data-s="2"] .mk-ph-btns{margin-top:2px}
+#s-post .mk-step[data-s="2"] .img-prev-wrap{margin-top:12px}
+#s-post .mk-step[data-s="2"] .mk-ph-big{margin-top:12px}
+#s-post .mk-step[data-s="2"] .img-add{width:64px;height:64px}

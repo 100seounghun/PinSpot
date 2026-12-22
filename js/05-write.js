@@ -546,19 +546,18 @@ function _renderImgPreview(){
   const n=selImgs.length;
   if(_mkPhSel>=n) _mkPhSel=Math.max(0,n-1);
   if(big){
-    if(!n){ big.className='mk-ph-big empty'; big.style.aspectRatio=''; big.innerHTML=`<div class="mk-ph-empty"><b>사진을 골라 주세요</b><small>사진 없이 올려도 돼요 · 위 [건너뛰기]</small></div>`; }
-    else { big.className='mk-ph-big'; big.style.aspectRatio=String(_postRatio||1);
+    if(!n){ big.className='mk-ph-big empty'; big.style.aspectRatio=''; big.innerHTML=''; big.style.display='none'; }   // 사진이 없으면 큰 칸 없이 빈 [+] 네모만(12-23 사용자)
+    else { big.style.display=''; big.className='mk-ph-big'; big.style.aspectRatio=String(_postRatio||1);
       big.innerHTML=`<img src="${selImgs[_mkPhSel]}" alt=""><span class="mk-ph-no">${_mkPhSel+1} / ${n}</span>${_mkSticker&&_mkPhSel===0?`<span class="mk-stk">${_mkStkPin}${esc(_mkStickerText())}</span>`:''}<button class="mk-stk-tg${_mkSticker?' on':''}" onclick="mkStickerToggle()">${_mkSticker?'스티커 빼기':'장소·시간 스티커'}</button><button class="mk-ph-edit" onclick="recropAt(${_mkPhSel})">편집</button><button class="mk-ph-rm" onclick="rmImgAt(${_mkPhSel})" aria-label="이 사진 빼기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`; }
   }
-  if(!n){ wrap.style.display='none'; wrap.innerHTML=''; }
-  else {
-    wrap.style.display='flex';
-    const thumbs=selImgs.map((src,i)=>`<div class="img-thumb${i===_mkPhSel?' on':''}" data-i="${i}"><img src="${src}" alt="" draggable="false"><span class="img-no">${i+1}</span></div>`).join('');
-    const add=n<MAX_IMGS?`<button class="img-add" onclick="document.getElementById('fileIn').click()" aria-label="사진 더 넣기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`:'';
-    wrap.innerHTML=thumbs+add;
-    _mkThumbDragInit(wrap);
-  }
-  const note=document.getElementById('mkPhNote'); if(note) note.textContent = n ? `${n} / ${MAX_IMGS}장 · 사진을 꾹 눌러 끌면 순서가 바뀌어요` : `최대 ${MAX_IMGS}장`;
+  // 작은 네모 줄: 고른 사진·글 카드 + 빈 [+] 네모(누르면 앨범). 처음엔 빈 [+] 네모 4칸(12-23 사용자: '사진을 골라 주세요' 대신)
+  wrap.style.display='flex';
+  const thumbs=selImgs.map((src,i)=>`<div class="img-thumb${i===_mkPhSel?' on':''}" data-i="${i}"><img src="${src}" alt="" draggable="false"><span class="img-no">${i+1}</span></div>`).join('');
+  const plus=`<button class="img-add" onclick="document.getElementById('fileIn').click()" aria-label="사진 넣기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`;
+  const nAdd=n>=MAX_IMGS?0:Math.max(1, 4-n);
+  wrap.innerHTML=thumbs+plus.repeat(nAdd);
+  _mkThumbDragInit(wrap);
+  const note=document.getElementById('mkPhNote'); if(note) note.textContent = n ? `${n} / ${MAX_IMGS}장 · 작은 사진을 꾹 눌러 끌면 순서가 바뀌어요` : `최대 ${MAX_IMGS}장 · 사진 없이 올려도 돼요`;
   _mkStepUI();
 }
 // 작은 사진 줄: 짧게 누르면 고르기, 꾹(0.25초) 누른 채 끌면 순서 바꾸기
@@ -957,7 +956,9 @@ function _tcMake(txt, bg, ratio, size, opt){
   _tcDraw(cv, txt, bg, opt); return cv.toDataURL('image/jpeg',0.9);
 }
 // 새 카드의 처음 바탕은 늘 흰색, 카드 창에서 바꿀 수 있다(12-22 사용자: '첫 배경은 흰색으로 하고 고칠 수 있게')
-function _tcLastBg(){ return '#FFFFFF'; }
+function _tcLastBg(){ const L=S.g('tcLast',null); return (L&&L.bg)||'#FFFFFF'; }
+// 글 카드는 마지막에 쓴 모양(바탕색·글자색·글씨 크기·정렬)으로 시작한다(12-23 사용자: '한 번 고른 색이 다음에도 바로 나오게')
+function _tcLast(){ return S.g('tcLast',null)||{}; }
 
 // ── 글 카드 편집 창 ──
 // 카드 위 글을 한 번 누르면 그 자리에서 쓰기(키보드), 끌면 옮기기, 두 손가락으로 벌리면 크기.
@@ -967,7 +968,8 @@ function openTextCard(i){
   if(i==null || i<0){ if(selImgs.length>=MAX_IMGS){ toast(`사진·카드는 최대 ${MAX_IMGS}장까지예요`); return; } i=-1; }
   const meta=i>=0?(selEdit[i]||{}).card:null, o=_tcOpt(meta);
   const txt=meta ? meta.txt : (i<0 && !selImgs.length ? ((document.getElementById('pta')||{}).value||'') : '');
-  _tc={i, bg:(meta&&meta.bg)||_tcLastBg(), ink:(meta&&meta.ink)||null, tgt:'bg', spec:false, txt, x:o.x, y:o.y, k:o.k, al:o.al, edit:false, L:null};
+  const last=meta?{}:_tcLast();
+  _tc={i, bg:(meta&&meta.bg)||_tcLastBg(), ink:(meta?meta.ink:last.ink)||null, tgt:'bg', spec:false, txt, x:o.x, y:o.y, k:meta?o.k:(last.k||o.k), al:meta?o.al:(last.al||o.al), edit:false, L:null};
   const ta=document.getElementById('tcTxt'); if(ta) ta.value=txt;
   _tcRenderCols(); _tcRenderOpts(); _tcSetEdit(false,true); openM('tcard'); setTimeout(_tcPaint,60);
   try{ document.fonts && document.fonts.load(`800 40px ${TC_FONT}`).then(()=>_tcPaint()); }catch(e){}
@@ -1104,6 +1106,7 @@ function tcardDone(){
   // 카드 밖으로 나가지 않게 맞춘 자리를 그대로 남긴다
   if(_tc.L){ const cv=document.getElementById('tcCv'); if(cv&&cv.width){ _tc.x=_tc.L.cx/cv.width; _tc.y=_tc.L.cy/cv.height; } }
   const opt={x:_tc.x, y:_tc.y, k:_tc.k, al:_tc.al}; if(_tc.ink) opt.ink=_tc.ink;
+  S.s('tcLast',{bg:_tc.bg, ink:_tc.ink||null, k:_tc.k, al:_tc.al});
   const out=_tcMake(txt, _tc.bg, r, 1080, opt), meta={card:Object.assign({txt, bg:_tc.bg}, opt)};
   if(first) _postRatio=1;
   if(_tc.i>=0){ selImgs[_tc.i]=out; selEdit[_tc.i]=meta; _mkPhSel=_tc.i; }
@@ -1147,7 +1150,9 @@ function _ovDraw(c, W, H, ov, noText){
   c.restore(); return L;
 }
 let _ovEdit=false, _ovSpec=false;
-function _cropOv(){ const s=_cropState; if(!s) return null; const o=_ovNorm(s.ov); s.ov=o; return o; }
+function _cropOv(){ const s=_cropState; if(!s) return null;
+  if(!s.ov){ const L=S.g('ovLast',null); if(L) s.ov={k:L.k, al:L.al, ink:L.ink}; }   // 새 사진은 마지막에 쓴 글자색·크기·정렬로 시작(12-23 사용자)
+  const o=_ovNorm(s.ov); s.ov=o; return o; }
 function _cropOvPaint(){
   const s=_cropState, cv=document.getElementById('cropOvCv'), ta=document.getElementById('cropOvTa'); if(!cv) return;
   if(!s){ cv.width=cv.width; if(ta) ta.style.display='none'; return; }
@@ -1224,6 +1229,7 @@ function cropOvSet(k,v){
   _cropOvTools(); _cropOvPaint();
 }
 function _cropOvSetEdit(on){
+  if(!on && _ovEdit){ const o=_cropOv(); if(o && (o.t||'').trim()) S.s('ovLast',{k:o.k, al:o.al, ink:o.ink}); }
   _ovEdit=!!on;
   { const f=document.getElementById('cropFrame'); if(_ovEdit && f && _ovPinTop==null){ f.style.transition='none'; f.style.transform=''; _ovDy=0; _ovPinTop=f.getBoundingClientRect().top; } }   // 사진 자리 기억([글] 칸을 떠날 때까지)
   const md=document.querySelector('#mo-crop .crop-modal'), ta=document.getElementById('cropOvTa'), nb=document.getElementById('cropNextBtn');

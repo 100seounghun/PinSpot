@@ -264,13 +264,13 @@ window.addEventListener('error', function(ev){
 
     <!-- ② 사진: 여러 장 고르기·순서 번호·끌어서 순서 바꾸기·누르면 편집. 사진 없이 넘어가도 된다 -->
     <div class="mk-step" data-s="2">
-      <div class="mk-ph-big" id="mkPhBig"></div>
-      <div class="img-prev-wrap" id="imgPrevWrap" style="display:none"></div>
       <div class="mk-ph-btns">
         <button class="mk-ph-btn" onclick="document.getElementById('fileIn').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8.5"/></svg>앨범에서</button>
         <button class="mk-ph-btn mk-tc-btn" onclick="openTextCard()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 9h8M12 9v7"/></svg>글 카드</button>
         <button class="mk-ph-btn" onclick="document.getElementById('fileCam').click()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4Z"/><circle cx="12" cy="13.2" r="3.4"/></svg>카메라<span class="mk-cam-lg">로 찍기</span></button>
       </div>
+      <div class="img-prev-wrap" id="imgPrevWrap" style="display:none"></div>
+      <div class="mk-ph-big" id="mkPhBig"></div>
       <div class="mk-ph-note" id="mkPhNote">최대 10장 · 사진을 꾹 눌러 끌면 순서가 바뀌어요</div>
     </div>
 
