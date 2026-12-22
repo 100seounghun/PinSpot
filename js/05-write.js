@@ -325,7 +325,7 @@ function _loadCropImage(src, st){
       const r = rk==='lock' ? (_postRatio||1) : rk==='45' ? 0.8 : rk==='orig' ? Math.max(0.8,Math.min(1.91,iw/ih)) : 1;
       _cropLayoutFrame(r,(fw,fh)=>{
         const baseScale=Math.max(fw/iw, fh/ih);   // 틀을 빈틈없이 덮는 기본 배율
-        const s=_cropState={src:disp, orig:src, rot, rk, r, fx, iw, ih, fw, fh, baseScale, dispBaseW:iw*baseScale, dispBaseH:ih*baseScale, f:1, tx:0, ty:0, thumb:null, ov:st.ov?Object.assign({},st.ov):{t:'',pos:'mid',col:'w'}};
+        const s=_cropState={src:disp, orig:src, rot, rk, r, fx, iw, ih, fw, fh, baseScale, dispBaseW:iw*baseScale, dispBaseH:ih*baseScale, f:1, tx:0, ty:0, thumb:null, ov:st.ov?_ovNorm(st.ov):_ovNorm(null)};
         if(st.f){ s.f=Math.max(1,Math.min(4,st.f)); s.tx=(st.tx||0)*fw; s.ty=(st.ty||0)*fh; }
         const img=document.getElementById('cropImg');
         img.src=disp;
@@ -337,7 +337,7 @@ function _loadCropImage(src, st){
         _clampCrop(); _applyCropTransform();
         const zi=document.getElementById('cropZoom'); if(zi) zi.value=s.f;
         try{ const t=document.createElement('canvas'), k=96/Math.min(iw,ih); t.width=Math.round(iw*k); t.height=Math.round(ih*k); t.getContext('2d').drawImage(stImg,0,0,t.width,t.height); s.thumb=t.toDataURL('image/jpeg',0.7); }catch(e){ s.thumb=disp; }
-        _updateCropLabel(); _cropRenderTools(); _cropOvTools(); _cropOvPaint();
+        _ovEdit=false; _ovSpec=false; _updateCropLabel(); _cropRenderTools(); _cropOvTools(); _cropOvPaint();
       });
     };
     stImg.onerror=()=>{ toast('사진을 불러오지 못했어요.'); _cropSkip(); };
@@ -354,7 +354,11 @@ function _cropRenderTools(){
   if(fb) fb.innerHTML=_FX_PRESETS.map(p=>`<button class="cf-item${s.fx.p===p.k?' on':''}" onclick="setCropFx('${p.k}')"><span class="cf-th" style="background-image:url(${s.thumb||''});filter:${_fxCss({p:p.k,b:1,c:1,s:1})}"></span><span>${p.n}</span></button>`).join('');
   [['cropAdjB','b'],['cropAdjC','c'],['cropAdjS','s']].forEach(([id,k])=>{ const e=document.getElementById(id); if(e) e.value=s.fx[k]; });
 }
+let _cropTabNow='crop';
 function cropTab(t){
+  _cropTabNow=t; if(_ovEdit && t!=='text') _cropOvSetEdit(false);
+  const md=document.querySelector('#mo-crop .crop-modal'); if(md) md.classList.toggle('ov-mode', t==='text');
+  setTimeout(_cropOvPaint,0);
   [['crop','cropPanelCrop'],['filter','cropPanelFilter'],['adjust','cropPanelAdjust'],['text','cropPanelText']].forEach(([k,id])=>{ const e=document.getElementById(id); if(e) e.style.display=(k===t)?'flex':'none'; });
   document.querySelectorAll('#cropTabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
 }
@@ -1086,33 +1090,129 @@ function _tcReflow(){
 function _mkAutoCardNeeded(){ const t=((document.getElementById('pta')||{}).value||'').trim(); return postKind==='moment' && !selImgs.length && !!t; }
 function _mkAutoCard(){ const t=((document.getElementById('pta')||{}).value||'').trim(); return _tcMake(t, _tcLastBg(), 1); }
 
-// ── 사진 위 글(사진 편집 창 [글] 칸) ──
-//  st.ov = {t:글, pos:'top'|'mid'|'bot', col:'w'|'b'} — 다시 편집할 때 남는다. 미리 보기와 저장 결과가 같은 함수(_ovDraw)로 그려진다.
-function _ovDraw(c, W, H, ov){
-  if(!ov || !(ov.t||'').trim()) return;
-  const padX=Math.round(W*0.08), boxH=Math.round(H*0.42);
-  const f=_tcFit(c, ov.t.trim(), W-padX*2, boxH, Math.round(W*0.085), Math.round(W*0.04), 800);
-  c.save(); c.font=`800 ${f.fs}px ${TC_FONT}`; c.textAlign='center'; c.textBaseline='middle';
-  const total=f.lines.length*f.lh, m=Math.round(H*0.07);
-  let y = ov.pos==='top' ? m+f.lh/2 : ov.pos==='bot' ? H-m-total+f.lh/2 : (H-total)/2+f.lh/2;
-  const white=ov.col!=='b';
-  c.fillStyle=white?'#FFFFFF':'#111111';
-  c.shadowColor=white?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)'; c.shadowBlur=Math.round(W*0.018); c.shadowOffsetY=Math.round(W*0.003);
-  f.lines.forEach(l=>{ c.fillText(l, W/2, y); y+=f.lh; });
-  c.restore();
+// ── 사진 위 글(사진 편집 창 [글] 칸) ── 12-23 사용자: '글 카드처럼 깔끔하게' — 글 카드 창과 같은 방식
+//  [글] 칸에서 사진을 한 번 누르면 그 자리에서 쓰기(키보드), 끌면 옮기기, 두 손가락으로 크기. 아래 줄 = [가 작게][가 크게][정렬] + 글자색(8가지 + 무지개).
+//  st.ov = {t, x, y, k, al, ink} (예전 {pos, col}도 읽는다). 미리 보기와 저장 결과가 같은 함수(_ovDraw)로 그려진다.
+function _ovNorm(ov){
+  ov=ov||{};
+  const o=_tcOpt(ov.k!=null?ov:Object.assign({},ov,{k:0.8, y:ov.y!=null?ov.y:(ov.pos==='top'?0.2:ov.pos==='bot'?0.8:0.5)}));
+  return {t:ov.t||'', x:o.x, y:o.y, k:o.k, al:o.al, ink:ov.ink||(ov.col==='b'?'#111111':'#FFFFFF')};
 }
-function _cropOv(){ const s=_cropState; if(!s) return null; if(!s.ov) s.ov={t:'',pos:'mid',col:'w'}; return s.ov; }
+function _ovDraw(c, W, H, ov, noText){
+  const o=_ovNorm(ov); if(!o.t.trim() && !noText) return null;
+  const L=_tcLayout(c, o.t||'가', W, H, o);
+  if(noText) return L;
+  c.save(); c.font=`800 ${L.fs}px ${TC_FONT}`; c.textBaseline='middle'; c.textAlign=L.al==='l'?'left':'center';
+  const lightInk=_tcInk(o.ink)==='#111111';
+  c.fillStyle=o.ink; c.shadowColor=lightInk?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)'; c.shadowBlur=Math.round(W*0.018); c.shadowOffsetY=Math.round(W*0.003);
+  const x=L.al==='l'?L.left:L.cx; let y=L.top+L.lh/2;
+  L.lines.forEach(l=>{ c.fillText(l, x, y); y+=L.lh; });
+  c.restore(); return L;
+}
+let _ovEdit=false, _ovSpec=false;
+function _cropOv(){ const s=_cropState; if(!s) return null; const o=_ovNorm(s.ov); s.ov=o; return o; }
 function _cropOvPaint(){
-  const s=_cropState, cv=document.getElementById('cropOvCv'); if(!cv) return;
-  if(!s){ cv.width=cv.width; return; }
+  const s=_cropState, cv=document.getElementById('cropOvCv'), ta=document.getElementById('cropOvTa'); if(!cv) return;
+  if(!s){ cv.width=cv.width; if(ta) ta.style.display='none'; return; }
   const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.style.width=s.fw+'px'; cv.style.height=s.fh+'px'; cv.width=Math.round(s.fw*dpr); cv.height=Math.round(s.fh*dpr);
-  _ovDraw(cv.getContext('2d'), cv.width, cv.height, s.ov);
+  const c=cv.getContext('2d'), ov=_cropOv();
+  if(_ovEdit && ta){
+    const L=_ovDraw(c, cv.width, cv.height, ov, true);
+    const fs=L.fs/dpr, lh=L.lh/dpr, bw=Math.max(L.bw, cv.width*0.84)/dpr;
+    const lightInk=_tcInk(ov.ink)==='#111111';
+    Object.assign(ta.style,{display:'block', left:Math.max(0,Math.min(s.fw-bw, L.cx/dpr-bw/2))+'px', width:bw+'px', fontSize:fs+'px', lineHeight:lh+'px', height:'auto',
+      textAlign:ov.al==='l'?'left':'center', color:ov.ink, caretColor:ov.ink, textShadow:lightInk?'0 1px 6px rgba(0,0,0,.55)':'0 1px 6px rgba(255,255,255,.6)'});
+    ta.style.setProperty('--tcph', lightInk?'rgba(255,255,255,.75)':'rgba(0,0,0,.45)');
+    const th=Math.max(lh, ta.scrollHeight); ta.style.height=th+'px';
+    ta.style.top=Math.max(0, Math.min(s.fh-th, L.cy/dpr-th/2))+'px';
+  } else {
+    if(ta) ta.style.display='none';
+    const L=_ovDraw(c, cv.width, cv.height, ov);
+    if(!L && _cropTabNow==='text'){   // [글] 칸인데 글이 없으면 사진 가운데에 안내
+      c.save(); c.font=`700 ${Math.round(cv.width*0.05)}px ${TC_FONT}`; c.textAlign='center'; c.textBaseline='middle';
+      c.fillStyle='rgba(255,255,255,.9)'; c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=8; c.fillText('눌러서 글 쓰기', cv.width/2, cv.height/2); c.restore();
+    }
+  }
+  _cropOvFit();
+}
+// 쓰는 동안(키보드) 사진이 남은 자리에 다 보이게 줄여 보여 준다(실제 자르기 값은 그대로)
+function _cropOvFit(){
+  const f=document.getElementById('cropFrame'), stg=document.getElementById('cropStage'), s=_cropState; if(!f||!stg||!s) return;
+  const k=_ovEdit ? Math.min(1, (stg.clientHeight-8)/s.fh, (stg.clientWidth-8)/s.fw) : 1;
+  f.style.transform=k<1?`scale(${k.toFixed(3)})`:''; f.style.transformOrigin='center center';
 }
 function _cropOvTools(){
   const ov=_cropOv(); if(!ov) return;
-  const ta=document.getElementById('cropOvTxt'); if(ta && document.activeElement!==ta) ta.value=ov.t||'';
-  document.querySelectorAll('#cropOvPos button').forEach(b=>b.classList.toggle('on', b.dataset.v===ov.pos));
-  document.querySelectorAll('#cropOvCol button').forEach(b=>b.classList.toggle('on', b.dataset.v===ov.col));
+  const ta=document.getElementById('cropOvTa'); if(ta && document.activeElement!==ta) ta.value=ov.t||'';
+  const b=document.getElementById('cropOvAl'); if(b) b.innerHTML=ov.al==='l'
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h9M5 17h14"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M8 12h8M5 17h14"/></svg>';
+  const el=document.getElementById('cropOvCols'); if(!el) return;
+  const pd='onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()"', cur=(ov.ink||'').toUpperCase();
+  if(_ovSpec){
+    el.innerHTML=`<canvas id="cropOvSpec" class="tc-spec" width="600" height="40" aria-label="글자색 고르기"></canvas><button class="tc-col tc-cur" style="background:${ov.ink}" ${pd} onclick="cropOvSpec(false)" aria-label="색 고르기 끝"></button>`;
+    _ovSpecDraw(); return;
+  }
+  const custom=!TC_INK_COLS.some(c=>c.toUpperCase()===cur);
+  el.innerHTML=TC_INK_COLS.map(c=>`<button class="tc-col${c.toUpperCase()===cur?' on':''}" style="background:${c}" ${pd} onclick="cropOvSet('ink','${c}')" aria-label="글자색"></button>`).join('')
+    +`<button class="tc-col tc-rainbow${custom?' on':''}" ${pd} onclick="cropOvSpec(true)" aria-label="다른 색 고르기">${custom?`<i style="background:${cur}"></i>`:''}</button>`;
 }
-function cropOvSet(k,v){ const ov=_cropOv(); if(!ov) return; ov[k]=v; _cropOvTools(); _cropOvPaint(); }
+function cropOvSpec(on){ _ovSpec=!!on; _cropOvTools(); }
+function _ovSpecDraw(){
+  const cv=document.getElementById('cropOvSpec'); if(!cv) return;
+  const c=cv.getContext('2d'), g=c.createLinearGradient(0,0,cv.width,0);
+  TC_SPEC.forEach((col,i)=>g.addColorStop(i/(TC_SPEC.length-1), col)); c.fillStyle=g; c.fillRect(0,0,cv.width,cv.height);
+  let drag=false;
+  const pick=e=>{ const r=cv.getBoundingClientRect(), x=Math.max(0,Math.min(cv.width-1,(e.clientX-r.left)/r.width*cv.width));
+    const d=c.getImageData(Math.round(x), cv.height>>1, 1, 1).data, hex='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+    const ov=_cropOv(); ov.ink=hex; const cu=document.querySelector('#cropOvCols .tc-cur'); if(cu) cu.style.background=hex; _cropOvPaint(); };
+  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); drag=true; try{cv.setPointerCapture(e.pointerId);}catch(_){} pick(e); });
+  cv.addEventListener('pointermove',e=>{ if(drag) pick(e); });
+  const end=()=>{ drag=false; }; cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+}
+function cropOvSet(k,v){
+  const ov=_cropOv(); if(!ov) return;
+  if(k==='al') ov.al=ov.al==='c'?'l':'c';
+  else if(k==='size') ov.k=Math.max(0.4, Math.min(2.6, ov.k*(v>0?1.15:1/1.15)));
+  else ov[k]=v;
+  _cropOvTools(); _cropOvPaint();
+}
+function _cropOvSetEdit(on){
+  _ovEdit=!!on;
+  const md=document.querySelector('#mo-crop .crop-modal'), ta=document.getElementById('cropOvTa'), nb=document.getElementById('cropNextBtn');
+  if(md) md.classList.toggle('typing', _ovEdit);
+  if(_ovEdit){ if(nb) nb.textContent='완료'; } else _updateCropLabel();
+  if(ta){ if(_ovEdit){ ta.value=(_cropOv()||{}).t||''; ta.style.display='block'; ta.focus(); } else { ta.blur(); } }
+  _cropOvPaint(); [120,320,600].forEach(t=>setTimeout(_cropOvPaint,t));
+}
+function cropOvInput(v){ const ov=_cropOv(); if(ov){ ov.t=v; _cropOvPaint(); } }
+// 오른쪽 위 버튼: 글을 쓰는 중이면 쓰기 끝, 아니면 원래대로 사진 편집 끝
+function cropHeadBtn(){ if(_ovEdit){ _cropOvSetEdit(false); return; } cropConfirm(); }
+// [글] 칸에서는 사진 위 손가락이 사진 대신 글을 움직인다
+(function(){
+  const pts=new Map(); let st=null;
+  const on=()=>_cropTabNow==='text' && !_ovEdit && _cropState;
+  document.addEventListener('pointerdown',e=>{
+    const stg=document.getElementById('cropStage'); if(!stg||!stg.contains(e.target)||!on()) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const ov=_cropOv(), s=_cropState;
+    if(pts.size===1) st={mode:'tap', x0:e.clientX, y0:e.clientY, tx:ov.x, ty:ov.y, w:s.fw, h:s.fh};
+    else if(pts.size===2){ const a=[...pts.values()]; st={mode:'pinch', d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, k0:ov.k}; }
+  },true);
+  document.addEventListener('pointermove',e=>{
+    if(!st||!pts.has(e.pointerId)) return; e.stopImmediatePropagation();
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const ov=_cropOv(); if(!ov) return;
+    if(st.mode==='pinch' && pts.size>=2){ const a=[...pts.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1; ov.k=Math.max(0.4,Math.min(2.6, st.k0*d/st.d0)); _cropOvPaint(); return; }
+    const dx=e.clientX-st.x0, dy=e.clientY-st.y0;
+    if(st.mode==='tap' && Math.hypot(dx,dy)>6 && (ov.t||'').trim()) st.mode='drag';
+    if(st.mode==='drag'){ ov.x=Math.max(0,Math.min(1, st.tx+dx/st.w)); ov.y=Math.max(0,Math.min(1, st.ty+dy/st.h)); _cropOvPaint(); }
+  },true);
+  const up=e=>{
+    if(!pts.has(e.pointerId)) return; pts.delete(e.pointerId); e.stopImmediatePropagation();
+    if(st && pts.size===0){ if(st.mode==='tap') _cropOvSetEdit(true); st=null; }
+  };
+  document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true);
+})();

@@ -49,7 +49,7 @@ window.addEventListener('error', function(ev){
 <script type="text/javascript"
   src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a332b7225ab4479b33ca81a14a2a20fb&libraries=services,clusterer&autoload=false"
   onerror="window._kakaoErr='SDK 스크립트 로드 실패 — 네트워크 오류이거나 브라우저가 차단했습니다.'"></script>
-<link rel="stylesheet" href="css/app.css?v=12230100">
+<link rel="stylesheet" href="css/app.css?v=12230103">
 <style>
 /* SVG 그라데이션을 가리키는 규칙만 여기 둔다(바깥 CSS 파일에 두면 url(#…) 주소가 틀어짐) */
 .act-btn.share-anim .ic-share{stroke:url(#sunsetGrad);animation:sharePulse .5s ease}
@@ -685,7 +685,7 @@ window.addEventListener('error', function(ev){
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-23 01:00</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-23 01:03</div>
 
         <!-- 앱 정보 -->
         <div class="s-label">앱 정보</div>
@@ -954,12 +954,12 @@ window.addEventListener('error', function(ev){
     <div class="crop-head">
       <button class="crop-cancel" onclick="cropCancel()">취소</button>
       <span class="crop-title">사진 편집<span id="cropIndex"></span></span>
-      <button class="crop-next" id="cropNextBtn" onclick="cropConfirm()">완료</button>
+      <button class="crop-next" id="cropNextBtn" onpointerdown="if(_ovEdit)event.preventDefault()" onmousedown="if(_ovEdit)event.preventDefault()" onclick="cropHeadBtn()">완료</button>
     </div>
     <div class="crop-stage" id="cropStage">
       <div class="crop-frame" id="cropFrame">
         <img id="cropImg" alt="">
-        <canvas id="cropOvCv" class="crop-ov-cv"></canvas>
+        <canvas id="cropOvCv" class="crop-ov-cv"></canvas><textarea id="cropOvTa" class="tc-in crop-ov-ta" maxlength="120" placeholder="글을 쓰세요" oninput="cropOvInput(this.value)" onblur="setTimeout(()=>{ if(_ovEdit && document.activeElement!==this) _cropOvSetEdit(false); },150)" aria-label="사진 위에 쓸 글"></textarea>
         <div class="crop-grid"></div>
       </div>
     </div>
@@ -983,11 +983,13 @@ window.addEventListener('error', function(ev){
       <button class="crop-adj-reset" onclick="cropAdjReset()">처음으로</button>
     </div>
     <div class="crop-panel crop-txt-panel" id="cropPanelText" style="display:none">
-      <textarea id="cropOvTxt" maxlength="120" rows="2" placeholder="사진 위에 쓸 글" oninput="cropOvSet('t',this.value)"></textarea>
-      <div class="crop-ov-row">
-        <div class="crop-ov-seg" id="cropOvPos"><button data-v="top" onclick="cropOvSet('pos','top')">위</button><button data-v="mid" onclick="cropOvSet('pos','mid')">가운데</button><button data-v="bot" onclick="cropOvSet('pos','bot')">아래</button></div>
-        <div class="crop-ov-seg" id="cropOvCol"><button data-v="w" onclick="cropOvSet('col','w')">흰 글씨</button><button data-v="b" onclick="cropOvSet('col','b')">검은 글씨</button></div>
+      <div class="tc-hint">사진을 눌러 쓰기 · 끌어서 옮기기 · 두 손가락으로 크기</div>
+      <div class="tc-bar crop-ov-bar">
+        <button class="tc-tool" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="cropOvSet('size',-1)" aria-label="글씨 작게"><b style="font-size:12px">가</b></button>
+        <button class="tc-tool" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="cropOvSet('size',1)" aria-label="글씨 크게"><b style="font-size:18px">가</b></button>
+        <button class="tc-tool" id="cropOvAl" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="cropOvSet('al')" aria-label="정렬 바꾸기"></button>
       </div>
+      <div class="tc-cols crop-ov-cols" id="cropOvCols"></div>
     </div>
     <div class="crop-tabs" id="cropTabs">
       <button class="on" data-t="crop" onclick="cropTab('crop')">자르기</button>
@@ -1098,21 +1100,21 @@ window.addEventListener('error', function(ev){
   </div>
 </div>
 
-<script src="js/01-core.js?v=12230100"></script>
-<script src="js/02-festival-data.js?v=12230100"></script>
-<script src="js/03-base.js?v=12230100"></script>
-<script src="js/04-feed.js?v=12230100"></script>
-<script src="js/05-write.js?v=12230100"></script>
-<script src="js/06-social.js?v=12230100"></script>
-<script src="js/07-profile.js?v=12230100"></script>
-<script src="js/08-map.js?v=12230100"></script>
-<script src="js/09-locpick-festival.js?v=12230100"></script>
-<script src="js/10-demo.js?v=12230100"></script>
-<script src="js/11-settings.js?v=12230100"></script>
-<script src="js/12-festival-screen.js?v=12230100"></script>
-<script src="js/13-people.js?v=12230100"></script>
-<script src="js/14-helpers.js?v=12230100"></script>
-<script src="js/15-search.js?v=12230100"></script>
-<script src="js/16-messages.js?v=12230100"></script>
+<script src="js/01-core.js?v=12230103"></script>
+<script src="js/02-festival-data.js?v=12230103"></script>
+<script src="js/03-base.js?v=12230103"></script>
+<script src="js/04-feed.js?v=12230103"></script>
+<script src="js/05-write.js?v=12230103"></script>
+<script src="js/06-social.js?v=12230103"></script>
+<script src="js/07-profile.js?v=12230103"></script>
+<script src="js/08-map.js?v=12230103"></script>
+<script src="js/09-locpick-festival.js?v=12230103"></script>
+<script src="js/10-demo.js?v=12230103"></script>
+<script src="js/11-settings.js?v=12230103"></script>
+<script src="js/12-festival-screen.js?v=12230103"></script>
+<script src="js/13-people.js?v=12230103"></script>
+<script src="js/14-helpers.js?v=12230103"></script>
+<script src="js/15-search.js?v=12230103"></script>
+<script src="js/16-messages.js?v=12230103"></script>
 </body>
 </html>

@@ -1883,3 +1883,15 @@ body.uprof-open .tbar{z-index:830}
 .tc-rainbow{background:conic-gradient(#FF3B30,#FF9500,#FFCC00,#34C759,#00C7BE,#007AFF,#AF52DE,#FF2D55,#FF3B30)!important}
 .tc-rainbow i{position:absolute;inset:5px;border-radius:50%;border:1.5px solid #fff}
 .tc-spec{flex:1;min-width:0;height:26px;border-radius:13px;touch-action:none;cursor:crosshair;border:2px solid rgba(255,255,255,.25)}
+
+/* 사진 위 글 — 글 카드와 같은 방식(12-23) */
+.crop-ov-ta{z-index:3}
+#mo-crop .crop-modal{max-height:100%}
+#mo-crop .crop-modal.typing{height:100%;border-radius:0}
+#mo-crop .crop-modal.typing .crop-tabs,#mo-crop .crop-modal.typing .crop-txt-panel .tc-hint{display:none}
+#mo-crop .crop-modal.ov-mode .crop-grid{display:none}
+#mo-crop .crop-txt-panel{flex-direction:column;align-items:stretch;gap:6px;padding:0 10px 8px}
+#mo-crop .crop-ov-bar{padding:4px 0!important}
+#mo-crop .crop-ov-cols{display:flex!important;gap:7px;justify-content:center;align-items:center;padding:2px 0 4px}
+#mo-crop .crop-ov-cols .tc-col{width:26px;height:26px;flex-shrink:0;position:relative}
+#cropFrame{transition:transform .15s ease}
