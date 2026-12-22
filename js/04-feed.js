@@ -326,7 +326,33 @@ function _postImgs(p){ return (p.imgs&&p.imgs.length)?p.imgs:(p.img?[p.img]:[]);
 const MO_BAR_MIN=100/12;
 function _moBarPct(ts){ const r=Math.max(0, Math.min(1, (Date.now()-ts)/DAY)); return MO_BAR_MIN + (100-MO_BAR_MIN)*r; }
 function _moBarHtml(ts){ return `<div class="mo-bar" data-ts="${ts}"><i style="width:${_moBarPct(ts).toFixed(1)}%"></i></div>`; }
-function _moBarTick(){ document.querySelectorAll('.mo-bar[data-ts]').forEach(e=>{ const i=e.firstElementChild; if(i) i.style.width=_moBarPct(+e.dataset.ts).toFixed(1)+'%'; }); }
+// 1분마다 모먼트 띠를 채우고, 화면에 떠 있는 동안 24시간이 지난 남의 모먼트는 그 자리에서 치운다
+//  (12-22 고장 수정: 앱을 몇 시간 켜 둔 채 돌아오면 이미 사라진 모먼트가 피드에 남아, 누르면 '사라진 모먼트예요'만 떴다)
+function _moBarTick(){
+  document.querySelectorAll('.mo-bar[data-ts]').forEach(e=>{
+    const ts=+e.dataset.ts, i=e.firstElementChild;
+    if(Date.now()-ts>DAY){
+      const card=e.closest('.post-card'); if(!card || card.closest('#mo-detail')) return;
+      const p=S.posts().find(x=>x.id===(card.dataset.pid||card.id.replace(/^pc-/,'')));
+      if(p && ME && p.uid===ME.id) return;            // 내 모먼트는 프로필에 남는다
+      if(p && Date.now()-p.ts<=DAY){ e.dataset.ts=p.ts; if(i) i.style.width=_moBarPct(p.ts).toFixed(1)+'%'; return; }   // 견본 글 시각이 당겨진 경우
+      card.remove(); return;
+    }
+    if(i) i.style.width=_moBarPct(ts).toFixed(1)+'%';
+  });
+}
+// 앱을 오래(30분 넘게) 안 보다가 돌아오면: 견본 글 시각을 당기고, 홈이면 새로고침한 것처럼 맨 위부터 다시 그린다.
+//  그 밖의 화면은 사라진 모먼트만 치운다.
+let _hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ _hiddenAt=Date.now(); return; }
+  const away=_hiddenAt?Date.now()-_hiddenAt:0; _hiddenAt=0;
+  try{ if(typeof _demoKeepFresh==='function') _demoKeepFresh(); }catch(e){}
+  if(away>30*60*1000 && CURTAB==='home' && !_placeOpen && !document.querySelector('.overlay.on')){
+    try{ homeRefresh(); }catch(e){}
+  }
+  _moBarTick();
+});
 function _postImgsHtml(p){
   const imgs=_postImgs(p);
   if(!imgs.length) return '';

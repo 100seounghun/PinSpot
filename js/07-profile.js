@@ -11,7 +11,7 @@ function sendDetailCmt(){
 }
 function openDetail(id, rerender){
   const posts=S.posts(), p=posts.find(x=>x.id===id); if(!p){ if(!rerender) toast('삭제됐거나 지금은 볼 수 없는 게시물이에요'); return; }
-  if(p.kind==='moment' && (Date.now()-p.ts)>DAY && !(ME&&p.uid===ME.id)){ toast('24시간이 지나 사라진 모먼트예요'); return; }
+  if(p.kind==='moment' && (Date.now()-p.ts)>DAY && !(ME&&p.uid===ME.id)){ toast('24시간이 지나 사라진 모먼트예요'); document.querySelectorAll('[id="pc-'+id+'"]').forEach(c=>{ if(!c.closest('#mo-detail')) c.remove(); }); return; }
   activeDetailPid=id;
   if(!rerender){ p.views=(p.views||0)+1; S.setPosts(posts); }   // 상세 열람 = 조회 1 증가
   const body=document.getElementById('detailBody');
