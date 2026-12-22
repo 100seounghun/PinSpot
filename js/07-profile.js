@@ -476,7 +476,7 @@ function renderProfSaved(tl){
   frag.appendChild(sub);
   const hdr=(l,n)=>{ if(!multi) return; const h=document.createElement('div'); h.className='sv-list-hdr'; h.innerHTML=`${esc(l.name)} <span class="n">${n}</span>`; frag.appendChild(h); };
   if(_svTab==='place'){
-    if(!places.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty"><div class="ei">📍</div><h4>핀마크한 장소가 없어요</h4><p>가보고 싶은 곳의 장소 페이지에서<br>[핀마크]를 눌러 모아두세요</p><div class="eacts"><button class="ebtn" onclick="goTab('search')">장소 찾아보기</button></div></div>`; frag.appendChild(e); }
+    if(!places.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty"><div class="ei">${IC_EI_PIN}</div><h4>핀마크한 장소가 없어요</h4><p>가보고 싶은 곳의 장소 페이지에서<br>[핀마크]를 눌러 모아두세요</p><div class="eacts"><button class="ebtn" onclick="goTab('search')">장소 찾아보기</button></div></div>`; frag.appendChild(e); }
     lists.forEach(l=>{
       const lpl=places.filter(s=>(s.list||'default')===l.id); if(!lpl.length) return;
       hdr(l,lpl.length);

@@ -688,10 +688,10 @@ function renderNewsFeed(targetEl, opts){
     const nextR = RADIUS_OPTS.find(o=>o.v>RADIUS);
     const widen = nextR ? `<button class="ebtn" onclick="setRadius(${nextR.v})">${fmtR(nextR.v)}로 넓히기</button>` : '';
     if(RG){
-      e.innerHTML=`<div class="ei">📍</div><h4>${esc(RG.name)}${RG.cat?' '+esc(RG.cat):''} 게시물이 아직 없어요</h4><p>다른 지역을 검색하거나<br>첫 글을 올려 보세요</p>
+      e.innerHTML=`<div class="ei">${IC_EI_PIN}</div><h4>${esc(RG.name)}${RG.cat?' '+esc(RG.cat):''} 게시물이 아직 없어요</h4><p>다른 지역을 검색하거나<br>첫 글을 올려 보세요</p>
         <div class="eacts"><button class="ebtn" onclick="clearSearch()">‹ 돌아가기</button><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`;
     } else
-    e.innerHTML=`<div class="ei">📍</div><h4>내 주변 ${fmtR(RADIUS)} 안에 아직 글이 없어요</h4><p>반경을 넓히거나<br>첫 글을 올려 지도를 채워보세요</p>
+    e.innerHTML=`<div class="ei">${IC_EI_PIN}</div><h4>내 주변 ${fmtR(RADIUS)} 안에 아직 글이 없어요</h4><p>반경을 넓히거나<br>첫 글을 올려 지도를 채워보세요</p>
       <div class="eacts">${widen}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`;
     feed.appendChild(e);
     return;
@@ -903,7 +903,7 @@ function _renderSubModeFeed(wrap){
     { const seen=new Set(), all=[]; (g.posts||[]).concat(_postsAtPlace({name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g)})).forEach(p=>{ if(!seen.has(p.id)){ seen.add(p.id); all.push(p); } });   // 묶음의 글 + 그 장소의 글
       posts=all.filter(p=>!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts); }
     head.innerHTML=_popHead(g, posts); wrap.appendChild(head);
-    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">📍</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="popWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
+    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">${IC_EI_PIN}</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="popWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
     posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
   if(sub.type==='fest'){ head.innerHTML=_festHead(g, posts.length); wrap.appendChild(head);
     if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">🎪</div><h4>아직 이 축제의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="_festWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }

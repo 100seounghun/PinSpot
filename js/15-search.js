@@ -267,10 +267,28 @@ let _srchRegion=null, _srchRegionPin='';
 function _srchEnsureHist(){ if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; if(_srchRegion||document.getElementById('s-search').classList.contains('has-place')) clearSearch(true); }); } }
 // 지역 피드 범위(12-21 사용자 결정): 지도 설정 창에서 1km/3km/10km, 기본 3km. 지도에 범위 원.
 const REGION_R_OPTS=RADIUS_OPTS;   // 홈과 같은 100m/1km/10km(12-21 사용자 결정)
-let _srchRCircle=null;
+let _srchRCircle=null, _srchOvOn=false;
+// 지역 피드 맨 위(지역 머리가 지도 아래에 보이는 동안)·글이 없을 때는 지도가 정한 범위 전체 + 범위 원(12-22 사용자: '지역 피드면 설정한 반경을 지도로 우선 보여주자').
+//  글로 내려가면 홈처럼 보는 글을 따라가고 원은 사라진다.
+// 범위 원이 검색창에 가리지 않고 다 보이게 맞춘다(위 여백 = 검색창 아래까지)
+function _srchFitRange(rg){
+  srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng));
+  try{
+    const M=_SM&&_SM.map; if(!M||!_srchRCircle||!_srchRCircle.getBounds) return;
+    const bar=document.getElementById('srchBar'), wrap=document.getElementById('srchMapWrap');
+    const top=bar&&wrap?Math.max(0,bar.getBoundingClientRect().bottom-wrap.getBoundingClientRect().top)+6:60;
+    M.setBounds(_srchRCircle.getBounds(), top, 8, 8, 8);
+    const c=M.getCenter(); srchMapObj.setLevel(M.getLevel()); srchMapObj.setCenter(c);
+  }catch(e){}
+}
+function _srchRgOverview(){
+  const h=document.getElementById('rgHead'), wrap=document.getElementById('srchMapWrap');
+  if(!h||h.style.display==='none'||!wrap) return false;
+  return h.getBoundingClientRect().bottom > wrap.getBoundingClientRect().bottom+4;
+}
 function _srchDrawRegionCircle(rg){
   if(_srchRCircle){ try{ _srchRCircle.setMap(null); }catch(e){} _srchRCircle=null; }
-  if(rg && !_mapOptEditing('srch')) return;   // 12-22 사용자: 범위 원은 범위를 고르는 동안(지도 설정 창이 열림)에만
+  if(rg && !_mapOptEditing('srch') && !_srchOvOn) return;   // 지역 피드 맨 위(_srchOvOn)도 · 12-22 사용자: 범위 원은 범위를 고르는 동안(지도 설정 창이 열림)에만
   if(!rg || !srchMapObj || rg.mode==='fest' || rg.one || !(window.kakao&&kakao.maps&&kakao.maps.Circle)) return;
   _srchRCircle=new kakao.maps.Circle({ center:kll(rg.lat,rg.lng), radius:rg.radius||1000,
     strokeWeight:1.5, strokeColor:'#A843D7', strokeOpacity:.7, strokeStyle:'solid', fillColor:'#A843D7', fillOpacity:.07 });
@@ -340,7 +358,7 @@ function _srchEnterSub(type,key){
   const prev=_homeSub; _homeSub={type,g}; try{ _renderSubModeFeed(feed); } finally { _homeSub=prev; }
   feed.querySelectorAll('.empty .ebtn').forEach(b=>{ if((b.getAttribute('onclick')||'').includes('homeExitSubMode')) b.setAttribute('onclick','history.back()'); });
   document.getElementById('s-search').scrollTop=0;
-  _srchDrawRegionCircle(null);   // 지역 범위 원은 그 묶음을 보는 동안 치운다
+  _srchOvOn=false; _srchDrawRegionCircle(null);   // 지역 범위 원은 그 묶음을 보는 동안 치운다
   _srchRegionPin=''; _srchRegionFollow();
   // 글이 없으면 따라갈 글이 없으니 그 자리로 바로(핀 하나)
   if(_srchSubG && srchMapObj && !feed.querySelector('[data-pid]')){
@@ -382,6 +400,16 @@ function _srchRegionFollow(){
   if(!_srchRegion || !srchMapObj) return;
   const wrap=document.getElementById('srchMapWrap'), lim=wrap?wrap.getBoundingClientRect().bottom+30:0;
   const els=[...document.querySelectorAll('#srchRegionFeed > [data-lat]')];
+  if(!_srchSubG && !_mapOptEditing('srch') && (!els.length || _srchRgOverview())){
+    if(_srchRegionPin==='__ov') return; _srchRegionPin='__ov'; const rg=_srchRegion;
+    srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0;
+    if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }
+    _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks();
+    _srchOvOn=true; _srchDrawRegionCircle(rg);
+    _srchFitRange(rg);
+    return;
+  }
+  if(_srchOvOn){ _srchOvOn=false; if(!_mapOptEditing('srch')) _srchDrawRegionCircle(null); }
   const el=els.find(e=>e.getBoundingClientRect().bottom>lim) || els[0]; if(!el) return;
   const k=(el.dataset.pid||el.dataset.hot||el.dataset.popular||'')+'';
   if(k===_srchRegionPin) return; _srchRegionPin=k;
@@ -411,7 +439,7 @@ function _bindSrchRegionScroll(){
 let _srchPlaceHist=false;   // 장소 페이지가 히스토리 항목을 하나 쓰고 있는지
 function clearSearch(fromHistory){
   const inp=document.getElementById('srchInp'); if(inp) inp.value='';
-  _srchQ=''; _srchRegion=null; _srchSubG=null; _srchSubUI(null); _hideSrchAc(); _srchDrawRegionCircle(null);
+  _srchQ=''; _srchRegion=null; _srchSubG=null; _srchOvOn=false; _srchSubUI(null); _hideSrchAc(); _srchDrawRegionCircle(null);
   document.getElementById('srchClear').style.display='none';
   _srchShowMapOnly();
   // ✕로 직접 닫았으면 쌓아둔 히스토리 항목도 소비(안 그러면 뒤로가기가 한 번 헛돎)
@@ -497,7 +525,7 @@ function _placeRender(){
   // 관광공사 여행지 자료(12-21 사용자 결정): 이 장소가 관광공사 자료에 있으면 소개·홈페이지·이용시간·쉬는 날·주차를 '정보 더보기'에 붙인다.
   _tourPlaceInfo(pl).then(d=>{ if(d && _placeCur===pl) _infoHeadFill('spHead', d); }).catch(()=>{});
   if(!posts.length){
-    body.innerHTML+=`<div class="empty" style="padding:26px 16px"><div class="ei">📍</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="writeAtSearchPlace()">+ 첫 글 쓰기</button></div></div>`;
+    body.innerHTML+=`<div class="empty" style="padding:26px 16px"><div class="ei">${IC_EI_PIN}</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="writeAtSearchPlace()">+ 첫 글 쓰기</button></div></div>`;
   } else {
     const list=document.createElement('div'); posts.forEach(p=>list.appendChild(mkCard(p))); body.appendChild(list);
   }
