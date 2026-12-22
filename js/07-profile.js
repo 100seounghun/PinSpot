@@ -377,7 +377,23 @@ function toggleMapOpt(which){
   const row=document.createElement('div'); row.id='mapOptRow'; row.className='map-opt-row'; row.dataset.w=which;
   wrap.appendChild(row); _renderMapOptRow();
 }
-function _closeMapOpt(){ ['mapOptRow','mapOptPanel'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); }); }
+function _closeMapOpt(){ const pw=_mapOptEditingW(); ['mapOptRow','mapOptPanel'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); }); if(pw) _rangeEdit(pw,false); }
+// 범위 원은 [지도 설정] 창이 열려 범위를 고르는 동안에만 보인다(12-22 사용자: '범위 원은 핫플 묶음에만, 나머지는 범위 설정할 때만').
+function _mapOptEditingW(){ const p=document.getElementById('mapOptPanel'); return p?p.dataset.w:null; }
+function _mapOptEditing(w){ return _mapOptEditingW()===w; }
+function _rangeEdit(w,on){
+  try{
+    if(w==='home' && homeMapObj){
+      if(on && _homeScope==='near' && !_homeSub && RADIUS<99999 && (FEED_LOC||LOC)){ const c=FEED_LOC||LOC; homeMapObj.setLevel(Math.min(9,_radiusToLevel(RADIUS)+1)); homeMapObj.setCenter(kll(c.lat,c.lng)); }
+      refreshHomeMapPins(true);
+      if(!on && _homeActive){ _homeActiveKey=null; const a=_homeActive; _homeActive=null; _setHomeActive(a,true); }
+    } else if(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && srchMapObj){
+      const rg=_srchRegion;
+      if(on && !_srchSubG){ srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchDrawRegionCircle(rg); }
+      else { _srchDrawRegionCircle(null); _srchRegionPin=''; _srchRegionFollow(); }
+    }
+  }catch(e){}
+}
 function _renderMapOptRow(){
   const row=document.getElementById('mapOptRow'); if(!row) return;
   const b=(k,ic,l)=>`<button class="mo-rb${_mapShow[k]!==false?' on':''}" onclick="setMapShow('${k}')" title="${l}" aria-label="${l}" aria-pressed="${_mapShow[k]!==false}">${ic}</button>`;
@@ -387,12 +403,12 @@ function _renderMapOptRow(){
     + b('checkins',IC_CKPIN,'내 체크인') + b('saved',IC_PM,'핀마크');
 }
 function toggleMapOptPanel(){
-  const cur=document.getElementById('mapOptPanel'); if(cur){ cur.remove(); return; }
+  const cur=document.getElementById('mapOptPanel'); if(cur){ const w=cur.dataset.w; cur.remove(); _rangeEdit(w,false); return; }
   const row=document.getElementById('mapOptRow'); if(!row) return;
   const el=document.createElement('div'); el.id='mapOptPanel'; el.className='map-opt-panel'; el.dataset.w=row.dataset.w;
   // 지도를 작게 줄여도 창이 잘리지 않게(12-21 사용자: '지도는 그대로, 창만 똑같이 다 보이게') — 지도 안이 아니라 화면 위에 띄운다.
   //  모양·자리는 그대로(지도 폭, 버튼 줄 바로 위). 위에 자리가 모자라면 버튼 줄 바로 아래로.
-  document.body.appendChild(el); _renderMapOpt(); _placeMapOptPanel();
+  document.body.appendChild(el); _renderMapOpt(); _placeMapOptPanel(); _rangeEdit(el.dataset.w,true);
 }
 function _placeMapOptPanel(){
   const el=document.getElementById('mapOptPanel'), row=document.getElementById('mapOptRow'); if(!el||!row) return;
