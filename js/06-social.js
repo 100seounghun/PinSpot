@@ -586,7 +586,7 @@ function _hpCardsScroll(el){
 function _festWrite(key){
   const g=_hotPlaceCache[key]; if(!g) return;
   goTab('post'); setPostKind('pin'); postScope='spot';
-  postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:null,fixed:true}; updateLocTxt();
+  postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:null,fixed:true}; updateLocTxt(); _mkFixedStart();
 }
 // 장소의 분류·주소·전화·카카오맵 주소를 카카오에서 찾아 돌려준다(없으면 좌표의 주소만)
 function _placeBasicData(g, cb){
@@ -887,7 +887,7 @@ function _popHead(g, posts){
 function popPinmark(btn,key){ const g=_hotPlaceCache[key]; if(!g) return; const pl=_popPl(g); _ihPmPaint(btn, togglePlaceSave({placeId:pl.placeId, lat:g.lat, lng:g.lng, name:g.name, cat:pl.cat})); }
 function popShare(key){ const g=_hotPlaceCache[key]; if(g) _sharePlace(g.name,g.lat,g.lng); }
 function popWrite(key){ const g=_hotPlaceCache[key]; if(!g) return;
-  goTab('post'); setPostKind('pin'); postScope='spot'; postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:_hotPlaceId(g),fixed:true}; updateLocTxt(); }
+  goTab('post'); setPostKind('pin'); postScope='spot'; postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:_hotPlaceId(g),fixed:true}; updateLocTxt(); _mkFixedStart(); }
 function _renderSubModeFeed(wrap){
   const sub=_homeSub, g=sub.g;
   wrap.innerHTML='';

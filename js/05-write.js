@@ -646,8 +646,12 @@ function _mkStepUI(){
   if(nx){ nx.style.display=_mkStep<3?'':'none'; nx.textContent=(_mkStep===2 && !selImgs.length)?'건너뛰기':'다음'; nx.classList.toggle('dim', !_mkCanNext()); }
   if(sb) sb.style.display=_mkStep===3?'':'none';
 }
+// 장소·축제 화면의 [글쓰기]로 연 글(postLoc.fixed)은 위치가 이미 정해져 있어 ① 위치 단계를 건너뛴다(12-22 사용자).
+//  체크인 표시는 그 장소에 이미 체크인했을 때만(_ckState 그대로). ‹ 뒤로 = 장소 화면.
+function _mkMinStep(){ return (postLoc&&postLoc.fixed&&postScope!=='area')?2:1; }
+function _mkFixedStart(){ setTimeout(()=>{ if(CURTAB!=='post') return; _mkStep=2; _mkStepUI(); _renderImgPreview(); const sc=document.getElementById('s-post'); if(sc) sc.scrollTop=0; },0); }
 function mkGoStep(n, fromBack){
-  n=Math.max(1,Math.min(3,n));
+  n=Math.max(_mkMinStep(),Math.min(3,n));
   const prev=_mkStep; _mkStep=n; _mkStepUI();
   const sc=document.getElementById('s-post'); if(sc) sc.scrollTop=0;
   if(n===1 && postMapObj) setTimeout(()=>{ try{ postMapObj.relayout(); _updatePostMap(); }catch(e){} },60);
@@ -662,7 +666,7 @@ function mkStepNext(){
 function mkStepBack(){ history.back(); }
 // ③ 글 단계 맨 위: 고른 위치 한 줄 + 사진 작게(누르면 사진 단계로)
 // 앞 단계로 여러 칸 돌아가기: history.go(-2)는 popstate가 한 번만 와서 앱의 뒤로가기 기록과 어긋난다 → 한 칸씩
-function mkBackTo(n){ let k=_mkStep-n; const one=()=>{ if(k-->0 && _mkStep>n){ history.back(); setTimeout(one,80); } }; one(); }
+function mkBackTo(n){ n=Math.max(n,_mkMinStep()); let k=_mkStep-n; const one=()=>{ if(k-->0 && _mkStep>n){ history.back(); setTimeout(one,80); } }; one(); }
 // 지금 쓰는 글을 '올린 글' 모양으로 만든다(미리 보기용 — 저장하지 않음)
 function _mkDraftPost(){
   const area=postScope==='area', L=(!area&&postLoc)?postLoc:(LOC||{lat:0,lng:0});
@@ -715,7 +719,7 @@ function _mkRenderSum(){
   const where=(document.getElementById('locTxt')||{}).textContent||'';
   const pin=`<svg viewBox="0 0 26 34" aria-hidden="true" style="width:10px;height:13px;vertical-align:-.15em;flex:0 0 auto"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg>`;
   const th=selImgs.slice(0,5).map(src=>`<img src="${src}" alt="">`).join('')+(selImgs.length>5?`<span class="mk-sum-more">+${selImgs.length-5}</span>`:'');
-  el.innerHTML=`<button class="mk-sum-loc" onclick="mkBackTo(1)">${pin}<span>${esc(where)}</span></button>`+(selImgs.length?`<button class="mk-sum-ph" onclick="history.back()" aria-label="사진 고치기">${th}</button>`:'');
+  el.innerHTML=`<button class="mk-sum-loc" onclick="${_mkMinStep()>1?'':'mkBackTo(1)'}">${pin}<span>${esc(where)}</span></button>`+(selImgs.length?`<button class="mk-sum-ph" onclick="history.back()" aria-label="사진 고치기">${th}</button>`:'');
   el.insertAdjacentHTML('beforeend', `<button class="mk-sum-prev" onclick="mkPreview()">미리 보기</button>`);
 }
 // ③ 글이 찍힐 위치 지도(작은 인라인 지도) — 핀/모먼트 아이콘 1개

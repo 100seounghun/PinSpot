@@ -532,7 +532,7 @@ function toggleSaveSearchPlace(btn){
 function writeAtSearchPlace(){
   const pl=_placeCur; if(!pl) return;
   goTab('post'); setPostKind('pin');   // 장소에 대해 쓰는 글 = 핀(모먼트는 체크인해야 하므로)
-  postScope='spot'; postLoc={lat:pl.lat,lng:pl.lng,name:pl.name,placeId:pl.placeId||null,fixed:true}; updateLocTxt();   // fixed = 이 장소에 대해 쓰는 글(체크인해도 위치가 내 위치로 바뀌지 않음)
+  postScope='spot'; postLoc={lat:pl.lat,lng:pl.lng,name:pl.name,placeId:pl.placeId||null,fixed:true}; updateLocTxt(); _mkFixedStart();   // fixed = 이 장소에 대해 쓰는 글(체크인해도 위치가 내 위치로 바뀌지 않음)
   toast('📍 '+pl.name+' 위치로 설정했어요');
 }
 

@@ -182,7 +182,7 @@ window.addEventListener('popstate', e=>{
       if(stillOpen()){ history.back(); }
       else {
         const loc=_pendingWriteLoc; _pendingWriteLoc=null;
-        goTab('post'); postScope='spot'; postLoc=loc; updateLocTxt();
+        goTab('post'); setPostKind('pin'); postScope='spot'; postLoc=Object.assign({},loc,{fixed:true}); updateLocTxt(); _mkFixedStart();
         toast('📍 '+loc.name+' 위치로 설정했어요');
       }
     }
