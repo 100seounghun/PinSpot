@@ -1848,7 +1848,7 @@ body.uprof-open .tbar{z-index:830}
 /* 12-23 사용자: 글 버튼 줄(댓글·하트·공유)과 결을 맞춤 — 회색 동그라미 없이 같은 크기 22·굵기 1.9·같은 색 */
 .hp-more:has(.ic-more){width:36px;height:36px;padding:0;border-radius:0;display:inline-flex;align-items:center;justify-content:center;background:none;color:var(--text)}
 .hp-more:has(.ic-more):active{opacity:.5;background:none}
-.hp-more .ic-more{width:22px;height:22px;display:block}
+.hp-more .ic-more{width:24px;height:24px;display:block}
 
 /* 글 카드: 키보드가 올라오면 창이 키보드 위 자리에 맞춰 줄고(overlay bottom=--kb), 고르는 줄은 접는다(12-23) */
 #mo-tcard .tc-modal{max-height:100%}
