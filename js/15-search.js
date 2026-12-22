@@ -300,7 +300,7 @@ async function askRegionRadius(){
 }
 function _renderSearchRegion(rg){
   _srchEnsureHist();
-  _srchRegion=rg; _srchRegionPin=''; _srchSubG=null;
+  _srchRegion=rg; _srchRegionPin=''; _srchSubG=null; _srchSubUI(null);
   const inp=document.getElementById('srchInp'); if(inp) inp.value=rg.name+(rg.cat?' '+rg.cat:'');
   document.getElementById('srchClear').style.display='inline-flex';
   _hideSrchAc(); try{ inp.blur(); }catch(e){}
@@ -314,17 +314,26 @@ function _renderSearchRegion(rg){
   _bindSrchRegionScroll();
 }
 // 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
+function _srchSubUI(s){
+  const wrap=document.getElementById('srchMapWrap'); if(!wrap) return;
+  ['srchModeLabel','srchBackBtn'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
+  if(!s) return;
+  const bar=document.getElementById('srchBar'), top=(bar?bar.offsetTop+bar.offsetHeight:58)+8;
+  const em=s.type==='hot'?'🔥':s.type==='fest'?'🎪':'⭐', kind=s.type==='hot'?'핫 플레이스':s.type==='fest'?'축제':'인기 명소';
+  wrap.insertAdjacentHTML('beforeend',`<div class="home-mode-label" id="srchModeLabel" style="top:${top}px"><span class="hml-em">${em}</span>${kind} · ${esc(s.g.name||'')}</div><button class="home-back-btn" id="srchBackBtn" style="top:${top}px" onclick="history.back()" title="뒤로" aria-label="뒤로">‹</button>`);
+}
 let _srchSubG=null;   // 지역 피드 안에서 들어간 묶음(축제·명소·핫플) — 지도가 그 자리를 보여 주고, 위에 뒤로 줄
 function _srchEnterSub(type,key){
   const g=_hotPlaceCache[key]; if(!g||!_srchRegion) return;
   const rg=_srchRegion;
-  pushScreen(()=>{ _srchSubG=null; const h=document.getElementById('rgHead'), b=document.getElementById('rgSubBack'); if(h) h.style.display=''; if(b) b.remove();
+  pushScreen(()=>{ _srchSubG=null; _srchSubUI(null); const h=document.getElementById('rgHead'); if(h) h.style.display='';
     if(_srchRegion===rg){ _renderSearchRegionBody(rg); if(srchMapObj){ srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); } } });
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
-  // 뒤로 줄(12-21 고장 수정: 검색 지역 피드에서 축제 [더보기]로 들어가면 돌아갈 버튼이 없었다) — 지역 머리 자리에 '‹ 지역 이름'
+  // 뒤로(12-21 고장 수정: 검색 지역 피드에서 축제 [더보기]로 들어가면 돌아갈 버튼이 없었다).
+  //  홈의 더보기와 똑같이 — 지도 위 왼쪽 라벨(🎪 축제 · 이름) + 오른쪽 둥근 ‹ (12-22 사용자: '다른 뒤로가기와 동일하게'). 검색창 바로 아래.
   _srchSubG=type==='hot'?null:g;
   const head=document.getElementById('rgHead'); if(head) head.style.display='none';
-  if(!document.getElementById('rgSubBack')) feed.insertAdjacentHTML('beforebegin',`<button id="rgSubBack" class="rg-sub-back" onclick="history.back()">‹ ${esc(rg.name+(rg.cat?' '+rg.cat:''))}</button>`);
+  _srchSubUI({type,g});
   const prev=_homeSub; _homeSub={type,g}; try{ _renderSubModeFeed(feed); } finally { _homeSub=prev; }
   feed.querySelectorAll('.empty .ebtn').forEach(b=>{ if((b.getAttribute('onclick')||'').includes('homeExitSubMode')) b.setAttribute('onclick','history.back()'); });
   document.getElementById('s-search').scrollTop=0;
@@ -403,7 +412,7 @@ function _bindSrchRegionScroll(){
 let _srchPlaceHist=false;   // 장소 페이지가 히스토리 항목을 하나 쓰고 있는지
 function clearSearch(fromHistory){
   const inp=document.getElementById('srchInp'); if(inp) inp.value='';
-  _srchQ=''; _srchRegion=null; _srchSubG=null; _hideSrchAc(); _srchDrawRegionCircle(null);
+  _srchQ=''; _srchRegion=null; _srchSubG=null; _srchSubUI(null); _hideSrchAc(); _srchDrawRegionCircle(null);
   document.getElementById('srchClear').style.display='none';
   _srchShowMapOnly();
   // ✕로 직접 닫았으면 쌓아둔 히스토리 항목도 소비(안 그러면 뒤로가기가 한 번 헛돎)
