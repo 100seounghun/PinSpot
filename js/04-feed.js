@@ -227,14 +227,18 @@ const IC_CMT_ROUND='<svg class="ic ic-cmt" viewBox="0 0 24 24"><path d="M12 3.5a
 // 헤더 우측 액션(SVG 스펙 순서): 저장 · 공유 · 좋아요 n
 // 글 버튼 줄(12-22 사용자 결정): 사진 바로 아래(사진 없으면 글 아래) 한 줄 — 좋아요 n · 댓글 n · 공유 …… 저장 n(오른쪽 끝).
 //  게시물 상세 창도 같은 줄을 쓴다. 모먼트는 저장 없음.
-function _postActionsHtml(p){
+function _postActionsHtml(p, withPrev){
   const liked=p.likedBy&&p.likedBy.includes(ME.id), nC=(p.cmts||[]).length;
   const nS=(typeof _postSaves==='function')?_postSaves(p):0;
-  return `<button class="act-btn${liked?' liked':''}" onclick="toggleLike('${p.id}',event)" aria-label="좋아요">
-        ${IC_HEART}<span class="act-n">${_cntTxt(p.likes)}</span>
-      </button>
-      <button class="act-btn dt-cmt" onclick="_postCmtTap('${p.id}',this,event)" aria-label="댓글 ${nC}개">
+  // 피드 카드에선 버튼 줄 왼쪽 빈 곳에 댓글 한 줄 미리보기(누르면 그 자리에서 펼침) — 12-22 사용자. 상세 창엔 없음
+  const top=withPrev?_topComment(p):null;
+  const prev=top?`<button class="pc-prev" onclick="_postCmtsOpen(this,event)" aria-label="댓글 펼치기"><b>${esc(top.uname||'')}</b>${esc((top.txt||'').replace(/\s+/g,' '))}</button>`:'';
+  // 순서(12-22 사용자): 댓글 · 좋아요 · 공유 · 저장 — 모두 오른쪽 끝. 모먼트는 저장 없음
+  return `${prev}<button class="act-btn dt-cmt" onclick="_postCmtTap('${p.id}',this,event)" aria-label="댓글 ${nC}개">
         ${IC_CMT_ROUND}<span class="act-n">${_cntTxt(nC)}</span>
+      </button>
+      <button class="act-btn${liked?' liked':''}" onclick="toggleLike('${p.id}',event)" aria-label="좋아요">
+        ${IC_HEART}<span class="act-n">${_cntTxt(p.likes)}</span>
       </button>
       <button class="act-btn act-share" onclick="sharePost('${p.id}',event)" aria-label="공유">
         ${IC_SHARE}
@@ -247,6 +251,9 @@ const _cntTxt=n=>(n>0?fmtCount(n):'');   // 0은 숫자를 비운다(12-22)
 function _postCmtTap(id,btn,ev){
   if(ev) ev.stopPropagation();
   if(btn.closest('#mo-detail')){ const i=document.getElementById('dtCmtInp'); if(i) i.focus(); return; }
+  // 피드 카드: 말풍선을 누르면 그 자리에서 글 전체 + 댓글을 펼친다(12-22 사용자 — '펼치기' 버튼 대신). 펼친 상태면 접는다
+  const card=btn.closest('.post-card');
+  if(card && !card.closest('#mo-detail')){ const f=card.querySelector('.pcc-fold'); if(f) _postBodyFold(f); else _postCmtsOpen(btn); return; }
   openCmt(id);
 }
 // 푸터: 댓글(동그라미 말풍선 + 인기/최상단 댓글 미리보기) ............ 👁 조회수
@@ -536,10 +543,7 @@ function mkCard(p, opts){
     ${_postBodyHtml(p)}
     ${liveMoment?_moBarHtml(p.ts):''}
     ${_postImgsHtml(p)}
-    <div class="pc-acts">${_postActionsHtml(p)}</div>
-    <div class="pc-foot">
-      ${_postFootHtml(p)}
-    </div>`;
+    <div class="pc-acts">${_postActionsHtml(p,true)}</div>`;   // 댓글 미리보기는 버튼 줄 왼쪽으로 옮김(12-22) — 따로 있던 미리보기 줄(.pc-foot)은 없앰
   // 신고·차단·삭제(⋯)는 헤더에 두지 않고(스펙에 없음) 카드 길게 누르기로 연다.
   _bindLongPress(el, ()=>openPostMenu(p.id));
   requestAnimationFrame(()=>_postBodyFit(el.querySelector('.pc-body')));   // 글이 다 들어가면 더보기를 지운다

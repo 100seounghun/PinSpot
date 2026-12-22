@@ -1829,3 +1829,8 @@ body.uprof-open .tbar{z-index:830}
 #s-search.has-place .srch-map-wrap,#s-place .srch-map-wrap{flex:0 0 var(--gh,240px);height:var(--gh,240px)}
 #s-search:not(.has-place) .map-grip{display:none}
 #srchMapWrap.grip-drag,#placeMapWrap.grip-drag{transition:none}
+/* 버튼 줄 왼쪽 댓글 미리보기(12-22 사용자): 남은 자리를 채우고 넘치면 …, 펼친 동안엔 감춤 */
+.pc-acts .pc-prev{flex:1;min-width:0;margin-right:auto;border:none;background:none;padding:6px 8px 6px 0;font:inherit;font-size:14px;color:var(--text);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.pc-acts .pc-prev b{font-weight:700;margin-right:6px}
+.post-card:has(.pc-cmts) .pc-acts .pc-prev{visibility:hidden}
+#mo-detail .pc-acts .pc-prev{display:none}
