@@ -104,7 +104,7 @@ function sendCmt(){
   renderCmts(activePid);
   document.querySelectorAll('[id="pc-'+activePid+'"] .act-btn .ic-cmt').forEach(ic=>{
     const b=ic.closest('.act-btn');
-    b.innerHTML=`${IC_CMT}<span class="act-n">${p.cmts.length}</span>`;
+    b.innerHTML=`${b.classList.contains('dt-cmt')?IC_CMT_ROUND:IC_CMT}<span class="act-n">${_cntTxt(p.cmts.length)}</span>`;
   });
 }
 
@@ -775,7 +775,7 @@ function _infoHead(o){
   return `<div class="ih" id="${o.id}">
     <div class="ih-top">
       <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
-      ${o.plain?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM}<span>${fmtCount(st.saves+(o.saved?1:0))}</span></button>
+      ${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}</button>`}
     </div>
     <div class="ih-sub">${esc(sub)}</div>
@@ -809,7 +809,7 @@ function _navTo(name,lat,lng){ window.open(`https://map.kakao.com/link/to/${enco
 // 이 장소에서 방문 인증한 사람 수 · 최근 7일 글 수
 function _placeMeta(posts){ const now=Date.now(); return {visit:new Set((posts||[]).filter(p=>p.here).map(p=>p.uid)).size, week:(posts||[]).filter(p=>now-p.ts<7*DAY).length}; }
 // 핀마크 버튼(숫자 줄 맨 앞) 상태 반영 — 켜지면 하트가 채워지고 숫자 +1
-function _ihPmPaint(btn,on){ if(!btn) return; btn.classList.toggle('on',on); const n=+btn.dataset.n||0; const sp=btn.querySelector('span'); if(sp) sp.textContent=fmtCount(n+(on?1:0)); }
+function _ihPmPaint(btn,on){ if(!btn) return; btn.classList.toggle('on',on); const n=+btn.dataset.n||0; const sp=btn.querySelector('span'); if(sp) sp.textContent=_cntTxt(n+(on?1:0)); }
 function _sharePlace(name,lat,lng){ const link=_appBaseUrl()+'?place='+encodeURIComponent(name)+'&ll='+(+lat).toFixed(5)+','+(+lng).toFixed(5); openShareSheet({title:'PinSpot 장소', text:`📍 ${name} — PinSpot에서 이곳의 글 보기\n${link}`, url:link}); }
 // 늦게 오는 정보(주소·전화·홈페이지·소개)를 채운다
 function _infoHeadFill(id, d){

@@ -308,6 +308,7 @@ async function _demoCardsFill(){
 }
 function ensureDemoPosts(){
   setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 400);
+  setTimeout(()=>{ try{ _demoTextPins(); }catch(e){} }, 500);
   const posts=S.posts();
   const oldUids=new Set(['d1','d2','d3','d4','d5','d6','d7']);   // 옛 데모(플래그 없던 것)도 감지
   const hasAnyDemo=posts.some(p=>p._demo||p._meDemo||oldUids.has(p.uid));
@@ -315,6 +316,33 @@ function ensureDemoPosts(){
   if(hasAnyDemo && S.g('demoVer','')===DEMO_VER){ _demoKeepFresh(); return; }
   addDemo(true);  // silent seed (LOC 없으면 내부에서 그냥 반환)
   if(LOC){ S.s('demoVer',DEMO_VER); S.s('demoSeedAt',Date.now()); }  // 실제 시드된 경우에만 기록
+}
+// 글 펼치기 견본(12-22 사용자): 사진 없는 핀의 '사진 한 장 높이까지 보이기'와 '더보기 → 글 전체 + 댓글'을 볼 수 있는 글 4개.
+//  ① 짧아서 다 보이는 글(댓글 1개) ② 조금 길지만 다 보이는 글(댓글 3개) ③ 넘쳐서 더보기가 생기는 글(댓글 7개 → '모두 보기')
+//  ④ 사진 있는 핀인데 글이 긴 것(첫 줄 + 더보기, 댓글 2개). 내 위치 근처에 한 번만 넣는다(id 고정).
+function _demoTextPins(){
+  if(!LOC) return;
+  const posts=S.posts(); if(posts.some(p=>p.id==='dtx1')) return;
+  const U=_DEMO_USERS, now=Date.now(), H=3600*1000;
+  const at=(i)=>({lat:LOC.lat+[0.0021,-0.0016,0.0009,-0.0027][i], lng:LOC.lng+[0.0012,0.0024,-0.0021,-0.0008][i]});
+  const C=(u,txt,m)=>({id:'dtc'+Math.random().toString(36).slice(2,8), uid:u.id, uname:u.name, col:u.col, txt, ts:now-m*60000, likes:0});
+  const mk=(i,u,txt,cm,o)=>({id:'dtx'+(i+1), uid:u.id, uname:u.name, col:u.col, kind:'pin', imgs:[], txt, ...at(i), place:null, area:false,
+    ts:now-(i+1)*H*1.3, likes:[4,11,27,9][i], likedBy:[], cmts:cm, here:i%2===0?1:0, _demo:1, ...(o||{})});
+  const long=['여기 골목 끝 작은 국숫집, 간판도 없는데 점심마다 줄이 서요.',
+    '','멸치 육수가 진하고 면은 손으로 뽑아서 쫄깃해요. 양념장은 테이블마다 있는데 한 숟가락만 넣어도 맛이 확 살아나요.',
+    '','사장님이 혼자 하셔서 회전이 느린 편이에요. 11시 50분쯤 가면 바로 앉을 수 있고, 12시 넘으면 15분은 기다린다고 보면 돼요.',
+    '','현금만 받으세요. 근처 편의점 ATM 있어요.','','메뉴는 잔치국수, 비빔국수, 김밥 세 가지뿐인데 비빔국수가 제일 인기예요. 오이랑 김가루 듬뿍 올려 주시고 매운 정도도 말하면 맞춰 주세요.',
+    '','주차는 안 되고 지하철역에서 걸어서 7분 정도예요. 비 오는 날엔 골목이 좀 미끄러우니 조심하세요.','','다음엔 김밥도 먹어 보려고요 🍜'].join('\n');
+  const add=[
+    mk(0,U[1],'퇴근길에 본 노을이 너무 예뻐서 잠깐 멈췄어요. 이 동네 하늘 원래 이랬나요?',[C(U[3],'오늘 하늘 진짜 미쳤죠',40)]),
+    mk(1,U[2],'동네 도서관 3층 창가 자리 추천해요.\n\n오후 3시쯤 햇빛이 딱 들어오고, 콘센트도 자리마다 있어요. 주말엔 10시 열자마자 자리가 차니 조금 일찍 가세요.\n\n1층 카페 라떼도 2,500원이라 가성비 최고예요.',
+      [C(U[0],'오 몰랐어요 가볼게요',90),C(U[4],'주차도 되나요?',70),C(U[2],'지하에 2시간 무료예요!',60)]),
+    mk(2,U[4],long,[C(U[0],'저번에 갔는데 진짜 맛있었어요',200),C(U[1],'현금만이라니 꿀팁 감사해요',180),C(U[3],'비빔국수 매운가요?',150),
+      C(U[4],'보통으로 하면 신라면 정도예요',140),C(U[5],'주말에도 하나요?',120),C(U[4],'일요일은 쉬어요',110),C(U[6],'김밥 맛있어요 꼭 드세요',30)]),
+    mk(3,U[5],'오늘 시장 입구에 붕어빵 아저씨 오셨어요! 팥이랑 슈크림 두 가지인데 슈크림이 금방 떨어져요. 세 개 2천원이고 카드도 돼요.',
+      [C(U[1],'슈크림 최고',25),C(U[6],'몇 시까지 하세요?',12)], {imgs:['https://picsum.photos/seed/pinspotbung/800/800']}),
+  ];
+  S.setPosts([...add, ...posts]);
 }
 // 견본 글은 처음 만든 시각에 멈춰 있어서, 하루가 지나면 견본 모먼트가 모두 24시간을 넘겨 사라지고
 // 모먼트 띠도 볼 수 없게 된다(12-17 고장). 앱을 열 때마다 견본 글·댓글·체크인의 시각을 지금 기준으로 당겨

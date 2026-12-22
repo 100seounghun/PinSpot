@@ -309,7 +309,9 @@ function _renderSearchRegion(rg){
   const body=document.getElementById('srchBody');
   const _rgPosts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(Date.now()-p.ts)>DAY)&&dist(rg.lat,rg.lng,p.lat,p.lng)<=(rg.radius||1000));
   body.innerHTML=_infoHead({id:'rgHead', plain:true, name:rg.name+(rg.cat?' '+rg.cat:'')+(rg.mode==='fest'&&!rg.one?' 축제·행사':''), sub:`지역 · 주변 ${fmtR(rg.radius||1000)}`,
-    stats:{saves:0,shares:0,likes:_rgPosts.reduce((n,p)=>n+((p.likedBy||[]).length||p.likes||0),0)}, count:_rgPosts.length, ...(_placeMeta(_rgPosts))})+`<div id="srchRegionFeed"></div>`;
+    stats:{saves:0,shares:0,likes:_rgPosts.reduce((n,p)=>n+((p.likedBy||[]).length||p.likes||0),0)}, count:_rgPosts.length, ...(_placeMeta(_rgPosts)),
+    // 지역도 장소처럼 핀마크·공유(12-22 사용자: '지역에서도 그 버튼은 있어야')
+    saved:isPlaceSaved(_rgSaveObj(rg)), onSave:'toggleSaveRegion(this)', onShare:'shareRegion()'})+`<div id="srchRegionFeed"></div>`;
   _renderSearchRegionBody(rg, true);
   if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); }; setTimeout(fit,150); setTimeout(fit,330); }
   _bindSrchRegionScroll();
@@ -518,6 +520,9 @@ function _placeRender(){
   });
   const sc=document.getElementById('s-place'); if(sc) sc.scrollTop=0;
 }
+function _rgSaveObj(rg){ return {placeId:null, lat:rg.lat, lng:rg.lng, name:rg.name, cat:'지역'}; }
+function toggleSaveRegion(btn){ const rg=_srchRegion; if(!rg) return; _ihPmPaint(btn, togglePlaceSave(_rgSaveObj(rg))); }
+function shareRegion(){ const rg=_srchRegion; if(rg) _sharePlace(rg.name, rg.lat, rg.lng); }
 function shareSearchPlace(){ const pl=_placeCur; if(pl) _sharePlace(pl.name,pl.lat,pl.lng); }
 function toggleSaveSearchPlace(btn){
   const pl=_placeCur; if(!pl) return;
