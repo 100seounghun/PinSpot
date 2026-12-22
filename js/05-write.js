@@ -719,7 +719,7 @@ function _mkRenderSum(){
   const where=(document.getElementById('locTxt')||{}).textContent||'';
   const pin=`<svg viewBox="0 0 26 34" aria-hidden="true" style="width:10px;height:13px;vertical-align:-.15em;flex:0 0 auto"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z" fill="currentColor"/></svg>`;
   const th=selImgs.slice(0,5).map(src=>`<img src="${src}" alt="">`).join('')+(selImgs.length>5?`<span class="mk-sum-more">+${selImgs.length-5}</span>`:'');
-  el.innerHTML=`<button class="mk-sum-loc" onclick="${_mkMinStep()>1?'':'mkBackTo(1)'}">${pin}<span>${esc(where)}</span></button>`+(selImgs.length?`<button class="mk-sum-ph" onclick="history.back()" aria-label="사진 고치기">${th}</button>`:'');
+  el.innerHTML=`<button class="mk-sum-loc" onclick="${_mkMinStep()>1?'':'mkBackTo(1)'}">${pin}<span>${esc(where)}</span>${_ckState()==='done'?'<span class="here-badge sm" title="체크인한 곳">체크인</span>':''}</button>`+(selImgs.length?`<button class="mk-sum-ph" onclick="history.back()" aria-label="사진 고치기">${th}</button>`:'');
   el.insertAdjacentHTML('beforeend', `<button class="mk-sum-prev" onclick="mkPreview()">미리 보기</button>`);
 }
 // ③ 글이 찍힐 위치 지도(작은 인라인 지도) — 핀/모먼트 아이콘 1개
