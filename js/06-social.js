@@ -415,7 +415,7 @@ function _mkHotSection(g, type){
   let head;
   if(type==='hot'){
     head=`<div class="hp-sec-head">
-      <span class="hp-tag hot">🔥 hot</span>
+      <span class="hp-tag hot">HOT</span>
       <span class="hp-sec-name">요새 뜨는 곳<small>반경 ${fmtR(g.radius||HOT_RANGE_M)}</small></span>
       <span class="hp-act">활동 <b>+${fmtCount(g.act7||g.count||0)}</b></span>
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('hot','${g.key}')">${IC_MORE}</button>
@@ -425,7 +425,7 @@ function _mkHotSection(g, type){
     // 핀마크 수(12-19 사용자 결정): 인기 명소 묶음과 같은 모양(핀마크 그림 + 숫자). 축제 화면의 핀마크 숫자와 같은 값. 0이면 안 보임.
     const fGo=(_groupStats(g).saves||0)+((typeof _festIsSaved==='function'&&_festIsSaved(g))?1:0);
     head=`<div class="hp-sec-head">
-      <span class="hp-tag fest">🎪 ${g.near?'내 주변 축제':'festival'}</span>
+      <span class="hp-tag fest">${g.near?'내 주변 축제':'FESTIVAL'}</span>
       ${ev.img?(posts.length?`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}</span>`:'<span class="hp-sec-name"></span>'):`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>`}
       ${(fGo&&!ev.img)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
       <button class="hp-more" aria-label="더보기" onclick="homeEnterSubMode('fest','${g.key}')">${IC_MORE}</button>
@@ -435,7 +435,7 @@ function _mkHotSection(g, type){
     // 100선 명소는 글이 없을 때가 많아 핀마크 수를 축제처럼 '내가 누른 것'까지 더하고, 0이면 숨긴다.
     const pmN=g.t100 ? (st.saves||0)+(_festIsSaved(g)?1:0) : st.saves;
     head=`<div class="hp-sec-head">
-      <span class="hp-tag pop">⭐ popular</span>
+      <span class="hp-tag pop">POPULAR</span>
       ${(g.t100&&!posts.length&&g.tour&&g.tour.img)?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>${g.t100&&!g.count?'한국관광 100선':`게시물 ${g.count}개`}</small></span>`}
       ${((pmN||!g.t100)&&!(g.t100&&g.tour&&g.tour.img))?`<span class="hp-stats"><span>${IC_PM}${fmtCount(pmN)}</span></span>`:''}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}</button>
@@ -990,7 +990,7 @@ function _festWhen(ev){
 function _festHead(g, count){
   const ev=g.ev||{};
   const id='ih-'+Math.random().toString(36).slice(2,8);
-  const html=_infoHead({id, tag:'<span class="hp-tag fest">🎪</span>', name:g.name||'축제', sub:_festWhen(ev)||ev.date||'', addr:ev.place||'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(g.posts)),
+  const html=_infoHead({id, tag:'<span class="hp-tag fest">FESTIVAL</span>', name:g.name||'축제', sub:_festWhen(ev)||ev.date||'', addr:ev.place||'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(g.posts)),
     stats:_groupStats(g), count, saved:_festIsSaved(g), onSave:`festPinmark(this,'${g.key}')`, onShare:`festShare('${g.key}')`, onWrite:`_festWrite('${g.key}')`, showUrl:true});
   const local=(ev.desc && ev.desc!==ev.place && !/공공데이터 기준/.test(ev.desc))?ev.desc:'';
   setTimeout(()=>{
@@ -1038,7 +1038,7 @@ function _renderSubModeFeed(wrap){
     if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">🎪</div><h4>아직 이 축제의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="_festWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
     posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
   head.className='hp-sub-head';
-  head.innerHTML=`<span class="hp-tag ${sub.type==='hot'?'hot':sub.type==='fest'?'fest':'pop'}">${sub.type==='hot'?'🔥 hot':sub.type==='fest'?'🎪 festival':'⭐ popular'}</span><span>${esc(g.name||(sub.type==='hot'?'요새 뜨는 곳':'인기 명소'))}</span><span class="n">게시물 ${posts.length}개</span>`;
+  head.innerHTML=`<span class="hp-tag ${sub.type==='hot'?'hot':sub.type==='fest'?'fest':'pop'}">${sub.type==='hot'?'HOT':sub.type==='fest'?'FESTIVAL':'POPULAR'}</span><span>${esc(g.name||(sub.type==='hot'?'요새 뜨는 곳':'인기 명소'))}</span><span class="n">게시물 ${posts.length}개</span>`;
   wrap.appendChild(head);
   if(!posts.length){
     wrap.innerHTML+=`<div class="empty"><div class="ei">🗺️</div><h4>이 범위엔 아직 글이 없어요</h4><div class="eacts"><button class="ebtn" onclick="homeExitSubMode()">‹ 돌아가기</button></div></div>`;
