@@ -609,22 +609,25 @@ function renderNewsFeed(targetEl, opts){
   const catKeep=RG&&RG.cat ? (p=>_postMatchesCat(p,RG.cat)) : null;
   // 섹션은 많이 쌓지 않는다: 🔥 hot 최대 2개 + ⭐ popular 최대 2개를 일반 글 사이사이에 끼운다(SVG: "피드 내리다 몇 개 내리면 핫 플레이스가 뜸").
   const inRegionG = g => !RG || dist(RG.lat,RG.lng,g.lat,g.lng)<=RG.radius;
-  let popular=catKeep?[]:_computeHotPlaces().filter(inRegionG).slice(0,2);   // ⭐ 인기 명소(누적, 지점)
-  const trending=catKeep?[]:_computeTrending().filter(inRegionG).slice(0,2);   // 🔥 핫플레이스(급증, 범위)
+  // 홈(12-22 사용자 결정): 묶음은 '내가 정한 반경 안'에 있는 것을 먼저, 없으면 전국에서 무작위로.
+  //  '핀스팟을 켜는 건 먼저 내 주변에 뭐가 있는지, 그다음 전국에서 뭐 하는지·뭐 할 예정인지가 궁금해서'.
+  const hBase=FEED_LOC||LOC;
+  const inRad=g=>!!(hBase && dist(hBase.lat,hBase.lng,g.lat,g.lng)<=RADIUS);
+  const nearFirst=(list,salt)=>{ if(RG) return list; const a=list.filter(inRad), b=_seedShuffle(list.filter(g=>!inRad(g)),salt); a.forEach(g=>{ g.inRad=true; }); b.forEach(g=>{ g.inRad=false; }); return a.concat(b); };
+  let popular=catKeep?[]:nearFirst(_computeHotPlaces().filter(inRegionG),'pop').slice(0,2);   // ⭐ 인기 명소(누적, 지점)
+  const trending=catKeep?[]:nearFirst(_computeTrending().filter(inRegionG),'hot').slice(0,2);   // 🔥 핫플레이스(급증, 범위)
   // 🎪 축제(12-17 사용자 결정): 축제 하나 = 묶음 하나, 최대 2개를 글 사이에 떨어뜨려 넣는다.
   //   홈: 내 위치 10km(FEST_NEAR_M) 안에 있으면 그 축제들('내 주변 축제'), 없으면 가까운 순으로 다른 축제('festival').
   //   지역 피드는 그 지역 안. 종류(카페·맛집) 필터 땐 생략.
   const fBase = RG ? {lat:RG.lat,lng:RG.lng} : (FEED_LOC||LOC);
-  let fests = (catKeep||(opts&&opts.noFest)) ? [] : _computeFestivals(fBase, RG ? RG.radius*1.5 : FEST_NEAR_M);
-  if(!RG && !catKeep){
-    if(fests.length) fests.forEach(g=>{ g.near=true; });
-    else if(fBase) fests = _computeFestivals(fBase, Infinity);
-  }
+  let fests = (catKeep||(opts&&opts.noFest)) ? [] : (RG ? _computeFestivals(fBase, RG.radius*1.5) : nearFirst(_computeFestivals(fBase, Infinity, {limit:60}),'fest').slice(0,2));
+  if(!RG) fests.forEach(g=>{ g.near=!!g.inRad; });   // 꼬리표: 반경 안이면 '내 주변 축제'
   // ⭐ 한국관광 100선(12-21 사용자 결정): popular 묶음 2자리 중 1자리는 근처 100선 명소에(글이 쌓인 인기 명소가 없으면 2자리 다).
   //  묶음 하나 = 장소 하나. 인기 명소·축제가 이미 있는 곳은 겹치지 않게 뺀다.
   if(!catKeep){
     const near=(g,list)=>list.some(o=>dist(o.lat,o.lng,g.lat,g.lng)<=Math.max(g.r||0,300));
     const t=_t100Groups(fBase, popular.length?1:2, RG?RG.radius*1.5:0, g=>near(g,popular)||near(g,fests));
+    if(!RG) t.forEach(g=>{ g.inRad=inRad(g); });
     if(t.length) popular=popular.slice(0,2-t.length).concat(t);
   }
   // 같은 곳이 축제 기간에 핫·인기 조건도 채우면 축제 섹션으로만(겹침 방지)
@@ -711,9 +714,9 @@ function _feedMoreSetup(feed, st){
   const now=Date.now(), B=st.base;
   const live=p=>!p.area && _validLatLng(p.lat,p.lng) && !(p.kind==='moment'&&(now-p.ts)>DAY) && !st.shown.has(p.id);
   let rest=S.visiblePosts().filter(p=>live(p) && (st.RG ? st.inLocal(p) : (!st.catKeep||st.catKeep(p))));
-  const band=p=>{ if(!B) return 0; const d=dist(B.lat,B.lng,p.lat,p.lng); return d<=10000?0:d<=50000?1:2; };
-  const bands=[[],[],[]]; rest.forEach(p=>bands[band(p)].push(p));
-  rest=bands.map((b,i)=>_feedArrange(b,'more'+i,true)).flat();
+  // 12-22 사용자 결정: 반경 안에 남은 글을 먼저(피드 순서), 그다음은 전국에서 무작위(가까운 순 아님).
+  if(st.RG) rest=_feedArrange(rest,'more',true);
+  else { const inR=p=>B && dist(B.lat,B.lng,p.lat,p.lng)<=RADIUS; rest=_feedArrange(rest.filter(inR),'more0',true).concat(_seedShuffle(rest.filter(p=>!inR(p)),'more1')); }
   // 남은 묶음(가까운 순)
   let secs=[];
   if(!st.catKeep){
@@ -724,7 +727,8 @@ function _feedMoreSetup(feed, st){
     try{ _computeTrending().filter(ok).forEach(g=>secs.push({type:'hot', data:g})); }catch(e){}
     if(!st.noFest) try{ _computeFestivals(st.fBase, st.RG?st.RG.radius*1.5:Infinity, {limit:12}).filter(ok).forEach(g=>secs.push({type:'fest', data:g})); }catch(e){}
     const seenK=new Set(); secs=secs.filter(s=>!seenK.has(s.data.key) && seenK.add(s.data.key));
-    secs.sort((a,b)=>dB(a.data)-dB(b.data));
+    if(st.RG) secs.sort((a,b)=>dB(a.data)-dB(b.data));
+    else { const inR=s=>B && dB(s.data)<=RADIUS; secs=secs.filter(inR).sort((a,b)=>dB(a.data)-dB(b.data)).concat(_seedShuffle(secs.filter(s=>!inR(s)),'moresec')); }   // 반경 안 먼저, 그다음 전국 무작위
     secs.forEach(s=>{ s.data.posts=_feedArrange(s.data.posts||[], s.data.key, true); });
   }
   const sent=document.createElement('div'); sent.className='feed-more'; sent.innerHTML='<span class="fm-dot"></span>';
@@ -939,6 +943,12 @@ let _feedMixSeed=Math.floor(Math.random()*1e9);
 function _feedMixReroll(){ if(typeof _flushIncoming==='function') _flushIncoming(); _feedMixSeed=Math.floor(Math.random()*1e9); _seenTake(); _myNewPost=null; }
 // 방금 쓴 내 글(12-21 사용자: '썼는지 안 썼는지 모르겠다'): 올린 뒤 홈 피드 맨 위에 꼭 보이게. 새로고침(홈 탭 다시 누르기)하거나 30분 지나면 보통 순서로.
 let _myNewPost=null;
+// 새로고침마다 바뀌고 다시 그려도 그대로인 무작위 섞기(_feedMixSeed + 이름표)
+function _seedShuffle(arr, salt){
+  let x=((_feedMixSeed||1) ^ [...String(salt||'')].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,11))>>>0 || 1;
+  const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
+  const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a;
+}
 function _mixSecOrder(secs){
   let x=(_feedMixSeed||1)>>>0; const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
   const pool=secs.slice();
@@ -965,6 +975,7 @@ function _mixNewsItems(posts, places, trending, fests){
   const F=fests||[];
   T.forEach(d=>secs.push({type:'hot', data:d})); F.forEach(d=>secs.push({type:'fest', data:d})); P.forEach(d=>secs.push({type:'popular', data:d}));
   secs=_mixSecOrder(secs);
+  secs=secs.filter(s=>s.data.inRad).concat(secs.filter(s=>!s.data.inRad));   // 반경 안 묶음이 먼저(12-22)
   const items=[]; let si=0;
   posts.forEach((p,i)=>{
     items.push({type:'post', data:p});
