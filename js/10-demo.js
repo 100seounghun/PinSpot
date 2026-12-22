@@ -39,10 +39,11 @@ function _demoReact(p, kind, nCmt){
   const gen=_DCMT.view.concat(_DCMT.live).filter(x=>!pool.includes(x)).sort(()=>_demoRnd()-0.5);
   for(let i=0;i<nCmt;i++){
     const k=others[(i*5+Math.floor(_demoRnd()*others.length))%others.length], u=DEMO_PEOPLE[k];
-    t+=Math.round((8+_demoRnd()*50)*60000);
+    const span=Math.max(2*60000, Math.min(Date.now()-60000, p.ts+3*86400000)-p.ts);   // 글 올린 뒤 지금까지(길면 3일) 사이에 고르게
+    t=p.ts+Math.round(span*(i+0.4+_demoRnd()*0.5)/(nCmt+0.5));
     cm.push({id:'dc_'+p.id+'_'+i, uid:k, uname:u.name, col:u.col, txt:(i<pool.length?pool[i]:gen[(i-pool.length)%gen.length]), ts:Math.min(t,Date.now()-60000), likes:Math.floor(_demoRnd()*6)});
     if(_demoRnd()<0.3 && DEMO_PEOPLE[p.uid]){   // 글쓴이가 가끔 답한다
-      t+=Math.round((3+_demoRnd()*20)*60000); const a=DEMO_PEOPLE[p.uid];
+      t+=Math.round(span*0.1*_demoRnd()); const a=DEMO_PEOPLE[p.uid];
       cm.push({id:'dc_'+p.id+'_r'+i, uid:p.uid, uname:a.name, col:a.col, txt:'@'+u.name+' '+_dPick(_DREPLY), ts:Math.min(t,Date.now()-30000), likes:Math.floor(_demoRnd()*3)});
     }
   }
@@ -159,7 +160,7 @@ function addDemo(silent){
   const ns=S.notifs().filter(n=>!n._demo && !(n.fromId&&DEMO_PEOPLE[n.fromId]));
   add.filter(p=>p._meDemo).slice(0,5).forEach(p=>{
     (p.cmts||[]).forEach(c=>ns.push({id:'dn'+c.id, type:'cmt', pid:p.id, from:c.uname, fromId:c.uid, txt:c.txt, ts:c.ts, read:p.ts<now-24*H, _demo:1}));
-    p.likedBy.slice(0,2).forEach((k,j)=>ns.push({id:'dl'+p.id+j, type:'like', pid:p.id, from:DEMO_PEOPLE[k].name, fromId:k, ts:Math.min(now-60000,p.ts+(j+1)*20*60000), read:p.ts<now-24*H, _demo:1}));
+    p.likedBy.slice(0,2).forEach((k,j)=>ns.push({id:'dl'+p.id+j, type:'like', pid:p.id, from:DEMO_PEOPLE[k].name, fromId:k, ts:p.ts+Math.round((now-p.ts)*(j+1)/4), read:p.ts<now-24*H, _demo:1}));
   });
   [['d6',3],['d9',30],['d12',80]].forEach(([k,hh])=>ns.push({id:'df'+k, type:'follow', from:DEMO_PEOPLE[k].name, fromId:k, ts:now-hh*H, read:hh>24, _demo:1}));
   ns.sort((a,b)=>b.ts-a.ts); S.setNotifs(ns); try{ updateNtfBadge(); }catch(e){}
@@ -268,7 +269,7 @@ function _addTour100Demos(){
   S.setPosts(keep.concat(out));
 }
 
-const DEMO_VER='v19';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v19: 12-23 밤 새로 만듦)
+const DEMO_VER='v20';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v19: 12-23 밤 새로 만듦)
 const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
 
 function _demoMarkCard(p, i){

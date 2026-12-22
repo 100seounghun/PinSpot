@@ -161,7 +161,7 @@ function _nearbyActivity(){
   _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>이(가) 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${g.key}');goTab('home')`}); });
   // 새 글(48h, 3km) — 모먼트는 '지금', 핀은 '새 기록'
   S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&near(p.lat,p.lng,3000)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>b.ts-a.ts).slice(0,12)
-    .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(p.place||'근처')}에 ${p.kind==='moment'?'지금 모먼트':'핀'}을 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
+    .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(p.place||'근처')}에 ${p.kind==='moment'?'지금 모먼트를':'핀을'} 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
   // 저장한 곳 근처 새 글
   savedPlaces().forEach(sp=>{ S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&_validLatLng(p.lat,p.lng)&&dist(sp.lat,sp.lng,p.lat,p.lng)<=150).slice(0,2).forEach(p=>out.push({t:'saved', ico:'🔖', cls:'ntf-ico-grad', ts:p.ts, txt:`저장한 <strong>${esc(sp.name)}</strong>에 새 글이 올라왔어요`, onclick:`openDetail('${p.id}')`})); });
   // 가까운 축제·행사(5km, 진행 중/곧)
@@ -1414,7 +1414,7 @@ function renderMyActivity(){
     let ico,cls,txt,onclick;
     if(a.t==='post'){
       ico=a.kind==='moment'?'⚡':'📌'; cls='ntf-ico-grad';
-      txt=`${a.place?`<strong>${esc(a.place)}</strong>에 `:''}${a.kind==='moment'?'모먼트':'핀'}을 남겼어요${a.ptxt?` · "${esc((a.ptxt||'').slice(0,24))}"`:''}`;
+      txt=`${a.place?`<strong>${esc(a.place)}</strong>에 `:''}${a.kind==='moment'?'모먼트를':'핀을'} 남겼어요${a.ptxt?` · "${esc((a.ptxt||'').slice(0,24))}"`:''}`;
       onclick=`openDetail('${a.pid}')`;
     } else if(a.t==='save'){
       ico='🔖'; cls='ntf-ico-grad';
