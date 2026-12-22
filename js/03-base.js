@@ -364,8 +364,7 @@ function _renderCheckinList(tl, userId, mapKey){
         <div class="ck-place"><span class="ck-nm" data-lat="${c.lat}" data-lng="${c.lng}">${esc(c.place||'이 근처')}</span> <span class="ck-suffix">에 체크인</span></div>
         <div class="ck-time">${fmtTime(c.ts)}</div>
       </div>
-      <button class="hp-more" aria-label="게시물 더보기" onclick="event.stopPropagation();openCheckinPlacePosts('${c.id}')">${IC_MORE}</button>
-    </div>`).join('');
+    </div>`).join('');   // 줄 오른쪽 [게시물 더보기]는 없앴다(12-23 사용자) — 줄을 누르면 지도가 그곳으로
   list.filter(c=>!c.place).forEach(c=>{ if(typeof _dongName==='function') _dongName(c.lat,c.lng,nm=>{ if(!nm) return; const el=document.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-nm'); if(el) el.textContent=nm; }); });
 }
 function ckRowTap(id, mapKey){
