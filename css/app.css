@@ -1835,3 +1835,10 @@ body.uprof-open .tbar{z-index:830}
 .post-card:has(.pc-cmts) .pc-acts .pc-prev{visibility:hidden}
 #mo-detail .pc-acts .pc-prev{display:none}
 .pc-acts .pc-prev{cursor:default;pointer-events:none}
+
+/* 글 카드: 카드 위에 바로 쓴다(12-22 사용자) */
+.tc-card{position:relative;display:block;line-height:0}
+.tc-in{position:absolute;left:0;top:0;box-sizing:border-box;margin:0;border:none;outline:none;resize:none;background:transparent;overflow:hidden;
+  font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:800;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;padding-bottom:0;-webkit-appearance:none}
+.tc-in::placeholder{color:var(--tcph,rgba(0,0,0,.38))}
+.tc-modal .tc-cols{padding-bottom:calc(16px + env(safe-area-inset-bottom))}

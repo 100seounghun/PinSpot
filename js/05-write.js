@@ -910,7 +910,7 @@ function openTextCard(i){
   _tcRenderOpts();
   const ta=document.getElementById('tcTxt');
   if(ta){ ta.value=meta ? meta.txt : (i<0 && !selImgs.length ? ((document.getElementById('pta')||{}).value||'') : ''); }
-  _tcRenderCols(); openM('tcard'); setTimeout(()=>{ _tcPaint(); if(ta) ta.focus(); },60);
+  _tcRenderCols(); openM('tcard'); setTimeout(_tcPaint,60);   // 키보드는 카드를 눌러야 뜬다(12-22 사용자)
   try{ document.fonts && document.fonts.load(`800 40px ${TC_FONT}`).then(()=>_tcPaint()); }catch(e){}   // 글꼴이 늦게 오면 다시 그림
 }
 function _tcRenderCols(){
@@ -930,9 +930,21 @@ function _tcPaint(){
   const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.style.width=Math.round(w)+'px'; cv.style.height=Math.round(h)+'px';
   cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
-  const t=(document.getElementById('tcTxt')||{}).value||'';
-  _tcDraw(cv, t.trim()?t:'글을 쓰면\n여기에 보여요', _tc.bg, _tc);
+  // 카드 위에 바로 쓴다(12-22 사용자: '글 칸을 따로 두지 말고 카드에 바로') — 캔버스는 바탕만, 글은 카드 위 입력칸이
+  //  올릴 때(_tcDraw)와 같은 글씨 크기·줄 간격·자리로 보여 준다.
+  const ta=document.getElementById('tcTxt'), t=ta?ta.value:'';
+  const c=cv.getContext('2d'); c.fillStyle=_tc.bg; c.fillRect(0,0,cv.width,cv.height);
+  if(!ta) return;
+  const W=cv.width, H=cv.height, k=TC_FS[_tc.fs]||1, pad=Math.round(W*0.1);
+  const f=_tcFit(c, t.trim()?t:'눌러서 글 쓰기', W-pad*2, H-pad*2, Math.round(W*0.105*k), Math.round(W*0.042*Math.min(1,k)), 800);
+  const fs=f.fs/dpr, lh=f.lh/dpr, pd=pad/dpr, total=f.lines.length*lh;
+  const top=_tc.pos==='top'?pd : _tc.pos==='bot'?Math.max(pd,h-pd-total) : Math.max(pd,(h-total)/2);
+  const ink=_tcInk(_tc.bg);
+  Object.assign(ta.style,{width:Math.round(w)+'px',height:Math.round(h)+'px',fontSize:fs+'px',lineHeight:lh+'px',
+    paddingTop:top+'px',paddingLeft:pd+'px',paddingRight:pd+'px',textAlign:_tc.al==='l'?'left':'center',color:ink,caretColor:ink});
+  ta.style.setProperty('--tcph', ink==='#FFFFFF'?'rgba(255,255,255,.55)':'rgba(0,0,0,.38)');
 }
+window.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
 function tcardDone(){
   const txt=((document.getElementById('tcTxt')||{}).value||'').trim();
   if(!txt){ toast('카드에 넣을 글을 써 주세요'); return; }
