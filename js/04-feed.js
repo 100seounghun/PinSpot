@@ -215,7 +215,8 @@ const IC_CMT='<svg class="ic ic-cmt" viewBox="0 0 24 24"><path d="M21 11.5c0 3.9
 const IC_SHARE='<svg class="ic ic-share" viewBox="0 0 24 24"><path d="M20.19 12.86A10.00 5.25 0 1 1 3.81 12.86"/><path d="M12 15.88V3.88M7.75 8.12 12 3.88l4.25 4.25"/></svg>';   // 공유 = 바닥의 둥근 자리(위쪽이 뚫림)에서 위로 나가는 화살표 — "이 자리를 보낸다"(12-21 사용자 결정, 인스타식 네모 화살표 대신). 옆 저장·하트와 같은 키(위아래 약 18)로 그린다
 const IC_EYE='<svg class="ic ic-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 // 핀마크(장소 저장) — 핀 외곽선 + 하트
-const IC_PM='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12.2a7 7 0 1 0-14 0C5 15.7 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="pm-h" d="M9.5 6.6h5v6.9L12 11.6l-2.5 1.9Z" fill="currentColor" stroke-linejoin="round"/></svg>';
+// 핀마크(장소 저장) 버튼 그림 = 글 저장과 같은 리본(12-21 사용자: '지도에만 동그라미+발자국, 나머지는 그냥 저장으로')
+const IC_PM='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path class="pm-h" d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';
 const IC_BM='<svg class="ic ic-bm" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg>';
 // 핀 물방울에서 점 세 개를 뺀 형태(빈 물방울) — 가볼 만한 곳 카드의 '게시물 수'용
 const IC_PINDROP='<svg class="ic ic-pin" viewBox="0 0 24 28"><path d="M12 1C6 1 2 5.5 2 11c0 6 6 12 10 16 4-4 10-10 10-16 0-5.5-4-10-10-10Z"/></svg>';

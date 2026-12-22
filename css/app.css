@@ -1766,3 +1766,14 @@ body.uprof-open .tbar{z-index:830}
 #mo-detail .pc-body.tc-hide{display:block}
 #s-post .mk-ph-btn{white-space:nowrap}
 #s-post[data-kind="moment"] .mk-cam-lg{display:none}   /* 모먼트는 버튼이 셋이라 '카메라'로 짧게 */
+/* 저장 목록 색(12-21 사용자 결정 — 목록마다 사람이 색을 고름, 지도의 저장한 곳 동그라미 색) */
+.sv-dot{display:inline-block;border-radius:50%;flex-shrink:0;vertical-align:middle}
+.sl-colbtn{border:none;background:transparent!important;padding:0;cursor:pointer}
+.sl-cols{display:flex;gap:10px;padding:4px 16px 14px 56px;flex-wrap:wrap}
+.sl-col{border:none;background:none;padding:2px;border-radius:50%;cursor:pointer;line-height:0}
+.sl-col.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--text)}
+/* 핀마크 버튼 그림이 리본이 됨(12-21) — 예전 '꽉 찬 보라 핀' 칠하기를 덮어 쓴다. 꺼짐 = 선, 켜짐 = 검정으로 채움 */
+.ic-pm .pm-h,.hp-stats .ic-pm path:first-child,.ih-pm .ic-pm path:first-child{fill:none;stroke:currentColor;stroke-width:1.9}
+.ih-pm.on .ic-pm path:first-child,.mo-rb.on .ic-pm .pm-h,.sp-btn.on .ic-pm .pm-h,.pis-ghost.bm-place.saved .ic-pm .pm-h{fill:currentColor}
+.ih-pm,.ih-pm.on{color:var(--text)}
+.hp-stats .ic-pm{color:var(--text2)}

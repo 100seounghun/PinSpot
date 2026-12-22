@@ -347,7 +347,8 @@ function togglePlaceSave(o){
   if(i>=0){ list.splice(i,1); saved=false; }
   else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, ts:Date.now()}); saved=true; }
   S.s('savedPlaces',list);
-  toast(saved?'핀마크했어요 · 프로필 저장 탭에 모여요':'핀마크를 해제했어요');
+  if(saved && savedLists().length>1){ _bmkPlace=list[0]; _bmkPid=null; _renderBmkSheet(); openM('bmk'); }
+  else toast(saved?'핀마크했어요 · 프로필 저장 탭에 모여요':'핀마크를 해제했어요');
   if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved');
   return saved;
 }
@@ -405,11 +406,22 @@ function postBookmarkTap(id, e){
 }
 // ── 저장 목록(컬렉션) ── 기본 목록 'default'("저장됨") + 사용자가 이름 지은 목록들.
 //  savedPosts/savedPlaces 항목의 .list = 목록 id (없으면 default). 같은 글을 여러 목록에 넣을 수 있다.
-function savedLists(){ const l=S.g('savedLists',[]); return [{id:'default',name:'저장됨'}].concat(l.filter(x=>x.id!=='default')); }
+// 목록마다 색(12-21 사용자 결정 — 사람이 직접 고름). 지도의 저장한 곳 동그라미가 이 색. 노랑은 모먼트 색이라 뺌.
+const SV_COLS=[['보라','#C359E5','#8E2FC9'],['빨강','#FF6B6B','#E03131'],['주황','#FFA94D','#F76707'],['초록','#51CF66','#2B8A3E'],['파랑','#4DABF7','#1864AB'],['분홍','#F783AC','#C2255C'],['검정','#6B6B6B','#1F1F1F']];
+function savedLists(){ const l=S.g('savedLists',[]); return [{id:'default',name:'저장됨',col:S.g('savedDefCol',0)}].concat(l.filter(x=>x.id!=='default')); }
+function _svListCol(lid){ const l=savedLists().find(x=>x.id===(lid||'default')); const c=l&&l.col!=null?l.col:0; return SV_COLS[c]?c:0; }
+function setSavedListCol(lid, c){
+  if((lid||'default')==='default'){ S.s('savedDefCol',c); }
+  else { const l=S.g('savedLists',[]); const o=l.find(x=>x.id===lid); if(!o) return; o.col=c; S.s('savedLists',l); }
+  try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){}
+  try{ if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved'); }catch(e){}
+}
+function _svColDot(c,sz){ const k=SV_COLS[c]||SV_COLS[0]; sz=sz||18; return `<span class="sv-dot" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"></span>`; }
 function _bmkListName(id){ const l=savedLists().find(x=>x.id===(id||'default')); return l?l.name:'저장됨'; }
 function createSavedList(name){
   name=(name||'').trim(); if(!name) return null;
-  const l=S.g('savedLists',[]); const o={id:'sl_'+uid(), name, ts:Date.now()}; l.push(o); S.s('savedLists',l); return o;
+  const l=S.g('savedLists',[]); const used=new Set(savedLists().map(x=>x.col||0)); let col=SV_COLS.findIndex((_,i)=>!used.has(i)); if(col<0) col=l.length%SV_COLS.length;
+  const o={id:'sl_'+uid(), name, col, ts:Date.now()}; l.push(o); S.s('savedLists',l); return o;
 }
 function deleteSavedList(id){
   if(id==='default') return;
@@ -420,7 +432,21 @@ function deleteSavedList(id){
 }
 let _bmkKind='post';
 function bmkSetKind(k){ _bmkKind=k; _renderBmkSheet(); }
+let _bmkPlace=null;   // 방금 저장한 장소 — 어느 목록(색)에 둘지 고르는 중
 function _renderBmkSheet(){
+  const seg=document.getElementById('bmkKindSeg');
+  if(_bmkPlace){
+    if(seg) seg.style.display='none';
+    const cur=(savedPlaces().find(s=>s.id===_bmkPlace.id)||{}).list||'default';
+    document.getElementById('bmkLists').innerHTML=savedLists().map(l=>`
+      <button class="bmk-opt${cur===l.id?' on':''}" onclick="bmkPlaceTo('${l.id}')">
+        <span class="bmk-ico">${_svColDot(l.col||0,22)}</span>
+        <span class="bmk-txt"><b>${esc(l.name)}</b><small>${savedPlaces().filter(s=>(s.list||'default')===l.id).length}곳</small></span>
+        <span class="bmk-chk">✓</span>
+      </button>`).join('');
+    return;
+  }
+  if(seg) seg.style.display='';
   const id=_bmkPid, p=S.posts().find(x=>x.id===id); if(!p) return;
   document.querySelectorAll('#bmkKindSeg .seg-opt').forEach(b=>b.classList.toggle('active',b.dataset.k===_bmkKind));
   const lists=savedLists();
@@ -457,11 +483,20 @@ function bmkToggleIn(lid){
   _refreshBookmarkBtns(id);
   _pulseBookmarkBtns(id);
 }
+function bmkPlaceTo(lid){
+  const list=savedPlaces(), o=list.find(s=>s.id===(_bmkPlace&&_bmkPlace.id)); if(!o) return;
+  o.list=lid; S.s('savedPlaces',list);
+  toast(`'${_bmkListName(lid)}'에 핀마크했어요`);
+  _bmkPlace=null; history.back();
+  try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){}
+  if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved');
+}
 async function bmkNewList(){
   const name=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'});
   if(name===null) return;
   const o=createSavedList(name);
   if(!o){ toast('목록 이름을 입력해주세요'); return; }
+  if(_bmkPlace){ bmkPlaceTo(o.id); return; }
   _renderBmkSheet();
   bmkToggleIn(o.id);   // 만들자마자 거기에 저장
 }
@@ -489,7 +524,7 @@ function _addSavedPlaceOverlays(mapObj, markersArr, mapKey){
   if(!mapObj) return;
   savedPlaces().forEach(s=>{
     if(!_validLatLng(s.lat,s.lng)) return;
-    const ov=_placePin(mapObj,s.lat,s.lng,'saved',{onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},6);
+    const ov=_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},6);
     markersArr.push({ov,pid:null,lat:s.lat,lng:s.lng});
   });
 }

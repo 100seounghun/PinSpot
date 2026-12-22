@@ -63,14 +63,18 @@ function openCloseFriends(reuse){
   if(!reuse) openM('closefriends');
 }
 // 저장 목록 관리(이름 바꾸기·삭제)
+let _slColOpen=null;   // 색 고르기를 펼친 목록
 function openSavedLists(reuse){
   const body=document.getElementById('slBody'); if(!body) return;
   const lists=savedLists();
   body.innerHTML=lists.map(l=>{ const np=savedPosts().filter(s=>(s.list||'default')===l.id).length, npl=savedPlaces().filter(s=>(s.list||'default')===l.id).length;
-    return `<div class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">🔖</div><div class="s-txt"><div class="t">${esc(l.name)}</div><div class="sub">북마크 ${np} · 핀마크 ${npl}</div></div>${l.id!=='default'?`<button class="seg-opt" style="padding:6px 10px;font-size:12px" onclick="slRename('${l.id}')">이름</button><button class="seg-opt" style="padding:6px 10px;font-size:12px;color:var(--red)" onclick="slDelete('${l.id}')">삭제</button>`:'<span class="s-val">기본</span>'}</div>`; }).join('');
+    const pick=_slColOpen===l.id?`<div class="sl-cols">${SV_COLS.map((k,i)=>`<button class="sl-col${(l.col||0)===i?' on':''}" onclick="slSetCol('${l.id}',${i})" aria-label="${k[0]}">${_svColDot(i,26)}</button>`).join('')}</div>`:'';
+    return `<div class="s-row" style="cursor:default"><button class="s-ico sl-colbtn" onclick="slToggleCol('${l.id}')" aria-label="색 고르기">${_svColDot(l.col||0,22)}</button><div class="s-txt"><div class="t">${esc(l.name)}</div><div class="sub">북마크 ${np} · 핀마크 ${npl}</div></div>${l.id!=='default'?`<button class="seg-opt" style="padding:6px 10px;font-size:12px" onclick="slRename('${l.id}')">이름</button><button class="seg-opt" style="padding:6px 10px;font-size:12px;color:var(--red)" onclick="slDelete('${l.id}')">삭제</button>`:'<span class="s-val">기본</span>'}</div>${pick}`; }).join('');
   if(!reuse) openM('savedlists');
 }
-async function slNewList(){ const n=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'}); if(n===null) return; if(!createSavedList(n)){ toast('이름을 입력해주세요'); return; } openSavedLists(true); }
+function slToggleCol(id){ _slColOpen=_slColOpen===id?null:id; openSavedLists(true); }
+function slSetCol(id,c){ setSavedListCol(id,c); _slColOpen=null; openSavedLists(true); }
+async function slNewList(){ const n=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'}); if(n===null) return; const o=createSavedList(n); if(!o){ toast('이름을 입력해주세요'); return; } _slColOpen=o.id; openSavedLists(true); }
 async function slRename(id){ const l=S.g('savedLists',[]); const o=l.find(x=>x.id===id); if(!o) return; const n=await uiAsk('목록 이름',{input:o.name,ok:'저장'}); if(n===null||!n.trim()) return; o.name=n.trim(); S.s('savedLists',l); openSavedLists(true); }
 async function slDelete(id){ if(!await uiAsk(`'${_bmkListName(id)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`,{ok:'삭제',danger:true})) return; deleteSavedList(id); openSavedLists(true); }
 // 앱/웹사이트 권한 — 브라우저 권한 상태 표시 + 재요청

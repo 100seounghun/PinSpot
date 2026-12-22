@@ -381,7 +381,7 @@ function _drawMyMarks(mapObj, arr, o){
   if(o.checkins!==false && _mapShow.checkins!==false) S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&ok(c.lat,c.lng)).slice(-15)
     .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
   if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng)).slice(0,15)
-    .forEach(s=>put(_placePin(mapObj,s.lat,s.lng,'saved',{onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2),s.lat,s.lng));
+    .forEach(s=>put(_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2),s.lat,s.lng));
   if(o.bookmarks===true) _myBookmarkPosts()   // 북마크한 글은 프로필 저장 탭의 '북마크' 칸을 볼 때만 지도에 표시
 .filter(p=>ok(p.lat,p.lng)).slice(0,15)
     .forEach(p=>put(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,mapObj,0.5,0.5,2),p.lat,p.lng));

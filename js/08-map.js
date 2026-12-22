@@ -691,7 +691,7 @@ function refreshHomeMapPins(force){
   const aLat=a?(a.p?a.p.lat:a.g.lat):null, aLng=a?(a.p?a.p.lng:a.g.lng):null;
   const nearActive=(lat,lng)=> aLat!=null && dist(lat,lng,aLat,aLng)<25;
   myCk.forEach(c=>{ if(nearActive(c.lat,c.lng)) return; homeMapMarkers.push(_placePin(homeMapObj,c.lat,c.lng,'checkin',{onclick:`checkinTap('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2)); });
-  svd.forEach(s=>{ if(nearActive(s.lat,s.lng)) return; homeMapMarkers.push(_placePin(homeMapObj,s.lat,s.lng,'saved',{onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2)); });
+  svd.forEach(s=>{ if(nearActive(s.lat,s.lng)) return; homeMapMarkers.push(_placePin(homeMapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2)); });
   bms.forEach(p=>{ if(nearActive(p.lat,p.lng) || (a&&a.p&&a.p.id===p.id)) return; homeMapMarkers.push(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,homeMapObj,0.5,0.5,2)); });
   if(!a) return;
   if(a.type==='post'){
@@ -787,7 +787,8 @@ function _pinShape(kind, opts){
     //  그게 숨겨진 화면 안에 있으면 색이 안 칠해져 흰 기호만 남았다(축제 [글쓰기] 지도에서 핀이 안 보이던 원인). 그림 파일(embed)로 만들 때만 안에 넣는다.
     // 핀마크(저장한 곳)만 물방울이 아니라 동그라미(12-21 사용자 결정 — 카카오 즐겨찾기처럼, 글 핀과 구분)
     const body=kind==='saved'?_CIRC_D:_LOGO_D;
-    return {ringPath:body, body:`${opts.embed?_PS_DEFS:''}<path d="${body}" fill="url(#${kind==='moment'?'psY':'psP'})"/>`, icon:_PS_SYM[kind]};
+    const fill=kind==='moment'?'psY':(kind==='saved'&&opts.col?'psC'+opts.col:'psP');   // 저장한 곳은 목록 색(psC1~6, index.html 맨 위)
+    return {ringPath:body, body:`${opts.embed?_PS_DEFS:''}<path d="${body}" fill="url(#${fill})"/>`, icon:_PS_SYM[kind]};
   }
   const grad=opts.grad||'url(#sunsetGrad)';
   const bs='stroke="#fff" stroke-width="1.5"';
@@ -846,7 +847,7 @@ function _pinSVG(kind, opts){
   // 핀·모먼트는 사용자 지정 보라 그라데이션(mkPost), 그 외는 브랜드 그라데이션. embed(data-URI)는 #pg 인라인.
   const grad = opts.embed ? 'url(#pg)'
     : ((kind==='pin'||kind==='moment') ? 'url(#mkPost)' : 'url(#sunsetGrad)');
-  const parts=_pinShape(shape, {grad, indoor:opts.indoor, embed:!!opts.embed});
+  const parts=_pinShape(shape, {grad, indoor:opts.indoor, embed:!!opts.embed, col:opts.col});
   const ringCol = opts.ring ? _RING_COLOR[opts.ring] : null;
   const padVB = (ringCol && parts.ringPath) ? _RING_PAD_PX/scale : 0;   // 링 pad(viewBox 단위)
   const strokeVB = _RING_STROKE_PX/scale;                               // 링 stroke(viewBox 단위)
