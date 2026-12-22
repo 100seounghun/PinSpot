@@ -516,26 +516,56 @@ function _hpFitH(sc, i){
 //  (12-22 고장 수정: 펼치면 아래가 잘리고, 접으면 빈 칸이 남았다 — 처음 잰 높이에 묶여 있었음)
 // 묶음 안 글의 사진 줄이 끝(마지막·첫 사진)에 있을 때 한 번 넘기면 바로 다음·이전 글로(12-23 고장 수정:
 //  사진이 여러 장인 글은 마지막 사진에서 두 번 넘겨야 다음 글로 갔다 — 첫 번째 넘김을 사진 줄이 먹었다).
+// 묶음 안 글의 사진(또는 축제·100선 사진 줄)이 마지막 장일 때 옆으로 밀면 — 사진을 넘길 때처럼 손가락을 따라 다음 글이 바로 끌려 나온다
+//  (12-23 사용자: '사진이 다 멈춘 뒤 천천히 밀거나 두 번 밀어야 넘어갔다'). 첫 장에서 반대로 밀면 이전 글.
+//  안쪽 사진이 아직 마지막 장으로 미끄러지는 중이어도(빠르게 연달아 밀 때) 마지막 장으로 치고 바로 넘긴다.
+//  손을 떼면 1/5 넘게 밀었거나 휙 밀었으면 다음(이전) 글로, 아니면 제자리로 — 사진 넘기기와 같은 느낌.
 function _hpEdgeSwipe(sc){
   if(sc._edge) return; sc._edge=1;
-  let st=null;
+  let g=null;
+  const innerOf=el=>el&&el.closest?el.closest('.pc-imgs-scroll,.hfh-sc'):null;
+  const snapBack=()=>{ clearTimeout(sc._snapT); sc._snapT=setTimeout(()=>{ sc.style.scrollSnapType=''; },420); };
   sc.addEventListener('touchstart',e=>{
-    const inner=e.target.closest&&e.target.closest('.pc-imgs-scroll,.hfh-sc'); const t=e.touches[0];
-    if(!inner || !sc.contains(inner) || !t){ st=null; return; }
-    const max=inner.scrollWidth-inner.clientWidth, w=sc.clientWidth||1;
-    st={x:t.clientX,y:t.clientY,end:inner.scrollLeft>=max-2,start:inner.scrollLeft<=2,i:Math.round(sc.scrollLeft/w)};
+    const t=e.touches[0], inner=innerOf(e.target);
+    if(e.touches.length!==1 || !inner || !sc.contains(inner) || inner===sc){ g=null; return; }
+    const iw=inner.clientWidth||1, n=Math.max(1,Math.round(inner.scrollWidth/iw)), ii=Math.round(inner.scrollLeft/iw);
+    const w=sc.clientWidth||1, oi=Math.round(sc.scrollLeft/w);
+    g={x:t.clientX,y:t.clientY,t0:performance.now(),inner,iw,n,atEnd:ii>=n-1,atStart:ii<=0,w,oi,on:false,dec:false,dx:0,hist:[]};
   },{passive:true});
-  sc.addEventListener('touchend',e=>{
-    if(!st) return; const t=e.changedTouches[0]; if(!t){ st=null; return; }
-    const dx=t.clientX-st.x, dy=t.clientY-st.y, w=sc.clientWidth||1, n=sc.children.length;
-    if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.2){
-      let to=null;
-      if(dx<0 && st.end && st.i<n-1) to=st.i+1;
-      else if(dx>0 && st.start && st.i>0) to=st.i-1;
-      if(to!=null) sc.scrollTo({left:to*w,behavior:'smooth'});
+  sc.addEventListener('touchmove',e=>{
+    if(!g) return;
+    const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y;
+    if(!g.dec){
+      if(Math.abs(dx)<4 && Math.abs(dy)<4) return;
+      g.dec=true;
+      const hasNext=g.oi<sc.children.length-1, hasPrev=g.oi>0;
+      const go=Math.abs(dx)>Math.abs(dy) && ((dx<0 && g.atEnd && hasNext) || (dx>0 && g.atStart && hasPrev));
+      if(!go){ g=null; return; }
+      g.on=true;
+      g.inner.style.scrollSnapType='none'; g.inner.scrollLeft = dx<0 ? (g.n-1)*g.iw : 0;   // 안쪽 사진은 끝 장에 딱 멈춰 두고
+      clearTimeout(sc._snapT); sc.style.scrollSnapType='none';   // 바깥(글 줄)이 손가락을 그대로 따라오게
     }
-    st=null;
-  },{passive:true});
+    if(!g.on) return;
+    if(e.cancelable) e.preventDefault();
+    g.dx=dx; const now=performance.now(); g.hist.push([now,dx]); while(g.hist.length>2 && now-g.hist[0][0]>100) g.hist.shift();
+    sc.scrollLeft=g.oi*g.w - dx;
+  },{passive:false});
+  const end=()=>{
+    if(!g) return;
+    if(g.on){
+      const h=g.hist, v=h.length>1 ? (h[h.length-1][1]-h[0][1])/Math.max(1,h[h.length-1][0]-h[0][0]) : 0;   // px/ms
+      let to=g.oi;
+      if(g.dx<0 && (g.dx<-g.w*0.2 || v<-0.3)) to=g.oi+1;
+      else if(g.dx>0 && (g.dx>g.w*0.2 || v>0.3)) to=g.oi-1;
+      to=Math.max(0,Math.min(sc.children.length-1,to));
+      sc.scrollTo({left:to*g.w, behavior:'smooth'});
+      const inn=g.inner; setTimeout(()=>{ inn.style.scrollSnapType=''; },50);
+      snapBack();
+    }
+    g=null;
+  };
+  sc.addEventListener('touchend',end,{passive:true});
+  sc.addEventListener('touchcancel',end,{passive:true});
 }
 function _hpWatch(sc){
   _hpEdgeSwipe(sc);
