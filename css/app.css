@@ -1868,3 +1868,5 @@ body.uprof-open .tbar{z-index:830}
 #mo-tcard .tc-modal.typing .tc-bar{padding-bottom:10px}
 #tcCv{touch-action:none;cursor:grab}
 .tc-in{display:none;overflow:hidden}
+/* 묶음 안 글의 사진 줄은 끝에서 묶음까지 같이 밀리지 않게(묶음 넘기기는 _hpEdgeSwipe가 한 번에) */
+.hp-cards .pc-imgs-scroll{overscroll-behavior-x:contain}

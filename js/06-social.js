@@ -497,7 +497,31 @@ function _hpFitH(sc, i){
 }
 // 묶음 안 글의 키가 바뀌면(사진이 늦게 뜸·더보기로 펼침·접기) 묶음 높이를 저절로 다시 맞춘다
 //  (12-22 고장 수정: 펼치면 아래가 잘리고, 접으면 빈 칸이 남았다 — 처음 잰 높이에 묶여 있었음)
+// 묶음 안 글의 사진 줄이 끝(마지막·첫 사진)에 있을 때 한 번 넘기면 바로 다음·이전 글로(12-23 고장 수정:
+//  사진이 여러 장인 글은 마지막 사진에서 두 번 넘겨야 다음 글로 갔다 — 첫 번째 넘김을 사진 줄이 먹었다).
+function _hpEdgeSwipe(sc){
+  if(sc._edge) return; sc._edge=1;
+  let st=null;
+  sc.addEventListener('touchstart',e=>{
+    const inner=e.target.closest&&e.target.closest('.pc-imgs-scroll'); const t=e.touches[0];
+    if(!inner || !sc.contains(inner) || !t){ st=null; return; }
+    const max=inner.scrollWidth-inner.clientWidth, w=sc.clientWidth||1;
+    st={x:t.clientX,y:t.clientY,end:inner.scrollLeft>=max-2,start:inner.scrollLeft<=2,i:Math.round(sc.scrollLeft/w)};
+  },{passive:true});
+  sc.addEventListener('touchend',e=>{
+    if(!st) return; const t=e.changedTouches[0]; if(!t){ st=null; return; }
+    const dx=t.clientX-st.x, dy=t.clientY-st.y, w=sc.clientWidth||1, n=sc.children.length;
+    if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.2){
+      let to=null;
+      if(dx<0 && st.end && st.i<n-1) to=st.i+1;
+      else if(dx>0 && st.start && st.i>0) to=st.i-1;
+      if(to!=null) sc.scrollTo({left:to*w,behavior:'smooth'});
+    }
+    st=null;
+  },{passive:true});
+}
 function _hpWatch(sc){
+  _hpEdgeSwipe(sc);
   if(sc._ro || typeof ResizeObserver==='undefined') return;
   let t=null;
   sc._ro=new ResizeObserver(()=>{ clearTimeout(t); t=setTimeout(()=>{ const w=sc.clientWidth||1;
