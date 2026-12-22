@@ -1814,3 +1814,6 @@ body.uprof-open .tbar{z-index:830}
 .av,.av img{border-radius:32%}
 #ivAvatar{border-radius:32%}
 .post-card .pc-head{padding-right:16px}
+/* 펼친 글·댓글 맨 아래 줄: 왼쪽 [댓글 달기], 오른쪽 [접기](12-22 사용자) */
+.pcc-end{display:flex;align-items:center;justify-content:space-between}
+.pcc-fold{border:none;background:none;padding:2px 0 2px 12px;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}

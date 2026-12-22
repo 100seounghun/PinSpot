@@ -292,13 +292,26 @@ function _postBodyOpen(b){
   const card=b.closest('.post-card'); if(!card || card.closest('#mo-detail')) return;
   const pid=card.dataset.pid||card.id.replace(/^pc-/,'');
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
-  card.querySelectorAll('.pc-foot,.pc-cmts').forEach(e=>e.remove());
+  const foots=[...card.querySelectorAll('.pc-foot')]; foots.forEach(e=>e.remove());
+  card.querySelectorAll('.pc-cmts').forEach(e=>e.remove());
   const cs=(p.cmts||[]).slice().sort((x,y)=>x.ts-y.ts);
   const box=document.createElement('div'); box.className='pc-cmts';
+  box._foots=foots;
   box.innerHTML=cs.slice(0,CMT_INLINE_MAX).map(c=>`<div class="pcc-row"><b onclick="event.stopPropagation();openUserProf('${c.uid}')">${esc(c.uname||'')}</b>${c.here?'<span class="here-badge sm">체크인</span>':''} ${esc(c.txt||'')}</div>`).join('')
+    + `<div class="pcc-end">`
     + (cs.length>CMT_INLINE_MAX ? `<button class="pcc-all" onclick="event.stopPropagation();openDetail('${pid}')">댓글 ${cs.length}개 모두 보기</button>`
-                               : `<button class="pcc-all" onclick="event.stopPropagation();openCmt('${pid}')">${cs.length?'댓글 달기':'첫 댓글 달기'}</button>`);
+                               : `<button class="pcc-all" onclick="event.stopPropagation();openCmt('${pid}')">${cs.length?'댓글 달기':'첫 댓글 달기'}</button>`)
+    + `<button class="pcc-fold" onclick="_postBodyFold(this,event)">접기</button></div>`;   // 12-22 사용자: 펼친 글·댓글 다시 접기
   card.appendChild(box);
+}
+// 펼친 글·댓글을 처음 모양(글 줄임 + 더보기)으로 되돌린다. 카드 머리가 화면 위로 지나갔으면 카드 머리로 돌아온다.
+function _postBodyFold(btn,ev){
+  if(ev) ev.stopPropagation();
+  const card=btn.closest('.post-card'); if(!card) return;
+  const box=btn.closest('.pc-cmts'), b=card.querySelector('.pc-body');
+  if(b && !b.querySelector('.pc-more')){ b.classList.add('clamp'); b.insertAdjacentHTML('beforeend','<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>'); _postBodyFit(b); }
+  if(box){ (box._foots||[]).forEach(f=>card.appendChild(f)); box.remove(); }
+  const r=card.getBoundingClientRect(); if(r.top<0) card.scrollIntoView({block:'start',behavior:'smooth'});
 }
 function togglePostBody(btn,ev){
   if(ev) ev.stopPropagation();
