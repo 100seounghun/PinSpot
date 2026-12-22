@@ -1908,3 +1908,8 @@ body.uprof-open .tbar{z-index:830}
 #s-post .mk-step[data-s="2"] .img-add{width:64px;height:64px}
 /* 묶음 꼬리표(12-23 사용자 결정 C1): 이모지 대신 검정 작은 딱지 + 흰 영문 대문자(HOT·POPULAR·FESTIVAL) */
 .hp-tag.hot,.hp-tag.pop,.hp-tag.fest{background:#17171A;color:#fff;font-size:10.5px;font-weight:800;font-style:normal;letter-spacing:.06em;line-height:1;border-radius:5px;padding:4px 6px;white-space:nowrap}
+/* 인기 명소 묶음 머리 줄(12-23 사용자): [공유][핀마크 n][게시물 더보기 +n] */
+.hp-sec-head .hp-hacts{display:inline-flex;align-items:center;gap:4px;margin-left:auto;flex:0 0 auto}
+.hp-sec-head .hp-hacts .act-btn{padding:6px 4px}
+.hp-more:has(.hp-more-n){width:auto;gap:3px;padding:0 2px 0 4px}
+.hp-more .hp-more-n{font-size:13px;font-weight:700;color:var(--text2);letter-spacing:-.2px}

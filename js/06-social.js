@@ -434,11 +434,16 @@ function _mkHotSection(g, type){
     const st=_groupStats(g);
     // 100선 명소는 글이 없을 때가 많아 핀마크 수를 축제처럼 '내가 누른 것'까지 더하고, 0이면 숨긴다.
     const pmN=g.t100 ? (st.saves||0)+(_festIsSaved(g)?1:0) : st.saves;
+    const hero=!!(g.t100&&g.tour&&g.tour.img);
+    // 사진 없는 인기 명소 묶음(12-23 사용자): 이름 줄에 [공유][핀마크 n][게시물 더보기 +글 수] — '게시물 n개' 글자는 빼고 더보기 옆 +n으로
+    const pmSaved=_festIsSaved(g), pmBase=st.saves||0;
+    const acts=hero?'':`<span class="hp-hacts"><button class="act-btn act-share" onclick="event.stopPropagation();popShare('${g.key}')" aria-label="공유">${IC_SHARE}</button>`
+      +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">POPULAR</span>
-      ${(g.t100&&!posts.length&&g.tour&&g.tour.img)?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>${g.t100&&!g.count?'한국관광 100선':`게시물 ${g.count}개`}</small></span>`}
-      ${((pmN||!g.t100)&&!(g.t100&&g.tour&&g.tour.img))?`<span class="hp-stats"><span>${IC_PM}${fmtCount(pmN)}</span></span>`:''}
-      <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}</button>
+      ${(g.t100&&!posts.length&&hero)?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}${g.t100&&!g.count?'<small>한국관광 100선</small>':''}</span>`}
+      ${acts}
+      <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
     </div>`;
   }
   const slides=posts.map(p=>`<div class="hp-slide" data-pid="${p.id}"></div>`).join('');
