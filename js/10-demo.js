@@ -35,11 +35,12 @@ function _demoReact(p, kind, nCmt){
   for(let i=0;i<Math.min(nLike,6);i++){ const k=others[(Math.floor(_demoRnd()*others.length))]; if(!liked.includes(k)) liked.push(k); }
   p.likedBy=liked;
   if(p.kind!=='moment') p.saves=Math.round(nLike*(0.15+_demoRnd()*0.35));
-  const pool=_DCMT[kind]||_DCMT.view, cm=[]; let t=p.ts+5*60000;
+  const pool=(_DCMT[kind]||_DCMT.view).slice().sort(()=>_demoRnd()-0.5), cm=[]; let t=p.ts+5*60000;   // 섞어서 차례로 — 한 글에 같은 댓글이 두 번 나오지 않게
+  const gen=_DCMT.view.concat(_DCMT.live).filter(x=>!pool.includes(x)).sort(()=>_demoRnd()-0.5);
   for(let i=0;i<nCmt;i++){
     const k=others[(i*5+Math.floor(_demoRnd()*others.length))%others.length], u=DEMO_PEOPLE[k];
     t+=Math.round((8+_demoRnd()*50)*60000);
-    cm.push({id:'dc_'+p.id+'_'+i, uid:k, uname:u.name, col:u.col, txt:pool[(i+Math.floor(_demoRnd()*pool.length))%pool.length], ts:Math.min(t,Date.now()-60000), likes:Math.floor(_demoRnd()*6)});
+    cm.push({id:'dc_'+p.id+'_'+i, uid:k, uname:u.name, col:u.col, txt:(i<pool.length?pool[i]:gen[(i-pool.length)%gen.length]), ts:Math.min(t,Date.now()-60000), likes:Math.floor(_demoRnd()*6)});
     if(_demoRnd()<0.3 && DEMO_PEOPLE[p.uid]){   // 글쓴이가 가끔 답한다
       t+=Math.round((3+_demoRnd()*20)*60000); const a=DEMO_PEOPLE[p.uid];
       cm.push({id:'dc_'+p.id+'_r'+i, uid:p.uid, uname:a.name, col:a.col, txt:'@'+u.name+' '+_dPick(_DREPLY), ts:Math.min(t,Date.now()-30000), likes:Math.floor(_demoRnd()*3)});
@@ -229,6 +230,12 @@ function addFestivalStoryDemos(){
       out.push(p);
     });
   });
+  // 축제 자료는 앱을 열 때마다 받아 와서 이 함수가 다시 불린다 — 내가 남긴 하트·댓글은 같은 번호 글로 옮겨 잃지 않게
+  const prev={}; S.posts().forEach(p=>{ if(p._festDemo) prev[p.id]=p; });
+  out.forEach(p=>{ const o=prev[p.id]; if(!o||!ME) return;
+    if((o.likedBy||[]).includes(ME.id) && !p.likedBy.includes(ME.id)){ p.likedBy.push(ME.id); p.likes++; }
+    (o.cmts||[]).filter(c=>c.uid===ME.id).forEach(c=>p.cmts.push(c));
+    if(o.imgs && o.imgs[0] && String(o.imgs[0]).startsWith('idb:') && p._needCard){ p.imgs=o.imgs; delete p._needCard; } });   // 이미 그린 글 카드는 다시 그리지 않음
   S.setPosts(keep.concat(out));
   setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 300);
 }
