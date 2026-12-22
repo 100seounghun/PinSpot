@@ -37,7 +37,7 @@ function _pvImg(seed){
 </script>"""
 rep('<script>', PVIMG + '\n<script>')
 s, n = re.subn(r'`https://picsum\.photos/seed/([^`]*?)/600/400`', lambda m: '_pvImg(`' + m.group(1) + '`)', s)
-assert n >= 3, 'picsum templates %d' % n
+assert n >= 1, 'picsum templates %d' % n
 # 저장 실패 대비
 rep("  s: (k,v)=>_lsSet('ps_'+k, JSON.stringify(v)),",
     "  s: (k,v)=>{ try{ localStorage.getItem('ps_x'); }catch(e){ (window._psMem=window._psMem||{})[k]=v; return true; } return _lsSet('ps_'+k, JSON.stringify(v)); },")

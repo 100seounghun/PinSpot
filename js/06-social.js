@@ -382,8 +382,10 @@ function _computeTrending(){
     clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:members.sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts), count:members.length, act7, prev, delta:act7-prev});
   });
   const list=clusters
-    .filter(c=>c.act7>=4 && (c.prev===0 || c.act7>=c.prev*1.5))   // 급증 또는 새로 생긴 활동
-    .sort((a,b)=>b.act7-a.act7).slice(0,3);
+    .filter(c=>c.act7>=4 && c.posts.length>=3 && (c.prev===0 || c.act7>=c.prev*1.5))   // 급증 또는 새로 생긴 활동(묶음에 넘길 글이 3개는 있어야)
+    .sort((a,b)=>b.act7-a.act7)
+    .filter((c,i,a)=>!a.slice(0,i).some(o=>dist(o.lat,o.lng,c.lat,c.lng)<HOT_RANGE_M*1.5))   // 겹치는 범위는 큰 쪽 하나만(12-23 밤 점검: 바로 옆에 '요새 뜨는 곳'이 둘 나왔다)
+    .slice(0,3);
   list.forEach(g=>_hotPlaceCache[g.key]=g);
   _trendCache={sig, list};
   return list;
@@ -785,7 +787,7 @@ function renderNewsFeed(targetEl, opts){
 
   const frag=document.createDocumentFragment();
   items.forEach(it=>{
-    if(it.type==='reco'){ frag.appendChild(_newsRecoBlock(followed.length===0)); return; }
+    if(it.type==='reco'){ frag.appendChild(_newsRecoBlock(_uprofFollowed.size===0)); return; }
     if(it.type==='hot'){ frag.appendChild(_mkHotSection(it.data,'hot')); return; }
     if(it.type==='popular'){ frag.appendChild(_mkHotSection(it.data,'popular')); return; }
     if(it.type==='fest'){ frag.appendChild(_mkHotSection(it.data,'fest')); return; }

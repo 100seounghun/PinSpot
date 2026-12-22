@@ -5,7 +5,9 @@ const _DEMO_USERS=[
   {id:'d1',name:'김민준',col:'c0'},{id:'d2',name:'이서연',col:'c4'},
   {id:'d3',name:'박지호',col:'c2'},{id:'d4',name:'최수아',col:'c1'},
   {id:'d5',name:'정태양',col:'c3'},{id:'d6',name:'한가영',col:'c6'},
-  {id:'d7',name:'오세훈',col:'c5'},
+  {id:'d7',name:'오세훈',col:'c5'},{id:'d8',name:'유나',col:'c4'},
+  {id:'d9',name:'도윤',col:'c0'},{id:'d10',name:'서아',col:'c6'},
+  {id:'d11',name:'민재',col:'c3'},{id:'d12',name:'지아',col:'c5'},
 ];
 function openFollowList(uid,type){
   const isFollowers=type==='followers';
