@@ -1821,7 +1821,6 @@ body.uprof-open .tbar{z-index:830}
 /* 댓글 한 줄 미리보기 오른쪽 '펼치기'(접으면 펼치기, 펼치면 접기 — 12-22 사용자) */
 .pc-foot .pc-cmt{flex:1;min-width:0}
 .pc-cmt-open{flex:none;border:none;background:none;padding:4px 0 4px 8px;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
-/* 글 버튼 줄: 왼쪽 ♡·댓글, 오른쪽 공유·저장(12-22 사용자 — 공유도 오른쪽으로). 모먼트는 공유만 오른쪽 */
-.pc-acts .act-share,.dt-acts .act-share{margin-left:auto}
-.pc-acts .act-share~.bm-btn,.dt-acts .act-share~.bm-btn{margin-left:0}
-#mo-detail .dt-acts .act-share,#mo-detail .pc-acts .act-share{margin-left:auto}#mo-detail .dt-acts .act-share~.bm-btn,#mo-detail .pc-acts .act-share~.bm-btn{margin-left:0}
+/* 글 버튼 줄: 버튼 전부 오른쪽 끝에 모아서 ♡·댓글·공유·저장(12-22 사용자). 모먼트는 저장 버튼이 원래 없음 */
+.pc-acts,.dt-acts,#mo-detail .dt-acts{justify-content:flex-end}
+.pc-acts .act-btn,.dt-acts .act-btn,.post-card .pc-acts .bm-btn,#mo-detail .dt-acts .bm-btn,#mo-detail .pc-acts .bm-btn{margin-left:0}
