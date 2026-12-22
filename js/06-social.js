@@ -463,7 +463,7 @@ function _mkHotSection(g, type){
       _festHeroCss();
       sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
       _festHeroDots(sc);
-    }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.ev.contentid));
+    }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.ev.contentid, g.name));
   }
   if(tImg && g.tour.cid){
     _tourIntro(g.tour.cid, g.tour.tid).then(d=>{
@@ -477,7 +477,7 @@ function _mkHotSection(g, type){
       const more=list.filter(im=>key(im.u)!==key(g.tour.img)).slice(0,5); if(!more.length) return;
       sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
       _festHeroDots(sc);
-    }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.tour.cid));
+    }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.tour.cid, g.name));
   }
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
   sec.querySelectorAll('.hp-slide').forEach((sl,i)=>{
@@ -544,16 +544,23 @@ function _festHeroCss(){
 }
 // 사진을 다 넘긴 뒤 한 번 더 넘기면 좁은 검은 칸(.hfh-go)이 보이고, 그 안의 [홈페이지 열기] 버튼을 누르면 홈페이지가 새 창으로
 //  (12-23 사용자 결정 — 넘기기만으로는 열지 않는다). 마지막 사진 오른쪽 끝에 작은 '›' 표시. 홈페이지가 없으면 아무것도 붙이지 않는다.
-function _heroGoAdd(sec, cid){
-  if(!sec || !cid || typeof fetchEventLinks!=='function') return;
+//  관광공사 자료에 홈페이지가 없거나 못 받아 오면 같은 칸에 [검색해 보기](네이버에서 그 이름 검색)를 둔다(12-23 — 아차산 해맞이축제처럼 홈페이지가 비어 있는 곳).
+function _heroGoAdd(sec, cid, name){
+  if(!sec) return;
   const sc=sec.querySelector('.hfh-sc'); if(!sc || sc._go) return;
-  fetchEventLinks(cid).then(urls=>{
-    const u=(urls||[]).find(x=>/^https?:\/\//.test(x)); if(!u || sc._go) return;
-    sc._go=u.replace(/^http:/,'https:');
+  const put=(url,label)=>{
+    if(sc._go) return;
+    sc._go=url;
     _heroGoCss();
-    sc.insertAdjacentHTML('beforeend',`<div class="hfh-go"><button class="hfh-go-btn" onclick="event.stopPropagation();_heroGoOpen(this.closest('.hfh-sc'))">홈페이지<br>열기</button></div>`);
+    sc.insertAdjacentHTML('beforeend',`<div class="hfh-go"><button class="hfh-go-btn" onclick="event.stopPropagation();_heroGoOpen(this.closest('.hfh-sc'))">${label}</button></div>`);
     _festHeroDots(sc);
-  }).catch(()=>{});
+  };
+  const search=()=>{ if(name) put('https://search.naver.com/search.naver?query='+encodeURIComponent(name),'검색해<br>보기'); };
+  if(!cid || typeof fetchEventLinks!=='function'){ search(); return; }
+  fetchEventLinks(cid).then(urls=>{
+    const u=(urls||[]).find(x=>/^https?:\/\//.test(x));
+    if(u) put(u.replace(/^http:/,'https:'),'홈페이지<br>열기'); else search();
+  }).catch(search);
 }
 function _heroGoMark(sc){
   sc.querySelectorAll('.hfh-sl .hfh-next').forEach(e=>e.remove());
