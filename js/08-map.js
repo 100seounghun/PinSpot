@@ -500,6 +500,8 @@ function _setupFeedScrollUX(){
   if(news) _attachFeedScrollUX(news, 'news');
   const prof=document.getElementById('s-profile');      // 프로필도 같은 규칙(12-21 사용자: 프로필엔 빠져 있었음)
   if(prof) _attachFeedScrollUX(prof, 'profile');
+  // 검색(지역 피드)·장소 화면도 홈과 같게(12-23 사용자: 검색에선 위 로고 줄·아래 탭이 계속 보였다)
+  ['s-search','s-place'].forEach(id=>{ const el=document.getElementById(id); if(el) _attachFeedScrollUX(el, 'profile'); });
 }
 function _attachFeedScrollUX(scroller, which){
   let last=scroller.scrollTop, upAcc=0, hist=[], lastT=0;

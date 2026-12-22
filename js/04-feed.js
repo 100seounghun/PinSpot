@@ -488,6 +488,7 @@ function _syncScr(noRender){
   const want=_placeVisible()?'s-place':'s-'+CURTAB, el=document.getElementById(want); if(!el) return;
   if(el.classList.contains('active') && document.querySelectorAll('.scr.active').length===1){ _smSync(); return; }
   document.querySelectorAll('.scr').forEach(x=>x.classList.remove('active')); el.classList.add('active');
+  if(typeof _resetBars==='function' && el.scrollTop<8) _resetBars();   // 다른 화면으로 바뀌면(장소 화면 열기·닫기) 맨 위에선 로고 줄·탭을 다시 보이게
   _smSync();
   if(want==='s-place'){ _closeMapOpt(); if(!noRender) setTimeout(()=>{ if(_placeCur) _placeRender(); },0); }
   else if(want==='s-home'){ setTimeout(()=>{ try{ if(homeMapObj) homeMapObj.relayout(); }catch(e){} },80); }

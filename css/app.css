@@ -80,7 +80,9 @@ body.bars-hidden .tbar{transform:translateY(100%)}
 /* 바가 숨으면 홈/소식 화면이 그 공간까지 차지(패딩 제거 — 트랜지션 없이 즉시, 스크롤 보정과 정확히 맞물리도록) */
 body.bars-hidden #s-home,
 body.bars-hidden #s-profile,
-body.bars-hidden #s-notifications{padding-top:0;padding-bottom:0}
+body.bars-hidden #s-notifications,
+body.bars-hidden #s-search,
+body.bars-hidden #s-place{padding-top:0;padding-bottom:0}
 /* ── '새 게시물 보기' 플로팅 버튼 ── */
 .new-posts-btn{position:absolute;top:calc(var(--hh) + var(--npb-map,0px) + 10px);left:50%;transform:translateX(-50%) translateY(-8px) scale(.96);z-index:180;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:22px;background:var(--grad);color:#fff;font-size:13px;font-weight:800;border:none;box-shadow:0 6px 18px rgba(142,47,201,.42);cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease,top .28s cubic-bezier(.4,0,.2,1)}
 .new-posts-btn.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0) scale(1)}
