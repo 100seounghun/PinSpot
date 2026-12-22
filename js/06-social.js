@@ -415,7 +415,7 @@ function _mkHotSection(g, type){
       <span class="hp-tag fest">🎪 ${g.near?'내 주변 축제':'festival'}</span>
       ${(!posts.length && ev.img)?`<span class="hp-sec-name hp-sec-when">${esc(_festWhen(ev))}</span>`:`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>`}
       ${fGo?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
-      <button class="hp-more" onclick="homeEnterSubMode('fest','${g.key}')">더보기</button>
+      <button class="hp-more" aria-label="더보기" onclick="homeEnterSubMode('fest','${g.key}')">${IC_MORE}</button>
     </div>`;
   } else {
     const st=_groupStats(g);

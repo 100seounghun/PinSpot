@@ -219,7 +219,7 @@ const IC_EYE='<svg class="ic ic-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10
 // 핀마크(장소 저장) — 핀 외곽선 + 하트
 // 핀마크(장소 저장) 버튼 그림 = 글 저장과 같은 리본(12-21 사용자: '지도에만 동그라미+발자국, 나머지는 그냥 저장으로')
 // [게시물 더보기] 그림(12-23 사용자 결정 G안): 종이 + 같은 길이 글 줄 두 개 + 오른쪽 아래 귀퉁이에서 나가는 화살표
-const IC_MORE='<svg class="ic-more" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12V5.7a2.2 2.2 0 0 0-2.2-2.2H7.2A2.2 2.2 0 0 0 5 5.7v12.6a2.2 2.2 0 0 0 2.2 2.2H12"/><path d="M8.5 8.5h7M8.5 12h7"/><path d="M15 17h5.5M18 14.5l2.5 2.5-2.5 2.5"/></svg>';
+const IC_MORE='<svg class="ic-more" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12V5.7a2.2 2.2 0 0 0-2.2-2.2H7.2A2.2 2.2 0 0 0 5 5.7v12.6a2.2 2.2 0 0 0 2.2 2.2H12"/><path d="M8.5 8.5h7M8.5 12h7"/><path d="M15 17h5.5M18 14.5l2.5 2.5-2.5 2.5"/></svg>';
 const IC_PM='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path class="pm-h" d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';
 const IC_BM='<svg class="ic ic-bm" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/></svg>';
 // 핀 물방울에서 점 세 개를 뺀 형태(빈 물방울) — 가볼 만한 곳 카드의 '게시물 수'용
