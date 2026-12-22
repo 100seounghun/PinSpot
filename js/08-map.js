@@ -534,6 +534,15 @@ function _attachFeedScrollUX(scroller, which){
 // ── 새 게시물 버퍼(세션 메모리 — 사용자가 버튼을 눌러야 실제 피드에 반영) ──
 let _incoming=[];
 function queueIncomingPost(p){ _incoming.push(p); _refreshNewPostsBtn(); }
+// '새 게시물 보기' 버튼은 없앴다(12-22 사용자: 홈 탭을 누르면 새 글을 보는 걸 다 안다).
+//  다른 사람 새 글은 피드 맨 위로 올라가거나 홈 탭을 다시 누를 때 들어온다(_flushIncoming).
+function _flushIncoming(){
+  if(!_incoming.length) return;
+  const cur=S.posts(); const ids=new Set(cur.map(p=>p.id));
+  const add=_incoming.filter(p=>!ids.has(p.id));
+  if(add.length) S.setPosts([...add, ...cur]);
+  _incoming=[];
+}
 function _refreshNewPostsBtn(){
   const btn=document.getElementById('newPostsBtn'); if(!btn) return;
   const which=_activeFeed();

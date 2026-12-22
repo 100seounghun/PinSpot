@@ -252,20 +252,28 @@ function _postFootHtml(p){
         ${IC_EYE}<span class="act-n">${_fmtViews(p.views||0)}</span>
       </span>`;
 }
-// 글: 첫 줄만 + 오른쪽 더보기. 더보기 = 게시물 상세 창(글 전체·사진·댓글, 12-21 사용자 결정 — 카드 안에서 펼치고 접던 것은 없앰). 짧은 글은 더보기 없음.
+// 글: 사진 있는 글은 첫 줄, 사진 없는 글은 세 줄까지 + 오른쪽 더보기(12-22 사용자 결정).
+//  더보기(또는 접힌 글)를 누르면 그 자리에서 펼친다 — 새 창을 띄우지 않는다. 펼친 글을 누르면 게시물 상세 창(댓글).
 function _postBodyHtml(p){
   const t=(p.txt||'').trim(); if(!t) return '';
-  const long = t.length>26 || t.includes('\n');
+  const many=_postImgs(p).length>0;
+  const nl=(t.match(/\n/g)||[]).length;
+  const long = many ? (t.length>26 || nl>0) : (t.length>60 || nl>2);
   // 글만 쓴 모먼트(p.tcard)는 글이 카드 그림 안에 있으니 피드에선 글 줄을 숨기고, 상세 창에서만 보인다(12-22)
-  return `<div class="pc-body${long?' clamp':''}${p.tcard?' tc-hide':''}" onclick="if(!this.closest('#mo-detail'))openDetail('${p.id}')"><div class="pc-txt">${esc(t)}</div>${long?`<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>`:''}</div>`;
+  return `<div class="pc-body${long?' clamp':''}${many?'':' clamp3'}${p.tcard?' tc-hide':''}" onclick="_postBodyTap(this,event,'${p.id}')"><div class="pc-txt">${esc(t)}</div>${long?`<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>`:''}</div>`;
+}
+function _postBodyTap(b,ev,id){
+  if(b.closest('#mo-detail')) return;
+  if(b.classList.contains('clamp')){ _postBodyOpen(b); return; }
+  openDetail(id);
+}
+function _postBodyOpen(b){
+  b.classList.remove('clamp');
+  const m=b.querySelector('.pc-more'); if(m) m.remove();
 }
 function togglePostBody(btn,ev){
   if(ev) ev.stopPropagation();
-  const b=btn.closest('.pc-body'); if(!b) return;
-  const card=btn.closest('.post-card'), pid=card&&(card.dataset.pid||card.id.replace(/^pc-/,''));
-  if(pid && !btn.closest('#mo-detail')){ openDetail(pid); return; }
-  const open=b.classList.toggle('clamp')===false;   // clamp 제거되면 펼침
-  btn.textContent=open?'접기':'더보기';
+  const b=btn.closest('.pc-body'); if(b) _postBodyOpen(b);
 }
 
 // 게시물 사진 목록 — 새 글은 p.imgs(배열), 옛 글/데모는 p.img(단일)

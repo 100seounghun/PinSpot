@@ -1784,3 +1784,6 @@ body.uprof-open .tbar{z-index:830}
 .tc-opts .crop-ov-seg button small{font-size:10px;font-weight:700;margin-left:2px}
 .tc-opts [data-k="fs"][data-v="s"]{font-size:11px}
 .tc-opts [data-k="fs"][data-v="l"]{font-size:16px}
+
+/* 사진 없는 글은 세 줄까지 보인다(12-22 사용자 결정, _postBodyHtml) */
+.pc-body.clamp.clamp3 .pc-txt{-webkit-line-clamp:3;white-space:pre-wrap}

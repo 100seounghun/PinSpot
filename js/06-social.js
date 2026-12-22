@@ -936,7 +936,7 @@ function openFest(id){
   homeEnterSubMode('fest',key);
 }
 let _feedMixSeed=Math.floor(Math.random()*1e9);
-function _feedMixReroll(){ _feedMixSeed=Math.floor(Math.random()*1e9); _seenTake(); _myNewPost=null; }
+function _feedMixReroll(){ if(typeof _flushIncoming==='function') _flushIncoming(); _feedMixSeed=Math.floor(Math.random()*1e9); _seenTake(); _myNewPost=null; }
 // 방금 쓴 내 글(12-21 사용자: '썼는지 안 썼는지 모르겠다'): 올린 뒤 홈 피드 맨 위에 꼭 보이게. 새로고침(홈 탭 다시 누르기)하거나 30분 지나면 보통 순서로.
 let _myNewPost=null;
 function _mixSecOrder(secs){
