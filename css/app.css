@@ -1849,3 +1849,8 @@ body.uprof-open .tbar{z-index:830}
 .hp-more:has(.ic-more){width:36px;height:36px;padding:0;border-radius:0;display:inline-flex;align-items:center;justify-content:center;background:none;color:var(--text)}
 .hp-more:has(.ic-more):active{opacity:.5;background:none}
 .hp-more .ic-more{width:22px;height:22px;display:block}
+
+/* 글 카드: 키보드가 올라오면 창이 키보드 위 자리에 맞춰 줄고(overlay bottom=--kb), 고르는 줄은 접는다(12-23) */
+#mo-tcard .tc-modal{max-height:100%}
+#mo-tcard .tc-modal.typing{height:100%;border-radius:0}
+#mo-tcard .tc-modal.typing .tc-opts,#mo-tcard .tc-modal.typing .tc-cols{display:none}

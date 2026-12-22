@@ -945,6 +945,14 @@ function _tcPaint(){
   ta.style.setProperty('--tcph', ink==='#FFFFFF'?'rgba(255,255,255,.55)':'rgba(0,0,0,.38)');
 }
 window.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
+// 글을 쓰는 동안(키보드가 올라온 동안)은 글씨·색 고르는 줄을 접고 카드를 키보드 위 남은 자리에 맞춘다(12-23 사용자: '키보드 때문에 안 보인다')
+//  카드 바깥 검은 곳을 누르면 키보드가 내려가고 고르는 줄이 다시 보인다.
+function _tcTyping(on){
+  const md=document.querySelector('#mo-tcard .tc-modal'); if(!md) return;
+  md.classList.toggle('typing', !!on);
+  [60,250,500].forEach(t=>setTimeout(_tcPaint,t));   // 키보드가 다 올라온 뒤 크기를 다시 맞춘다
+}
+if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
 function tcardDone(){
   const txt=((document.getElementById('tcTxt')||{}).value||'').trim();
   if(!txt){ toast('카드에 넣을 글을 써 주세요'); return; }
