@@ -11,7 +11,7 @@ function enterSearchTab(){
   _initSearchMap();
   const deep=document.getElementById('s-search').classList.contains('has-place');   // 지역 피드를 보던 중이면 그대로 둔다
   if(!deep) _srchShowMapOnly();
-  setTimeout(()=>{ const i=document.getElementById('srchInp'); if(i && !deep && !_placeOpen && !_srchQ) try{ i.focus({preventScroll:true}); }catch(e){} }, 120);
+  // 검색 탭을 눌러도 키보드·최근 검색을 바로 띄우지 않는다 — 검색창을 직접 누를 때만(12-22 사용자)
 }
 function _initSearchMap(){
   _whenKakao(()=>{

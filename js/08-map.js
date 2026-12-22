@@ -1219,8 +1219,7 @@ function _afterCheckin(mode, lat, lng, place, placeId){
   postLoc={lat,lng,name:place||null,placeId:placeId||null,ck:true};  // 체크인한 곳(place_id 포함)을 글 위치로 고정
   updateLocTxt();
   _refreshPinEligibility();                  // 방금 체크인 → 핀 자격 통과
-  // 모달이 닫힌(뒤로가기 popstate) 뒤 포커스가 확실히 잡히도록 살짝 지연
-  const ta=document.getElementById('pta'); if(ta) setTimeout(()=>ta.focus(),60);
+  // 체크인한 뒤 글 칸에 저절로 키보드를 띄우지 않는다(글 칸은 ③ 글 단계에 있다, 12-22 사용자)
 }
 // 핀 글쓰기 화면: 통일된 장소 선택 화면을 '글쓰기' 모드로 연다(선택/체크인 후 이어서 작성)
 function checkinAndWritePin(){ startCheckin('write'); }

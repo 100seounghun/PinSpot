@@ -611,7 +611,7 @@ function toggleKindPick(force){
 function tabTap(tab){
   if(tab==='search'){
     const sc=document.getElementById('s-search'), deep=!!(_srchRegion||sc.classList.contains('has-place')), onRoot=CURTAB==='search' && !deep && !_placeOpen;
-    if(onRoot){ const i=document.getElementById('srchInp'); if(i) i.focus(); return; }
+    if(onRoot){ _hideSrchAc(); return; }   // 이미 검색 첫 화면이면 그대로(키보드 안 띄움, 12-22 사용자)
     _tabFresh(()=>{ _srchPlaceHist=false; clearSearch(true); goTab('search'); sc.scrollTop=0; });
     return;
   }
