@@ -316,6 +316,7 @@ function _cropLayoutFrame(r, cb, tries){
 }
 // st = 편집 값({rot 회전 횟수, fx 필터·보정, rk 비율('1'|'45'|'orig'), f·tx·ty 확대와 위치}) — 다시 편집할 때 넘어온다
 function _loadCropImage(src, st){
+  _ovPinTop=null; _ovDy=0; { const f=document.getElementById('cropFrame'); if(f) f.style.transform=''; }
   if(!src){ _finishCrop(); return; }
   st=st||{};
   const rot=(st.rot||0)%4, fx=Object.assign({p:'none',b:1,c:1,s:1}, st.fx||{});
@@ -359,9 +360,11 @@ function _cropRenderTools(){
 }
 let _cropTabNow='crop';
 function cropTab(t){
+  { const f=document.getElementById('cropFrame');   // 사진은 [자르기] 칸에서만 움직인다 — 다른 칸으로 갈 때 지금 자리를 기억해 그대로 둔다
+    if(t==='crop'){ _ovPinTop=null; } else if(_ovPinTop==null && f){ f.style.transition='none'; f.style.transform=''; _ovDy=0; _ovPinTop=f.getBoundingClientRect().top; } }
   _cropTabNow=t; if(_ovEdit && t!=='text') _cropOvSetEdit(false);
   const md=document.querySelector('#mo-crop .crop-modal'); if(md) md.classList.toggle('ov-mode', t==='text');
-  setTimeout(_cropOvPaint,0);
+  setTimeout(()=>{ _cropOvPaint(); _cropOvFit(); },0);
   [['crop','cropPanelCrop'],['filter','cropPanelFilter'],['adjust','cropPanelAdjust'],['text','cropPanelText']].forEach(([k,id])=>{ const e=document.getElementById(id); if(e) e.style.display=(k===t)?'flex':'none'; });
   document.querySelectorAll('#cropTabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
 }
@@ -1109,6 +1112,9 @@ function tcardDone(){
   setTimeout(()=>{ _renderImgPreview(); _updateSubBtn(); },30);
 }
 window.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
+// 키보드가 오르내려 창 크기가 바뀌어도 사진 편집 창의 사진은 제자리(12-23 사용자)
+['resize'].forEach(ev=>{ const fn=()=>{ const m=document.getElementById('mo-crop'); if(m&&m.classList.contains('on')&&typeof _cropOvFit==='function') _cropOvFit(); };
+  window.addEventListener(ev,fn); if(window.visualViewport) visualViewport.addEventListener(ev,fn); });
 if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ const m=document.getElementById('mo-tcard'); if(m&&m.classList.contains('on')) _tcPaint(); });
 // 사진 줄의 [편집]: 카드면 카드 편집 창, 사진이면 사진 편집 창
 const _recropAtPhoto=recropAt;
@@ -1168,13 +1174,17 @@ function _cropOvPaint(){
   _cropOvFit();
 }
 // 쓰는 동안(키보드) 사진이 남은 자리에 다 보이게 줄여 보여 준다(실제 자르기 값은 그대로)
+// 글을 쓰는 동안 사진은 쓰기 시작할 때 있던 자리 그대로(12-23 사용자: '글쓰기 상태일 때는 사진이 움직이면 안 된다').
+//  키보드가 올라오고 내려가도 사진 위치·크기는 안 바뀐다(사진이 움직이는 건 [자르기] 칸에서 끌 때뿐).
+let _ovPinTop=null, _ovDy=0;
 function _cropOvFit(){
   const f=document.getElementById('cropFrame'), stg=document.getElementById('cropStage'), s=_cropState; if(!f||!stg||!s) return;
-  // 쓰는 동안에도 사진을 줄이지 않는다(12-23 사용자: '사진이 너무 작아져 글자도 보기 힘들다') —
-  //  키보드 때문에 자리가 모자라면 사진을 위아래로 옮겨 쓰는 글 줄이 보이는 자리에 오게 한다(인스타 스토리처럼 나머지는 가려져도 됨)
   let dy=0;
-  if(_ovEdit){ const ov=_cropOv()||{y:0.5}, room=Math.max(0,(s.fh-(stg.clientHeight-12))/2);
-    dy=Math.max(-room, Math.min(room, s.fh/2 - (ov.y!=null?ov.y:0.5)*s.fh)); }
+  if(_cropTabNow!=='crop' && _ovPinTop!=null){
+    const tf=f.style.transform; f.style.transition='none'; f.style.transform=''; const natural=f.getBoundingClientRect().top; f.style.transform=tf;   // 옮기기 전 자리
+    dy=_ovPinTop-natural;
+  }
+  _ovDy=dy;
   f.style.transform=dy?`translateY(${dy.toFixed(1)}px)`:''; f.style.transformOrigin='center center';
 }
 function _cropOvTools(){
@@ -1215,6 +1225,7 @@ function cropOvSet(k,v){
 }
 function _cropOvSetEdit(on){
   _ovEdit=!!on;
+  { const f=document.getElementById('cropFrame'); if(_ovEdit && f && _ovPinTop==null){ f.style.transition='none'; f.style.transform=''; _ovDy=0; _ovPinTop=f.getBoundingClientRect().top; } }   // 사진 자리 기억([글] 칸을 떠날 때까지)
   const md=document.querySelector('#mo-crop .crop-modal'), ta=document.getElementById('cropOvTa'), nb=document.getElementById('cropNextBtn');
   if(md) md.classList.toggle('typing', _ovEdit);
   if(_ovEdit){ if(nb) nb.textContent='완료'; } else _updateCropLabel();
