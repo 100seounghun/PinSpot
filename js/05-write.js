@@ -1170,8 +1170,12 @@ function _cropOvPaint(){
 // 쓰는 동안(키보드) 사진이 남은 자리에 다 보이게 줄여 보여 준다(실제 자르기 값은 그대로)
 function _cropOvFit(){
   const f=document.getElementById('cropFrame'), stg=document.getElementById('cropStage'), s=_cropState; if(!f||!stg||!s) return;
-  const k=_ovEdit ? Math.min(1, (stg.clientHeight-8)/s.fh, (stg.clientWidth-8)/s.fw) : 1;
-  f.style.transform=k<1?`scale(${k.toFixed(3)})`:''; f.style.transformOrigin='center center';
+  // 쓰는 동안에도 사진을 줄이지 않는다(12-23 사용자: '사진이 너무 작아져 글자도 보기 힘들다') —
+  //  키보드 때문에 자리가 모자라면 사진을 위아래로 옮겨 쓰는 글 줄이 보이는 자리에 오게 한다(인스타 스토리처럼 나머지는 가려져도 됨)
+  let dy=0;
+  if(_ovEdit){ const ov=_cropOv()||{y:0.5}, room=Math.max(0,(s.fh-(stg.clientHeight-12))/2);
+    dy=Math.max(-room, Math.min(room, s.fh/2 - (ov.y!=null?ov.y:0.5)*s.fh)); }
+  f.style.transform=dy?`translateY(${dy.toFixed(1)}px)`:''; f.style.transformOrigin='center center';
 }
 function _cropOvTools(){
   const ov=_cropOv(); if(!ov) return;
