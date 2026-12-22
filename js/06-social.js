@@ -405,7 +405,7 @@ function _mkHotSection(g, type){
       <span class="hp-tag hot">🔥 hot</span>
       <span class="hp-sec-name">요새 뜨는 곳${g.name?` · ${esc(g.name)}`:''}<small>반경 ${fmtR(g.radius||HOT_RANGE_M)}</small></span>
       <span class="hp-act">활동 <b>+${fmtCount(g.act7||g.count||0)}</b></span>
-      <button class="hp-more" onclick="homeEnterSubMode('hot','${g.key}')">게시물<br>더보기</button>
+      <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('hot','${g.key}')">${IC_MORE}</button>
     </div>`;
   } else if(type==='fest'){
     const ev=g.ev||{};
@@ -425,7 +425,7 @@ function _mkHotSection(g, type){
       <span class="hp-tag pop">⭐ popular</span>
       ${(g.t100&&!posts.length&&g.tour&&g.tour.img)?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}<small>${g.t100&&!g.count?'한국관광 100선':`게시물 ${g.count}개`}</small></span>`}
       ${(pmN||!g.t100)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(pmN)}</span></span>`:''}
-      <button class="hp-more" onclick="homeEnterSubMode('popular','${g.key}')">게시물<br>더보기</button>
+      <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}</button>
     </div>`;
   }
   const slides=posts.map(p=>`<div class="hp-slide" data-pid="${p.id}"></div>`).join('');

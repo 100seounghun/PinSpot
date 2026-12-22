@@ -310,7 +310,7 @@ function _renderCheckinList(tl, userId, mapKey){
         <div class="ck-place"><span class="ck-nm" data-lat="${c.lat}" data-lng="${c.lng}">${esc(c.place||'이 근처')}</span> <span class="ck-suffix">에 체크인</span></div>
         <div class="ck-time">${fmtTime(c.ts)}</div>
       </div>
-      <button class="hp-more" onclick="event.stopPropagation();openCheckinPlacePosts('${c.id}')">게시물<br>더보기</button>
+      <button class="hp-more" aria-label="게시물 더보기" onclick="event.stopPropagation();openCheckinPlacePosts('${c.id}')">${IC_MORE}</button>
     </div>`).join('');
   list.filter(c=>!c.place).forEach(c=>{ if(typeof _dongName==='function') _dongName(c.lat,c.lng,nm=>{ if(!nm) return; const el=document.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-nm'); if(el) el.textContent=nm; }); });
 }

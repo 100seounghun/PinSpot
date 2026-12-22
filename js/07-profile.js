@@ -489,7 +489,7 @@ function renderProfSaved(tl){
             <span class="hp-tag pop" style="color:var(--primary)">${IC_PM}</span>
             <span class="hp-sec-name">${esc(sp.name)}<small>${sp.cat?esc(sp.cat):'핀마크한 곳'}</small></span>
             <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves+1)}</span></span>
-            <button class="hp-more" onclick="openSavedPlacePosts('${sp.id}')">게시물<br>더보기</button>
+            <button class="hp-more" aria-label="게시물 더보기" onclick="openSavedPlacePosts('${sp.id}')">${IC_MORE}</button>
           </div>`;
         el.querySelector('.hp-sec-name').addEventListener('click',()=>focusSavedPlace(sp.id));
         // 이름 없이 저장된 장소 → 동네 이름으로 보여준다(표시만, 저장 키는 그대로)

@@ -1844,3 +1844,6 @@ body.uprof-open .tbar{z-index:830}
 .tc-modal .tc-cols{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 /* 옆으로 넘기는 사진·묶음은 한 번에 한 장씩(12-23 사용자: 휙 넘기면 여러 장이 지나가 너무 빨랐다) */
 .pc-imgs-scroll .pc-img,.hp-slide,.hfh-sl,.hfh-go{scroll-snap-stop:always}
+/* [게시물 더보기] = 글자 대신 종이 그림 버튼(12-23 사용자 결정 G안, IC_MORE) — 옅은 회색 동그라미 */
+.hp-more:has(.ic-more){width:36px;height:36px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--soft);color:var(--text)}
+.hp-more .ic-more{width:21px;height:21px;display:block}
