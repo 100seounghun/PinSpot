@@ -3,14 +3,68 @@
 // ═══════════════════════════════════════════════
 const S = {
   g: (k,d)=>{ try{const v=localStorage.getItem('ps_'+k);return v?JSON.parse(v):d}catch{return d} },
-  s: (k,v)=>localStorage.setItem('ps_'+k,JSON.stringify(v)),
+  s: (k,v)=>_lsSet('ps_'+k, JSON.stringify(v)),
   posts: ()=>S.g('posts',[]),
-  setPosts: p=>S.s('posts',p),
+  setPosts: p=>{ _imgMoveOut(p); return S.s('posts',p); },
   // 표시용 게시물 — 차단한 사용자 글 제외. 피드·소식·핫플 집계는 이걸 쓰고, 좋아요/댓글 등 변경은 posts() 그대로.
   visiblePosts: ()=>{ const b=new Set(S.g('blocked',[])); return b.size ? S.g('posts',[]).filter(p=>!b.has(p.uid)) : S.g('posts',[]); },
   notifs: ()=>S.g('notifs',[]),
   setNotifs: n=>S.s('notifs',n),
 };
+
+// ── 사진 따로 넣어 두기(12-23 밤 점검) ──
+//  휴대폰 기본 저장소(localStorage)는 5MB 정도라 사진 글 20개 남짓이면 꽉 차서 글이 저장되지 않았다.
+//  사진(data:… 글자)은 브라우저의 큰 저장소(IndexedDB)에 따로 넣고, 글에는 'idb:번호'만 적는다.
+//  화면에 그릴 땐 _imgSrc가 기억해 둔 사진으로 바꿔 준다. 큰 저장소를 못 쓰는 브라우저면 예전처럼 글 안에 그대로 둔다.
+//  서버가 생기면 사진은 서버로 올라가고 이 부분은 없어진다.
+const _IMG={mem:new Map(), db:null, ok:null};
+function _imgSrc(s){ return (typeof s==='string' && s.startsWith('idb:')) ? (_IMG.mem.get(s.slice(4))||'') : s; }
+function _imgMoveOut(posts){
+  if(!_IMG.db || !Array.isArray(posts)) return;
+  posts.forEach(p=>{ if(!p) return;
+    ['imgs'].forEach(f=>{ if(!Array.isArray(p[f])) return;
+      p[f]=p[f].map(x=>{ if(typeof x!=='string' || !x.startsWith('data:') || x.length<3000) return x;
+        const k='i'+uid(); _IMG.mem.set(k,x);
+        try{ _IMG.db.transaction('i','readwrite').objectStore('i').put(x,k); }catch(e){ _IMG.mem.delete(k); return x; }
+        return 'idb:'+k; }); });
+    if(typeof p.img==='string' && p.img.startsWith('data:') && p.img.length>=3000){ const k='i'+uid(); _IMG.mem.set(k,p.img);
+      try{ _IMG.db.transaction('i','readwrite').objectStore('i').put(p.img,k); p.img='idb:'+k; }catch(e){ _IMG.mem.delete(k); } }
+  });
+}
+// 앱을 열 때 넣어 둔 사진을 모두 읽어 온다(읽기 전에 그린 화면은 읽은 뒤 다시 그린다). 어느 글도 쓰지 않는 사진은 지운다.
+const _imgReady=new Promise(res=>{
+  try{
+    if(!window.indexedDB){ _IMG.ok=false; return res(0); }
+    const r=indexedDB.open('ps_img',1);
+    r.onupgradeneeded=()=>{ try{ r.result.createObjectStore('i'); }catch(e){} };
+    r.onerror=()=>{ _IMG.ok=false; res(0); };
+    r.onsuccess=()=>{ const db=r.result;
+      try{ const st=db.transaction('i','readonly').objectStore('i'), rq=st.openCursor();
+        rq.onsuccess=()=>{ const c=rq.result; if(c){ _IMG.mem.set(c.key, c.value); c.continue(); return; }
+          _IMG.db=db; _IMG.ok=true;
+          try{ // 쓰이지 않는 사진 정리
+            const used=new Set(); S.posts().forEach(p=>{ (p.imgs||[]).concat(p.img?[p.img]:[]).forEach(x=>{ if(typeof x==='string'&&x.startsWith('idb:')) used.add(x.slice(4)); }); });
+            const gone=[..._IMG.mem.keys()].filter(k=>!used.has(k));
+            if(gone.length && S.posts().length){ const tx=db.transaction('i','readwrite').objectStore('i'); gone.forEach(k=>{ tx.delete(k); _IMG.mem.delete(k); }); }
+            // 예전 글 안에 그대로 들어 있던 사진도 옮겨 저장 공간을 비운다
+            const ps=S.posts(); if(ps.some(p=>(p.imgs||[]).some(x=>typeof x==='string'&&x.startsWith('data:')&&x.length>=3000))) S.setPosts(ps);
+          }catch(e){}
+          res(_IMG.mem.size); };
+        rq.onerror=()=>{ _IMG.db=db; _IMG.ok=true; res(0); };
+      }catch(e){ _IMG.ok=false; res(0); }
+    };
+  }catch(e){ _IMG.ok=false; res(0); }
+});
+_imgReady.then(n=>{ if(n && typeof ME!=='undefined' && ME && typeof renderFeed==='function'){ try{ renderFeed(); }catch(e){} try{ renderProfile(); }catch(e){} } });
+// 저장 공간이 꽉 찼을 때: 다시 받을 수 있는 것(축제·관광 자료 모음, 본 글 기록)을 비우고 한 번 더. 그래도 안 되면 알리고 false.
+function _lsSet(k,v){
+  try{ localStorage.setItem(k,v); return true; }
+  catch(e){
+    ['ps_festCache','ps_tourFind','ps_tour100b','ps_seenPosts','ps_festIntro','ps_festImgs'].forEach(x=>{ if(x!==k) try{ localStorage.removeItem(x); }catch(_){} });
+    try{ localStorage.setItem(k,v); return true; }
+    catch(e2){ try{ toast('휴대폰 저장 공간이 꽉 차서 저장하지 못했어요. 사진이 많은 예전 글을 지우면 다시 돼요.'); }catch(_){} return false; }
+  }
+}
 
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7) }
 

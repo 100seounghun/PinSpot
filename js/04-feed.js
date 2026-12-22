@@ -353,7 +353,7 @@ function togglePostBody(btn,ev){
 }
 
 // 게시물 사진 목록 — 새 글은 p.imgs(배열), 옛 글/데모는 p.img(단일)
-function _postImgs(p){ return (p.imgs&&p.imgs.length)?p.imgs:(p.img?[p.img]:[]); }
+function _postImgs(p){ return ((p.imgs&&p.imgs.length)?p.imgs:(p.img?[p.img]:[])).map(_imgSrc).filter(Boolean); }
 // 사진 렌더: 1장이면 단일, 여러 장이면 좌우 스와이프 캐러셀 + 인디케이터(1/N + 점)
 // 모먼트 띠: 올린 뒤 지난 시간만큼 왼쪽에서 오른쪽으로 찬다(24시간 = 꽉 참). 1분마다 _moBarTick이 길이를 고친다.
 // 방금 올린 모먼트도 띠가 보이게 한 칸(1/12)에서 시작해 24시간에 꽉 찬다(12-17 사용자 결정).

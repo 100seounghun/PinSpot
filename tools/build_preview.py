@@ -39,8 +39,8 @@ rep('<script>', PVIMG + '\n<script>')
 s, n = re.subn(r'`https://picsum\.photos/seed/([^`]*?)/600/400`', lambda m: '_pvImg(`' + m.group(1) + '`)', s)
 assert n >= 3, 'picsum templates %d' % n
 # 저장 실패 대비
-rep("  s: (k,v)=>localStorage.setItem('ps_'+k,JSON.stringify(v)),",
-    "  s: (k,v)=>{ try{ localStorage.setItem('ps_'+k,JSON.stringify(v)); }catch(e){ (window._psMem=window._psMem||{})[k]=v; } },")
+rep("  s: (k,v)=>_lsSet('ps_'+k, JSON.stringify(v)),",
+    "  s: (k,v)=>{ try{ localStorage.getItem('ps_x'); }catch(e){ (window._psMem=window._psMem||{})[k]=v; return true; } return _lsSet('ps_'+k, JSON.stringify(v)); },")
 rep("  g: (k,d)=>{ try{const v=localStorage.getItem('ps_'+k);return v?JSON.parse(v):d}catch{return d} },",
     "  g: (k,d)=>{ try{const v=localStorage.getItem('ps_'+k);return v?JSON.parse(v):d}catch{ const m=window._psMem; return (m&&k in m)?m[k]:d } },")
 # 데모 데이터: 미리보기는 그림이 바뀌었으니 데모를 새로 만들게 버전 표시를 바꾼다

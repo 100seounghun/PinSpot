@@ -834,9 +834,9 @@ function _doPostNow(){
   // 저장. 사진 첨부 시 용량 초과(QuotaExceededError)로 실패할 수 있으니 방어한다.
   // 실패하면 입력 내용을 지우지 않고 안내만 띄워 재시도할 수 있게 한다.
   const posts=S.posts(); posts.unshift(p);
-  try{ S.setPosts(posts); }
-  catch(err){
-    toast('게시물을 저장하지 못했어요. 저장 공간이 부족하거나 사진 용량이 너무 커요.');
+  let okSave=false; try{ okSave=S.setPosts(posts)!==false; }catch(err){ okSave=false; }
+  if(!okSave){   // 저장 공간 부족(_lsSet이 이미 안내) — 쓴 글·사진은 그대로 두어 다시 시도할 수 있게
+    if(window._mkAutoCardPost){ window._mkAutoCardPost=false; selImgs=[]; selEdit=[]; _postRatio=1; _renderImgPreview(); }
     return;
   }
   document.getElementById('pta').value='';

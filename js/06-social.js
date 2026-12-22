@@ -1089,7 +1089,7 @@ function _mkHotPlaceCard(g){
   el.className='hotplace-card';
   el.dataset.lat=g.lat; el.dataset.lng=g.lng; el.dataset.place=g.key;
   el.addEventListener('click',()=>openPlaceDetail(g.key));
-  const imgs=g.posts.filter(p=>p.imgs&&p.imgs.length).map(p=>p.imgs[0]);
+  const imgs=g.posts.map(p=>_postImgs(p)[0]).filter(Boolean);
   let thumbHtml='';
   if(imgs.length){
     let cells, n;
@@ -1306,7 +1306,7 @@ function _mapPostBubble(mapRef, p, old){
   if(!mapRef || !p || !_validLatLng(p.lat,p.lng)) return null;
   const named=_realPlaceName(p.place);
   const others=_postsAtPlace({name:named?p.place:'', lat:p.lat, lng:p.lng, placeId:named?(p.placeId||null):null}).filter(x=>x.id!==p.id);
-  const thumbs=others.map(x=>(x.imgs&&x.imgs[0])||x.img).filter(Boolean).slice(0,3);
+  const thumbs=others.map(x=>_postImgs(x)[0]).filter(Boolean).slice(0,3);
   const el=document.createElement('div'); el.className='map-bub'+(others.length?' tap':'');
   const nameEl=document.createElement('b'); nameEl.textContent=named?p.place:(_isAddrName(p.place||'')&&_dongFromAddr(p.place))||'…'; el.appendChild(nameEl);
   if(!named && !(_isAddrName(p.place||'')&&_dongFromAddr(p.place))) _dongName(p.lat,p.lng,nm=>{ if(nm) nameEl.textContent=nm; });
