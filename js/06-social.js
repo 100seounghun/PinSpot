@@ -786,7 +786,7 @@ function _infoHead(o){
   const st=o.stats||{saves:0,shares:0,likes:0};
   _ihData[o.id]={showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
   // 모양(12-16 사용자 결정): 이름 옆에 핀마크(숫자)·공유 / 한 줄(분류 · 게시물 수) / [글쓰기][정보 더보기] — 주소·전화·홈페이지·소개는 '정보 더보기' 안에. 하트·거리는 없음.
-  // 지역(plain)은 장소가 아니라서 이름과 한 줄만.
+  // 지역(plain)은 장소가 아니라서 이름만(12-23 사용자: '주변 10km · 게시물 n개' 줄은 지저분해서 뺌).
   const sub=o.plain ? [o.sub, `게시물 ${o.count||0}개`, o.week?`이번 주 ${fmtCount(o.week)}개`:''].filter(Boolean).join(' · ')
                     : [o.sub, `게시물 ${o.count||0}개`].filter(Boolean).join(' · ');
   return `<div class="ih" id="${o.id}">
@@ -795,7 +795,7 @@ function _infoHead(o){
       ${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}</button>`}
     </div>
-    <div class="ih-sub">${esc(sub)}</div>
+    ${o.plain?'':`<div class="ih-sub">${esc(sub)}</div>`}
     ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button>${o.showUrl?`<a class="sp-btn ih-url" target="_blank" rel="noopener" style="display:none">홈페이지</a>`:''}<button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
     <div class="hp-info ih-box" style="display:none"></div>`}
   </div>`;
