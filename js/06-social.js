@@ -273,6 +273,12 @@ function _feedArrange(list, salt, mix){
   const part=a=>mixK(a.filter(p=>!seen(p))).concat(mixK(a.filter(seen)));
   return part(list.filter(ph)).concat(part(list.filter(p=>!ph(p))));
 }
+// 무작위 순서(12-22 사용자 결정: '반경 안 인기 글은 그 안에서 랜덤'). 새로고침마다 바뀌고 다시 그려도 그대로, 이미 본 글은 뒤로.
+function _feedRandom(list, salt){
+  if(!_seenSnap) _seenTake();
+  const seen=p=>_seenSnap.has(String(p.id));
+  return _seedShuffle(list.filter(p=>!seen(p)),salt).concat(_seedShuffle(list.filter(seen),salt+'s'));
+}
 // 본 글 기록: 피드 카드가 화면에 60% 넘게 1초 이상 보이면 '본 글'(기기에 7일 기억, 'seenPosts')
 let _seenIO=null;
 function _seenWatch(root){
@@ -655,7 +661,7 @@ function renderNewsFeed(targetEl, opts){
   const hotPosts=_hotPosts(used, inLocal);     // 내 주변 인기 글
 
   // 일반 글(12-19): 각 무리 안에서 사진 먼저·본 글 뒤로. 점수로 고른 무리(전국 인기·지역 피드)는 핀/모먼트를 따로 순위 매겨 섞는다.
-  const items=_mixNewsItems(_feedArrange(nearRecent,'near',!!RG).concat(_feedArrange(followed,'fol',false)).concat(_feedArrange(hotPosts,'hot',true).slice(0,14)), popular, trending, fests);
+  const items=_mixNewsItems(_feedArrange(nearRecent,'near',!!RG).concat(_feedArrange(followed,'fol',false)).concat((RG?_feedArrange(hotPosts,'hot',true):_feedRandom(hotPosts,'hot')).slice(0,14)), popular, trending, fests);
 
   if(!RG && _myNewPost && Date.now()-_myNewPost.at<30*60000){
     const mp=S.visiblePosts().find(x=>x.id===_myNewPost.id);
@@ -716,7 +722,7 @@ function _feedMoreSetup(feed, st){
   let rest=S.visiblePosts().filter(p=>live(p) && (st.RG ? st.inLocal(p) : (!st.catKeep||st.catKeep(p))));
   // 12-22 사용자 결정: 반경 안에 남은 글을 먼저(피드 순서), 그다음은 전국에서 무작위(가까운 순 아님).
   if(st.RG) rest=_feedArrange(rest,'more',true);
-  else { const inR=p=>B && dist(B.lat,B.lng,p.lat,p.lng)<=RADIUS; rest=_feedArrange(rest.filter(inR),'more0',true).concat(_seedShuffle(rest.filter(p=>!inR(p)),'more1')); }
+  else { const inR=p=>B && dist(B.lat,B.lng,p.lat,p.lng)<=RADIUS; rest=_feedRandom(rest.filter(inR),'more0').concat(_seedShuffle(rest.filter(p=>!inR(p)),'more1')); }
   // 남은 묶음(가까운 순)
   let secs=[];
   if(!st.catKeep){
@@ -976,10 +982,12 @@ function _mixNewsItems(posts, places, trending, fests){
   T.forEach(d=>secs.push({type:'hot', data:d})); F.forEach(d=>secs.push({type:'fest', data:d})); P.forEach(d=>secs.push({type:'popular', data:d}));
   secs=_mixSecOrder(secs);
   secs=secs.filter(s=>s.data.inRad).concat(secs.filter(s=>!s.data.inRad));   // 반경 안 묶음이 먼저(12-22)
-  const items=[]; let si=0;
-  posts.forEach((p,i)=>{
-    items.push({type:'post', data:p});
-    if(si<secs.length && (i===2 || (i>2 && (i-2)%4===0))) items.push(secs[si++]);
+  // 묶음 자리는 무작위(12-22 사용자 결정: '3개 뒤·4개마다로 나누지 말고 조금 더 랜덤') — 처음은 글 2~4개 뒤, 그다음은 글 2~6개마다. 새로고침마다 바뀜.
+  let x=((_feedMixSeed||1)^0x2545F491)>>>0||1; const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
+  const items=[]; let si=0, next=2+Math.floor(rnd()*3), cnt=0;
+  posts.forEach(p=>{
+    items.push({type:'post', data:p}); cnt++;
+    if(si<secs.length && cnt>=next){ items.push(secs[si++]); cnt=0; next=2+Math.floor(rnd()*5); }
   });
   while(si<secs.length) items.push(secs[si++]);
   return items;
