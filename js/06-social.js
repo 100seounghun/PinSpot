@@ -66,6 +66,15 @@ function openCmt(id){
   if(inp){ try{ inp.focus({preventScroll:true}); }catch(e){ inp.focus(); } }
   toCmts(); setTimeout(()=>{ if(mo.classList.contains('on')){ toCmts(); if(inp) inp.focus(); } },320);
 }
+// 피드 카드의 말풍선 = 게시물 상세 창을 열고 댓글 자리로(키보드는 띄우지 않음 — 입력칸을 눌러야 뜬다, 12-23 사용자)
+function openCmtView(id){
+  const mo=document.getElementById('mo-detail');
+  if(!(activeDetailPid===id && mo.classList.contains('on'))) openDetail(id);
+  if(!(activeDetailPid===id && mo.classList.contains('on'))) return;
+  const body=document.getElementById('detailBody');
+  const toCmts=()=>{ const h=document.getElementById('dtCmtHdr'); if(h&&body) body.scrollTop=Math.max(0,h.offsetTop-8); };
+  toCmts(); setTimeout(()=>{ if(mo.classList.contains('on')) toCmts(); },320);
+}
 function renderCmts(id){
   const posts=S.posts(), p=posts.find(x=>x.id===id);
   const list=document.getElementById('cmtList');

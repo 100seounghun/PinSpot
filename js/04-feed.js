@@ -254,10 +254,8 @@ const _cntTxt=n=>(n>0?fmtCount(n):'');   // 0은 숫자를 비운다(12-22)
 function _postCmtTap(id,btn,ev){
   if(ev) ev.stopPropagation();
   if(btn.closest('#mo-detail')){ const i=document.getElementById('dtCmtInp'); if(i) i.focus(); return; }
-  // 피드 카드: 말풍선을 누르면 그 자리에서 글 전체 + 댓글을 펼친다(12-22 사용자 — '펼치기' 버튼 대신). 펼친 상태면 접는다
-  const card=btn.closest('.post-card');
-  if(card && !card.closest('#mo-detail')){ const f=card.querySelector('.pcc-fold'); if(f) _postBodyFold(f); else _postCmtsOpen(btn); return; }
-  openCmt(id);
+  // 피드 카드: 말풍선을 누르면 게시물 상세 창이 열리고 댓글 자리로 간다(12-23 사용자 — 카드 안에서 펼치지 않음)
+  openCmtView(id);
 }
 // 푸터: 댓글(동그라미 말풍선 + 인기/최상단 댓글 미리보기) ............ 👁 조회수
 function _topComment(p){
