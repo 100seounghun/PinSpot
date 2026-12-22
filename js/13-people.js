@@ -78,6 +78,8 @@ function openDMFromProf(){
 async function delPost(id){
   if(!await uiAsk('게시물을 삭제할까요?',{ok:'삭제',danger:true})) return;
   S.setPosts(S.posts().filter(p=>p.id!==id));
+  // 상세 창에서 지웠으면 그 창도 닫는다(지운 글이 창에 남아 있지 않게)
+  try{ const mo=document.getElementById('mo-detail'); if(mo && mo.classList.contains('on') && activeDetailPid===id) history.back(); }catch(e){}
   renderFeed(); renderProfile();
   if(mapReady) refreshMapPins();
   toast('게시물이 삭제됐어요.');

@@ -230,7 +230,7 @@ const IC_CMT_ROUND='<svg class="ic ic-cmt" viewBox="0 0 24 24"><path d="M12 3.5a
 // 글 버튼 줄(12-22 사용자 결정): 사진 바로 아래(사진 없으면 글 아래) 한 줄 — 좋아요 n · 댓글 n · 공유 …… 저장 n(오른쪽 끝).
 //  게시물 상세 창도 같은 줄을 쓴다. 모먼트는 저장 없음.
 function _postActionsHtml(p, withPrev){
-  const liked=p.likedBy&&p.likedBy.includes(ME.id), nC=(p.cmts||[]).length;
+  const liked=p.likedBy&&p.likedBy.includes(ME.id), nC=_visCmts(p).length;
   const nS=(typeof _postSaves==='function')?_postSaves(p):0;
   // 피드 카드에선 버튼 줄 왼쪽 빈 곳에 댓글 한 줄 미리보기 — 12-22 사용자. 상세 창엔 없음
   const top=withPrev?_topComment(p):null;
@@ -258,8 +258,10 @@ function _postCmtTap(id,btn,ev){
   openCmtView(id);
 }
 // 푸터: 댓글(동그라미 말풍선 + 인기/최상단 댓글 미리보기) ............ 👁 조회수
+// 보이는 댓글 = 차단한 사람 댓글을 뺀 것(12-23 밤 점검: 차단해도 댓글 미리보기·상세에 그 사람 댓글이 남았다)
+function _visCmts(p){ const cs=p.cmts||[]; if(!cs.length) return cs; const b=S.g('blocked',[]); return b.length ? cs.filter(c=>!b.includes(c.uid)) : cs; }
 function _topComment(p){
-  const cs=p.cmts||[]; if(!cs.length) return null;
+  const cs=_visCmts(p); if(!cs.length) return null;
   return cs.slice().sort((a,b)=>((b.likes||0)-(a.likes||0))||(a.ts-b.ts))[0];
 }
 function _postFootHtml(p){

@@ -24,9 +24,9 @@ function openDetail(id, rerender){
   body.appendChild(card);
   const ch=document.createElement('div');
   ch.style.cssText='padding:12px 14px 6px;border-top:1px solid var(--border);font-size:13px;font-weight:700;color:var(--text2)';
-  ch.id='dtCmtHdr'; ch.textContent=`댓글 ${(p.cmts||[]).length}개`;
+  ch.id='dtCmtHdr'; ch.textContent=`댓글 ${_visCmts(p).length}개`;
   body.appendChild(ch);
-  (p.cmts||[]).forEach(c=>{
+  _visCmts(p).forEach(c=>{
     const el=document.createElement('div');
     el.className='cmt-item';
     el.innerHTML=`${avHtml(c.uid,c.uname,c.col,'s')}

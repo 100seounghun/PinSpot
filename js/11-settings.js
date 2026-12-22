@@ -160,9 +160,9 @@ function openUserMenu(){
   document.getElementById('pmBody').innerHTML=rows.join('');
   openM('postmenu');
 }
-function _blockFromProf(uid_,name){
+async function _blockFromProf(uid_,name){
   const before=S.g('blocked',[]).length;
-  blockUser(uid_,name);
+  await blockUser(uid_,name);   // 확인 창을 기다린다(12-23 밤 점검: 기다리지 않아 차단해도 프로필이 그대로 남았다)
   // confirm 취소면 blocked 길이 그대로 → 프로필 유지. 차단됐으면 프로필 닫기.
   if(S.g('blocked',[]).length>before && document.getElementById('userProf').classList.contains('open')) history.back();
 }
