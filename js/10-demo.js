@@ -117,7 +117,7 @@ function addDemo(silent){
         lat:cLat+jit(rLat), lng:cLng+jit(rLng), ts,
         likes:d.l||0, likedBy:[], cmts, views:_seedViews(d.l||0, idx), _demo:true
       };
-      if(p.kind==='moment') p.here=!!d.he;
+      if(p.kind==='moment'){ p.here=!!d.he; _demoMarkCard(p, idx); }
       if(d.k!=='area'){ posts.push(p); added++; }   // '동네 글'은 없앤 기능(12-16) — 데모에서도 만들지 않음
     });
   });
@@ -146,7 +146,7 @@ function addDemo(silent){
       lat:d.lat+(_demoRnd()-.5)*0.003, lng:d.lng+(_demoRnd()-.5)*0.003, ts,
       likes:d.l, likedBy:[], cmts:[], views:_seedViews(d.l, i*13+3), _meDemo:true
     };
-    if(kind==='moment') p.here=!!d.he;
+    if(kind==='moment'){ p.here=!!d.he; _demoMarkCard(p, i); }
     if(!d.ar){ posts.push(p); added++; }
   });
 
@@ -280,16 +280,34 @@ function addFestivalStoryDemos(){
         kind:t.kind, likes:t.likes, likedBy:[], cmts:[], views:_seedViews(t.likes, ei*17+ti*5+2),
         _festDemo:true, _festEvId:ev.id
       });
+      const fp=posts[posts.length-1]; if(fp.kind==='moment'){ fp.imgs=[]; _demoMarkCard(fp, 1); }   // 글만 있는 견본 모먼트 → 흰 글 카드
     });
   });
   S.setPosts(posts);
+  setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 300);
 }
 
 // Auto-seed demo posts on every entry so they survive localStorage wipes
 // (private mode, ngrok domain rotation, manual data clear, etc.).
 // Only seeds when no demo content exists — never wipes user interactions.
-const DEMO_VER='v17';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신(v17: 시각 따라가기 추가)
+const DEMO_VER='v18';  // 데모 데이터셋 버전 — 바뀌면 기존 데모를 새 데이터로 자동 갱신(v18: 견본 모먼트도 글 카드 규칙에 맞춤)
+// 견본 모먼트도 12-22 글 카드 규칙에 맞춘다: 사진 없는 모먼트 = 흰 글 카드 한 장(사람이 글만 쓰고 올린 모양),
+//  사진 있는 모먼트는 둘 중 하나꼴로 맨 앞에 색 글 카드(사람이 [글 카드]를 만들어 사진과 섞은 모양). 카드 그림은 글꼴이 준비된 뒤 _demoCardsFill이 그린다.
+const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
+function _demoMarkCard(p, i){
+  if(!(p.imgs||[]).length){ p._needCard={bg:'#FFFFFF', txt:p.txt}; p.tcard=true; return; }
+  if(i%2===0){ const head=String(p.txt).split(/[.!?…~]|\s[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u)[0].trim().slice(0,28); if(head.length>=6) p._needCard={bg:_DEMO_CARD_COLS[i%_DEMO_CARD_COLS.length], txt:head, head:true}; }
+}
+async function _demoCardsFill(){
+  const posts=S.posts(); if(!posts.some(p=>p._needCard)) return;
+  try{ if(document.fonts) await document.fonts.load(`800 40px ${TC_FONT}`); }catch(e){}
+  const ps=S.posts(); let n=0;
+  ps.forEach(p=>{ const c=p._needCard; if(!c) return;
+    try{ const img=_tcMake(c.txt, c.bg, 1, 720); p.imgs = c.head ? [img].concat(p.imgs||[]) : [img]; delete p._needCard; n++; }catch(e){} });
+  if(n){ S.setPosts(ps); try{ if(CURTAB==='home' && typeof renderFeed==='function') renderFeed(); }catch(e){} }
+}
 function ensureDemoPosts(){
+  setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 400);
   const posts=S.posts();
   const oldUids=new Set(['d1','d2','d3','d4','d5','d6','d7']);   // 옛 데모(플래그 없던 것)도 감지
   const hasAnyDemo=posts.some(p=>p._demo||p._meDemo||oldUids.has(p.uid));

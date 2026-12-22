@@ -1012,6 +1012,11 @@ window.addEventListener('error', function(ev){
       <button class="crop-next" onclick="tcardDone()">넣기</button>
     </div>
     <div class="tc-stage" id="tcStage"><canvas id="tcCv"></canvas></div>
+    <div class="tc-opts" id="tcOpts">
+      <div class="crop-ov-seg"><button data-k="fs" data-v="s" onclick="tcSet('fs','s')" aria-label="작은 글씨">가<small>작게</small></button><button data-k="fs" data-v="m" onclick="tcSet('fs','m')">가<small>보통</small></button><button data-k="fs" data-v="l" onclick="tcSet('fs','l')">가<small>크게</small></button></div>
+      <div class="crop-ov-seg"><button data-k="pos" data-v="top" onclick="tcSet('pos','top')">위</button><button data-k="pos" data-v="mid" onclick="tcSet('pos','mid')">가운데</button><button data-k="pos" data-v="bot" onclick="tcSet('pos','bot')">아래</button></div>
+      <div class="crop-ov-seg"><button data-k="al" data-v="c" onclick="tcSet('al','c')" aria-label="가운데 맞춤"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M8 12h8M5 17h14"/></svg></button><button data-k="al" data-v="l" onclick="tcSet('al','l')" aria-label="왼쪽 맞춤"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h9M5 17h14"/></svg></button></div>
+    </div>
     <div class="tc-cols" id="tcCols"></div>
     <textarea id="tcTxt" class="tc-txt" maxlength="300" placeholder="카드에 넣을 글을 쓰세요" oninput="_tcPaint()"></textarea>
   </div>

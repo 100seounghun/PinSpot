@@ -875,18 +875,24 @@ function _tcFit(ctx, txt, w, h, maxFs, minFs, weight){
   return {fs:minFs,lines,lh};
 }
 // 글 카드 그림 그리기 → 캔버스
-function _tcDraw(cv, txt, bg){
+// opt = {fs:'s'|'m'|'l' 글씨 크기, pos:'top'|'mid'|'bot' 세로 자리, al:'c'|'l' 정렬} — 12-22 사용자: '글자 크기·위치를 바꿀 수 있게'
+const TC_FS={s:0.68, m:1, l:1.32};
+function _tcDraw(cv, txt, bg, opt){
+  opt=opt||{};
   const W=cv.width, H=cv.height, c=cv.getContext('2d');
   c.fillStyle=bg; c.fillRect(0,0,W,H);
-  const pad=Math.round(W*0.1), ink=_tcInk(bg);
-  const f=_tcFit(c, (txt||'').trim()||' ', W-pad*2, H-pad*2, Math.round(W*0.105), Math.round(W*0.042), 800);
-  c.font=`800 ${f.fs}px ${TC_FONT}`; c.fillStyle=ink; c.textAlign='center'; c.textBaseline='middle';
-  const total=f.lines.length*f.lh; let y=(H-total)/2+f.lh/2;
-  f.lines.forEach(l=>{ c.fillText(l, W/2, y); y+=f.lh; });
+  const k=TC_FS[opt.fs]||1, pad=Math.round(W*0.1), ink=_tcInk(bg);
+  const f=_tcFit(c, (txt||'').trim()||' ', W-pad*2, H-pad*2, Math.round(W*0.105*k), Math.round(W*0.042*Math.min(1,k)), 800);
+  const left=opt.al==='l';
+  c.font=`800 ${f.fs}px ${TC_FONT}`; c.fillStyle=ink; c.textAlign=left?'left':'center'; c.textBaseline='middle';
+  const total=f.lines.length*f.lh;
+  let y = opt.pos==='top' ? pad+f.lh/2 : opt.pos==='bot' ? H-pad-total+f.lh/2 : (H-total)/2+f.lh/2;
+  const x = left ? pad : W/2;
+  f.lines.forEach(l=>{ c.fillText(l, x, y); y+=f.lh; });
 }
-function _tcMake(txt, bg, ratio){
-  const W=1080, H=Math.round(W/(ratio||1)), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
-  _tcDraw(cv, txt, bg); return cv.toDataURL('image/jpeg',0.9);
+function _tcMake(txt, bg, ratio, size, opt){
+  const W=size||1080, H=Math.round(W/(ratio||1)), cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  _tcDraw(cv, txt, bg, opt); return cv.toDataURL('image/jpeg',0.9);
 }
 // 새 카드의 처음 바탕은 늘 흰색, 카드 창에서 바꿀 수 있다(12-22 사용자: '첫 배경은 흰색으로 하고 고칠 수 있게')
 function _tcLastBg(){ return '#FFFFFF'; }
@@ -896,7 +902,8 @@ let _tc={i:-1, bg:null};
 function openTextCard(i){
   if(i==null || i<0){ if(selImgs.length>=MAX_IMGS){ toast(`사진·카드는 최대 ${MAX_IMGS}장까지예요`); return; } i=-1; }
   const meta=i>=0?(selEdit[i]||{}).card:null;
-  _tc={i, bg:(meta&&meta.bg)||_tcLastBg()};
+  _tc={i, bg:(meta&&meta.bg)||_tcLastBg(), fs:(meta&&meta.fs)||'m', pos:(meta&&meta.pos)||'mid', al:(meta&&meta.al)||'c'};
+  _tcRenderOpts();
   const ta=document.getElementById('tcTxt');
   if(ta){ ta.value=meta ? meta.txt : (i<0 && !selImgs.length ? ((document.getElementById('pta')||{}).value||'') : ''); }
   _tcRenderCols(); openM('tcard'); setTimeout(()=>{ _tcPaint(); if(ta) ta.focus(); },60);
@@ -907,6 +914,10 @@ function _tcRenderCols(){
   el.innerHTML=TC_COLORS.map(c=>`<button class="tc-col${c.bg===_tc.bg?' on':''}" style="background:${c.bg}" onclick="tcPickBg('${c.bg}')" aria-label="바탕색"></button>`).join('');
 }
 function tcPickBg(bg){ _tc.bg=bg; _tcRenderCols(); _tcPaint(); }
+function tcSet(k,v){ _tc[k]=v; _tcRenderOpts(); _tcPaint(); }
+function _tcRenderOpts(){
+  document.querySelectorAll('#tcOpts [data-k]').forEach(b=>b.classList.toggle('on', _tc[b.dataset.k]===b.dataset.v));
+}
 function _tcPaint(){
   const cv=document.getElementById('tcCv'), stg=document.getElementById('tcStage'); if(!cv||!stg) return;
   const r=selImgs.length&&!(_tc.i===0&&selImgs.length===1) ? (_postRatio||1) : 1;
@@ -916,14 +927,15 @@ function _tcPaint(){
   cv.style.width=Math.round(w)+'px'; cv.style.height=Math.round(h)+'px';
   cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
   const t=(document.getElementById('tcTxt')||{}).value||'';
-  _tcDraw(cv, t.trim()?t:'글을 쓰면\n여기에 보여요', _tc.bg);
+  _tcDraw(cv, t.trim()?t:'글을 쓰면\n여기에 보여요', _tc.bg, _tc);
 }
 function tcardDone(){
   const txt=((document.getElementById('tcTxt')||{}).value||'').trim();
   if(!txt){ toast('카드에 넣을 글을 써 주세요'); return; }
   const first=!selImgs.length || (_tc.i===0 && selImgs.length===1);
   const r=first ? 1 : (_postRatio||1);
-  const out=_tcMake(txt, _tc.bg, r), meta={card:{txt, bg:_tc.bg}};
+  const opt={fs:_tc.fs, pos:_tc.pos, al:_tc.al};
+  const out=_tcMake(txt, _tc.bg, r, 1080, opt), meta={card:Object.assign({txt, bg:_tc.bg}, opt)};
   if(first) _postRatio=1;
   if(_tc.i>=0){ selImgs[_tc.i]=out; selEdit[_tc.i]=meta; _mkPhSel=_tc.i; }
   else { selImgs.push(out); selEdit[selImgs.length-1]=meta; _mkPhSel=selImgs.length-1; }
@@ -935,7 +947,7 @@ const _recropAtPhoto=recropAt;
 recropAt=function(i){ const m=selEdit[i]; if(m && m.card){ openTextCard(i); return; } _recropAtPhoto(i); };
 // 비율이 바뀌면(첫 사진을 4:5로 자르는 등) 뒤의 카드도 그 비율로 다시 그린다
 function _tcReflow(){
-  selEdit.forEach((m,i)=>{ if(m && m.card){ const r=(i===0)?(_postRatio||1):(_postRatio||1); selImgs[i]=_tcMake(m.card.txt, m.card.bg, r); } });
+  selEdit.forEach((m,i)=>{ if(m && m.card){ const r=(i===0)?(_postRatio||1):(_postRatio||1); selImgs[i]=_tcMake(m.card.txt, m.card.bg, r, 1080, m.card); } });
 }
 // 사진·카드 없이 글만 쓴 모먼트 → 올릴 때 글 카드 한 장을 자동으로
 function _mkAutoCardNeeded(){ const t=((document.getElementById('pta')||{}).value||'').trim(); return postKind==='moment' && !selImgs.length && !!t; }

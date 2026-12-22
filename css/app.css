@@ -1777,3 +1777,10 @@ body.uprof-open .tbar{z-index:830}
 .ih-pm.on .ic-pm path:first-child,.mo-rb.on .ic-pm .pm-h,.sp-btn.on .ic-pm .pm-h,.pis-ghost.bm-place.saved .ic-pm .pm-h{fill:currentColor}
 .ih-pm,.ih-pm.on{color:var(--text)}
 .hp-stats .ic-pm{color:var(--text2)}
+
+/* 글 카드: 글씨 크기·위치·정렬(12-22) */
+.tc-opts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 10px 0;flex-shrink:0}
+.tc-opts .crop-ov-seg button{padding:6px 9px;display:inline-flex;align-items:center;gap:2px;line-height:1}
+.tc-opts .crop-ov-seg button small{font-size:10px;font-weight:700;margin-left:2px}
+.tc-opts [data-k="fs"][data-v="s"]{font-size:11px}
+.tc-opts [data-k="fs"][data-v="l"]{font-size:16px}
