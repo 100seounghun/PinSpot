@@ -1895,3 +1895,7 @@ body.uprof-open .tbar{z-index:830}
 #mo-crop .crop-ov-cols{display:flex!important;gap:7px;justify-content:center;align-items:center;padding:2px 0 4px}
 #mo-crop .crop-ov-cols .tc-col{width:26px;height:26px;flex-shrink:0;position:relative}
 #cropFrame{transition:transform .15s ease}
+/* 펼친 글 끝의 '접기'(댓글 없이 글만 펼침, 12-23) */
+.pc-less{display:block;margin-top:2px;border:none;background:none;padding:2px 0;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
+.pc-body:has(.pc-less){flex-direction:column;align-items:stretch}
+.pc-body .pc-less{align-self:flex-start;text-align:left}

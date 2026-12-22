@@ -295,12 +295,26 @@ function _postBodyFit(b){
 }
 function _postBodyTap(b,ev,id){
   if(b.closest('#mo-detail')) return;
-  if(b.classList.contains('clamp')){ _postBodyOpen(b); return; }
+  if(b.classList.contains('clamp')){ _postTextOpen(b); return; }
   openDetail(id);
 }
+// 글 '더보기'는 글만 펼친다(12-23 사용자: 댓글은 말풍선을 눌렀을 때만). 펼친 글 끝에 작은 '접기'.
+function _postTextOpen(b){
+  if(!b) return;
+  b.classList.remove('clamp'); const m=b.querySelector('.pc-more'); if(m) m.remove();
+  if(!b.closest('#mo-detail') && !b.querySelector('.pc-less')) b.insertAdjacentHTML('beforeend','<button class="pc-less" onclick="_postTextFold(this,event)">접기</button>');
+  _hpRefit(b.closest('.post-card'));
+}
+function _postTextFold(btn,ev){
+  if(ev) ev.stopPropagation();
+  const b=btn.closest('.pc-body'); if(!b) return; btn.remove();
+  b.classList.add('clamp'); b.insertAdjacentHTML('beforeend','<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>'); _postBodyFit(b);
+  const card=b.closest('.post-card'); _hpRefit(card);
+  const r=card&&card.getBoundingClientRect(); if(r && r.top<0) card.scrollIntoView({block:'start',behavior:'smooth'});
+}
 const CMT_INLINE_MAX=5;
+// 말풍선을 누르면 댓글만 그 자리에 펼친다(글은 그대로, 12-23 사용자)
 function _postBodyOpen(b, cardIn){
-  if(b){ b.classList.remove('clamp'); const m=b.querySelector('.pc-more'); if(m) m.remove(); }
   const card=b?b.closest('.post-card'):cardIn; if(!card || card.closest('#mo-detail')) return;
   const pid=card.dataset.pid||card.id.replace(/^pc-/,'');
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
@@ -321,8 +335,7 @@ function _postBodyOpen(b, cardIn){
 function _postBodyFold(btn,ev){
   if(ev) ev.stopPropagation();
   const card=btn.closest('.post-card'); if(!card) return;
-  const box=btn.closest('.pc-cmts'), b=card.querySelector('.pc-body');
-  if(b && !b.querySelector('.pc-more')){ b.classList.add('clamp'); b.insertAdjacentHTML('beforeend','<button class="pc-more" onclick="togglePostBody(this,event)">더보기</button>'); _postBodyFit(b); }
+  const box=btn.closest('.pc-cmts');
   if(box){ (box._foots||[]).forEach(f=>card.appendChild(f)); box.remove(); }
   _hpRefit(card);
   const r=card.getBoundingClientRect(); if(r.top<0) card.scrollIntoView({block:'start',behavior:'smooth'});
@@ -338,7 +351,7 @@ function _postCmtsOpen(btn,ev){
 function _hpRefit(card){ const sc=card&&card.closest('.hp-cards'); if(sc && typeof _hpFitH==='function') requestAnimationFrame(()=>_hpFitH(sc)); }
 function togglePostBody(btn,ev){
   if(ev) ev.stopPropagation();
-  const b=btn.closest('.pc-body'); if(b) _postBodyOpen(b);
+  const b=btn.closest('.pc-body'); if(b) _postTextOpen(b);
 }
 
 // 게시물 사진 목록 — 새 글은 p.imgs(배열), 옛 글/데모는 p.img(단일)
