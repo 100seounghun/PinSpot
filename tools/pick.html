@@ -57,13 +57,13 @@ main{padding:12px 14px 120px;max-width:560px;margin:0 auto}
 </head>
 <body>
 <header>
-  <h1>명소 고르기 <small>관광공사 자료 · 관광지·문화시설</small></h1>
+  <h1>명소 고르기 <small>시·도 대표 구·군 · 인기순</small></h1>
   <div class="row">
     <select id="rg"></select>
-    <select id="cat"></select>
+    
   </div>
   <div class="stat" id="stat"></div>
-  <div class="tabs"><button id="tb-pick" class="on">고르기</button><button id="tb-in">넣은 곳</button><button id="tb-cat">분류 정리</button></div>
+  <div class="tabs"><button id="tb-pick" class="on">고르기</button><button id="tb-in">고른 결과</button></div>
 </header>
 <main id="main"><div class="empty">불러오는 중…</div></main>
 <div class="acts" id="acts">
@@ -74,89 +74,53 @@ main{padding:12px 14px 120px;max-width:560px;margin:0 auto}
 </div>
 <div class="toast" id="toast"></div>
 <script>
-// 핀스팟 명소 고르기 — 관광공사 TourAPI(KorService2)에서 지역별 관광지·문화시설(사진 있는 것)을 받아
-// 한 곳씩 보며 [넣기][빼기]. 고른 결과는 이 기기에 남고, '넣은 곳' 칸의 [목록 복사]로 앱에 넣을 표를 만든다.
+// 핀스팟 명소 고르기(검토용) — tools/pickdata/review.json의 구·군 묶음(구석구석 인기순으로 뽑은 후보)을 한 장씩 보며 [넣기][빼기].
+// 장소 정보(이름·사진·소개)는 관광공사 TourAPI(detailCommon2·detailImage2)로 받아 오고 이 기기에 넣어 둔다.
+// '고른 결과' 칸의 [결과 복사]로 넣은 곳·뺀 곳을 대화창에 붙여 주면, 그 기준을 배워 다른 지역에도 적용한다.
 const K='938043561745fef1be3a6b018f052d28697da648b546820357ae2d63bd3f9b17';
 const API='https://apis.data.go.kr/B551011/KorService2/';
-const RG=[['11','서울'],['28','인천'],['41','경기'],['26','부산'],['27','대구'],['29','광주'],['30','대전'],['31','울산'],['36','세종'],['51','강원'],['43','충북'],['44','충남'],['52','전북'],['46','전남'],['47','경북'],['48','경남'],['50','제주']];
-const TYPES=[['12','관광지'],['14','문화시설']];
 const $=id=>document.getElementById(id);
 const LS={g:(k,d)=>{try{const v=localStorage.getItem('pick_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem('pick_'+k,JSON.stringify(v))}catch(e){}}};
-const q=o=>API+o.ep+'?'+new URLSearchParams(Object.assign({serviceKey:K,MobileOS:'ETC',MobileApp:'PinSpot',_type:'json'},o.p));
-const get=async(ep,p)=>{const j=await fetch(q({ep,p})).then(r=>r.json());const it=j?.response?.body?.items?.item;return Array.isArray(it)?it:(it?[it]:[])};
-let rg=LS.g('rg','11'), tab='pick', items=[], catNames=LS.g('catNames',{}), dec={}, hist=[], ovCache={};
+const get=async(ep,p)=>{const u=API+ep+'?'+new URLSearchParams(Object.assign({serviceKey:K,MobileOS:'ETC',MobileApp:'PinSpot',_type:'json'},p));const j=await fetch(u).then(r=>r.json());const it=j?.response?.body?.items?.item;return Array.isArray(it)?it:(it?[it]:[])};
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)}
-function hidden(){return LS.g('hideCats_'+rg,null)}
-async function loadCatNames(){
-  if(Object.keys(catNames).length) return;
-  try{ (await get('lclsSystmCode2',{numOfRows:'600',lclsSystmListYn:'Y'})).forEach(i=>{catNames[i.lclsSystm3Cd]=i.lclsSystm3Nm; catNames[i.lclsSystm3Cd+'_2']=i.lclsSystm2Nm}); LS.s('catNames',catNames);}catch(e){}
+let groups=[], gk=LS.g('gk',''), tab='pick', dec=LS.g('dec2',{}), hist=[], catNames=LS.g('catNames',{}), info=LS.g('info',{});
+const grp=()=>groups.find(g=>g.key===gk)||groups[0];
+async function loadCatNames(){ if(Object.keys(catNames).length) return;
+  try{(await get('lclsSystmCode2',{numOfRows:'600',lclsSystmListYn:'Y'})).forEach(i=>{catNames[i.lclsSystm3Cd]=i.lclsSystm2Nm+' · '+i.lclsSystm3Nm});LS.s('catNames',catNames)}catch(e){} }
+async function infoOf(id){
+  if(info[id]) return info[id];
+  const r={t:'',a:'',img:'',o:'',h:'',c:'',lat:0,lng:0};
+  try{const d=(await get('detailCommon2',{contentId:id}))[0]||{}; Object.assign(r,{t:d.title||'',a:d.addr1||'',img:(d.firstimage||'').replace(/^http:/,'https:'),o:(d.overview||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,600),h:(d.homepage||'').match(/https?:[^"'\s<>]+/)?.[0]||'',c:d.lclsSystm3||'',lat:+d.mapy||0,lng:+d.mapx||0});}catch(e){}
+  if(!r.img){try{const im=await get('detailImage2',{contentId:id,imageYN:'Y'}); r.img=((im[0]||{}).originimgurl||'').replace(/^http:/,'https:')}catch(e){}}
+  if(r.t){info[id]=r; LS.s('info',info);} return r;
 }
-const catNm=c=>catNames[c]||c||'기타';
-async function loadRegion(){
-  $('main').innerHTML='<div class="empty">관광공사 자료를 받아 오는 중…</div>';
-  dec=LS.g('dec_'+rg,{}); hist=[];
-  let cache=LS.g('items_'+rg,null);
-  if(!cache || cache.v!==2 || Date.now()-cache.at>7*864e5){
-    const all=[];
-    for(const [ct] of TYPES){
-      try{ (await get('areaBasedList2',{numOfRows:'4000',pageNo:'1',arrange:'A',contentTypeId:ct,lDongRegnCd:rg})).forEach(i=>{ all.push({id:i.contentid,ct,t:i.title,a:i.addr1||'',img:(i.firstimage||'').replace(/^http:/,'https:'),lat:+i.mapy,lng:+i.mapx,c:i.lclsSystm3||''}); }); }catch(e){}
-    }
-    cache={at:Date.now(),v:2,list:all}; LS.s('items_'+rg,cache);
-  }
-  items=cache.list;
-  if(hidden()==null){ // 처음엔 작은 곳이 많은 분류를 꺼 둔다(분류 정리 칸에서 다시 켤 수 있음)
-    const offDefault=['VE090300','VE090100','VE010500','VE030400','VE060100'];
-    LS.s('hideCats_'+rg, offDefault.filter(c=>items.some(i=>i.c===c)));
-  }
-  fillCat(); render();
-}
-function cats(){const m={};items.forEach(i=>{m[i.c]=(m[i.c]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
-function fillCat(){
-  const h=hidden()||[], cur=LS.g('cat_'+rg,'');
-  $('cat').innerHTML='<option value="">분류 전체</option>'+cats().filter(([c])=>!h.includes(c)).map(([c,n])=>`<option value="${c}">${esc(catNm(c))} ${n}</option>`).join('');
-  $('cat').value=cur; if($('cat').value!==cur) $('cat').value='';
-}
-function pool(){const h=hidden()||[], c=$('cat').value;return items.filter(i=>!h.includes(i.c)&&(!c||i.c===c))}
-function queue(){const sk=LS.g('skip_'+rg,{});const p=pool().filter(i=>!dec[i.id]);return p.filter(i=>!sk[i.id]).concat(p.filter(i=>sk[i.id]))}
-function stat(){
-  const p=pool(), nIn=items.filter(i=>dec[i.id]==='in').length, nOut=p.filter(i=>dec[i.id]==='out').length, left=p.filter(i=>!dec[i.id]).length;
-  $('stat').innerHTML=`<span>넣음 <b>${nIn}</b></span><span>뺌 <b>${nOut}</b></span><span>남음 <b>${left}</b> / ${p.length}</span>`;
-}
-// 대표 사진이 없는 곳(예: 숭례문)은 관광공사 사진 모음에서 첫 장을 가져온다
-async function photoOf(it){
-  if(it.img) return it.img;
-  if(it._img!==undefined) return it._img;
-  try{const r=await get('detailImage2',{contentId:it.id,imageYN:'Y'}); it._img=((r[0]||{}).originimgurl||'').replace(/^http:/,'https:');}catch(e){it._img=''}
-  return it._img;
-}
-async function overview(it){
-  if(ovCache[it.id]!==undefined) return ovCache[it.id];
-  try{const r=(await get('detailCommon2',{contentId:it.id}))[0]||{}; ovCache[it.id]={o:(r.overview||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),h:(r.homepage||'').match(/https?:[^"'\s<>]+/)?.[0]||''};}catch(e){ovCache[it.id]={o:'',h:''}}
-  return ovCache[it.id];
-}
-function render(){
+function queue(){const g=grp(); if(!g) return []; const sk=LS.g('skip2',{}); const p=g.ids.filter(id=>!dec[id]); return p.filter(id=>!sk[id]).concat(p.filter(id=>sk[id]))}
+function stat(){const g=grp(); if(!g){$('stat').innerHTML='';return}
+  const nIn=g.ids.filter(i=>dec[i]==='in').length,nOut=g.ids.filter(i=>dec[i]==='out').length;
+  const all=groups.reduce((s,x)=>s+x.ids.length,0), done=groups.reduce((s,x)=>s+x.ids.filter(i=>dec[i]).length,0);
+  $('stat').innerHTML=`<span>넣음 <b>${nIn}</b></span><span>뺌 <b>${nOut}</b></span><span>남음 <b>${g.ids.length-nIn-nOut}</b> / ${g.ids.length}</span><span>전체 ${done} / ${all}</span>`;}
+async function render(){
   stat(); $('acts').style.display=tab==='pick'?'flex':'none';
-  ['pick','in','cat'].forEach(t=>$('tb-'+t).classList.toggle('on',tab===t));
-  if(tab==='in') return renderIn(); if(tab==='cat') return renderCats();
-  const qu=queue(), it=qu[0];
-  if(!it){$('main').innerHTML='<div class="empty">이 분류는 다 골랐어요.<br>위에서 다른 분류나 지역을 골라 주세요.</div>';return}
-  $('main').innerHTML=`<div class="card" id="cd"><img id="cdImg" src="${esc(it.img||'')}" alt=""><span class="src">사진 한국관광공사</span><span class="mk in">넣기</span><span class="mk out">빼기</span></div>
-   <div class="info"><div class="t">${esc(it.t)}</div><div class="m">${esc(catNm(it.c))} · ${esc(it.a.split(' ').slice(0,3).join(' '))}</div><div class="o" id="ov">소개 불러오는 중…</div>
-   <div style="margin-top:8px;display:flex;gap:14px"><a target="_blank" rel="noopener" href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=&contentId=${it.id}">구석구석에서 보기</a><a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(it.t)},${it.lat},${it.lng}">지도</a><span id="hp"></span></div></div>`;
-  if(!it.img) photoOf(it).then(u=>{const im=$('cdImg');if(!im||queue()[0]!==it)return; if(u) im.src=u; else im.replaceWith(Object.assign(document.createElement('div'),{className:'noimg',textContent:'관광공사 자료에 사진이 없어요'}));});
-  overview(it).then(r=>{const o=$('ov');if(!o||queue()[0]!==it)return;o.textContent=r.o||'소개가 없어요';o.onclick=()=>o.classList.toggle('open');if(r.h)$('hp').innerHTML=`<a target="_blank" rel="noopener" href="${esc(r.h)}">홈페이지</a>`});
-  qu.slice(1,3).forEach(n=>{photoOf(n).then(u=>{if(u){const im=new Image();im.src=u}});overview(n)});
+  ['pick','in'].forEach(t=>$('tb-'+t).classList.toggle('on',tab===t));
+  if(tab==='in') return renderIn();
+  const id=queue()[0];
+  if(!id){$('main').innerHTML='<div class="empty">이 구·군은 다 골랐어요.<br>위에서 다른 곳을 골라 주세요.</div>';return}
+  $('main').innerHTML='<div class="empty">불러오는 중…</div>';
+  const it=await infoOf(id); if(queue()[0]!==id) return;
+  const rank=grp().ids.indexOf(id)+1;
+  $('main').innerHTML=`<div class="card" id="cd">${it.img?`<img src="${esc(it.img)}" alt="">`:`<div class="noimg">관광공사 자료에 사진이 없어요</div>`}<span class="src">사진 한국관광공사</span><span class="mk in">넣기</span><span class="mk out">빼기</span></div>
+   <div class="info"><div class="t">${esc(it.t||'(이름 없음)')}</div><div class="m">인기 ${rank}위 · ${esc(catNames[it.c]||'')} · ${esc(it.a.split(' ').slice(1,3).join(' '))}</div><div class="o" id="ov">${esc(it.o||'소개가 없어요')}</div>
+   <div style="margin-top:8px;display:flex;gap:14px"><a target="_blank" rel="noopener" href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=&contentId=${id}">구석구석에서 보기</a>${it.lat?`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(it.t)},${it.lat},${it.lng}">지도</a>`:''}${it.h?`<a target="_blank" rel="noopener" href="${esc(it.h)}">홈페이지</a>`:''}</div></div>`;
+  $('ov').onclick=()=>$('ov').classList.toggle('open');
+  queue().slice(1,3).forEach(n=>infoOf(n).then(x=>{if(x.img){const im=new Image();im.src=x.img}}));
   swipe($('cd'));
 }
-function decide(v){
-  const it=queue()[0]; if(!it) return;
-  if(v==='skip'){const sk=LS.g('skip_'+rg,{});sk[it.id]=1;LS.s('skip_'+rg,sk);hist.push({id:it.id,skip:1});render();return}
-  dec[it.id]=v; LS.s('dec_'+rg,dec); hist.push({id:it.id}); render();
-}
+function decide(v){const id=queue()[0]; if(!id) return;
+  if(v==='skip'){const sk=LS.g('skip2',{});sk[id]=1;LS.s('skip2',sk);hist.push({id,skip:1});render();return}
+  dec[id]=v; LS.s('dec2',dec); hist.push({id}); render();}
 function undo(){const h=hist.pop(); if(!h){toast('되돌릴 게 없어요');return}
-  if(h.skip){const sk=LS.g('skip_'+rg,{});delete sk[h.id];LS.s('skip_'+rg,sk)} else {delete dec[h.id];LS.s('dec_'+rg,dec)}
-  const sk=LS.g('skip_'+rg,{}); delete sk[h.id]; LS.s('skip_'+rg,sk); render();}
+  const sk=LS.g('skip2',{}); delete sk[h.id]; LS.s('skip2',sk); delete dec[h.id]; LS.s('dec2',dec); render();}
 function swipe(el){
   let x0=null,dx=0; const mi=el.querySelector('.mk.in'), mo=el.querySelector('.mk.out');
   el.addEventListener('pointerdown',e=>{x0=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.style.transition='none'});
@@ -168,29 +132,28 @@ function swipe(el){
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 }
 function renderIn(){
-  const ins=items.filter(i=>dec[i.id]==='in');
-  $('main').innerHTML=`<p class="note">${RG.find(r=>r[0]===rg)[1]}에서 넣은 곳 ${ins.length}곳. 다 고르면 [목록 복사]를 눌러 대화창에 붙여 넣어 주세요 — 앱에 넣을게요.</p>
-   <button class="btn-wide" id="cp">목록 복사</button>
-   <div class="list">${ins.map(i=>`<div class="it"><img src="${esc(i.img)}" alt=""><div class="tx"><b>${esc(i.t)}</b><span>${esc(catNm(i.c))}</span></div><button data-id="${i.id}">빼기</button></div>`).join('')||'<div class="empty">아직 넣은 곳이 없어요</div>'}</div>`;
-  $('main').querySelectorAll('.list button').forEach(b=>b.onclick=()=>{dec[b.dataset.id]='out';LS.s('dec_'+rg,dec);render()});
+  const g=grp(); const row=(id,v)=>{const it=info[id]||{};return `<div class="it"><img src="${esc(it.img||'')}" alt=""><div class="tx"><b>${esc(it.t||id)}</b><span>${esc(catNames[it.c]||'')}</span></div><button data-id="${id}" data-v="${v==='in'?'out':'in'}">${v==='in'?'빼기':'넣기'}</button></div>`};
+  const ins=g.ids.filter(i=>dec[i]==='in'), outs=g.ids.filter(i=>dec[i]==='out');
+  $('main').innerHTML=`<p class="note">${esc(g.name)}: 넣은 곳 ${ins.length} · 뺀 곳 ${outs.length}. 다 고르면 [결과 복사]를 눌러 대화창에 붙여 주세요 — 뺀 곳을 보고 기준을 찾아 다른 지역에도 적용할게요.</p>
+   <button class="btn-wide" id="cp">결과 복사 (모든 구·군)</button>
+   <h3 style="font-size:14px;margin:18px 0 4px">넣은 곳</h3><div class="list">${ins.map(i=>row(i,'in')).join('')||'<div class="empty">아직 없어요</div>'}</div>
+   <h3 style="font-size:14px;margin:18px 0 4px">뺀 곳</h3><div class="list">${outs.map(i=>row(i,'out')).join('')||'<div class="empty">아직 없어요</div>'}</div>`;
+  $('main').querySelectorAll('.list button').forEach(b=>b.onclick=()=>{dec[b.dataset.id]=b.dataset.v;LS.s('dec2',dec);render()});
   $('cp').onclick=async()=>{
-    const all=[];RG.forEach(([c,n])=>{const d=LS.g('dec_'+c,{}),its=(LS.g('items_'+c,{list:[]}).list);its.filter(i=>d[i.id]==='in').forEach(i=>all.push([i.id,i.t,+i.lat.toFixed(5),+i.lng.toFixed(5),n,catNm(i.c)]))});
-    const txt='핀스팟명소 '+JSON.stringify(all);
-    try{await navigator.clipboard.writeText(txt);toast(`${all.length}곳 복사했어요`)}catch(e){prompt('아래 글을 복사해 주세요',txt)}
+    const o={in:[],out:[]}; groups.forEach(gg=>gg.ids.forEach(id=>{const d=dec[id]; if(d) o[d].push([id,(info[id]||{}).t||'',gg.name])}));
+    const txt='핀스팟검토 '+JSON.stringify(o);
+    try{await navigator.clipboard.writeText(txt);toast(`넣은 곳 ${o.in.length} · 뺀 곳 ${o.out.length} 복사했어요`)}catch(e){prompt('아래 글을 복사해 주세요',txt)}
   };
 }
-function renderCats(){
-  const h=hidden()||[];
-  $('main').innerHTML=`<p class="note">고르기에서 볼 분류를 정해요. 끈 분류는 고르기에 안 나와요(지역마다 따로). 처음엔 도서관·문화원·동상·근린공원·공연장을 꺼 뒀어요.</p>
-   <div class="cats">${cats().map(([c,n])=>`<label class="${h.includes(c)?'off':''}"><input type="checkbox" data-c="${c}" ${h.includes(c)?'':'checked'}>${esc(catNm(c))} ${n}</label>`).join('')}</div>`;
-  $('main').querySelectorAll('input').forEach(b=>b.onchange=()=>{const hh=new Set(hidden()||[]);b.checked?hh.delete(b.dataset.c):hh.add(b.dataset.c);LS.s('hideCats_'+rg,[...hh]);fillCat();render()});
-}
-$('rg').innerHTML=RG.map(([c,n])=>`<option value="${c}">${n}</option>`).join(''); $('rg').value=rg;
-$('rg').onchange=()=>{rg=$('rg').value;LS.s('rg',rg);loadRegion()};
-$('cat').onchange=()=>{LS.s('cat_'+rg,$('cat').value);render()};
-['pick','in','cat'].forEach(t=>$('tb-'+t).onclick=()=>{tab=t;render()});
+$('rg').onchange=()=>{gk=$('rg').value;LS.s('gk',gk);hist=[];render()};
+['pick','in'].forEach(t=>$('tb-'+t).onclick=()=>{tab=t;render()});
 $('bIn').onclick=()=>decide('in');$('bOut').onclick=()=>decide('out');$('bSkip').onclick=()=>decide('skip');$('bUndo').onclick=undo;
 document.addEventListener('keydown',e=>{if(tab!=='pick')return;if(e.key==='ArrowRight')decide('in');if(e.key==='ArrowLeft')decide('out');if(e.key==='Backspace')undo()});
-loadCatNames().then(loadRegion);
+(async()=>{
+  try{groups=(await fetch('pickdata/review.json?v='+Date.now()).then(r=>r.json())).groups}catch(e){$('main').innerHTML='<div class="empty">목록을 못 불러왔어요</div>';return}
+  if(!groups.some(g=>g.key===gk)) gk=groups[0].key;
+  $('rg').innerHTML=groups.map(g=>`<option value="${g.key}">${esc(g.name)} (${g.ids.length})</option>`).join(''); $('rg').value=gk;
+  await loadCatNames(); render();
+})();
 </script>
 </body>
