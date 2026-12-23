@@ -1649,3 +1649,16 @@ _fitAboveKb=(function(f){ return function(el, head){
   ta.focus=function(o){ try{ fo(Object.assign({preventScroll:true},o||{})); }catch(_){ fo(); } }; })();
 // 쓰기를 끝내면(다른 카드가 다시 보일 때) 지금 카드가 보이게
 _tcSetEdit=(function(f){ return function(on,q){ f(on,q); if(!on) setTimeout(()=>{ const c=document.getElementById('tcCard'); if(c&&c.isConnected) try{ c.scrollIntoView({block:'nearest'}); }catch(_){} },60); }; })(_tcSetEdit);
+// (12-24 사용자) 쓰는 중 오른쪽 위 [다음] = 쓰기만 끝(키보드 내려가고 크기·색 줄이 나옴). 다음 칸으로는 한 번 더 눌러야 간다.
+cropHeadBtn=(function(f){ return function(){ if(_ovEdit){ _cropOvSetEdit(false); return; } f(); }; })(cropHeadBtn);
+// 고장 수정(12-24 사용자 화면): 쓰는 중 글자가 두 겹(흰 글자 + 검은 글자)으로 보였다 — 휴대폰이 글 칸 글자를 따로 그린 것.
+//  → 쓰는 중에도 글자는 저장될 때와 같은 그림(캔버스)으로만 그리고, 글 칸은 글자를 투명하게 두어 커서만 보인다.
+_cropOvPaint=(function(f){ return function(){ f();
+  const ta=document.getElementById('cropOvTa'), cv=document.getElementById('cropOvCv'), ov=_cropOv&&_cropOv();
+  if(!_ovEdit||!ta||!cv||!ov) return;
+  if((ov.t||'').trim()) _ovDraw(cv.getContext('2d'), cv.width, cv.height, ov);
+  ta.style.color='transparent'; ta.style.webkitTextFillColor='transparent'; ta.style.textShadow='none';
+}; })(_cropOvPaint);
+// 미리 보기 창 안에서는 눌러도 글 상세·좋아요가 열리지 않게(넘기기만)
+(function(){ const b=document.getElementById('mkPrevBody'); if(!b) return;
+  ['click','dblclick'].forEach(t=>b.addEventListener(t,e=>{ e.stopPropagation(); e.preventDefault(); },true)); })();

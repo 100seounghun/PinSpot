@@ -2038,3 +2038,7 @@ body:has(#s-post.active) #hdr,body:has(#s-post.active) #tbar{display:none!import
 #s-post.active{padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
 /* 닫혀 있는 옛 축제 창(#evtDetail)의 그림자가 화면 맨 아래에 회색으로 비쳤다(탭 줄을 뺀 글쓰기 화면에서 보임) */
 #evtDetail:not(.open){box-shadow:none;visibility:hidden}
+/* 미리 보기 창: 사진은 옆으로 넘길 수 있게(12-24 사용자), 나머지는 눌러도 아무 일 없음 */
+.mkprev-body{pointer-events:auto}
+.mkprev-body *{pointer-events:none}
+.mkprev-body .pc-imgs-scroll,.mkprev-body .pc-imgs-scroll *{pointer-events:auto}
