@@ -1553,7 +1553,7 @@ function _tcPinApply(textBottom){
 }
 (function(){ const vv=window.visualViewport; if(!vv) return;
   let raf=0; const re=()=>{ if(!(_tc&&_tc.edit)) return; cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>_tcPaint()); };
-  vv.addEventListener('resize',re); vv.addEventListener('scroll',re);
+  vv.addEventListener('resize',re);
 })();
 
 // ── 글 끌 때 가운데 안내선 + 휴지통(12-24 사용자: '수직·수평선이 안 보인다' — 인스타처럼) ──
@@ -1611,7 +1611,7 @@ _cropOvFit=(function(prev){ return function(){
 _cropOvSetEdit=(function(prev){ return function(on){ prev(on); setTimeout(_cropOvFit,0); [150,350,700].forEach(t=>setTimeout(_cropOvFit,t)); }; })(_cropOvSetEdit);
 (function(){ const vv=window.visualViewport; if(!vv) return;
   let raf=0; const re=()=>{ if(!_ovEdit) return; cancelAnimationFrame(raf); raf=requestAnimationFrame(_cropOvFit); };
-  vv.addEventListener('resize',re); vv.addEventListener('scroll',re);
+  vv.addEventListener('resize',re);
 })();
 // 사진 편집 칸 차례: 자르기 → 글 → 필터 → 보정(12-24 사용자: '자르기 다음 글자 쓰기')
 _CROP_STEPS.splice(0,_CROP_STEPS.length,'crop','text','filter','adjust');
@@ -1635,3 +1635,15 @@ tcardNext=function(){ if(_tc.edit) _tcSetEdit(false); tcardDone(); };
       if(typeof _tc!=='undefined' && _tc.edit) _tcSetEdit(false); },150);
   });
 })();
+// 고장 수정(12-24 사용자: '눌러서 글 쓰기를 눌러도 위아래로 튀고 키보드가 안 나온다'):
+//  누르자마자(키보드가 뜨기 전) 사진을 옮겨 버려서, 손가락을 뗀 자리가 사진 밖이 되어 글 칸이 바로 꺼졌고
+//  옮길 때마다 화면이 움직여 다시 재는 일이 되풀이됐다. → 키보드가 실제로 올라온 뒤에만 줄여 맞추고,
+//  화면 움직임(scroll)으로는 다시 재지 않으며, 글 칸은 화면을 움직이지 않게 포커스한다.
+_fitAboveKb=(function(f){ return function(el, head){
+  const vv=window.visualViewport, kb=vv? window.innerHeight-vv.height-vv.offsetTop : 0;
+  if(kb<120){ if(el.style.transform){ el.style.transition='none'; el.style.transform=''; } return; }
+  const prevT=el.style.transform; f(el, head);
+  if(prevT && el.style.transform && Math.abs(parseFloat((prevT.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px/)||[])[2]||0)-parseFloat((el.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px/)||[])[2]||0))<2) el.style.transform=prevT;
+}; })(_fitAboveKb);
+(function(){ const ta=document.getElementById('cropOvTa'); if(!ta) return; const fo=ta.focus.bind(ta);
+  ta.focus=function(o){ try{ fo(Object.assign({preventScroll:true},o||{})); }catch(_){ fo(); } }; })();
