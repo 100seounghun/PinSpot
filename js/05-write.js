@@ -986,7 +986,7 @@ function _tcOpt(opt){
   opt=opt||{};
   const k = opt.k!=null ? opt.k : (TC_FS[opt.fs]||1);
   const y = opt.y!=null ? opt.y : (opt.pos==='top'?0.27 : opt.pos==='bot'?0.73 : 0.5);
-  return {x:opt.x!=null?opt.x:0.5, y, k, al:opt.al==='l'?'l':'c'};
+  return {x:opt.x!=null?opt.x:0.5, y, k, al:opt.al==='l'?'l':opt.al==='r'?'r':'c'};
 }
 // 글 덩어리 배치 계산(그리기·누르기 판정이 같은 값을 쓴다)
 function _tcLayout(c, txt, W, H, opt){
@@ -1010,8 +1010,8 @@ function _tcDraw(cv, txt, bg, opt, noText){
   const L=_tcLayout(c, txt, W, H, opt);
   if(noText) return L;
   c.font=`800 ${L.fs}px ${TC_FONT}`; c.fillStyle=(opt&&opt.ink)||_tcInk(bg); c.textBaseline='middle';
-  c.textAlign=L.al==='l'?'left':'center';
-  const x=L.al==='l'?L.left:L.cx; let y=L.top+L.lh/2;
+  c.textAlign=L.al==='l'?'left':L.al==='r'?'right':'center';
+  const x=L.al==='l'?L.left:L.al==='r'?L.left+L.bw:L.cx; let y=L.top+L.lh/2;
   L.lines.forEach(l=>{ c.fillText(l, x, y); y+=L.lh; });
   return L;
 }
@@ -1225,10 +1225,10 @@ function _ovDraw(c, W, H, ov, noText){
   const o=_ovNorm(ov); if(!o.t.trim() && !noText) return null;
   const L=_tcLayout(c, o.t||'가', W, H, o);
   if(noText) return L;
-  c.save(); c.font=`800 ${L.fs}px ${TC_FONT}`; c.textBaseline='middle'; c.textAlign=L.al==='l'?'left':'center';
+  c.save(); c.font=`800 ${L.fs}px ${TC_FONT}`; c.textBaseline='middle'; c.textAlign=L.al==='l'?'left':L.al==='r'?'right':'center';
   const lightInk=_tcInk(o.ink)==='#111111';
   c.fillStyle=o.ink; c.shadowColor=lightInk?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)'; c.shadowBlur=Math.round(W*0.018); c.shadowOffsetY=Math.round(W*0.003);
-  const x=L.al==='l'?L.left:L.cx; let y=L.top+L.lh/2;
+  const x=L.al==='l'?L.left:L.al==='r'?L.left+L.bw:L.cx; let y=L.top+L.lh/2;
   L.lines.forEach(l=>{ c.fillText(l, x, y); y+=L.lh; });
   c.restore(); return L;
 }
