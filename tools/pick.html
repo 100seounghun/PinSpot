@@ -88,7 +88,11 @@ const get=async(ep,p)=>{const u=API+ep+'?'+new URLSearchParams(Object.assign({se
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)}
 let groups=[], gk=LS.g('gk',''), tab='pick', dec=LS.g('dec2',{}), hist=[], catNames=LS.g('catNames',{}), info=LS.g('info',{});
-const grp=()=>groups.find(g=>g.key===gk)||groups[0];
+let sd=LS.g('sd','전국'), idG={};
+// gk: 구·군 하나의 key, 또는 'ALL' = 고른 시·도(또는 전국) 전부를 한 줄로
+const grp=()=>{ if(gk!=='ALL') return groups.find(g=>g.key===gk)||groups[0];
+  const gs=sd==='전국'?groups:groups.filter(g=>g.sido===sd); return {key:'ALL',sido:sd,name:(sd==='전국'?'전국':sd)+' 전체',ids:gs.flatMap(g=>g.ids)} };
+const gOf=id=>idG[id]||grp();
 async function loadCatNames(){ if(Object.keys(catNames).length) return;
   try{(await get('lclsSystmCode2',{numOfRows:'600',lclsSystmListYn:'Y'})).forEach(i=>{catNames[i.lclsSystm3Cd]=i.lclsSystm2Nm+' · '+i.lclsSystm3Nm});LS.s('catNames',catNames)}catch(e){} }
 async function infoOf(id){
@@ -111,23 +115,23 @@ async function render(){
   if(!id){$('main').innerHTML='<div class="empty">이 구·군은 다 골랐어요.<br>위에서 다른 곳을 골라 주세요.</div>';return}
   $('main').innerHTML='<div class="empty">불러오는 중…</div>';
   const it=await infoOf(id); if(queue()[0]!==id) return;
-  const rank=grp().ids.indexOf(id)+1;
+  const og=gOf(id), rank=og.ids.indexOf(id)+1;
   $('main').innerHTML=`<div class="card" id="cd">${it.img?`<img src="${esc(it.img)}" alt="">`:`<div class="noimg">관광공사 자료에 사진이 없어요</div>`}<span class="src">사진 한국관광공사</span><span class="mk in">넣기</span><span class="mk out">빼기</span></div>
-   <div class="info"><div class="t">${esc(it.t||'(이름 없음)')}</div><div class="m">인기 ${rank}위 · ${esc(catNames[it.c]||'')} · ${esc(it.a.split(' ').slice(1,3).join(' '))}</div><div class="o" id="ov">${esc(it.o||'소개가 없어요')}</div>
+   <div class="info"><div class="t">${esc(it.t||'(이름 없음)')}</div><div class="m"><b style="color:#111">${esc(og.name)}</b> · 인기 ${rank}위 · ${esc(catNames[it.c]||'')} · ${esc(it.a.split(' ').slice(1,3).join(' '))}</div><div class="o" id="ov">${esc(it.o||'소개가 없어요')}</div>
    <div style="margin-top:8px;display:flex;gap:14px"><a target="_blank" rel="noopener" href="https://korean.visitkorea.or.kr/search/search_list.do?keyword=${encodeURIComponent((it.t||'').replace(/\(.*?\)/g,'').trim())}">구석구석에서 찾기</a>${it.lat?`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(it.t)},${it.lat},${it.lng}">지도</a>`:''}${it.h?`<a target="_blank" rel="noopener" href="${esc(it.h)}">홈페이지</a>`:''}</div>${it.lat?'<div id="map"></div>':'<div class="nomap">위치 정보가 없어요</div>'}</div>`;
-  if(it.lat) drawMap(it);
+  if(it.lat) drawMap(it,id);
   $('ov').onclick=()=>$('ov').classList.toggle('open');
   queue().slice(1,3).forEach(n=>infoOf(n).then(x=>{if(x.img){const im=new Image();im.src=x.img}}));
   swipe($('cd'));
 }
 let kReady=null;
 function kakaoReady(){ if(!kReady) kReady=new Promise(res=>{try{kakao.maps.load(()=>res(true))}catch(e){res(false)}}); return kReady }
-async function drawMap(it){ if(!(await kakaoReady())) {const m=$('map'); if(m){m.className='nomap';m.textContent='지도를 못 불러왔어요'} return}
+async function drawMap(it,pid){ if(!(await kakaoReady())) {const m=$('map'); if(m){m.className='nomap';m.textContent='지도를 못 불러왔어요'} return}
   const el=$('map'); if(!el) return; const ll=new kakao.maps.LatLng(it.lat,it.lng);
   const m=new kakao.maps.Map(el,{center:ll,level:7}); m.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
   new kakao.maps.Marker({map:m,position:ll});
   // 같은 구·군에서 이미 넣은 곳은 작은 점으로
-  grp().ids.forEach(id=>{const x=info[id]; if(dec[id]==='in'&&x&&x.lat) new kakao.maps.Circle({map:m,center:new kakao.maps.LatLng(x.lat,x.lng),radius:120,strokeWeight:0,fillColor:'#6b4eff',fillOpacity:.55})});
+  gOf(pid).ids.forEach(id=>{const x=info[id]; if(dec[id]==='in'&&x&&x.lat) new kakao.maps.Circle({map:m,center:new kakao.maps.LatLng(x.lat,x.lng),radius:120,strokeWeight:0,fillColor:'#6b4eff',fillOpacity:.55})});
 }
 function decide(v){const id=queue()[0]; if(!id) return;
   if(v==='skip'){const sk=LS.g('skip2',{});sk[id]=1;LS.s('skip2',sk);hist.push({id,skip:1});render();return}
@@ -145,7 +149,7 @@ function swipe(el){
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 }
 function renderIn(){
-  const g=grp(); const row=(id,v)=>{const it=info[id]||{};return `<div class="it"><img src="${esc(it.img||'')}" alt=""><div class="tx"><b>${esc(it.t||id)}</b><span>${esc(catNames[it.c]||'')}</span></div><button data-id="${id}" data-v="${v==='in'?'out':'in'}">${v==='in'?'빼기':'넣기'}</button></div>`};
+  const g=grp(); const row=(id,v)=>{const it=info[id]||{};return `<div class="it"><img src="${esc(it.img||'')}" alt=""><div class="tx"><b>${esc(it.t||id)}</b><span>${esc((idG[id]||{}).name||'')} · ${esc(catNames[it.c]||'')}</span></div><button data-id="${id}" data-v="${v==='in'?'out':'in'}">${v==='in'?'빼기':'넣기'}</button></div>`};
   const ins=g.ids.filter(i=>dec[i]==='in'), outs=g.ids.filter(i=>dec[i]==='out');
   $('main').innerHTML=`<p class="note">${esc(g.name)}: 넣은 곳 ${ins.length} · 뺀 곳 ${outs.length}. 다 고르면 [결과 복사]를 눌러 대화창에 붙여 주세요 — 뺀 곳을 보고 기준을 찾아 다른 지역에도 적용할게요.</p>
    <button class="btn-wide" id="cp">결과 복사 (모든 구·군)</button>
@@ -158,18 +162,18 @@ function renderIn(){
     try{await navigator.clipboard.writeText(txt);toast(`넣은 곳 ${o.in.length} · 뺀 곳 ${o.out.length} 복사했어요`)}catch(e){prompt('아래 글을 복사해 주세요',txt)}
   };
 }
-function fillG(sd){const gs=groups.filter(g=>g.sido===sd); $('rg').innerHTML=gs.map(g=>{const d=g.ids.filter(i=>dec[i]).length;return `<option value="${g.key}">${esc(g.name.replace(sd+" ",""))} (${d?d+'/':''}${g.ids.length})</option>`}).join(''); if(!gs.some(g=>g.key===gk)) gk=gs[0].key; $('rg').value=gk;}
-$('rs').onchange=()=>{fillG($('rs').value);LS.s('gk',gk);hist=[];render()};
+function fillG(){const gs=sd==='전국'?groups:groups.filter(g=>g.sido===sd); const all=gs.reduce((a,g)=>a+g.ids.length,0), alld=gs.reduce((a,g)=>a+g.ids.filter(i=>dec[i]).length,0); $('rg').innerHTML=`<option value="ALL">구·군 전체 (${alld?alld+'/':''}${all})</option>`+gs.map(g=>{const d=g.ids.filter(i=>dec[i]).length;return `<option value="${g.key}">${esc(sd==='전국'?g.name:g.name.replace(sd+' ',''))} (${d?d+'/':''}${g.ids.length})</option>`}).join(''); if(gk!=='ALL'&&!gs.some(g=>g.key===gk)) gk='ALL'; $('rg').value=gk;}
+$('rs').onchange=()=>{sd=$('rs').value;LS.s('sd',sd);gk='ALL';fillG();LS.s('gk',gk);hist=[];render()};
 $('rg').onchange=()=>{gk=$('rg').value;LS.s('gk',gk);hist=[];render()};
 ['pick','in'].forEach(t=>$('tb-'+t).onclick=()=>{tab=t;render()});
 $('bIn').onclick=()=>decide('in');$('bOut').onclick=()=>decide('out');$('bSkip').onclick=()=>decide('skip');$('bUndo').onclick=undo;
 document.addEventListener('keydown',e=>{if(tab!=='pick')return;if(e.key==='ArrowRight')decide('in');if(e.key==='ArrowLeft')decide('out');if(e.key==='Backspace')undo()});
 (async()=>{
   try{groups=(await fetch('pickdata/review.json?v='+Date.now()).then(r=>r.json())).groups}catch(e){$('main').innerHTML='<div class="empty">목록을 못 불러왔어요</div>';return}
-  if(!groups.some(g=>g.key===gk)) gk=groups[0].key;
+  groups.forEach(g=>g.ids.forEach(i=>idG[i]=g)); if(!gk||(gk!=='ALL'&&!groups.some(g=>g.key===gk))) gk='ALL';
   const sds=[...new Set(groups.map(g=>g.sido))];
-  $('rs').innerHTML=sds.map(sd=>{const n=groups.filter(g=>g.sido===sd).reduce((a,g)=>a+g.ids.length,0);return `<option value="${esc(sd)}">${esc(sd)} (${n})</option>`}).join('');
-  $('rs').value=grp().sido; fillG(grp().sido);
+  $('rs').innerHTML=`<option value="전국">전국 (${groups.reduce((a,g)=>a+g.ids.length,0)})</option>`+sds.map(sd=>{const n=groups.filter(g=>g.sido===sd).reduce((a,g)=>a+g.ids.length,0);return `<option value="${esc(sd)}">${esc(sd)} (${n})</option>`}).join('');
+  if(sd!=='전국'&&!sds.includes(sd)) sd='전국'; $('rs').value=sd; fillG();
   await loadCatNames(); render();
 })();
 </script>
