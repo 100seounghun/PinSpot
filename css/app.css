@@ -1949,3 +1949,9 @@ body.uprof-open .tbar{z-index:830}
 .mk-add-pop.on{display:flex}
 .mk-add-pop button{display:flex;align-items:center;gap:10px;border:none;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--text);padding:11px 12px;border-radius:10px;cursor:pointer;text-align:left}
 .mk-add-pop button:active{background:#F3F3F5}
+/* 글 카드: 쓰는 동안 카드는 제자리 — 넘치는 부분은 아래 고르는 줄 뒤로(12-23 사용자) */
+#mo-tcard .tc-stage{overflow:visible;align-items:flex-start;position:relative;z-index:1}
+#mo-tcard .tc-modal:not(.typing) .tc-stage{align-items:center}
+#mo-tcard .tc-bar,#mo-tcard .tc-colrow,#mo-tcard .tc-hint{position:relative;z-index:2;background:inherit}
+#mo-tcard .tc-modal > *{background-color:inherit}
+#mo-tcard .tc-card{will-change:transform;transition:transform .15s ease}

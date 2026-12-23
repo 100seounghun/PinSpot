@@ -1051,20 +1051,35 @@ function _tcRenderOpts(){
     ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M5 12h9M5 17h14"/></svg>'
     : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 7h14M8 12h8M5 17h14"/></svg>';
 }
+let _tcPin=null;   // 쓰기 시작할 때 카드의 크기·화면 위 자리 — 키보드가 오르내려도 카드는 그대로(12-23 사용자: '카드 칸이 이동된다')
 function _tcSetEdit(on, quiet){
+  if(on && !_tc.edit){ const cv=document.getElementById('tcCv'), cd=document.getElementById('tcCard');
+    if(cv&&cd){ cd.style.transform=''; const r=cv.getBoundingClientRect(), vv=window.visualViewport; _tcPin={w:parseFloat(cv.style.width)||r.width, h:parseFloat(cv.style.height)||r.height, top:r.top-(vv?vv.offsetTop:0)}; } }
+  if(!on) _tcPin=null;
   _tc.edit=!!on;
   const md=document.querySelector('#mo-tcard .tc-modal'), ta=document.getElementById('tcTxt'), nx=document.getElementById('tcNext');
   if(md) md.classList.toggle('typing', _tc.edit);
   if(nx) nx.textContent=_tc.edit?'완료':'넣기';
-  if(ta){ ta.style.display=_tc.edit?'block':'none'; if(_tc.edit){ if(!quiet) ta.focus(); } else ta.blur(); }
+  if(ta){ ta.style.display=_tc.edit?'block':'none'; if(_tc.edit){ if(!quiet){ try{ ta.focus({preventScroll:true}); }catch(_){ ta.focus(); } } } else ta.blur(); }
   _tcPaint(); [120,320,600].forEach(t=>setTimeout(_tcPaint,t));   // 키보드가 다 올라온/내려간 뒤 다시 맞춘다
 }
 function tcardNext(){ if(_tc.edit){ _tcSetEdit(false); return; } tcardDone(); }
+// 쓰는 동안 카드를 처음 화면 자리에 붙들어 둔다. 쓰는 글이 아래 고르는 줄에 가릴 때만 그만큼 위로.
+function _tcPinApply(textBottom){
+  const cd=document.getElementById('tcCard'); if(!cd) return;
+  if(!_tc.edit||!_tcPin){ cd.style.transform=''; return; }
+  cd.style.transform=''; const r=cd.getBoundingClientRect(), vv=window.visualViewport, off=vv?vv.offsetTop:0;
+  let dy=(_tcPin.top+off)-r.top;
+  const bar=document.querySelector('#mo-tcard .tc-bar'); const lim=bar?bar.getBoundingClientRect().top-8:(off+(vv?vv.height:window.innerHeight));
+  const tb=r.top+dy+(textBottom||0); if(tb>lim) dy-=tb-lim;
+  cd.style.transform=dy?`translateY(${dy.toFixed(1)}px)`:'';
+}
 function _tcPaint(){
   const cv=document.getElementById('tcCv'), stg=document.getElementById('tcStage'); if(!cv||!stg) return;
   const r=selImgs.length&&!(_tc.i===0&&selImgs.length===1) ? (_postRatio||1) : 1;
   const sw=Math.max(120,stg.clientWidth-24), sh=Math.max(120,stg.clientHeight-12);
   let w=Math.min(sw,360), h=w/r; if(h>sh){ h=sh; w=h*r; }
+  if(_tc.edit && _tcPin){ w=_tcPin.w; h=_tcPin.h; }   // 쓰는 동안엔 처음 크기 그대로
   const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.style.width=Math.round(w)+'px'; cv.style.height=Math.round(h)+'px';
   cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
@@ -1082,11 +1097,14 @@ function _tcPaint(){
     const th=Math.max(lh, ta.scrollHeight);
     ta.style.height=th+'px';
     ta.style.top=Math.max(0, Math.min(h-th, L.cy/dpr-th/2))+'px';
+    _tcPinApply(parseFloat(ta.style.top)+th);
   } else if(empty){
+    _tcPinApply();
     const c=cv.getContext('2d'); c.fillStyle=_tc.bg; c.fillRect(0,0,cv.width,cv.height);
     c.font=`700 ${Math.round(cv.width*0.055)}px ${TC_FONT}`; c.fillStyle=ph; c.textAlign='center'; c.textBaseline='middle';
     c.fillText('눌러서 글 쓰기', cv.width/2, cv.height/2); _tc.L=null;
   } else {
+    _tcPinApply();
     _tc.L=_tcDraw(cv, _tc.txt, _tc.bg, _tc);
   }
 }
