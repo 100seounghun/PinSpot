@@ -1619,3 +1619,19 @@ _updateCropLabel=(function(f){ return function(){
   if(_cropStepNew){ _cropStepNew=false; setTimeout(()=>cropTab('crop'),0); }
   f();
 }; })(_updateCropLabel);
+// (12-24 사용자) '완료'는 마지막에만 — 글 쓰는 중에도 오른쪽 위는 [다음](사진 편집) / [넣기](글 카드).
+//  누르면 쓰기를 끝내고 바로 다음 칸으로(마지막 칸이면 완료). 쓰기만 끝내고 싶으면 키보드를 내리면 된다.
+_cropOvSetEdit=(function(f){ return function(on){ f(on); if(on){ const b=document.getElementById('cropNextBtn'); if(b){ const last=_cropStepI()>=_CROP_STEPS.length-1; b.textContent=last?((_cropQueue&&_cropQueue.length)?'다음':'완료'):'다음'; } } }; })(_cropOvSetEdit);
+cropHeadBtn=(function(f){ return function(){ if(_ovEdit) _cropOvSetEdit(false); f(); }; })(cropHeadBtn);
+_tcSetEdit=(function(f){ return function(on,q){ f(on,q); const nx=document.getElementById('tcNext'); if(nx) nx.textContent='넣기'; }; })(_tcSetEdit);
+tcardNext=function(){ if(_tc.edit) _tcSetEdit(false); tcardDone(); };
+// 키보드를 내리면(휴대폰 뒤로·키보드 내림) 쓰기도 끝나 아래 고르는 줄이 나온다
+(function(){ const vv=window.visualViewport; if(!vv) return; let open=false;
+  vv.addEventListener('resize',()=>{ const kb=window.innerHeight-vv.height;
+    if(kb>120){ open=true; return; }
+    if(!open) return; open=false;
+    setTimeout(()=>{ if(window.innerHeight-vv.height>120) return;
+      if(typeof _ovEdit!=='undefined' && _ovEdit) _cropOvSetEdit(false);
+      if(typeof _tc!=='undefined' && _tc.edit) _tcSetEdit(false); },150);
+  });
+})();
