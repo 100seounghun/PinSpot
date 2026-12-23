@@ -1313,3 +1313,50 @@ function cropHeadBtn(){ if(_ovEdit){ _cropOvSetEdit(false); return; } cropConfir
   };
   document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true);
 })();
+
+// ── 글 쓰기 화면(12-23 사용자: '글자만 쓰는 화면 따로, 다 쓰면 크기·색 고르기') ──
+//  글 카드·사진 위 글 모두: 카드/사진을 누르면 키보드 위 보이는 곳 가운데에 글 칸 하나만 뜬다(인스타 스토리처럼).
+//  [완료]를 누르면 카드/사진으로 돌아와 그 아래 크기·정렬·색 줄로 다듬고, 끌어서 옮기고, 두 손가락으로 크기.
+function txtEnterOpen(o){
+  let el=document.getElementById('txtEnter');
+  if(!el){
+    el=document.createElement('div'); el.id='txtEnter'; el.className='txt-enter';
+    el.innerHTML='<div class="te-top"><button class="te-cancel" type="button">취소</button><button class="te-done" type="button">완료</button></div><div class="te-mid"><textarea rows="1" placeholder="글을 쓰세요" aria-label="글 쓰기"></textarea></div>';
+    document.body.appendChild(el);
+    const vvFit=()=>{ const vv=window.visualViewport; if(!el.classList.contains('on')) return; if(vv){ el.style.top=vv.offsetTop+'px'; el.style.height=vv.height+'px'; } else { el.style.top='0'; el.style.height=window.innerHeight+'px'; } const t=el.querySelector('textarea'); t.style.height='auto'; t.style.height=Math.min(t.scrollHeight, el.querySelector('.te-mid').clientHeight-16)+'px'; };
+    el._fit=vvFit;
+    if(window.visualViewport){ visualViewport.addEventListener('resize',vvFit); visualViewport.addEventListener('scroll',vvFit); }
+    window.addEventListener('resize',vvFit);
+  }
+  const ta=el.querySelector('textarea');
+  ta.value=o.val||''; ta.maxLength=o.max||300;
+  ta.style.color=o.ink||'#fff'; ta.style.caretColor=o.ink||'#fff'; ta.style.textAlign=o.al==='l'?'left':'center';
+  ta.style.textShadow=o.shadow||'none';
+  el.style.background=o.bg||'rgba(0,0,0,.72)';
+  el.classList.toggle('light', !!o.light);
+  ta.oninput=el._fit;
+  const close=(save)=>{ el.classList.remove('on'); try{ ta.blur(); }catch(_){} if(save) o.onDone(ta.value); else if(o.onCancel) o.onCancel(); };
+  el.querySelector('.te-done').onclick=()=>close(true);
+  el.querySelector('.te-cancel').onclick=()=>close(false);
+  el.classList.add('on'); el._fit();
+  setTimeout(()=>{ try{ ta.focus({preventScroll:true}); }catch(_){ ta.focus(); } const n=ta.value.length; try{ ta.setSelectionRange(n,n); }catch(_){} el._fit(); },30);
+  [200,450].forEach(t=>setTimeout(el._fit,t));
+}
+// 글 카드: 카드를 누르면 글 쓰기 화면(카드 바탕색 위에 카드 글자색)
+const _tcSetEditOrig=_tcSetEdit;
+_tcSetEdit=function(on, quiet){
+  if(!on){ _tcSetEditOrig(false, quiet); return; }
+  const ink=_tc.ink||_tcInk(_tc.bg);
+  txtEnterOpen({val:_tc.txt||'', ink, bg:_tc.bg, light:ink!=='#FFFFFF', al:_tc.al, max:300,
+    onDone:v=>{ const ta=document.getElementById('tcTxt'); _tc.txt=v; if(ta) ta.value=v; _tcSetEditOrig(false, true); }});
+};
+// 사진 위 글: 사진을 누르면 어두워진 사진 위에 글 쓰기 화면
+const _cropOvSetEditOrig=_cropOvSetEdit;
+_cropOvSetEdit=function(on){
+  if(!on){ _cropOvSetEditOrig(false); return; }
+  const ov=_cropOv(); if(!ov) return;
+  const lightInk=_tcInk(ov.ink)==='#111111';
+  txtEnterOpen({val:ov.t||'', ink:ov.ink, al:ov.al, max:120,
+    shadow:lightInk?'0 1px 6px rgba(0,0,0,.55)':'0 1px 6px rgba(255,255,255,.6)',
+    onDone:v=>{ const o=_cropOv(); if(!o) return; o.t=v; if((v||'').trim()) S.s('ovLast',{k:o.k, al:o.al, ink:o.ink}); _cropOvTools(); _cropOvPaint(); }});
+};
