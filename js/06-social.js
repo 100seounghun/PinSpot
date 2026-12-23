@@ -441,7 +441,7 @@ function _mkHotSection(g, type){
       +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">POPULAR</span>
-      ${hero?`<span class="hp-sec-name hp-sec-when">${g.t100&&g.tour&&g.tour.img?'한국관광 100선':'인기 명소'}</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}${g.t100&&!g.count?'<small>한국관광 100선</small>':''}</span>`}
+      ${hero?(g.t100?'':`<span class="hp-sec-name hp-sec-when">인기 명소</span>`):`<span class="hp-sec-name">${esc(g.name||'인기 명소')}</span>`}
       ${acts}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
     </div>`;
@@ -1026,7 +1026,7 @@ function _festHead(g, count){
 }
 // ⭐ 인기 명소 [게시물 더보기]도 새 화면(장소 화면)이 아니라 보던 화면 안에서(12-21 사용자 결정 — 🔥·🎪와 같게).
 //  머리는 장소 화면과 같은 정보 머리(핀마크·공유 / 분류·게시물 수 / [글쓰기][정보 더보기]).
-function _popPl(g){ return {name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g), r:g.t100?g.r:0, tour:g.tour||null, cat:g.t100?'한국관광 100선':null}; }
+function _popPl(g){ return {name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g), r:g.t100?g.r:0, tour:g.tour||null, cat:null}; }
 function _popHead(g, posts){
   const pl=_popPl(g), id='ih-'+Math.random().toString(36).slice(2,8);
   const html=_infoHead({id, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),

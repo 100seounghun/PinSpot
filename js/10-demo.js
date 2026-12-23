@@ -247,7 +247,7 @@ function _addTour100Demos(){
   const keep=S.posts().filter(p=>!p._t100Demo), now=Date.now(), H=3600000, out=[];
   _demoSeed=20261225;
   const near=TOUR100.slice().sort((a,b)=>dist(LOC.lat,LOC.lng,a.lat,a.lng)-dist(LOC.lat,LOC.lng,b.lat,b.lng)).slice(0,4);
-  const far=[2,48,72,65,40,38].map(id=>TOUR100.find(e=>e.id===id)).filter(e=>e && !near.includes(e));
+  const far=[128611,126186,126175,126472,1818945,127586].map(id=>TOUR100.find(e=>e.id===id)).filter(e=>e && !near.includes(e));
   const T=[
     {k:'pin',im:3,l:34,c:5,h:40, t:'생각보다 훨씬 넓어요. 편한 신발 신고 가세요'},
     {k:'pin',im:2,l:22,c:3,h:120,t:'아침 일찍 가니까 사람 없이 사진 찍을 수 있었어요'},
@@ -269,7 +269,7 @@ function _addTour100Demos(){
   S.setPosts(keep.concat(out));
 }
 
-const DEMO_VER='v20';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v19: 12-23 밤 새로 만듦)
+const DEMO_VER='v21';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v21: 12-24 명소 645곳으로 바뀜)
 const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
 
 function _demoMarkCard(p, i){
