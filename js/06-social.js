@@ -426,7 +426,7 @@ function _mkHotSection(g, type){
     const fGo=(_groupStats(g).saves||0)+((typeof _festIsSaved==='function'&&_festIsSaved(g))?1:0);
     head=`<div class="hp-sec-head">
       <span class="hp-tag fest">${g.near?'내 주변 축제':'FESTIVAL'}</span>
-      ${ev.img?(posts.length?`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}</span>`:'<span class="hp-sec-name"></span>'):`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>`}
+      ${ev.img?`<span class="hp-sec-name hp-sec-when">${esc(_festWhen(ev).replace(/^(D-\d+) · .*/,'$1 · 곧 시작'))}</span>`:`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>`}
       ${(fGo&&!ev.img)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
       <button class="hp-more" aria-label="더보기" onclick="homeEnterSubMode('fest','${g.key}')">${IC_MORE}</button>
     </div>`;
@@ -441,7 +441,7 @@ function _mkHotSection(g, type){
       +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">POPULAR</span>
-      ${(g.t100&&!posts.length&&hero)?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}${g.t100&&!g.count?'<small>한국관광 100선</small>':''}</span>`}
+      ${hero?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}${g.t100&&!g.count?'<small>한국관광 100선</small>':''}</span>`}
       ${acts}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
     </div>`;
@@ -510,11 +510,17 @@ function _mkHotSection(g, type){
   setTimeout(()=>{ const sc=sec.querySelector('.hp-cards'); if(sc) _hpFitH(sc); },0);
   return sec;
 }
+// 묶음 한 칸의 높이. 축제·100선 사진 칸은 사진 + 그 아래 버튼 줄까지(12-23 고장 수정: 사진 높이만 재서 버튼 줄이 잘려 안 보였다)
+function _hpSlideH(sl){
+  return sl.classList.contains('hp-hero-slide') ? [...sl.children].reduce((n,c)=>n+c.offsetHeight,0)
+    : (sl.firstElementChild ? sl.firstElementChild.offsetHeight : sl.offsetHeight);
+}
 function _hpFitH(sc, i){
   _hpWatch(sc);
   if(i==null){ const w=sc.clientWidth||1; i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); }
   const sl=sc.children[i]; if(!sl) return;
-  const h=sl.firstElementChild ? sl.firstElementChild.offsetHeight : sl.offsetHeight;
+  // 축제·100선 사진 칸은 사진 + 그 아래 버튼 줄까지 잰다(12-23 고장 수정: 사진 높이만 재서 버튼 줄이 잘려 안 보였다)
+  const h=_hpSlideH(sl);
   if(h>0) sc.style.height=h+'px';
 }
 // 묶음 안 글의 키가 바뀌면(사진이 늦게 뜸·더보기로 펼침·접기) 묶음 높이를 저절로 다시 맞춘다
@@ -578,8 +584,8 @@ function _hpWatch(sc){
   let t=null;
   sc._ro=new ResizeObserver(()=>{ clearTimeout(t); t=setTimeout(()=>{ const w=sc.clientWidth||1;
     const i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); const sl=sc.children[i]; if(!sl) return;
-    const h=sl.firstElementChild?sl.firstElementChild.offsetHeight:sl.offsetHeight; if(h>0 && Math.abs(h-sc.offsetHeight)>1) sc.style.height=h+'px'; },30); });
-  [...sc.children].forEach(sl=>sc._ro.observe(sl.firstElementChild||sl));
+    const h=_hpSlideH(sl); if(h>0 && Math.abs(h-sc.offsetHeight)>1) sc.style.height=h+'px'; },30); });
+  [...sc.children].forEach(sl=>{ if(sl.classList.contains('hp-hero-slide')) [...sl.children].forEach(c=>sc._ro.observe(c)); else sc._ro.observe(sl.firstElementChild||sl); });
 }
 // 글 없는 축제 묶음의 사진 줄(12-19 사용자 결정): 첫 장 = 대표 사진 + 기간·장소·시간·요금, 뒤 장 = 관광공사 사진 최대 5장(포스터 먼저).
 //  포스터는 잘리지 않게 통째로 보여준다(관광공사 사진은 '출처 표시·변경 금지' 조건이라 사진 위에 출처를 적는다).
