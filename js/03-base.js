@@ -312,10 +312,11 @@ function _isVerifiedVisit(lat,lng){ return _isHere(lat,lng) || hasRecentCheckinN
 // 체크인 기록(12-20 고장 수정): 저장된 체크인 + 그 사람이 '체크인한 글'(체크인 표시가 붙은 글·모먼트)의 자리.
 //  다른 사람은 체크인 기록이 따로 저장되지 않아(서버 전) 글에는 체크인 표시가 있는데 '체크인 0'·'기록이 없어요'가 나왔다.
 //  같은 곳(80m 안)은 하나로 — 가장 최근 시각만 남긴다(같은 곳 체크인은 1개 규칙).
-function _ckFromPost(p){ return {id:'ckp_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:p.place||'', ts:p.ts, _post:p.id}; }
+// 체크인은 장소에 묶지 않는다(12-24 사용자) — 예전에 이름이 붙은 체크인·체크인한 글의 장소 이름도 체크인으로 보일 땐 빼고 '○○동 근처'로
+function _ckFromPost(p){ return {id:'ckp_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:'', ts:p.ts, _post:p.id}; }
 function checkinsOf(userId){
   const myId=ME&&ME.id;
-  const out=S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)).map(c=>Object.assign({},c));
+  const out=S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)).map(c=>Object.assign({},c,{place:'',placeId:null}));
   const near=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng)<80;
   S.posts().filter(p=>p.uid===userId && (p.here||p.kind==='moment') && _validLatLng(p.lat,p.lng))
     .sort((a,b)=>b.ts-a.ts).forEach(p=>{
@@ -327,7 +328,7 @@ function checkinsOf(userId){
 }
 // 체크인 번호로 찾기(저장된 것 + 글에서 나온 것)
 function _ckById(id){
-  const c=S.g('checkins',[]).find(x=>x.id===id); if(c) return c;
+  const c=S.g('checkins',[]).find(x=>x.id===id); if(c) return Object.assign({},c,{place:'',placeId:null});
   if(String(id).startsWith('ckp_')){ const p=S.posts().find(x=>'ckp_'+x.id===id); if(p) return _ckFromPost(p); }
   return null;
 }
@@ -361,11 +362,11 @@ function _renderCheckinList(tl, userId, mapKey){
     <div class="ck-row" id="ckrow-${c.id}" onclick="ckRowTap('${c.id}','${mapKey}')">
       <div class="ck-badge">✓</div>
       <div class="ck-txt">
-        <div class="ck-place"><span class="ck-nm" data-lat="${c.lat}" data-lng="${c.lng}">${esc(c.place||'이 근처')}</span> <span class="ck-suffix">에 체크인</span></div>
+        <div class="ck-place"><span class="ck-nm" data-lat="${c.lat}" data-lng="${c.lng}">${esc(c.place||'이 근처')}</span><span class="ck-suffix">에서 체크인</span></div>
         <div class="ck-time">${fmtTime(c.ts)}</div>
       </div>
     </div>`).join('');   // 줄 오른쪽 [게시물 더보기]는 없앴다(12-23 사용자) — 줄을 누르면 지도가 그곳으로
-  list.filter(c=>!c.place).forEach(c=>{ if(typeof _dongName==='function') _dongName(c.lat,c.lng,nm=>{ if(!nm) return; const el=document.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-nm'); if(el) el.textContent=nm; }); });
+  list.filter(c=>!c.place).forEach(c=>{ if(typeof _dongName==='function') _dongName(c.lat,c.lng,nm=>{ if(!nm) return; const el=document.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-nm'); if(el) el.textContent=nm+' 근처'; }); });   // 체크인은 장소 이름 없이 '○○동 근처'(12-24)
 }
 function ckRowTap(id, mapKey){
   document.querySelectorAll('.ck-row.active').forEach(r=>r.classList.remove('active'));

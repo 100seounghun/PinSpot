@@ -2122,3 +2122,10 @@ body:has(#s-post.active) #hdr,body:has(#s-post.active) #tbar{display:none!import
 /* 꾸미기 화면에선 알림 글을 위쪽에(아래 버튼 줄을 가리지 않게 — 12-24 영상) */
 body:has(#stRoot.on) #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 66px)}
 #mkAddPop{z-index:450}
+
+/* 12-24 밤 점검: 입력칸이 줄어들지 않아 오른쪽 보내기·검색 버튼이 화면 밖으로 잘렸다(댓글 입력 줄·위치 고르기 검색창) */
+.cmt-input-row>input,.chat-input-row>input,.lp-search>input,.cmt-inp,.chat-inp{min-width:0}
+.lp-search>input{flex:1 1 auto}
+.lp-search>button{flex:0 0 46px;background:var(--primary)}   /* 보라는 세 곳에만 — 검색 버튼은 검정 */
+.home-mode-label .hp-tag{font-size:9.5px;padding:3px 5px}
+.ntf-ico-red{background:var(--primary)!important}   /* 12-24 밤 점검: 알림 아이콘도 색은 한 곳에만 — 빨강 대신 다른 알림과 같은 검정 */

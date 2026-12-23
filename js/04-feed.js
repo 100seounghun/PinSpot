@@ -570,7 +570,7 @@ function mkCard(p, opts){
   const showLoc=(nm,isPlace)=>{ if(!nm||!sub) return; const s=document.createElement('span'); s.className='pc-loc'; s.textContent=nm;
     // 같은 위치에 다른 글이 있으면 '· 글 n ›'을 붙이고, 누르면 그 위치의 장소 페이지(지도 + 같은 위치 글)로. 없으면 그냥 이름만.
     const n=_validLatLng(p.lat,p.lng)?_otherPostsHere(p):0;
-    if(n>0){ s.textContent=`${nm} · 글 ${n}`; s.classList.add('tap'); s.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, isPlace?null:nm+' 근처'); }; }
+    if(n>0){ s.textContent=`${nm} · 글 ${n}`; s.classList.add('tap'); s.onclick=(e)=>{ e.stopPropagation(); openPlacePage({name:isPlace?p.place:nm+' 근처', lat:p.lat, lng:p.lng, r:SPOT_BUB_M, spot:true}); }; }   // 글 n = 10m 안 글(지도 말풍선과 같게, 12-24)
     sub.insertBefore(s, sub.firstChild); };
   // 카드에는 위치를 쓰지 않는다(2026-12-15): 위치는 지도의 말풍선이 보여준다(지도 = 어디).
   //   지도가 없는 곳(글 상세)에서만 위치 줄을 보여준다.

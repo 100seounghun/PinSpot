@@ -87,6 +87,11 @@ let EVENTS = [
   {id:'ev4',title:'북촌 문화제',place:'북촌한옥마을',date:'6.7 – 8',emoji:'🏯',grad:'linear-gradient(135deg,#0EA5E9,#0284C7)',lat:37.5838,lng:126.9836,dday:35,
    desc:'600년 역사를 간직한 북촌한옥마을에서 열리는 전통 문화 행사입니다. 한복 체험, 전통 공예 전시, 국악 공연, 다도 체험 프로그램이 준비되어 있으며, 도심 속 한국 전통 문화를 깊이 체험할 수 있습니다.',url:'https://www.jongno.go.kr'},
 ];
+// 견본 축제 날짜는 오늘 기준으로 다시 만든다(12-24 밤 점검 — 'D-14 · 5.17 – 26'처럼 날짜와 D-day가 어긋났다)
+(function(){ const len={ev1:10,ev2:1,ev3:2,ev4:2}, t0=new Date(); t0.setHours(0,0,0,0);
+  const ymd=d=>''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'), md=d=>(d.getMonth()+1)+'.'+d.getDate();
+  EVENTS.forEach(e=>{ if(e.dday==null) return; const s=new Date(t0.getTime()+e.dday*864e5), n=len[e.id]||1, x=new Date(s.getTime()+(n-1)*864e5);
+    e.sd=ymd(s); e.ed=ymd(x); e.date=n>1?`${md(s)} – ${md(x)}`:md(s); }); })();
 // 데모 축제 원본(변하지 않는 전체 후보). rankEvents가 반경 필터로 EVENTS를 줄여도,
 // 반경을 다시 넓혔을 때 후보가 사라지지 않도록 항상 이 원본에서 다시 계산한다.
 const _EVENTS_DEMO = EVENTS.slice();

@@ -1060,7 +1060,7 @@ function _saveCheckin(lat,lng,place,placeId,cb){
   if(homeMapObj){ refreshHomeMapPins(); homeMapObj.panTo(kll(lat,lng)); }
   // 핀 작성 자격(최근 30일 체크인)에 방금 위치 반영
   if(typeof _updateSubBtn==='function' && document.getElementById('s-post').classList.contains('active')) _refreshPinEligibility();
-  toast('✓ '+(place?place+'에 ':'')+'체크인했어요!');
+  toast((place?place+'에 ':'')+'체크인했어요');
   if(typeof cb==='function') cb(lat,lng,place,placeId||null);
 }
 // 체크인 정보 말풍선 닫기(지도 이동/다른 탭 시)
@@ -1247,13 +1247,14 @@ let _homeFeedMode='posts';
 let _homeScope='nation';
 let _homeSub=null;    // null | {type:'hot'|'popular', g}
 function renderHomeFeedMode(){ /* (제거됨 — 전국/내주변 칩은 스펙에 없음) */ }
+function _subTagHtml(t){ const k=t==='hot'?'hot':t==='fest'?'fest':'pop'; return `<span class="hp-tag ${k}">${k==='hot'?'HOT':k==='fest'?'FESTIVAL':'POPULAR'}</span>`; }
 function _renderHomeModeLabel(){
   const lbl=document.getElementById('homeModeLabel'), ck=document.getElementById('homeCkBtn'), back=document.getElementById('homeBackBtn');
   if(!lbl||!ck||!back) return;
   if(_homeSub){
     const rg=_homeSub.type==='region';
-    const em=rg?'📍':(_homeSub.type==='hot'?'🔥':_homeSub.type==='fest'?'🎪':'⭐');
-    lbl.innerHTML=rg?`<span class="hml-em">${em}</span>${esc(_homeSub.g.name||'')}${_homeSub.g.cat?' '+esc(_homeSub.g.cat):''}`:`<span class="hml-em">${em}</span>${_homeSub.type==='hot'?'핫 플레이스':_homeSub.type==='fest'?'축제':'인기 명소'} · ${esc(_homeSub.g.name||'')}`;
+    // 이모지 대신 묶음과 같은 검정 딱지(HOT·POPULAR·FESTIVAL, 12-24 밤 점검 — 🔥⭐🎪 이모지는 쓰지 않는다)
+    lbl.innerHTML=rg?`${esc(_homeSub.g.name||'')}${_homeSub.g.cat?' '+esc(_homeSub.g.cat):''}`:`${_subTagHtml(_homeSub.type)}${esc(_homeSub.g.name||'')}`;
     lbl.style.display='inline-flex'; ck.style.display='none'; back.style.display='flex';
   } else {
     // SVG: 평소(◎ 내 주변 포함) 지도 좌상단은 항상 [체크인] 버튼. 라벨·뒤로가기는 핫플/명소 '더보기' 안에서만.

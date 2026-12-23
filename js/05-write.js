@@ -876,7 +876,7 @@ function doPost(){
 }
 function _doPostNow(){
   const txt=document.getElementById('pta').value.trim();
-  if(!txt&&!selImgs.length) return;
+  if(!txt&&!selImgs.length){ toast('글이나 사진을 넣어 주세요'); return; }   // 12-24 밤 점검: 빈 글에서 [게시]를 누르면 아무 반응이 없었다
   if(!LOC){toast('위치 정보가 필요합니다.');return;}
   if(_momentLocked()){ toast('모먼트는 먼저 체크인해야 올릴 수 있어요'); return; }
   // 핀도 체크인 없이 작성 가능. 체크인은 작성 조건이 아니라 '방문 인증' 배지의 근거(아래 here 판정).
@@ -922,7 +922,7 @@ function _doPostNow(){
   postLoc=null; postScope='spot';
   updateLocTxt();
   document.getElementById('subBtn').disabled=true;
-  toast(area?'동네 글이 등록됐어요! 📢 (반경 2km에 노출)':(postKind==='moment'?'모먼트가 등록됐어요! ⚡ (24시간 후 사라져요)':'핀이 등록됐어요! 📌'));
+  toast(area?'동네 글이 올라갔어요':(postKind==='moment'?'모먼트가 올라갔어요 · 24시간 뒤 사라져요':'핀이 올라갔어요'));
   _mkStep=1; _mkStepUI();
   // 단계마다 쌓인 뒤로가기 칸을 정리하고 홈으로(안 그러면 홈에서 뒤로가기가 헛돈다)
   _myNewPost={id:p.id, at:Date.now()};   // 홈 피드 맨 위에 방금 쓴 글

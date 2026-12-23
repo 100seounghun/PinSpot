@@ -190,9 +190,9 @@ function _seedDemoCheckins(now, H, add){
   let ck=S.g('checkins',[]).filter(c=>!c._demo);
   const mine=[{...LOC, place:null, h:0.6},{lat:37.4979,lng:127.0276,place:'강남역',h:26},{lat:37.5446,lng:127.0560,place:'성수동 카페거리',h:60},
     {lat:37.5133,lng:127.1001,place:'석촌호수',h:100},{lat:37.5563,lng:126.9236,place:'홍대입구역',h:180},{lat:37.5283,lng:126.9340,place:'여의도 한강공원',h:220}];
-  mine.forEach((c,i)=>ck.push({id:'cim_'+i, uid:(ME&&ME.id)||null, lat:c.lat, lng:c.lng, place:c.place, ts:now-Math.round(c.h*H), _demo:true}));
+  mine.forEach((c,i)=>ck.push({id:'cim_'+i, uid:(ME&&ME.id)||null, lat:c.lat, lng:c.lng, place:null, ts:now-Math.round(c.h*H), _demo:true}));   // 체크인은 장소 이름 없이(12-24)
   (add||[]).filter(p=>p._demo && p.here).forEach((p,i)=>{ if(i%2) return;
-    ck.push({id:'cio_'+i, uid:p.uid, lat:p.lat, lng:p.lng, place:p.place, ts:p.ts-10*60000, _demo:true}); });
+    ck.push({id:'cio_'+i, uid:p.uid, lat:p.lat, lng:p.lng, place:null, ts:p.ts-10*60000, _demo:true}); });
   S.s('checkins',ck);
 }
 

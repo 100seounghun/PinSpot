@@ -488,7 +488,7 @@ function renderProfSaved(tl){
         const st=_groupStats(g);
         const el=document.createElement('div'); el.className='sv-place'; el.dataset.svid=sp.id;
         el.innerHTML=`<div class="hp-sec-head">
-            <span class="hp-tag pop" style="color:var(--primary)">${IC_PM}</span>
+            <span class="pv-pm-ic" style="color:var(--primary);display:inline-flex;width:20px;height:20px;flex-shrink:0">${IC_PM}</span>
             <span class="hp-sec-name">${esc(sp.name)}<small>${sp.cat?esc(sp.cat):'핀마크한 곳'}</small></span>
             <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves+1)}</span></span>
             <button class="hp-more" aria-label="게시물 더보기" onclick="openSavedPlacePosts('${sp.id}')">${IC_MORE}</button>

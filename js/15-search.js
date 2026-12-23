@@ -340,8 +340,7 @@ function _srchSubUI(s){
   ['srchModeLabel','srchBackBtn'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
   if(!s) return;
   const bar=document.getElementById('srchBar'), top=(bar?bar.offsetTop+bar.offsetHeight:58)+8;
-  const em=s.type==='hot'?'🔥':s.type==='fest'?'🎪':'⭐', kind=s.type==='hot'?'핫 플레이스':s.type==='fest'?'축제':'인기 명소';
-  wrap.insertAdjacentHTML('beforeend',`<div class="home-mode-label" id="srchModeLabel" style="top:${top}px"><span class="hml-em">${em}</span>${kind} · ${esc(s.g.name||'')}</div><button class="home-back-btn" id="srchBackBtn" style="top:${top}px" onclick="history.back()" title="뒤로" aria-label="뒤로">‹</button>`);
+  wrap.insertAdjacentHTML('beforeend',`<div class="home-mode-label" id="srchModeLabel" style="top:${top}px">${_subTagHtml(s.type)}${esc(s.g.name||'')}</div><button class="home-back-btn" id="srchBackBtn" style="top:${top}px" onclick="history.back()" title="뒤로" aria-label="뒤로">‹</button>`);
 }
 let _srchSubG=null;   // 지역 피드 안에서 들어간 묶음(축제·명소·핫플) — 지도가 그 자리를 보여 주고, 위에 뒤로 줄
 function _srchEnterSub(type,key){

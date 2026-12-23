@@ -28,7 +28,7 @@ function renderMessages(){
       ${avHtml(c.id,c.name,c.col,'m')}
       <div class="dm-meta">
         <div class="dm-name">${esc(c.name)}</div>
-        <div class="dm-preview">${last?esc(last.txt.slice(0,40)):'대화를 시작해보세요 👋'}</div>
+        <div class="dm-preview">${last?esc(last.txt.slice(0,40)):'대화를 시작해 보세요'}</div>
       </div>
       ${last?`<div class="dm-time">${fmtTime(last.ts)}</div>`:''}
       ${(dm.unread||0)>0?'<div class="dm-unread"></div>':''}
@@ -80,8 +80,8 @@ function renderChat(){
   const dm=DMS.get(dmPartner.id);
   const wrap=document.getElementById('chatMsgs');
   if(!(dm.msgs||[]).length){
-    wrap.innerHTML=`<div class="empty"><div class="ei">💬</div>
-      <h4>${esc(dmPartner.name)}님께 메시지를 보내보세요!</h4></div>`;
+    wrap.innerHTML=`<div class="empty"><div class="ei"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${_LI['💬']}</svg></div>
+      <h4>${esc(dmPartner.name)}님께 메시지를 보내 보세요</h4><p>아래 칸에 쓰면 바로 보내져요</p></div>`;
     return;
   }
   wrap.innerHTML=dm.msgs.map(m=>{
