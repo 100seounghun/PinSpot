@@ -96,7 +96,7 @@ function addDemo(silent){
   const pop={name:'골목책방 다락', ...(_dJit(LOC.lat,LOC.lng,400))};
   ['책 읽다 보니 해가 졌어요. 2층 다락방 자리 너무 아늑해요 📚','주인분이 골라 주신 책 너무 좋았어요. 다음엔 독서모임도 가 보려고요','음료 시키면 책 한 권 무료로 빌려 읽을 수 있어요',
    '비 오는 날 오면 더 좋아요. 빗소리 들으면서 책 읽기','평일 낮엔 거의 전세 내고 있었어요 ㅋㅋ','작은 전시도 하고 있었어요. 동네 작가님 그림이래요']
-    .forEach((t,i)=>mk({id:'dpop_'+i, a:_DKEYS[(i*5+2)%12], k:'pin', h:30+i*110, im:i%3===2?0:(i%2?1:2), l:14+i*3, c:2+i%3, cat:'cafe', t, place:pop.name, ck:1, ..._dJit(pop.lat,pop.lng,40)}));
+    .forEach((t,i)=>mk({id:'dpop_'+i, a:_DKEYS[(i*5+2)%12], k:'pin', h:30+i*110, im:i%3===2?0:(i%2?1:2), l:14+i*3, c:2+i%3, cat:'cafe', t, place:pop.name, ck:1, ..._dJit(pop.lat,pop.lng,8)}));
 
   // ② 다른 동네 — 홍대는 최근 3일에 몰려 🔥, 을지로·성수·해운대·전주는 같은 장소에 쌓여 ⭐
   const CITY=[
@@ -130,7 +130,7 @@ function addDemo(silent){
   CITY.forEach((g,gi)=>g.list.forEach((d,i)=>{
     const h=g.recent ? (i%2? 6+i*9 : 0.3+i*0.8) : 30+((gi*7+i)*53)%600;
     const k=(d.k==='moment' && h>20) ? 'pin' : d.k;
-    mk(Object.assign({id:'dc'+gi+'_'+i, h, cat:d.cat||g.cat, place:g.place, ck:i%2===0}, d, {k}, _dJit(g.c[0],g.c[1], g.place?60:700)));
+    mk(Object.assign({id:'dc'+gi+'_'+i, h, cat:d.cat||g.cat, place:g.place, ck:i%2===0}, d, {k}, _dJit(g.c[0],g.c[1], g.place?8:700)));
   }));
   // 홍대는 '평소보다 늘어난 곳'이 되도록 2주 전 글 하나
   mk({id:'dc0_old', a:'d7', k:'pin', h:24*11, im:1, l:5, c:1, cat:'view', t:'홍대 벽화골목 산책', ..._dJit(37.5563,126.9236,500)});
@@ -269,7 +269,7 @@ function _addTour100Demos(){
   S.setPosts(keep.concat(out));
 }
 
-const DEMO_VER='v21';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v21: 12-24 명소 645곳으로 바뀜)
+const DEMO_VER='v22';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v21: 12-24 명소 645곳으로 바뀜, v22: 같은 장소 견본 글은 8m 안에 모음 — 지도 말풍선 +N이 10m 기준이라)
 const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
 
 function _demoMarkCard(p, i){
