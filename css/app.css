@@ -1937,3 +1937,15 @@ body.uprof-open .tbar{z-index:830}
 .map-bub:not(.tap){display:none}
 .map-bub{padding:5px 6px 5px 10px;gap:5px}
 .map-bub .mb-n{font-weight:700;color:var(--text)}
+/* 글쓰기 ② 사진(12-23 사용자): 위 [앨범에서][글 카드][카메라] 줄 없이 작은 [+] 하나 → 누르면 작은 메뉴. 아래는 늘 미리보기 칸 */
+#s-post .mk-ph-btns{display:none}
+#s-post .img-prev-wrap{margin-top:4px}
+#s-post .img-add{width:64px;height:64px;border-radius:10px;border:none;background:#F3F3F5;color:var(--text);display:flex;align-items:center;justify-content:center}
+#s-post .mk-ph-big{margin-top:12px}
+#s-post .mk-ph-big.empty{cursor:pointer;color:var(--text2)}
+#s-post .mk-ph-empty{display:flex;flex-direction:column;align-items:center;gap:8px}
+#s-post .mk-ph-empty small{font-size:13px}
+.mk-add-pop{position:fixed;z-index:3000;display:none;flex-direction:column;min-width:150px;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px}
+.mk-add-pop.on{display:flex}
+.mk-add-pop button{display:flex;align-items:center;gap:10px;border:none;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--text);padding:11px 12px;border-radius:10px;cursor:pointer;text-align:left}
+.mk-add-pop button:active{background:#F3F3F5}

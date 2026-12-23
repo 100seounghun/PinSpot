@@ -547,20 +547,45 @@ function _renderImgPreview(){
   const n=selImgs.length;
   if(_mkPhSel>=n) _mkPhSel=Math.max(0,n-1);
   if(big){
-    if(!n){ big.className='mk-ph-big empty'; big.style.aspectRatio=''; big.innerHTML=''; big.style.display='none'; }   // 사진이 없으면 큰 칸 없이 빈 [+] 네모만(12-23 사용자)
-    else { big.style.display=''; big.className='mk-ph-big'; big.style.aspectRatio=String(_postRatio||1);
+    if(!n){ big.className='mk-ph-big empty'; big.style.aspectRatio=String(_postRatio||1); big.style.display=''; big.onclick=e=>mkAddMenu(e.currentTarget); big.innerHTML=`<span class="mk-ph-empty"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><small>${postKind==='moment'?'사진이나 글 카드를 넣으면':'사진을 넣으면'} 여기서 크게 보여요</small></span>`; }   // 사진이 없을 땐 빈 미리보기 칸(누르면 넣기 메뉴) — 12-23 사용자: '밑에 빈 곳은 미리보기 창으로'
+    else { big.onclick=null; big.style.display=''; big.className='mk-ph-big'; big.style.aspectRatio=String(_postRatio||1);
       big.innerHTML=`<img src="${selImgs[_mkPhSel]}" alt=""><span class="mk-ph-no">${_mkPhSel+1} / ${n}</span>${_mkSticker&&_mkPhSel===0?`<span class="mk-stk">${_mkStkPin}${esc(_mkStickerText())}</span>`:''}<button class="mk-stk-tg${_mkSticker?' on':''}" onclick="mkStickerToggle()">${_mkSticker?'스티커 빼기':'장소·시간 스티커'}</button><button class="mk-ph-edit" onclick="recropAt(${_mkPhSel})">편집</button><button class="mk-ph-rm" onclick="rmImgAt(${_mkPhSel})" aria-label="이 사진 빼기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`; }
   }
   // 작은 네모 줄: 고른 사진·글 카드 + 빈 [+] 네모(누르면 앨범). 처음엔 빈 [+] 네모 4칸(12-23 사용자: '사진을 골라 주세요' 대신)
   wrap.style.display='flex';
   const thumbs=selImgs.map((src,i)=>`<div class="img-thumb${i===_mkPhSel?' on':''}" data-i="${i}"><img src="${src}" alt="" draggable="false"><span class="img-no">${i+1}</span></div>`).join('');
-  const plus=`<button class="img-add" onclick="document.getElementById('fileIn').click()" aria-label="사진 넣기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`;
-  const nAdd=n>=MAX_IMGS?0:Math.max(1, 4-n);
+  const plus=`<button class="img-add" onclick="mkAddMenu(this)" aria-label="사진·글 카드 넣기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`;
+  const nAdd=n>=MAX_IMGS?0:1;   // [+]는 하나만, 사진 뒤에 붙고 줄은 옆으로 밀어 본다(12-23 사용자)
   wrap.innerHTML=thumbs+plus.repeat(nAdd);
   _mkThumbDragInit(wrap);
   const note=document.getElementById('mkPhNote'); if(note) note.textContent = n ? `${n} / ${MAX_IMGS}장 · 작은 사진을 꾹 눌러 끌면 순서가 바뀌어요` : `최대 ${MAX_IMGS}장 · 사진 없이 올려도 돼요`;
   _mkStepUI();
 }
+// [+]를 누르면 그 자리에 작은 메뉴: [앨범에서][글 카드(모먼트만)][카메라] (12-23 사용자: 위 버튼 줄 대신)
+function mkAddMenu(anchor){
+  let m=document.getElementById('mkAddPop');
+  if(!m){ m=document.createElement('div'); m.id='mkAddPop'; m.className='mk-add-pop'; document.body.appendChild(m);
+    document.addEventListener('pointerdown',e=>{ const mm=document.getElementById('mkAddPop'); if(mm&&mm.classList.contains('on')&&!mm.contains(e.target)&&!e.target.closest('.img-add,.mk-ph-big.empty')) mm.classList.remove('on'); },true); }
+  if(m.classList.contains('on')){ m.classList.remove('on'); return; }
+  const ic=(d)=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const go=(f)=>`onclick="document.getElementById('mkAddPop').classList.remove('on');${f}"`;
+  m.innerHTML=`<button ${go("document.getElementById('fileIn').click()")}>${ic('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8.5"/>')}앨범에서</button>`
+   +(postKind==='moment'?`<button ${go("openTextCard()")}>${ic('<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 9h8M12 9v7"/>')}글 카드</button>`:'')
+   +`<button ${go("document.getElementById('fileCam').click()")}>${ic('<path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4Z"/><circle cx="12" cy="13.2" r="3.4"/>')}카메라</button>`;
+  const r=anchor.getBoundingClientRect(); m.classList.add('on');
+  const mw=m.offsetWidth, mh=m.offsetHeight, vw=window.innerWidth, vh=window.innerHeight;
+  let left=Math.min(Math.max(8, r.left), vw-mw-8), top=r.bottom+6;
+  if(anchor.classList.contains('mk-ph-big')){ left=(vw-mw)/2; top=r.top+r.height/2-mh/2; }
+  else if(top+mh>vh-80) top=r.top-mh-6;
+  m.style.left=left+'px'; m.style.top=top+'px';
+}
+// 큰 미리보기를 옆으로 밀면 이전·다음 사진(12-23 사용자: '스와이프되도록')
+(function(){ let sx=null, sy=0;
+  document.addEventListener('touchstart',e=>{ const b=e.target.closest&&e.target.closest('#mkPhBig'); if(!b||b.classList.contains('empty')||e.touches.length>1){ sx=null; return; } sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+  document.addEventListener('touchend',e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null;
+    if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy)*1.3) return; const n=selImgs.length; if(n<2) return;
+    const k=Math.max(0,Math.min(n-1,_mkPhSel+(dx<0?1:-1))); if(k!==_mkPhSel){ _mkPhSel=k; _renderImgPreview(); const th=document.querySelector('#imgPrevWrap .img-thumb.on'); if(th) th.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'}); } },{passive:true});
+})();
 // 작은 사진 줄: 짧게 누르면 고르기, 꾹(0.25초) 누른 채 끌면 순서 바꾸기
 function _mkThumbDragInit(wrap){
   wrap.querySelectorAll('.img-thumb').forEach(el=>{
