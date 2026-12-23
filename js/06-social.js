@@ -635,7 +635,7 @@ function _heroGoCss(){
   const st=document.createElement('style'); st.id='heroGoCss';
   st.textContent='.hfh-go{flex:0 0 22%;min-width:0;height:100%;scroll-snap-align:end;display:flex;align-items:center;justify-content:center;background:#111;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:1.35}'
     +'.hp-cards>.hfh-go{flex:0 0 22%;align-self:stretch;height:auto}.hp-slide{position:relative}'
-    +'.hp-hero-slide .hp-dots.fh{position:absolute;left:0;right:0;bottom:8px;margin:0;z-index:2}.hp-cards .hfh-sc{overscroll-behavior-x:contain}'
+    +'.hp-hero-slide .hp-fest-hero{position:relative}.hp-hero-slide .hp-dots.fh{position:absolute;left:0;right:0;bottom:10px;margin:0;z-index:2;pointer-events:none}.hp-hero-slide .hp-dots.fh .hpd{background:rgba(255,255,255,.5)}.hp-hero-slide .hp-dots.fh .hpd.on{background:#fff}.hp-cards .hfh-sc{overscroll-behavior-x:contain}'
     +'.hfh-go-btn{border:1.5px solid rgba(255,255,255,.85);background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:700;line-height:1.35;border-radius:12px;padding:8px 8px;cursor:pointer}'
     +'.hfh-next{position:absolute;right:8px;top:42%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:26px;text-align:center;font-weight:700;pointer-events:none;z-index:2}';
   document.head.appendChild(st);
@@ -644,9 +644,10 @@ function _festHeroDots(el){
   const hero=el.closest ? el.closest('.hp-fest-hero') : null, sec=hero&&hero.closest('.hp-sec'); if(!sec) return;
   const sc=hero.querySelector('.hfh-sc'), n=sc?sc.querySelectorAll('.hfh-sl').length:0;
   if(sc && sc._go) _heroGoMark(sc);
+  _heroGoCss();
   let dots=sec.querySelector('.hp-dots.fh');
   if(n<2){ if(dots) dots.remove(); return; }
-  if(!dots){ dots=document.createElement('div'); dots.className='hp-dots fh'; hero.insertAdjacentElement('afterend',dots); }
+  if(!dots){ dots=document.createElement('div'); dots.className='hp-dots fh'; if(hero.closest('.hp-hero-slide')) hero.appendChild(dots); else hero.insertAdjacentElement('afterend',dots); }
   dots.innerHTML=Array.from({length:n},(_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
   _festHeroScroll(sc);
 }
