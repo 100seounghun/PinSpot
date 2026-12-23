@@ -2033,3 +2033,8 @@ body.uprof-open .tbar{z-index:830}
 #mo-tcard.typing-on #tcList{overflow:visible!important}
 /* 카드가 여러 장이면 위쪽 카드가 칸 밖(위)으로 밀려 잘리고 올려 볼 수도 없던 것 → 넘치면 위에서부터 */
 #tcList{justify-content:safe center}
+/* 글쓰기(만들기) 화면에선 위 로고 줄·아래 탭 줄을 뺀다(12-24 사용자) — 화면 전체를 글쓰기에 */
+body:has(#s-post.active) #hdr,body:has(#s-post.active) #tbar{display:none!important}
+#s-post.active{padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
+/* 닫혀 있는 옛 축제 창(#evtDetail)의 그림자가 화면 맨 아래에 회색으로 비쳤다(탭 줄을 뺀 글쓰기 화면에서 보임) */
+#evtDetail:not(.open){box-shadow:none;visibility:hidden}
