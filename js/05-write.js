@@ -936,7 +936,7 @@ function _doPostNow(){
 // 삼성 인터넷: 사진 고르기 창에 '갤러리'가 안 나오던 고장(12-21 사용자). 여러 장 고르기(multiple)를 켜면
 //  삼성 갤러리 앱이 그 방식을 지원하지 않아 목록에서 빠진다(삼성 개발자 포럼에 알려진 문제). 삼성 인터넷에서만 한 장씩 고르게 해 갤러리가 나오게 한다 —
 //  더 넣을 땐 작은 사진 줄의 [+]. 크롬은 여러 장 고르기 그대로(안드로이드 사진 고르기 창이 갤러리처럼 나옴).
-(function(){ try{ if(/SamsungBrowser/i.test(navigator.userAgent)){ const f=document.getElementById('fileIn'); if(f) f.removeAttribute('multiple'); } }catch(e){} })();
+// (12-24) 삼성 인터넷은 어차피 고르기 창에 '갤러리'가 안 나온다(12-22 삼성 답변) — 그래서 한 장씩 막던 것을 풀고 여러 장 고르기를 다시 켠다('파일' 앱에서 길게 눌러 여러 장).
 
 
 // ═══════════════════════════════════════════════
@@ -1516,3 +1516,24 @@ function _tcPinApply(textBottom){
   const over=r.top+(textBottom||r.height/2)-lim;
   if(over>0) cd.style.transform=`translateY(${(-over).toFixed(1)}px)`;
 }
+
+// ── 사진 편집은 한 칸씩 차례로(12-24 사용자): 글 → 자르기 → 필터 → 보정, 오른쪽 위 [다음]으로 넘어가고 마지막 칸에서 [완료] ──
+//  아래 칸 이름을 눌러 바로 가도 된다. 새 사진을 열 때마다 [글]부터.
+const _CROP_STEPS=['text','crop','filter','adjust'];
+let _cropStepNew=false;
+function _cropStepI(){ const i=_CROP_STEPS.indexOf(_cropTabNow); return i<0?0:i; }
+_startCropQueue=(function(f){ return function(list){ _cropStepNew=true; return f(list); }; })(_startCropQueue);
+recropAt=(function(f){ return function(i){ _cropStepNew=true; return f(i); }; })(recropAt);
+_updateCropLabel=(function(f){ return function(){
+  if(_cropStepNew){ _cropStepNew=false; setTimeout(()=>cropTab('text'),0); }
+  f();
+  const btn=document.getElementById('cropNextBtn'); if(btn && !_ovEdit && _cropStepI()<_CROP_STEPS.length-1) btn.textContent='다음';
+}; })(_updateCropLabel);
+cropTab=(function(f){ return function(t){ f(t); if(!_ovEdit) _updateCropLabel(); }; })(cropTab);
+cropHeadBtn=function(){
+  if(_ovEdit){ _cropOvSetEdit(false); return; }
+  const i=_cropStepI();
+  if(i<_CROP_STEPS.length-1){ cropTab(_CROP_STEPS[i+1]); return; }
+  if(_cropQueue.length) _cropStepNew=true;
+  cropConfirm();
+};
