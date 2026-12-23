@@ -1537,3 +1537,19 @@ cropHeadBtn=function(){
   if(_cropQueue.length) _cropStepNew=true;
   cropConfirm();
 };
+// 쓰는 동안 카드가 위아래로 튀던 고장(12-24 사용자 영상): 카드에 움직임 효과(transition)가 있어 자리를 잴 때마다
+//  움직이는 도중 값을 읽어 매번 다른 곳으로 옮겼고, 키보드 위 추천 단어 줄이 생겼다 사라져도 다시 재지 않았다.
+//  → 쓰는 동안엔 움직임 효과를 끄고(css), 키보드 높이가 바뀔 때마다 다시 잰다.
+function _tcPinApply(textBottom){
+  const cd=document.getElementById('tcCard'); if(!cd) return;
+  cd.style.transform=''; if(!_tc.edit) return;
+  const dock=document.querySelector('#mo-tcard .tc-dock'); if(!dock) return;
+  void cd.offsetHeight;
+  const lim=dock.getBoundingClientRect().top-12, r=cd.getBoundingClientRect();
+  const over=r.top+(textBottom!=null?textBottom:r.height/2)-lim;
+  if(over>0) cd.style.transform=`translateY(${(-Math.round(over))}px)`;
+}
+(function(){ const vv=window.visualViewport; if(!vv) return;
+  let raf=0; const re=()=>{ if(!(_tc&&_tc.edit)) return; cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>_tcPaint()); };
+  vv.addEventListener('resize',re); vv.addEventListener('scroll',re);
+})();
