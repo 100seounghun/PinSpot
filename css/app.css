@@ -2114,8 +2114,9 @@ body:has(#s-post.active) #hdr,body:has(#s-post.active) #tbar{display:none!import
 #stRoot .st-box.st-snv .st-gv,#stRoot .st-box.st-snh .st-gh{display:block}
 #stRoot .st-trash{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);transform:translateX(-50%);width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.7);display:none;align-items:center;justify-content:center;color:#fff;z-index:6;transition:transform .12s,background .12s}
 #stRoot.dragging .st-trash{display:flex}#stRoot .st-trash.hot{background:#E5484D;transform:translateX(-50%) scale(1.25)}
-#stRoot .st-stk{position:absolute;left:10px;bottom:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);color:#111;font-weight:700;font-size:13px;padding:7px 11px;border-radius:16px;max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
-#stRoot .st-stk svg{width:10px;height:13px;flex:0 0 auto}
+/* 스티커: 글처럼 끌어 옮김(12-24). 크기는 글자 크기(em)에 맞춰 사진 폭을 따라간다 — 올릴 때 그려 넣는 것과 같은 비율 */
+#stRoot .st-stk{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:.46em;background:rgba(255,255,255,.94);color:#111;font-weight:700;font-size:13px;line-height:1;padding:.54em .85em;border-radius:99px;white-space:nowrap;touch-action:none;cursor:grab}
+#stRoot .st-stk svg{width:.77em;height:1em;flex:0 0 auto;pointer-events:none}
 #stTa{position:absolute;z-index:5;background:transparent;border:none;outline:none;resize:none;overflow:hidden;padding:0;margin:0;color:transparent;-webkit-text-fill-color:transparent;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:800;white-space:pre-wrap;word-break:keep-all}
 #stTa::placeholder{color:var(--ph,rgba(255,255,255,.7));-webkit-text-fill-color:var(--ph,rgba(255,255,255,.7));text-shadow:var(--phs,none)}
 /* 꾸미기 화면에선 알림 글을 위쪽에(아래 버튼 줄을 가리지 않게 — 12-24 영상) */

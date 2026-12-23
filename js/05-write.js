@@ -786,7 +786,7 @@ function mkPreview(){
   if(_mkStickerOn()) _mkStickerMake(go); else go();
 }
 // ── 장소·시간 스티커(12-21 사용자 결정, 틱톡 참고): 첫 사진 왼쪽 아래에 '장소 · 시각' 작은 딱지. 켜면 올릴 때 사진에 그려 넣는다 ──
-let _mkSticker=false, _mkStickerPrev=null;
+let _mkSticker=false, _mkStickerPrev=null, _mkStickerPos=null;   // _mkStickerPos = 끌어 옮긴 자리(딱지 가운데, 사진 폭·높이에 대한 비율). null이면 왼쪽 아래
 function _mkStickerOn(){ return _mkSticker && selImgs.length>0; }
 function _mkStickerText(){
   const where=(postLoc&&postLoc.name)||((document.getElementById('locTxt')||{}).textContent||'').replace(/\s*근처$/,'')||'여기';
@@ -804,7 +804,8 @@ function _mkStickerMake(cb){
     const k=W/360, fs=Math.round(13*k), padX=Math.round(11*k), padY=Math.round(7*k), pinW=Math.round(10*k);
     c.font=`700 ${fs}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
     const t=_mkStickerText(), tw=c.measureText(t).width, bw=padX*2+pinW+Math.round(6*k)+tw, bh=fs+padY*2;
-    const x=Math.round(12*k), y=H-bh-Math.round(12*k), r=bh/2;
+    const mg=Math.round(4*k), P=_mkStickerPos, r=bh/2;
+    const x=P?Math.round(Math.max(mg,Math.min(W-bw-mg,P.x*W-bw/2))):Math.round(12*k), y=P?Math.round(Math.max(mg,Math.min(H-bh-mg,P.y*H-bh/2))):H-bh-Math.round(12*k);
     c.fillStyle='rgba(255,255,255,.94)'; c.beginPath();
     c.moveTo(x+r,y); c.lineTo(x+bw-r,y); c.arc(x+bw-r,y+r,r,-Math.PI/2,Math.PI/2); c.lineTo(x+r,y+bh); c.arc(x+r,y+r,r,Math.PI/2,Math.PI*1.5); c.fill();
     const px=x+padX, py=y+padY, ph=fs;   // 작은 핀 그림(지도 핀과 같은 보라)
