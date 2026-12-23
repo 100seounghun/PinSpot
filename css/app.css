@@ -1966,3 +1966,7 @@ body.uprof-open .tbar{z-index:830}
 .txt-enter .te-mid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 18px 12px}
 .txt-enter textarea{width:100%;max-width:420px;border:none;outline:none;background:transparent;resize:none;font-family:inherit;font-weight:800;font-size:28px;line-height:1.3;padding:0;overflow-y:auto}
 .txt-enter textarea::placeholder{color:currentColor;opacity:.45}
+
+/* 지도 위 [내 체크인][핀마크] 켜짐 = 검정으로 꽉 찬 그림, 꺼짐 = 회색 선 그림(12-23 사용자: 켜짐·꺼짐이 안 보인다) */
+.mo-rb.on .ic-pm .ck-c{stroke:#fff}
+.mo-rb:not(.set):not(.on){background:#F1F1F4}

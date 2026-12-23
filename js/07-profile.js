@@ -367,7 +367,7 @@ function _drawMyMarks(mapObj, arr, o){
     .forEach(p=>put(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,mapObj,0.5,0.5,2),p.lat,p.lng));
 }
 function _myBookmarkPosts(){ const vis=S.visiblePosts(); return savedPosts().map(x=>vis.find(p=>p.id===x.pid)).filter(p=>p&&!(p.kind==='moment'&&(Date.now()-p.ts)>DAY)); }
-const IC_CKPIN='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12.2a7 7 0 1 0-14 0C5 15.7 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 9.9l2.3 2.3 4.1-4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IC_CKPIN='<svg class="ic-pm" viewBox="0 0 24 24" aria-hidden="true"><path class="pm-h" d="M12 22s7-6.3 7-12.2a7 7 0 1 0-14 0C5 15.7 12 22 12 22Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="ck-c" d="M8.8 9.9l2.3 2.3 4.1-4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const IC_SLIDERS='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>';
 // 점 세 개를 누르면: 같은 줄 왼쪽으로 동그란 버튼이 펼쳐진다 — [내 체크인][핀마크][북마크]는 누를 때마다 켜짐(보라)/꺼짐(회색), 맨 왼쪽 [지도 설정]은 반경·스케일 창.
 function toggleMapOpt(which){
@@ -432,6 +432,8 @@ function _renderMapOpt(){
 }
 function setMapShow(k){
   _mapShow[k]=_mapShow[k]===false; S.s('mapShow',_mapShow); _renderMapOptRow();
+  // 켜고 끈 것을 글로도 알려 준다(12-23 사용자: '저장 켜짐·꺼짐을 모르겠다')
+  toast(({checkins:'내 체크인을',saved:'핀마크한 곳을',bookmarks:'북마크를'}[k]||'')+(_mapShow[k]!==false?' 지도에 보여요':' 지도에서 숨겼어요'));
   try{ refreshHomeMapPins(true); }catch(e){}
   try{ _srchDrawMyMarks(); }catch(e){}
   try{ _placeDrawMyMarks(); }catch(e){}
