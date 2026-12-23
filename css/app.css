@@ -1932,3 +1932,8 @@ body.uprof-open .tbar{z-index:830}
 .loc-logo{display:flex;align-items:center;gap:11px;margin-bottom:30px}
 .loc-logo .lp-pin{height:50px;width:auto;display:block}
 .loc-logo .lp-wm{height:44px;width:auto;display:block}
+/* 홈 지도 핀 위 말풍선: 장소 이름은 빼고 같은 곳 다른 글 수(+N)와 사진만 (12-23 사용자). 다른 글이 없으면 말풍선 없음 */
+.map-bub b{display:none}
+.map-bub:not(.tap){display:none}
+.map-bub{padding:5px 6px 5px 10px;gap:5px}
+.map-bub .mb-n{font-weight:700;color:var(--text)}
