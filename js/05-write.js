@@ -1334,7 +1334,7 @@ function cropHeadBtn(){ if(_ovEdit){ _cropOvSetEdit(false); return; } cropConfir
     e.stopImmediatePropagation(); e.preventDefault();
     pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const ov=_cropOv(), s=_cropState;
-    if(pts.size===1) st={mode:'tap', x0:e.clientX, y0:e.clientY, tx:ov.x, ty:ov.y, w:s.fw, h:s.fh};
+    if(pts.size===1){ const fr=document.getElementById('cropFrame').getBoundingClientRect(); st={mode:'tap', x0:e.clientX, y0:e.clientY, tx:ov.x, ty:ov.y, w:fr.width||s.fw, h:fr.height||s.fh}; }
     else if(pts.size===2){ const a=[...pts.values()]; st={mode:'pinch', d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, k0:ov.k}; }
   },true);
   document.addEventListener('pointermove',e=>{
@@ -1583,3 +1583,39 @@ function _snapEnd(e){
   const tr=document.getElementById('snapTrash'); if(tr){ tr.classList.remove('on','hot'); }
   return hit;
 }
+
+// ── 글 쓰는 동안(키보드가 떠 있을 때): 카드·사진을 키보드 위 보이는 곳에 딱 맞게 줄여 전체 모양을 보며 쓴다(12-24 사용자) ──
+//  키보드는 글 쓰려고 뜨는 것 → 쓰는 동안엔 크기·정렬·색 줄을 감추고, 키보드를 내리면(완료) 아래에 그 줄이 나온다.
+function _fitAboveKb(el, head){
+  if(!el) return;
+  el.style.transition='none'; el.style.transform=''; el.style.transformOrigin='top left';
+  const r=el.getBoundingClientRect(), vv=window.visualViewport;
+  const top=(head?head.getBoundingClientRect().bottom:0)+10;
+  const bottom=(vv?vv.offsetTop+vv.height:window.innerHeight)-10;
+  const W=document.documentElement.clientWidth;
+  const aw=W-24, ah=Math.max(60,bottom-top);
+  const k=Math.min(1, aw/r.width, ah/r.height);
+  const tx=(W/2 - r.width*k/2) - r.left, ty=top + (ah - r.height*k)/2 - r.top;
+  el.style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${k.toFixed(4)})`;
+}
+function _tcPinApply(){
+  const cd=document.getElementById('tcCard'); if(!cd) return;
+  if(!_tc.edit){ cd.style.transform=''; cd.style.transformOrigin=''; return; }
+  _fitAboveKb(cd, document.querySelector('#mo-tcard .crop-head'));
+}
+_cropOvFit=(function(prev){ return function(){
+  const f=document.getElementById('cropFrame'); if(!f) return;
+  if(_ovEdit){ _fitAboveKb(f, document.querySelector('#mo-crop .crop-head')); return; }
+  f.style.transformOrigin='center center'; prev();
+}; })(_cropOvFit);
+_cropOvSetEdit=(function(prev){ return function(on){ prev(on); setTimeout(_cropOvFit,0); [150,350,700].forEach(t=>setTimeout(_cropOvFit,t)); }; })(_cropOvSetEdit);
+(function(){ const vv=window.visualViewport; if(!vv) return;
+  let raf=0; const re=()=>{ if(!_ovEdit) return; cancelAnimationFrame(raf); raf=requestAnimationFrame(_cropOvFit); };
+  vv.addEventListener('resize',re); vv.addEventListener('scroll',re);
+})();
+// 사진 편집 칸 차례: 자르기 → 글 → 필터 → 보정(12-24 사용자: '자르기 다음 글자 쓰기')
+_CROP_STEPS.splice(0,_CROP_STEPS.length,'crop','text','filter','adjust');
+_updateCropLabel=(function(f){ return function(){
+  if(_cropStepNew){ _cropStepNew=false; setTimeout(()=>cropTab('crop'),0); }
+  f();
+}; })(_updateCropLabel);

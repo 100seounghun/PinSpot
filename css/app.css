@@ -2019,3 +2019,12 @@ body.uprof-open .tbar{z-index:830}
 #snapTrash{position:fixed;left:50%;bottom:calc(var(--kb,0px) + 120px);width:52px;height:52px;margin-left:-26px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.7);color:#fff;display:none;align-items:center;justify-content:center;z-index:6000;pointer-events:none;transition:transform .12s}
 #snapTrash.on{display:flex}
 #snapTrash.hot{transform:scale(1.25);background:#E5484D;border-color:#E5484D}
+/* (12-24 사용자) 쓰는 동안엔 크기·색 줄을 감추고 카드·사진을 키보드 위에 딱 맞게, 다 쓰면(키보드 내려감) 그 줄이 아래에 */
+#mo-tcard.typing-on .tc-dock,#mo-crop.typing-on #cropPanelText .tc-dock{display:none!important}
+#mo-tcard:not(.typing-on) .tc-dock,#mo-crop:not(.typing-on) #cropPanelText .tc-dock{display:block;position:static}
+#mo-crop.typing-on .crop-frame{transition:none!important}
+/* 쓰는 동안 줄여 맞춘 사진·카드가 칸 밖으로 잘리지 않게, 아래 칸들 위에 그려지게 */
+#mo-crop.typing-on .crop-stage,#mo-tcard.typing-on .tc-stage{overflow:visible!important;position:relative;z-index:30}
+#mo-crop.typing-on .crop-modal,#mo-tcard.typing-on .tc-modal{overflow:visible}
+#mo-crop.typing-on .crop-frame{overflow:hidden!important}
+#mo-crop.typing-on .crop-head,#mo-tcard.typing-on .crop-head{position:relative;z-index:40}
