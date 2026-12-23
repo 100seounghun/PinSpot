@@ -1167,13 +1167,14 @@ function _tcPaint(){
     }
     const dx=e.clientX-st.x0, dy=e.clientY-st.y0;
     if(st.mode==='tap' && Math.hypot(dx,dy)>6 && _tc.txt.trim()) st.mode='drag';
-    if(st.mode==='drag'){ _tc.x=Math.max(0,Math.min(1, st.tx+dx/st.w)); _tc.y=Math.max(0,Math.min(1, st.ty+dy/st.h)); _tcPaint(); }
+    if(st.mode==='drag'){ const q=_snapMove('tc', st.tx+dx/st.w, st.ty+dy/st.h, e); _tc.x=q.x; _tc.y=q.y; _tcPaint(); }
   });
   const up=e=>{
     if(!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
     if(!st) return;
     if(pts.size===0){
       if(st.mode==='tap') _tcSetEdit(true);
+      if(st.mode==='drag' && _snapEnd(e)){ _tc.txt=''; const ta=document.getElementById('tcTxt'); if(ta) ta.value=''; _tcPaint(); }
       if(st.mode==='drag'||st.mode==='pinch'){ _tc.x=Math.max(0,Math.min(1,_tc.x)); }   // 놓은 자리 그대로
       st=null;
     }
@@ -1343,10 +1344,11 @@ function cropHeadBtn(){ if(_ovEdit){ _cropOvSetEdit(false); return; } cropConfir
     if(st.mode==='pinch' && pts.size>=2){ const a=[...pts.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1; ov.k=Math.max(0.4,Math.min(2.6, st.k0*d/st.d0)); _cropOvPaint(); return; }
     const dx=e.clientX-st.x0, dy=e.clientY-st.y0;
     if(st.mode==='tap' && Math.hypot(dx,dy)>6 && (ov.t||'').trim()) st.mode='drag';
-    if(st.mode==='drag'){ ov.x=Math.max(0,Math.min(1, st.tx+dx/st.w)); ov.y=Math.max(0,Math.min(1, st.ty+dy/st.h)); _cropOvPaint(); }
+    if(st.mode==='drag'){ const q=_snapMove('ov', st.tx+dx/st.w, st.ty+dy/st.h, e); ov.x=q.x; ov.y=q.y; _cropOvPaint(); }
   },true);
   const up=e=>{
     if(!pts.has(e.pointerId)) return; pts.delete(e.pointerId); e.stopImmediatePropagation();
+    if(st && pts.size===0 && st.mode==='drag' && _snapEnd(e)){ const o=_cropOv(); if(o){ o.t=''; const ta=document.getElementById('cropOvTa'); if(ta) ta.value=''; if(_ovEdit) _cropOvSetEdit(false); _cropOvPaint(); } st=null; return; }
     if(st && pts.size===0){ if(st.mode==='tap' && !_ovEdit) _cropOvSetEdit(true); else if(_ovEdit){ const ta=document.getElementById('cropOvTa'); if(ta) ta.focus(); } st=null; }
   };
   document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true);
@@ -1553,3 +1555,31 @@ function _tcPinApply(textBottom){
   let raf=0; const re=()=>{ if(!(_tc&&_tc.edit)) return; cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>_tcPaint()); };
   vv.addEventListener('resize',re); vv.addEventListener('scroll',re);
 })();
+
+// ── 글 끌 때 가운데 안내선 + 휴지통(12-24 사용자: '수직·수평선이 안 보인다' — 인스타처럼) ──
+//  끌어서 가운데(가로·세로) 가까이 오면 딱 붙고 선이 보인다. 끄는 동안 아래 가운데에 휴지통이 뜨고, 거기 놓으면 글이 지워진다.
+const _SNAP=0.035;
+function _snapBox(kind){ return document.getElementById(kind==='tc'?'tcCard':'cropFrame'); }
+function _snapEls(kind){
+  const box=_snapBox(kind); if(!box) return {};
+  let v=box.querySelector(':scope > .snap-v'), h=box.querySelector(':scope > .snap-h');
+  if(!v){ v=document.createElement('i'); v.className='snap-v'; box.appendChild(v); h=document.createElement('i'); h.className='snap-h'; box.appendChild(h); }
+  let tr=document.getElementById('snapTrash');
+  if(!tr){ tr=document.createElement('div'); tr.id='snapTrash'; tr.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>'; document.body.appendChild(tr); }
+  return {v,h,tr};
+}
+function _snapMove(kind, x, y, e){
+  x=Math.max(0,Math.min(1,x)); y=Math.max(0,Math.min(1,y));
+  const el=_snapEls(kind), sv=Math.abs(x-0.5)<_SNAP, sh=Math.abs(y-0.5)<_SNAP;
+  if(sv) x=0.5; if(sh) y=0.5;
+  if(el.v){ el.v.classList.toggle('on',sv); el.h.classList.toggle('on',sh); }
+  if(el.tr){ el.tr.classList.add('on'); el.tr.classList.toggle('hot', _snapOnTrash(e)); }
+  return {x,y};
+}
+function _snapOnTrash(e){ const tr=document.getElementById('snapTrash'); if(!tr||!e) return false; const r=tr.getBoundingClientRect(); return Math.hypot(e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2))<48; }
+function _snapEnd(e){
+  const hit=_snapOnTrash(e);
+  document.querySelectorAll('.snap-v.on,.snap-h.on').forEach(x=>x.classList.remove('on'));
+  const tr=document.getElementById('snapTrash'); if(tr){ tr.classList.remove('on','hot'); }
+  return hit;
+}

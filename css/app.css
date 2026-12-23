@@ -2011,3 +2011,11 @@ body.uprof-open .tbar{z-index:830}
 #mo-tcard:not(.typing-on) .tc-dock,#mo-crop:not(.typing-on) #cropPanelText .tc-dock{display:none}
 /* 쓰는 동안 카드 움직임 효과 끔(12-24 고장 수정 — 위아래로 튀었다) */
 #mo-tcard.typing-on .tc-card{transition:none!important}
+/* 글 끌 때 가운데 안내선·휴지통(12-24 사용자) */
+.snap-v,.snap-h{position:absolute;pointer-events:none;z-index:6;display:none;background:#FFD43B;box-shadow:0 0 0 .5px rgba(0,0,0,.25)}
+.snap-v{left:50%;top:0;bottom:0;width:1.5px;margin-left:-.75px}
+.snap-h{top:50%;left:0;right:0;height:1.5px;margin-top:-.75px}
+.snap-v.on,.snap-h.on{display:block}
+#snapTrash{position:fixed;left:50%;bottom:calc(var(--kb,0px) + 120px);width:52px;height:52px;margin-left:-26px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.7);color:#fff;display:none;align-items:center;justify-content:center;z-index:6000;pointer-events:none;transition:transform .12s}
+#snapTrash.on{display:flex}
+#snapTrash.hot{transform:scale(1.25);background:#E5484D;border-color:#E5484D}
