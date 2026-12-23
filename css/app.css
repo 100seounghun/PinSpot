@@ -1918,3 +1918,6 @@ body.uprof-open .tbar{z-index:830}
 .hdr-logo .logo-mark{width:auto;height:auto}
 .hdr-logo .wm-svg{height:31px;width:auto;display:block}
 .hdr-logo #hdrTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 머리 로고 — 앞 보라 핀(꽉 채움+흰 점 셋) + 글자 로고 (12-23 사용자 결정 F2) */
+.hdr-logo .logo-mark{display:flex;align-items:center;gap:5px}
+.hdr-logo .lg-pin{height:29px;width:auto;display:block;flex-shrink:0}
