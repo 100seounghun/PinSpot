@@ -95,12 +95,34 @@ const grp=()=>{ if(gk!=='ALL') return groups.find(g=>g.key===gk)||groups[0];
 const gOf=id=>idG[id]||grp();
 async function loadCatNames(){ if(Object.keys(catNames).length) return;
   try{(await get('lclsSystmCode2',{numOfRows:'600',lclsSystmListYn:'Y'})).forEach(i=>{catNames[i.lclsSystm3Cd]=i.lclsSystm2Nm+' · '+i.lclsSystm3Nm});LS.s('catNames',catNames)}catch(e){} }
+// 관광공사 '상세' 요청(detailCommon2)은 하루 1,000번 제한이라 고르다 보면 다 쓴다(12-24: 1,000곳쯤에서 이름이 안 나왔다).
+// 그래서 이름·주소·사진·위치는 '지역으로 찾는 목록'(areaBasedList2, 1,000개씩)으로 전국을 한 번에 받아 기기에 30일 넣어 두고,
+// 상세 요청은 소개·홈페이지만 받는 데 쓴다(제한에 걸리면 소개만 빠진다).
+let bulk=null, overQ=false;
+async function loadBulk(){
+  const c=LS.g('bulk',null); if(c&&Date.now()-c.at<30*864e5){bulk=c.d;return}
+  const want=new Set(groups.flatMap(g=>g.ids)); const d={};
+  $('main').innerHTML='<div class="empty">전국 장소 정보를 받는 중… (처음 한 번만)</div>';
+  const page=async n=>{for(let k=0;k<3;k++){try{const it=await get('areaBasedList2',{numOfRows:'1000',pageNo:String(n),arrange:'C'}); return it}catch(e){}} return []};
+  const first=await page(1); let tot=53; try{const u=API+'areaBasedList2?'+new URLSearchParams({serviceKey:K,MobileOS:'ETC',MobileApp:'PinSpot',_type:'json',numOfRows:'1',pageNo:'1'});tot=Math.ceil((await fetch(u).then(r=>r.json())).response.body.totalCount/1000)}catch(e){}
+  const add=it=>it.forEach(x=>{if(want.has(String(x.contentid))) d[x.contentid]=[x.title||'',x.addr1||'',(x.firstimage||'').replace(/^http:/,'https:'),+x.mapy||0,+x.mapx||0,x.lclsSystm3||'']});
+  add(first);
+  for(let n=2;n<=tot;n+=6){ const rs=await Promise.all([0,1,2,3,4,5].map(k=>n+k<=tot?page(n+k):[])); rs.forEach(add);
+    $('main').innerHTML=`<div class="empty">전국 장소 정보를 받는 중… ${Math.min(100,Math.round(n/tot*100))}%</div>`; }
+  bulk=d; if(Object.keys(d).length>1000) LS.s('bulk',{at:Date.now(),d});
+}
 async function infoOf(id){
-  if(info[id]) return info[id];
-  const r={t:'',a:'',img:'',o:'',h:'',c:'',lat:0,lng:0};
-  try{const d=(await get('detailCommon2',{contentId:id}))[0]||{}; Object.assign(r,{t:d.title||'',a:d.addr1||'',img:(d.firstimage||'').replace(/^http:/,'https:'),o:(d.overview||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,600),h:(d.homepage||'').match(/https?:[^"'\s<>]+/)?.[0]||'',c:d.lclsSystm3||'',lat:+d.mapy||0,lng:+d.mapx||0});}catch(e){}
+  const old=info[id]; if(old&&old.t&&(old.o||old.oq===false)) return old;
+  const b=bulk&&bulk[id]; const r=old&&old.t?old:{t:'',a:'',img:'',o:'',h:'',c:'',lat:0,lng:0};
+  if(b&&!r.t) Object.assign(r,{t:b[0],a:b[1],img:b[2],lat:b[3],lng:b[4],c:b[5]});
+  if(!overQ){ try{const u=API+'detailCommon2?'+new URLSearchParams({serviceKey:K,MobileOS:'ETC',MobileApp:'PinSpot',_type:'json',contentId:id});
+    const j=await fetch(u).then(x=>x.json()); if(j.OpenAPI_ServiceResponse) overQ=true;
+    const d=((j.response||{}).body||{}).items?.item; const it=Array.isArray(d)?d[0]:d;
+    if(it){ Object.assign(r,{o:(it.overview||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,600),h:(it.homepage||'').match(/https?:[^"'\s<>]+/)?.[0]||'',oq:false});
+      if(!r.t) Object.assign(r,{t:it.title||'',a:it.addr1||'',img:(it.firstimage||'').replace(/^http:/,'https:'),c:it.lclsSystm3||'',lat:+it.mapy||0,lng:+it.mapx||0}); }
+  }catch(e){} }
   if(!r.img){try{const im=await get('detailImage2',{contentId:id,imageYN:'Y'}); r.img=((im[0]||{}).originimgurl||'').replace(/^http:/,'https:')}catch(e){}}
-  if(r.t){info[id]=r; LS.s('info',info);} return r;
+  if(r.t){ if(r.oq!==false) r.oq=true; info[id]=r; LS.s('info',info);} return r;
 }
 function queue(){const g=grp(); if(!g) return []; const sk=LS.g('skip2',{}); const p=g.ids.filter(id=>!dec[id]); return p.filter(id=>!sk[id]).concat(p.filter(id=>sk[id]))}
 function stat(){const g=grp(); if(!g){$('stat').innerHTML='';return}
@@ -121,7 +143,7 @@ async function render(){
   const it=await infoOf(id); if(queue()[0]!==id) return;
   const og=gOf(id), rank=og.ids.indexOf(id)+1;
   $('main').innerHTML=`<div class="card" id="cd">${it.img?`<img src="${esc(it.img)}" alt="">`:`<div class="noimg">관광공사 자료에 사진이 없어요</div>`}<span class="src">사진 한국관광공사</span><span class="mk in">넣기</span><span class="mk out">빼기</span></div>
-   <div class="info"><div class="t">${esc(it.t||'(이름 없음)')}</div><div class="m"><b style="color:#111">${esc(og.name)}</b> · 인기 ${rank}위 · ${esc(catNames[it.c]||'')} · ${esc(it.a.split(' ').slice(1,3).join(' '))}</div><div class="o" id="ov">${esc(it.o||'소개가 없어요')}</div>
+   <div class="info"><div class="t">${esc(it.t||'(이름 없음)')}</div><div class="m"><b style="color:#111">${esc(og.name)}</b> · 인기 ${rank}위 · ${esc(catNames[it.c]||'')} · ${esc(it.a.split(' ').slice(1,3).join(' '))}</div><div class="o" id="ov">${esc(it.o||(it.oq?'소개는 관광공사 하루 사용량이 다 차서 지금 못 받아요 (자정 지나면 나와요)':'소개가 없어요'))}</div>
    <div style="margin-top:8px;display:flex;gap:14px"><a target="_blank" rel="noopener" href="https://korean.visitkorea.or.kr/search/search_list.do?keyword=${encodeURIComponent((it.t||'').replace(/\(.*?\)/g,'').trim())}">구석구석에서 찾기</a>${it.lat?`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(it.t)},${it.lat},${it.lng}">지도</a>`:''}${it.h?`<a target="_blank" rel="noopener" href="${esc(it.h)}">홈페이지</a>`:''}</div>${it.lat?'<div id="map"></div>':'<div class="nomap">위치 정보가 없어요</div>'}</div>`;
   if(it.lat) drawMap(it,id);
   $('ov').onclick=()=>$('ov').classList.toggle('open');
@@ -178,7 +200,7 @@ document.addEventListener('keydown',e=>{if(tab!=='pick')return;if(e.key==='Arrow
   const sds=[...new Set(groups.map(g=>g.sido))];
   $('rs').innerHTML=`<option value="전국">전국 (${groups.reduce((a,g)=>a+g.ids.length,0)})</option>`+sds.map(sd=>{const n=groups.filter(g=>g.sido===sd).reduce((a,g)=>a+g.ids.length,0);return `<option value="${esc(sd)}">${esc(sd)} (${n})</option>`}).join('');
   if(sd!=='전국'&&!sds.includes(sd)) sd='전국'; $('rs').value=sd; fillG();
-  await loadCatNames(); render();
+  await loadCatNames(); await loadBulk(); render();
 })();
 </script>
 </body>
