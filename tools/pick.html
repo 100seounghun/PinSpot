@@ -124,11 +124,13 @@ async function infoOf(id){
   if(!r.img){try{const im=await get('detailImage2',{contentId:id,imageYN:'Y'}); r.img=((im[0]||{}).originimgurl||'').replace(/^http:/,'https:')}catch(e){}}
   if(r.t){ if(r.oq!==false) r.oq=true; info[id]=r; LS.s('info',info);} return r;
 }
-function queue(){const g=grp(); if(!g) return []; const sk=LS.g('skip2',{}); const p=g.ids.filter(id=>!dec[id]); return p.filter(id=>!sk[id]).concat(p.filter(id=>sk[id]))}
+// 12-24: 사용자 기준으로 미리 나눈 결과(auto.json). 사용자가 뺀 곳은 늘 뺌, 기준으로 뺀 곳은 뺌(예전에 넣었어도), 애매한 곳만 직접 고른다.
+let AIN=new Set(), AAMB=new Set();
+function fin(id){ if(dec[id]==='out') return 'out'; if(AIN.has(id)) return 'in'; if(AAMB.has(id)) return dec[id]||null; return 'out'; }
+function queue(){const g=grp(); if(!g) return []; const sk=LS.g('skip2',{}); const p=g.ids.filter(id=>fin(id)===null); return p.filter(id=>!sk[id]).concat(p.filter(id=>sk[id]))}
 function stat(){const g=grp(); if(!g){$('stat').innerHTML='';return}
-  const nIn=g.ids.filter(i=>dec[i]==='in').length,nOut=g.ids.filter(i=>dec[i]==='out').length;
-  const all=groups.reduce((s,x)=>s+x.ids.length,0), done=groups.reduce((s,x)=>s+x.ids.filter(i=>dec[i]).length,0);
-  $('stat').innerHTML=`<span>넣음 <b>${nIn}</b></span><span>뺌 <b>${nOut}</b></span><span>남음 <b>${g.ids.length-nIn-nOut}</b> / ${g.ids.length}</span><span>전체 ${done} / ${all}</span>`;}
+  const nIn=g.ids.filter(i=>fin(i)==='in').length,nOut=g.ids.filter(i=>fin(i)==='out').length;
+  $('stat').innerHTML=`<span>넣음 <b>${nIn}</b></span><span>뺌 <b>${nOut}</b></span><span>직접 고를 곳 <b>${g.ids.length-nIn-nOut}</b></span>`;}
 async function render(){
   stat(); $('acts').style.display=tab==='pick'?'flex':'none';
   ['pick','in'].forEach(t=>$('tb-'+t).classList.toggle('on',tab===t));
@@ -136,9 +138,9 @@ async function render(){
   const id=queue()[0];
   if(!id&&gk!=='ALL'){ // 이 구·군을 다 골랐으면 저절로 다음 구·군으로(없으면 전체)
     const gs=sd==='전국'?groups:groups.filter(g=>g.sido===sd), i=gs.findIndex(g=>g.key===gk);
-    const nx=gs.slice(i+1).concat(gs.slice(0,i)).find(g=>g.ids.some(x=>!dec[x]));
+    const nx=gs.slice(i+1).concat(gs.slice(0,i)).find(g=>g.ids.some(x=>fin(x)===null));
     gk=nx?nx.key:'ALL'; LS.s('gk2',gk); fillG(); if(nx) toast(nx.name+'(으)로 넘어갔어요'); return render(); }
-  if(!id){$('main').innerHTML='<div class="empty">여기는 다 골랐어요.<br>위에서 다른 시·도를 골라 주세요.</div>';return}
+  if(!id){$('main').innerHTML='<div class="empty">애매한 곳을 다 골랐어요.<br>[고른 결과]에서 넣은 곳을 훑어보고, 이상한 곳은 [빼기]를 눌러 주세요.</div>';return}
   $('main').innerHTML='<div class="empty">불러오는 중…</div>';
   const it=await infoOf(id); if(queue()[0]!==id) return;
   const og=gOf(id), rank=og.ids.indexOf(id)+1;
@@ -175,20 +177,20 @@ function swipe(el){
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 }
 function renderIn(){
-  const g=grp(); const row=(id,v)=>{const it=info[id]||{};return `<div class="it"><img src="${esc(it.img||'')}" alt=""><div class="tx"><b>${esc(it.t||id)}</b><span>${esc((idG[id]||{}).name||'')} · ${esc(catNames[it.c]||'')}</span></div><button data-id="${id}" data-v="${v==='in'?'out':'in'}">${v==='in'?'빼기':'넣기'}</button></div>`};
-  const ins=g.ids.filter(i=>dec[i]==='in'), outs=g.ids.filter(i=>dec[i]==='out');
-  $('main').innerHTML=`<p class="note">${esc(g.name)}: 넣은 곳 ${ins.length} · 뺀 곳 ${outs.length}. 다 고르면 [결과 복사]를 눌러 대화창에 붙여 주세요 — 뺀 곳을 보고 기준을 찾아 다른 지역에도 적용할게요.</p>
+  const g=grp(); const row=(id,v)=>{const b=bulk&&bulk[id]; const it=info[id]||(b?{t:b[0],img:b[2],c:b[5]}:{});return `<div class="it"><img loading="lazy" src="${esc(it.img||'')}" alt=""><div class="tx"><b>${esc(it.t||id)}</b><span>${esc((idG[id]||{}).name||'')} · ${esc(catNames[it.c]||'')}</span></div><button data-id="${id}" data-v="${v==='in'?'out':'in'}">${v==='in'?'빼기':'넣기'}</button></div>`};
+  const ins=g.ids.filter(i=>fin(i)==='in'), outs=g.ids.filter(i=>dec[i]==='out');
+  $('main').innerHTML=`<p class="note">${esc(g.name)}: 넣은 곳 ${ins.length}. 정하신 기준으로 미리 나눠 둔 결과예요 — 이상한 곳은 [빼기]를 누르고, 다 보면 [결과 복사]해서 대화창에 붙여 주세요.</p>
    <button class="btn-wide" id="cp">결과 복사 (모든 구·군)</button>
    <h3 style="font-size:14px;margin:18px 0 4px">넣은 곳</h3><div class="list">${ins.map(i=>row(i,'in')).join('')||'<div class="empty">아직 없어요</div>'}</div>
-   <h3 style="font-size:14px;margin:18px 0 4px">뺀 곳</h3><div class="list">${outs.map(i=>row(i,'out')).join('')||'<div class="empty">아직 없어요</div>'}</div>`;
+   <h3 style="font-size:14px;margin:18px 0 4px">직접 뺀 곳</h3><div class="list">${outs.map(i=>row(i,'out')).join('')||'<div class="empty">아직 없어요</div>'}</div>`;
   $('main').querySelectorAll('.list button').forEach(b=>b.onclick=()=>{dec[b.dataset.id]=b.dataset.v;LS.s('dec2',dec);render()});
   $('cp').onclick=async()=>{
-    const o={in:[],out:[]}; groups.forEach(gg=>gg.ids.forEach(id=>{const d=dec[id]; if(d) o[d].push([id,(info[id]||{}).t||'',gg.name])}));
+    const o={in:[],out:[]}; groups.forEach(gg=>gg.ids.forEach(id=>{const d=dec[id]; if(d) o[d].push([id,(info[id]||{}).t||'',gg.name])})); o.final=groups.flatMap(gg=>gg.ids.filter(id=>fin(id)==='in'));
     const txt='핀스팟검토 '+JSON.stringify(o);
     try{await navigator.clipboard.writeText(txt);toast(`넣은 곳 ${o.in.length} · 뺀 곳 ${o.out.length} 복사했어요`)}catch(e){prompt('아래 글을 복사해 주세요',txt)}
   };
 }
-function fillG(){const gs=sd==='전국'?groups:groups.filter(g=>g.sido===sd); const all=gs.reduce((a,g)=>a+g.ids.length,0), alld=gs.reduce((a,g)=>a+g.ids.filter(i=>dec[i]).length,0); $('rg').innerHTML=`<option value="ALL">구·군 전체 (${alld?alld+'/':''}${all})</option>`+gs.map(g=>{const d=g.ids.filter(i=>dec[i]).length;return `<option value="${g.key}">${esc(sd==='전국'?g.name:g.name.replace(sd+' ',''))} (${d?d+'/':''}${g.ids.length})</option>`}).join(''); if(gk!=='ALL'&&!gs.some(g=>g.key===gk)) gk='ALL'; $('rg').value=gk;}
+function fillG(){const gs=sd==='전국'?groups:groups.filter(g=>g.sido===sd); const all=gs.reduce((a,g)=>a+g.ids.length,0), alld=gs.reduce((a,g)=>a+g.ids.filter(i=>fin(i)===null).length,0); $('rg').innerHTML=`<option value="ALL">구·군 전체 (직접 고를 곳 ${alld})</option>`+gs.map(g=>{const d=g.ids.filter(i=>fin(i)===null).length;return `<option value="${g.key}">${esc(sd==='전국'?g.name:g.name.replace(sd+' ',''))} (${d})</option>`}).join(''); if(gk!=='ALL'&&!gs.some(g=>g.key===gk)) gk='ALL'; $('rg').value=gk;}
 $('rs').onchange=()=>{sd=$('rs').value;LS.s('sd',sd);gk='ALL';fillG();LS.s('gk2',gk);hist=[];render()};
 $('rg').onchange=()=>{gk=$('rg').value;LS.s('gk2',gk);hist=[];render()};
 ['pick','in'].forEach(t=>$('tb-'+t).onclick=()=>{tab=t;render()});
@@ -200,7 +202,8 @@ document.addEventListener('keydown',e=>{if(tab!=='pick')return;if(e.key==='Arrow
   const sds=[...new Set(groups.map(g=>g.sido))];
   $('rs').innerHTML=`<option value="전국">전국 (${groups.reduce((a,g)=>a+g.ids.length,0)})</option>`+sds.map(sd=>{const n=groups.filter(g=>g.sido===sd).reduce((a,g)=>a+g.ids.length,0);return `<option value="${esc(sd)}">${esc(sd)} (${n})</option>`}).join('');
   if(sd!=='전국'&&!sds.includes(sd)) sd='전국'; $('rs').value=sd; fillG();
-  await loadCatNames(); await loadBulk(); render();
+  try{const a=await fetch('pickdata/auto.json?v='+Date.now()).then(r=>r.json()); AIN=new Set(a.in); AAMB=new Set(a.amb)}catch(e){}
+  await loadCatNames(); await loadBulk(); fillG(); render();
 })();
 </script>
 </body>
