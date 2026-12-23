@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>핀스팟 명소 고르기</title>
+<style>
+:root{color-scheme:only light;--bg:#fff;--soft:#f2f2f4;--line:#e6e6ea;--tx:#111;--sub:#6b6b73;--pin:#7c5cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#fff;padding:10px 14px 8px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h1 small{font-weight:500;color:var(--sub);font-size:12px}
+.row{display:flex;gap:8px;align-items:center}
+select{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:none;border-radius:10px;background:var(--soft);color:var(--tx)}
+.stat{font-size:12.5px;color:var(--sub);margin-top:8px;display:flex;gap:10px;flex-wrap:wrap}
+.stat b{color:var(--tx)}
+.tabs{display:flex;margin-top:8px}
+.tabs button{flex:1;border:none;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--sub);padding:8px 0;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--tx);border-color:var(--tx)}
+main{padding:12px 14px 120px;max-width:560px;margin:0 auto}
+.card{border-radius:16px;overflow:hidden;background:#000;position:relative;touch-action:pan-y;user-select:none}
+.card img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#222}
+.card .src{position:absolute;right:10px;top:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px #0009}
+.card .mk{position:absolute;top:18px;padding:6px 12px;border-radius:10px;font-weight:800;font-size:20px;border:3px solid;opacity:0;transition:opacity .1s}
+.card .mk.in{left:16px;color:#16a34a;border-color:#16a34a;background:#fff}
+.card .mk.out{right:16px;color:#dc2626;border-color:#dc2626;background:#fff}
+.info{padding:12px 2px 0}
+.info .t{font-size:20px;font-weight:800;line-height:1.3}
+.info .m{font-size:13px;color:var(--sub);margin-top:4px}
+.info .o{font-size:14px;line-height:1.55;margin-top:10px;color:#333;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.info .o.open{-webkit-line-clamp:unset}
+.info a{color:var(--sub);font-size:13px}
+.acts{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:6}
+.acts button{flex:1;height:52px;border-radius:14px;border:none;font:inherit;font-size:16px;font-weight:700}
+.b-out{background:var(--soft);color:var(--tx)}
+.b-skip{flex:0 0 76px!important;background:var(--soft);color:var(--sub);font-size:14px!important}
+.b-in{background:#111;color:#fff}
+.b-undo{flex:0 0 52px!important;background:var(--soft);color:var(--tx);font-size:20px!important}
+.empty{text-align:center;color:var(--sub);padding:50px 10px;font-size:14px;line-height:1.6}
+.list .it{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.list img{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--soft)}
+.list .tx{flex:1;min-width:0}
+.list .tx b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .tx span{font-size:12px;color:var(--sub)}
+.list button{border:none;background:var(--soft);border-radius:9px;padding:7px 10px;font:inherit;font-size:13px}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.cats label{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:7px 10px;font-size:13px}
+.cats label.off{color:#aaa;text-decoration:line-through}
+.cats input{margin:0}
+.note{font-size:12.5px;color:var(--sub);line-height:1.55;margin:0 0 10px}
+.btn-wide{width:100%;height:48px;border:none;border-radius:12px;background:#111;color:#fff;font:inherit;font-size:15px;font-weight:700;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;z-index:9;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>명소 고르기 <small>관광공사 자료 · 사진 있는 곳만</small></h1>
+  <div class="row">
+    <select id="rg"></select>
+    <select id="cat"></select>
+  </div>
+  <div class="stat" id="stat"></div>
+  <div class="tabs"><button id="tb-pick" class="on">고르기</button><button id="tb-in">넣은 곳</button><button id="tb-cat">분류 정리</button></div>
+</header>
+<main id="main"><div class="empty">불러오는 중…</div></main>
+<div class="acts" id="acts">
+  <button class="b-undo" id="bUndo" aria-label="되돌리기">↶</button>
+  <button class="b-out" id="bOut">빼기</button>
+  <button class="b-skip" id="bSkip">나중에</button>
+  <button class="b-in" id="bIn">넣기</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// 핀스팟 명소 고르기 — 관광공사 TourAPI(KorService2)에서 지역별 관광지·문화시설(사진 있는 것)을 받아
+// 한 곳씩 보며 [넣기][빼기]. 고른 결과는 이 기기에 남고, '넣은 곳' 칸의 [목록 복사]로 앱에 넣을 표를 만든다.
+const K='938043561745fef1be3a6b018f052d28697da648b546820357ae2d63bd3f9b17';
+const API='https://apis.data.go.kr/B551011/KorService2/';
+const RG=[['11','서울'],['28','인천'],['41','경기'],['26','부산'],['27','대구'],['29','광주'],['30','대전'],['31','울산'],['36','세종'],['51','강원'],['43','충북'],['44','충남'],['52','전북'],['46','전남'],['47','경북'],['48','경남'],['50','제주']];
+const TYPES=[['12','관광지'],['14','문화시설']];
+const $=id=>document.getElementById(id);
+const LS={g:(k,d)=>{try{const v=localStorage.getItem('pick_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem('pick_'+k,JSON.stringify(v))}catch(e){}}};
+const q=o=>API+o.ep+'?'+new URLSearchParams(Object.assign({serviceKey:K,MobileOS:'ETC',MobileApp:'PinSpot',_type:'json'},o.p));
+const get=async(ep,p)=>{const j=await fetch(q({ep,p})).then(r=>r.json());const it=j?.response?.body?.items?.item;return Array.isArray(it)?it:(it?[it]:[])};
+let rg=LS.g('rg','11'), tab='pick', items=[], catNames=LS.g('catNames',{}), dec={}, hist=[], ovCache={};
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)}
+function hidden(){return LS.g('hideCats_'+rg,null)}
+async function loadCatNames(){
+  if(Object.keys(catNames).length) return;
+  try{ (await get('lclsSystmCode2',{numOfRows:'600',lclsSystmListYn:'Y'})).forEach(i=>{catNames[i.lclsSystm3Cd]=i.lclsSystm3Nm; catNames[i.lclsSystm3Cd+'_2']=i.lclsSystm2Nm}); LS.s('catNames',catNames);}catch(e){}
+}
+const catNm=c=>catNames[c]||c||'기타';
+async function loadRegion(){
+  $('main').innerHTML='<div class="empty">관광공사 자료를 받아 오는 중…</div>';
+  dec=LS.g('dec_'+rg,{}); hist=[];
+  let cache=LS.g('items_'+rg,null);
+  if(!cache || Date.now()-cache.at>7*864e5){
+    const all=[];
+    for(const [ct] of TYPES){
+      try{ (await get('areaBasedList2',{numOfRows:'4000',pageNo:'1',arrange:'O',contentTypeId:ct,lDongRegnCd:rg})).forEach(i=>{ if(i.firstimage) all.push({id:i.contentid,ct,t:i.title,a:i.addr1||'',img:(i.firstimage||'').replace(/^http:/,'https:'),lat:+i.mapy,lng:+i.mapx,c:i.lclsSystm3||''}); }); }catch(e){}
+    }
+    cache={at:Date.now(),list:all}; LS.s('items_'+rg,cache);
+  }
+  items=cache.list;
+  if(hidden()==null){ // 처음엔 작은 곳이 많은 분류를 꺼 둔다(분류 정리 칸에서 다시 켤 수 있음)
+    const offDefault=['VE090300','VE090100','VE010500','VE030400','VE060100'];
+    LS.s('hideCats_'+rg, offDefault.filter(c=>items.some(i=>i.c===c)));
+  }
+  fillCat(); render();
+}
+function cats(){const m={};items.forEach(i=>{m[i.c]=(m[i.c]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function fillCat(){
+  const h=hidden()||[], cur=LS.g('cat_'+rg,'');
+  $('cat').innerHTML='<option value="">분류 전체</option>'+cats().filter(([c])=>!h.includes(c)).map(([c,n])=>`<option value="${c}">${esc(catNm(c))} ${n}</option>`).join('');
+  $('cat').value=cur; if($('cat').value!==cur) $('cat').value='';
+}
+function pool(){const h=hidden()||[], c=$('cat').value;return items.filter(i=>!h.includes(i.c)&&(!c||i.c===c))}
+function queue(){const sk=LS.g('skip_'+rg,{});const p=pool().filter(i=>!dec[i.id]);return p.filter(i=>!sk[i.id]).concat(p.filter(i=>sk[i.id]))}
+function stat(){
+  const p=pool(), nIn=items.filter(i=>dec[i.id]==='in').length, nOut=p.filter(i=>dec[i.id]==='out').length, left=p.filter(i=>!dec[i.id]).length;
+  $('stat').innerHTML=`<span>넣음 <b>${nIn}</b></span><span>뺌 <b>${nOut}</b></span><span>남음 <b>${left}</b> / ${p.length}</span>`;
+}
+async function overview(it){
+  if(ovCache[it.id]!==undefined) return ovCache[it.id];
+  try{const r=(await get('detailCommon2',{contentId:it.id}))[0]||{}; ovCache[it.id]={o:(r.overview||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),h:(r.homepage||'').match(/https?:[^"'\s<>]+/)?.[0]||''};}catch(e){ovCache[it.id]={o:'',h:''}}
+  return ovCache[it.id];
+}
+function render(){
+  stat(); $('acts').style.display=tab==='pick'?'flex':'none';
+  ['pick','in','cat'].forEach(t=>$('tb-'+t).classList.toggle('on',tab===t));
+  if(tab==='in') return renderIn(); if(tab==='cat') return renderCats();
+  const qu=queue(), it=qu[0];
+  if(!it){$('main').innerHTML='<div class="empty">이 분류는 다 골랐어요.<br>위에서 다른 분류나 지역을 골라 주세요.</div>';return}
+  $('main').innerHTML=`<div class="card" id="cd"><img src="${esc(it.img)}" alt=""><span class="src">사진 한국관광공사</span><span class="mk in">넣기</span><span class="mk out">빼기</span></div>
+   <div class="info"><div class="t">${esc(it.t)}</div><div class="m">${esc(catNm(it.c))} · ${esc(it.a.split(' ').slice(0,3).join(' '))}</div><div class="o" id="ov">소개 불러오는 중…</div>
+   <div style="margin-top:8px;display:flex;gap:14px"><a target="_blank" rel="noopener" href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=&contentId=${it.id}">구석구석에서 보기</a><a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(it.t)},${it.lat},${it.lng}">지도</a><span id="hp"></span></div></div>`;
+  overview(it).then(r=>{const o=$('ov');if(!o||queue()[0]!==it)return;o.textContent=r.o||'소개가 없어요';o.onclick=()=>o.classList.toggle('open');if(r.h)$('hp').innerHTML=`<a target="_blank" rel="noopener" href="${esc(r.h)}">홈페이지</a>`});
+  qu.slice(1,3).forEach(n=>{const im=new Image();im.src=n.img;overview(n)});
+  swipe($('cd'));
+}
+function decide(v){
+  const it=queue()[0]; if(!it) return;
+  if(v==='skip'){const sk=LS.g('skip_'+rg,{});sk[it.id]=1;LS.s('skip_'+rg,sk);hist.push({id:it.id,skip:1});render();return}
+  dec[it.id]=v; LS.s('dec_'+rg,dec); hist.push({id:it.id}); render();
+}
+function undo(){const h=hist.pop(); if(!h){toast('되돌릴 게 없어요');return}
+  if(h.skip){const sk=LS.g('skip_'+rg,{});delete sk[h.id];LS.s('skip_'+rg,sk)} else {delete dec[h.id];LS.s('dec_'+rg,dec)}
+  const sk=LS.g('skip_'+rg,{}); delete sk[h.id]; LS.s('skip_'+rg,sk); render();}
+function swipe(el){
+  let x0=null,dx=0; const mi=el.querySelector('.mk.in'), mo=el.querySelector('.mk.out');
+  el.addEventListener('pointerdown',e=>{x0=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.style.transition='none'});
+  el.addEventListener('pointermove',e=>{if(x0==null)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/30}deg)`;mi.style.opacity=Math.max(0,Math.min(1,dx/80));mo.style.opacity=Math.max(0,Math.min(1,-dx/80))});
+  const up=()=>{if(x0==null)return;x0=null;el.style.transition='transform .2s';
+    if(dx>90){el.style.transform='translateX(120%) rotate(12deg)';setTimeout(()=>decide('in'),160)}
+    else if(dx<-90){el.style.transform='translateX(-120%) rotate(-12deg)';setTimeout(()=>decide('out'),160)}
+    else {el.style.transform='';mi.style.opacity=0;mo.style.opacity=0}};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
+function renderIn(){
+  const ins=items.filter(i=>dec[i.id]==='in');
+  $('main').innerHTML=`<p class="note">${RG.find(r=>r[0]===rg)[1]}에서 넣은 곳 ${ins.length}곳. 다 고르면 [목록 복사]를 눌러 대화창에 붙여 넣어 주세요 — 앱에 넣을게요.</p>
+   <button class="btn-wide" id="cp">목록 복사</button>
+   <div class="list">${ins.map(i=>`<div class="it"><img src="${esc(i.img)}" alt=""><div class="tx"><b>${esc(i.t)}</b><span>${esc(catNm(i.c))}</span></div><button data-id="${i.id}">빼기</button></div>`).join('')||'<div class="empty">아직 넣은 곳이 없어요</div>'}</div>`;
+  $('main').querySelectorAll('.list button').forEach(b=>b.onclick=()=>{dec[b.dataset.id]='out';LS.s('dec_'+rg,dec);render()});
+  $('cp').onclick=async()=>{
+    const all=[];RG.forEach(([c,n])=>{const d=LS.g('dec_'+c,{}),its=(LS.g('items_'+c,{list:[]}).list);its.filter(i=>d[i.id]==='in').forEach(i=>all.push([i.id,i.t,+i.lat.toFixed(5),+i.lng.toFixed(5),n,catNm(i.c)]))});
+    const txt='핀스팟명소 '+JSON.stringify(all);
+    try{await navigator.clipboard.writeText(txt);toast(`${all.length}곳 복사했어요`)}catch(e){prompt('아래 글을 복사해 주세요',txt)}
+  };
+}
+function renderCats(){
+  const h=hidden()||[];
+  $('main').innerHTML=`<p class="note">고르기에서 볼 분류를 정해요. 끈 분류는 고르기에 안 나와요(지역마다 따로). 처음엔 도서관·문화원·동상·근린공원·공연장을 꺼 뒀어요.</p>
+   <div class="cats">${cats().map(([c,n])=>`<label class="${h.includes(c)?'off':''}"><input type="checkbox" data-c="${c}" ${h.includes(c)?'':'checked'}>${esc(catNm(c))} ${n}</label>`).join('')}</div>`;
+  $('main').querySelectorAll('input').forEach(b=>b.onchange=()=>{const hh=new Set(hidden()||[]);b.checked?hh.delete(b.dataset.c):hh.add(b.dataset.c);LS.s('hideCats_'+rg,[...hh]);fillCat();render()});
+}
+$('rg').innerHTML=RG.map(([c,n])=>`<option value="${c}">${n}</option>`).join(''); $('rg').value=rg;
+$('rg').onchange=()=>{rg=$('rg').value;LS.s('rg',rg);loadRegion()};
+$('cat').onchange=()=>{LS.s('cat_'+rg,$('cat').value);render()};
+['pick','in','cat'].forEach(t=>$('tb-'+t).onclick=()=>{tab=t;render()});
+$('bIn').onclick=()=>decide('in');$('bOut').onclick=()=>decide('out');$('bSkip').onclick=()=>decide('skip');$('bUndo').onclick=undo;
+document.addEventListener('keydown',e=>{if(tab!=='pick')return;if(e.key==='ArrowRight')decide('in');if(e.key==='ArrowLeft')decide('out');if(e.key==='Backspace')undo()});
+loadCatNames().then(loadRegion);
+</script>
+</body>
