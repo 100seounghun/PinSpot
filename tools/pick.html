@@ -53,14 +53,17 @@ main{padding:12px 14px 120px;max-width:560px;margin:0 auto}
 .btn-wide{width:100%;height:48px;border:none;border-radius:12px;background:#111;color:#fff;font:inherit;font-size:15px;font-weight:700;margin-top:12px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;z-index:9;pointer-events:none}
 .toast.on{opacity:1}
+.row select{flex:1;min-width:0}
+#map{height:190px;border-radius:12px;margin-top:12px;background:#eee;overflow:hidden}
+.nomap{height:60px;display:flex;align-items:center;justify-content:center;color:#888;font-size:13px;background:#f2f2f2;border-radius:12px;margin-top:12px}
 </style>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a332b7225ab4479b33ca81a14a2a20fb&autoload=false"></script>
 </head>
 <body>
 <header>
-  <h1>명소 고르기 <small>시·도 대표 구·군 · 인기순</small></h1>
+  <h1>명소 고르기 <small>구·군마다 인기순</small></h1>
   <div class="row">
-    <select id="rg"></select>
-    
+    <select id="rs"></select><select id="rg"></select>
   </div>
   <div class="stat" id="stat"></div>
   <div class="tabs"><button id="tb-pick" class="on">고르기</button><button id="tb-in">고른 결과</button></div>
@@ -111,10 +114,20 @@ async function render(){
   const rank=grp().ids.indexOf(id)+1;
   $('main').innerHTML=`<div class="card" id="cd">${it.img?`<img src="${esc(it.img)}" alt="">`:`<div class="noimg">관광공사 자료에 사진이 없어요</div>`}<span class="src">사진 한국관광공사</span><span class="mk in">넣기</span><span class="mk out">빼기</span></div>
    <div class="info"><div class="t">${esc(it.t||'(이름 없음)')}</div><div class="m">인기 ${rank}위 · ${esc(catNames[it.c]||'')} · ${esc(it.a.split(' ').slice(1,3).join(' '))}</div><div class="o" id="ov">${esc(it.o||'소개가 없어요')}</div>
-   <div style="margin-top:8px;display:flex;gap:14px"><a target="_blank" rel="noopener" href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=&contentId=${id}">구석구석에서 보기</a>${it.lat?`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(it.t)},${it.lat},${it.lng}">지도</a>`:''}${it.h?`<a target="_blank" rel="noopener" href="${esc(it.h)}">홈페이지</a>`:''}</div></div>`;
+   <div style="margin-top:8px;display:flex;gap:14px"><a target="_blank" rel="noopener" href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=&contentId=${id}">구석구석에서 보기</a>${it.lat?`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(it.t)},${it.lat},${it.lng}">지도</a>`:''}${it.h?`<a target="_blank" rel="noopener" href="${esc(it.h)}">홈페이지</a>`:''}</div>${it.lat?'<div id="map"></div>':'<div class="nomap">위치 정보가 없어요</div>'}</div>`;
+  if(it.lat) drawMap(it);
   $('ov').onclick=()=>$('ov').classList.toggle('open');
   queue().slice(1,3).forEach(n=>infoOf(n).then(x=>{if(x.img){const im=new Image();im.src=x.img}}));
   swipe($('cd'));
+}
+let kReady=null;
+function kakaoReady(){ if(!kReady) kReady=new Promise(res=>{try{kakao.maps.load(()=>res(true))}catch(e){res(false)}}); return kReady }
+async function drawMap(it){ if(!(await kakaoReady())) {const m=$('map'); if(m){m.className='nomap';m.textContent='지도를 못 불러왔어요'} return}
+  const el=$('map'); if(!el) return; const ll=new kakao.maps.LatLng(it.lat,it.lng);
+  const m=new kakao.maps.Map(el,{center:ll,level:7}); m.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
+  new kakao.maps.Marker({map:m,position:ll});
+  // 같은 구·군에서 이미 넣은 곳은 작은 점으로
+  grp().ids.forEach(id=>{const x=info[id]; if(dec[id]==='in'&&x&&x.lat) new kakao.maps.Circle({map:m,center:new kakao.maps.LatLng(x.lat,x.lng),radius:120,strokeWeight:0,fillColor:'#6b4eff',fillOpacity:.55})});
 }
 function decide(v){const id=queue()[0]; if(!id) return;
   if(v==='skip'){const sk=LS.g('skip2',{});sk[id]=1;LS.s('skip2',sk);hist.push({id,skip:1});render();return}
@@ -145,6 +158,8 @@ function renderIn(){
     try{await navigator.clipboard.writeText(txt);toast(`넣은 곳 ${o.in.length} · 뺀 곳 ${o.out.length} 복사했어요`)}catch(e){prompt('아래 글을 복사해 주세요',txt)}
   };
 }
+function fillG(sd){const gs=groups.filter(g=>g.sido===sd); $('rg').innerHTML=gs.map(g=>{const d=g.ids.filter(i=>dec[i]).length;return `<option value="${g.key}">${esc(g.name.replace(sd+" ",""))} (${d?d+'/':''}${g.ids.length})</option>`}).join(''); if(!gs.some(g=>g.key===gk)) gk=gs[0].key; $('rg').value=gk;}
+$('rs').onchange=()=>{fillG($('rs').value);LS.s('gk',gk);hist=[];render()};
 $('rg').onchange=()=>{gk=$('rg').value;LS.s('gk',gk);hist=[];render()};
 ['pick','in'].forEach(t=>$('tb-'+t).onclick=()=>{tab=t;render()});
 $('bIn').onclick=()=>decide('in');$('bOut').onclick=()=>decide('out');$('bSkip').onclick=()=>decide('skip');$('bUndo').onclick=undo;
@@ -152,7 +167,9 @@ document.addEventListener('keydown',e=>{if(tab!=='pick')return;if(e.key==='Arrow
 (async()=>{
   try{groups=(await fetch('pickdata/review.json?v='+Date.now()).then(r=>r.json())).groups}catch(e){$('main').innerHTML='<div class="empty">목록을 못 불러왔어요</div>';return}
   if(!groups.some(g=>g.key===gk)) gk=groups[0].key;
-  $('rg').innerHTML=groups.map(g=>`<option value="${g.key}">${esc(g.name)} (${g.ids.length})</option>`).join(''); $('rg').value=gk;
+  const sds=[...new Set(groups.map(g=>g.sido))];
+  $('rs').innerHTML=sds.map(sd=>{const n=groups.filter(g=>g.sido===sd).reduce((a,g)=>a+g.ids.length,0);return `<option value="${esc(sd)}">${esc(sd)} (${n})</option>`}).join('');
+  $('rs').value=grp().sido; fillG(grp().sido);
   await loadCatNames(); render();
 })();
 </script>
