@@ -192,7 +192,15 @@ function onFileIn(e){
   const done=()=>{ if(--pending===0){
     const list=results.filter(Boolean);
     if(!list.length){ toast('사진을 불러오지 못했어요.'); return; }
-    _startCropQueue(list);   // 첨부한 사진마다 1:1로 크롭
+    // 여러 장을 한 번에 고르면 편집 창을 한 장씩 열지 않고 바로 사진 칸에 넣는다(12-23 사용자, 인스타처럼) — 이 글 비율 가운데로 자르고, 고칠 사진만 [편집]
+    if(list.length>1){
+      const base=selImgs.length;
+      list.forEach(src=>{ selImgs.push(src); selEdit[selImgs.length-1]={src, st:{rot:0, fx:{p:'none',b:1,c:1,s:1}}}; });
+      _mkPhSel=base; _cropRecutOthers(-1); _renderImgPreview(); _updateSubBtn();
+      toast(`${list.length}장을 넣었어요 · 고칠 사진만 눌러 [편집]`);
+      return;
+    }
+    _startCropQueue(list);   // 한 장이면 바로 편집 창
   }};
   files.forEach((f,idx)=>{
     const r=new FileReader();
@@ -257,9 +265,10 @@ const _FX_PRESETS=[
   {k:'deep',   n:'진하게', b:.95,  c:1.28, s:1.1,  sp:0,   g:0},
   {k:'mono',   n:'흑백',   b:1.02, c:1.12, s:1,    sp:0,   g:1}
 ];
-function _fxParams(fx){ const p=_FX_PRESETS.find(x=>x.k===fx.p)||_FX_PRESETS[0]; return {b:p.b*fx.b, c:p.c*fx.c, s:p.s*fx.s, sp:p.sp, g:p.g}; }
+function _fxParams(fx){ const p=_FX_PRESETS.find(x=>x.k===fx.p)||_FX_PRESETS[0], a=fx.a!=null?fx.a:1, m=(v)=>1+(v-1)*a;   // a = 필터 세기(0~1, 12-23)
+  return {b:m(p.b)*fx.b, c:m(p.c)*fx.c, s:m(p.s)*fx.s, sp:p.sp*a, g:p.g*a}; }
 function _fxCss(fx){ const q=_fxParams(fx); return `brightness(${q.b}) contrast(${q.c}) saturate(${q.s}) sepia(${q.sp}) grayscale(${q.g})`; }
-function _fxIsNone(fx){ return fx.p==='none' && fx.b===1 && fx.c===1 && fx.s===1; }
+function _fxIsNone(fx){ return (fx.p==='none'||fx.a===0) && fx.b===1 && fx.c===1 && fx.s===1; }
 function _fxApply(ctx,w,h,fx){
   const q=_fxParams(fx), im=ctx.getImageData(0,0,w,h), d=im.data, cl=v=>v<0?0:v>255?255:v;
   const S=q.s, a=1-q.sp, e=1-q.g, doS=Math.abs(S-1)>1e-3, doSp=q.sp>1e-3, doG=q.g>1e-3, off=127.5*(1-q.c);
@@ -356,7 +365,7 @@ function _cropRenderTools(){
   const hint=document.getElementById('cropHint'); if(hint) hint.textContent=_cropHasOthers()?'비율을 바꾸면 이 글의 사진이 모두 같이 바뀌어요 · 사진을 끌어 보여줄 부분을 고르세요':'사진을 끌어 보여줄 부분을 고르세요 · 두 손가락이나 막대로 확대';
   const fb=document.getElementById('cropFilters');
   if(fb) fb.innerHTML=_FX_PRESETS.map(p=>`<button class="cf-item${s.fx.p===p.k?' on':''}" onclick="setCropFx('${p.k}')"><span class="cf-th" style="background-image:url(${s.thumb||''});filter:${_fxCss({p:p.k,b:1,c:1,s:1})}"></span><span>${p.n}</span></button>`).join('');
-  [['cropAdjB','b'],['cropAdjC','c'],['cropAdjS','s']].forEach(([id,k])=>{ const e=document.getElementById(id); if(e) e.value=s.fx[k]; });
+  _adjRender(); _fxAmtRender();
 }
 let _cropTabNow='crop';
 function cropTab(t){
@@ -377,7 +386,33 @@ function cropRotate(){
   _loadCropImage(s.orig,{rot:(s.rot+1)%4, fx:s.fx, rk:s.rk==='lock'?undefined:s.rk, ov:s.ov});
 }
 function _cropFxPaint(){ const s=_cropState; if(!s) return; const img=document.getElementById('cropImg'); if(img) img.style.filter=_fxCss(s.fx); }
-function setCropFx(k){ const s=_cropState; if(!s) return; s.fx.p=k; _cropFxPaint(); document.querySelectorAll('#cropFilters .cf-item').forEach((b,i)=>b.classList.toggle('on', _FX_PRESETS[i].k===k)); }
+// 필터: 누르면 그 필터, 이미 고른 필터를 한 번 더 누르면 세기 막대(12-23 사용자, 인스타처럼)
+let _fxAmtOpen=false;
+function setCropFx(k){ const s=_cropState; if(!s) return;
+  if(s.fx.p===k && k!=='none'){ _fxAmtOpen=!_fxAmtOpen; }
+  else { s.fx.p=k; s.fx.a=1; _fxAmtOpen=false; }
+  _cropFxPaint(); document.querySelectorAll('#cropFilters .cf-item').forEach((b,i)=>b.classList.toggle('on', _FX_PRESETS[i].k===s.fx.p)); _fxAmtRender(); }
+function _fxAmtRender(){ const s=_cropState, w=document.getElementById('fxAmt'); if(!w) return;
+  const show=!!(s && _fxAmtOpen && s.fx.p!=='none'); w.style.display=show?'flex':'none'; if(!show) return;
+  const v=Math.round((s.fx.a!=null?s.fx.a:1)*100); const i=document.getElementById('fxAmtIn'); if(i) i.value=v; const b=document.getElementById('fxAmtVal'); if(b) b.textContent=v; }
+function cropFxAmt(v){ const s=_cropState; if(!s) return; s.fx.a=Math.max(0,Math.min(1,v/100)); const b=document.getElementById('fxAmtVal'); if(b) b.textContent=Math.round(v); _cropFxPaint(); }
+// 보정: 그림 한 줄(밝기·대비·채도) → 고른 것 하나만 큰 막대 + 숫자(-100~+100)
+const _ADJ=[{k:'b',n:'밝기',lo:0.6,hi:1.4,ic:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'},
+  {k:'c',n:'대비',lo:0.6,hi:1.4,ic:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5Z" fill="currentColor"/>'},
+  {k:'s',n:'채도',lo:0,hi:2,ic:'<path d="M12 3.5C12 3.5 5.5 11 5.5 15a6.5 6.5 0 0 0 13 0C18.5 11 12 3.5 12 3.5Z"/>'}];
+let _adjK='b';
+function _adjToUi(a,v){ return v>=1 ? Math.round((v-1)/(a.hi-1)*100) : Math.round((v-1)/(1-a.lo)*100); }
+function _adjFromUi(a,u){ return u>=0 ? 1+u/100*(a.hi-1) : 1+u/100*(1-a.lo); }
+function _adjRender(){ const s=_cropState, el=document.getElementById('adjIcs'); if(!el||!s) return;
+  el.innerHTML=_ADJ.map(a=>`<button class="adj-ic${a.k===_adjK?' on':''}${Math.abs(s.fx[a.k]-1)>0.004?' chg':''}" onclick="adjPick('${a.k}')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${a.ic}</svg></i>${a.n}</button>`).join('');
+  const a=_ADJ.find(x=>x.k===_adjK), u=_adjToUi(a,s.fx[a.k]);
+  const nm=document.getElementById('adjNm'); if(nm) nm.textContent=a.n;
+  const i=document.getElementById('cropAdjOne'); if(i) i.value=u;
+  const b=document.getElementById('adjVal'); if(b) b.textContent=(u>0?'+':'')+u; }
+function adjPick(k){ _adjK=k; _adjRender(); }
+function cropAdjOne(u){ const s=_cropState; if(!s) return; const a=_ADJ.find(x=>x.k===_adjK); s.fx[a.k]=_adjFromUi(a,+u); _cropFxPaint();
+  const b=document.getElementById('adjVal'); if(b) b.textContent=(u>0?'+':'')+u;
+  const ic=document.querySelector(`#adjIcs .adj-ic.on`); if(ic) ic.classList.toggle('chg', Math.abs(s.fx[a.k]-1)>0.004); }
 function cropAdj(key,v){ const s=_cropState; if(!s) return; s.fx[key]=parseFloat(v); _cropFxPaint(); }
 function cropAdjReset(){ const s=_cropState; if(!s) return; s.fx.b=1; s.fx.c=1; s.fx.s=1; _cropFxPaint(); _cropRenderTools(); }
 function _cropSkip(){ if(_cropQueue.length){ _loadCropImage(_cropQueue.shift()); } else { _finishCrop(); } }
@@ -551,14 +586,16 @@ function _renderImgPreview(){
     else { big.onclick=null; big.style.display=''; big.className='mk-ph-big'; big.style.aspectRatio=String(_postRatio||1);
       big.innerHTML=`<img src="${selImgs[_mkPhSel]}" alt=""><span class="mk-ph-no">${_mkPhSel+1} / ${n}</span>${_mkSticker&&_mkPhSel===0?`<span class="mk-stk">${_mkStkPin}${esc(_mkStickerText())}</span>`:''}<button class="mk-stk-tg${_mkSticker?' on':''}" onclick="mkStickerToggle()">${_mkSticker?'스티커 빼기':'장소·시간 스티커'}</button><button class="mk-ph-edit" onclick="recropAt(${_mkPhSel})">편집</button><button class="mk-ph-rm" onclick="rmImgAt(${_mkPhSel})" aria-label="이 사진 빼기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`; }
   }
-  // 작은 네모 줄: 고른 사진·글 카드 + 빈 [+] 네모(누르면 앨범). 처음엔 빈 [+] 네모 4칸(12-23 사용자: '사진을 골라 주세요' 대신)
-  wrap.style.display='flex';
+  // 고른 사진 격자(12-23 사용자, 인스타처럼): 큰 미리보기 아래에 4칸씩, 번호 + 맨 끝 [+]
+  if(big && wrap.previousElementSibling!==big) big.after(wrap);
+  wrap.classList.add('mk-grid');
+  wrap.style.display='grid';
   const thumbs=selImgs.map((src,i)=>`<div class="img-thumb${i===_mkPhSel?' on':''}" data-i="${i}"><img src="${src}" alt="" draggable="false"><span class="img-no">${i+1}</span></div>`).join('');
   const plus=`<button class="img-add" onclick="mkAddMenu(this)" aria-label="사진·글 카드 넣기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`;
   const nAdd=n>=MAX_IMGS?0:1;   // [+]는 하나만, 사진 뒤에 붙고 줄은 옆으로 밀어 본다(12-23 사용자)
   wrap.innerHTML=thumbs+plus.repeat(nAdd);
   _mkThumbDragInit(wrap);
-  const note=document.getElementById('mkPhNote'); if(note) note.textContent = n ? `${n} / ${MAX_IMGS}장 · 작은 사진을 꾹 눌러 끌면 순서가 바뀌어요` : `최대 ${MAX_IMGS}장 · 사진 없이 올려도 돼요`;
+  const note=document.getElementById('mkPhNote'); if(note) note.textContent = n ? `${n} / ${MAX_IMGS}장 · 누르면 크게 보기 · 꾹 눌러 끌면 순서 바꾸기` : `최대 ${MAX_IMGS}장 · 사진 없이 올려도 돼요`;
   _mkStepUI();
 }
 // [+]를 누르면 그 자리에 작은 메뉴: [앨범에서][글 카드(모먼트만)][카메라] (12-23 사용자: 위 버튼 줄 대신)
@@ -584,25 +621,26 @@ function mkAddMenu(anchor){
   document.addEventListener('touchstart',e=>{ const b=e.target.closest&&e.target.closest('#mkPhBig'); if(!b||b.classList.contains('empty')||e.touches.length>1){ sx=null; return; } sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
   document.addEventListener('touchend',e=>{ if(sx==null) return; const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy; sx=null;
     if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy)*1.3) return; const n=selImgs.length; if(n<2) return;
-    const k=Math.max(0,Math.min(n-1,_mkPhSel+(dx<0?1:-1))); if(k!==_mkPhSel){ _mkPhSel=k; _renderImgPreview(); const th=document.querySelector('#imgPrevWrap .img-thumb.on'); if(th) th.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'}); } },{passive:true});
+    const k=Math.max(0,Math.min(n-1,_mkPhSel+(dx<0?1:-1))); if(k!==_mkPhSel){ _mkPhSel=k; _renderImgPreview();  } },{passive:true});
 })();
 // 작은 사진 줄: 짧게 누르면 고르기, 꾹(0.25초) 누른 채 끌면 순서 바꾸기
 function _mkThumbDragInit(wrap){
   wrap.querySelectorAll('.img-thumb').forEach(el=>{
-    let t=null, drag=false, sx=0, from=+el.dataset.i;
-    const down=e=>{ sx=e.clientX; drag=false; t=setTimeout(()=>{ drag=true; el.classList.add('drag'); try{ el.setPointerCapture(e.pointerId); }catch(_){} if(navigator.vibrate) navigator.vibrate(15); },250); };
+    let t=null, drag=false, sx=0, sy=0, from=+el.dataset.i;
+    const down=e=>{ sx=e.clientX; sy=e.clientY; drag=false; t=setTimeout(()=>{ drag=true; el.classList.add('drag'); try{ el.setPointerCapture(e.pointerId); }catch(_){} if(navigator.vibrate) navigator.vibrate(15); },250); };
     const move=e=>{
-      if(!drag){ if(Math.abs(e.clientX-sx)>8){ clearTimeout(t); } return; }
-      e.preventDefault(); el.style.transform=`translateX(${e.clientX-sx}px)`;
+      if(!drag){ if(Math.hypot(e.clientX-sx,e.clientY-sy)>8){ clearTimeout(t); } return; }
+      e.preventDefault(); el.style.transform=`translate(${e.clientX-sx}px,${e.clientY-sy}px)`;
     };
     const up=e=>{
       clearTimeout(t);
-      if(!drag){ if(Math.abs(e.clientX-sx)<=8){ _mkPhSel=from; _renderImgPreview(); } return; }
+      if(!drag){ if(Math.hypot(e.clientX-sx,e.clientY-sy)<=8){ _mkPhSel=from; _renderImgPreview(); } return; }
       drag=false; el.classList.remove('drag'); el.style.transform='';
       const items=[...wrap.querySelectorAll('.img-thumb')];
       const others=items.filter(x=>x!==el);          // 끌고 있는 사진을 뺀 나머지 중 몇 번째 앞에 놓였나
       let to=others.length;
-      for(let k=0;k<others.length;k++){ const r=others[k].getBoundingClientRect(); if(e.clientX < r.left+r.width/2){ to=k; break; } }
+      // 격자(여러 줄): 손을 뗀 자리에서 가장 가까운 칸 앞/뒤(12-23)
+      { let best=1e9; others.forEach((o,k)=>{ const r=o.getBoundingClientRect(), d=Math.hypot(e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2)); if(d<best){ best=d; to = e.clientX<r.left+r.width/2 ? k : k+1; } }); }
       if(to!==from && to>=0){ const [a]=selImgs.splice(from,1), [b]=selEdit.splice(from,1); selImgs.splice(to,0,a); selEdit.splice(to,0,b); _mkPhSel=to; _renderImgPreview(); }
     };
     el.addEventListener('pointerdown',down);
@@ -1078,7 +1116,7 @@ function _tcPaint(){
   const cv=document.getElementById('tcCv'), stg=document.getElementById('tcStage'); if(!cv||!stg) return;
   const r=selImgs.length&&!(_tc.i===0&&selImgs.length===1) ? (_postRatio||1) : 1;
   const sw=Math.max(120,stg.clientWidth-24), sh=Math.max(120,stg.clientHeight-12);
-  let w=Math.min(sw,360), h=w/r; if(h>sh){ h=sh; w=h*r; }
+  let w=Math.min(sw,360), h=w/r; if(h>sh-60){ h=Math.max(120,sh-60); w=h*r; }   // 아래 [+ 카드 추가]가 보이게
   if(_tc.edit && _tcPin){ w=_tcPin.w; h=_tcPin.h; }   // 쓰는 동안엔 처음 크기 그대로
   const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.style.width=Math.round(w)+'px'; cv.style.height=Math.round(h)+'px';
@@ -1360,3 +1398,93 @@ _cropOvSetEdit=function(on){
     shadow:lightInk?'0 1px 6px rgba(0,0,0,.55)':'0 1px 6px rgba(255,255,255,.6)',
     onDone:v=>{ const o=_cropOv(); if(!o) return; o.t=v; if((v||'').trim()) S.s('ovLast',{k:o.k, al:o.al, ink:o.ink}); _cropOvTools(); _cropOvPaint(); }});
 };
+
+// ── 글 카드 여러 장 쌓기(12-23 사용자: '카드뉴스처럼 — 쌓은 카드를 바로 추가해서 같은 색·같은 글씨 크기에 바로 글자를') ──
+//  카드 아래 [+ 카드 추가] = 지금 카드와 같은 바탕색·글자색·글씨 크기·정렬·자리로 새 카드가 생기고 바로 글 쓰기 화면.
+//  카드는 위아래로 쌓이고, 다른 카드를 누르면 그 카드를 고친다. [넣기] = 글이 있는 카드를 모두 차례대로 사진 줄에.
+let _tcs=[], _tcAt=0;
+function _tcRatio(){ return selImgs.length&&!(_tcs.length&&_tcs[0].i===0&&selImgs.length===1) ? (_postRatio||1) : 1; }
+function _tcClamp(){ if(_tc.L){ const cv=document.getElementById('tcCv'); if(cv&&cv.width){ _tc.x=_tc.L.cx/cv.width; _tc.y=_tc.L.cy/cv.height; } } }
+function _tcOptOf(c){ const o={x:c.x, y:c.y, k:c.k, al:c.al}; if(c.ink) o.ink=c.ink; return o; }
+function _tcRoom(){ return MAX_IMGS - selImgs.length - _tcs.filter(c=>c.i<0).length; }
+function _tcStackRender(){
+  const stg=document.getElementById('tcStage'), card=document.getElementById('tcCard'); if(!stg||!card) return;
+  let list=document.getElementById('tcList');
+  if(!list){ list=document.createElement('div'); list.id='tcList'; stg.appendChild(list); }
+  const r=_tcRatio();
+  [...list.children].forEach(ch=>{ if(ch!==card) ch.remove(); });
+  _tcs.forEach((c,j)=>{
+    if(j===_tcAt){ list.appendChild(card); card.dataset.n=_tcs.length>1?String(j+1):''; return; }
+    const d=document.createElement('div'); d.className='tc-oth';
+    d.innerHTML=`<img alt="" src="${_tcMake(c.txt||' ', c.bg, r, 360, _tcOptOf(c))}" style="aspect-ratio:${r}"><span class="tc-no">${j+1}</span>`
+      +(c.i<0?`<button class="tc-rm" aria-label="이 카드 빼기" onclick="event.stopPropagation();tcRemove(${j})"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`:'');
+    d.onclick=()=>tcSel(j);
+    list.appendChild(d);
+  });
+  if(_tcs.length>1 && _tcs[_tcAt].i<0){ let x=card.querySelector('.tc-rm'); if(!x){ x=document.createElement('button'); x.className='tc-rm'; x.setAttribute('aria-label','이 카드 빼기'); x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'; card.appendChild(x); } x.onclick=e=>{ e.stopPropagation(); tcRemove(_tcAt); }; x.style.display=''; }
+  else { const x=card.querySelector('.tc-rm'); if(x) x.style.display='none'; }
+  if(_tcRoom()>0){ const b=document.createElement('button'); b.className='tc-addcard'; b.type='button';
+    b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>카드 추가';
+    b.onclick=tcAddCard; list.appendChild(b); }
+}
+function tcSel(j){
+  if(j===_tcAt||!_tcs[j]) return;
+  const ta=document.getElementById('tcTxt'); if(ta) _tc.txt=ta.value;
+  _tcClamp(); _tcAt=j; _tc=_tcs[j]; if(ta) ta.value=_tc.txt||'';
+  _tcRenderCols(); _tcRenderOpts(); _tcStackRender(); _tcPaint();
+  const card=document.getElementById('tcCard'); if(card) card.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function tcAddCard(){
+  const ta=document.getElementById('tcTxt'); if(ta) _tc.txt=ta.value;
+  if(!(_tc.txt||'').trim()){ _tcSetEdit(true); return; }   // 지금 카드가 비었으면 그 카드부터 쓰기
+  if(_tcRoom()<=0){ toast(`사진·카드는 최대 ${MAX_IMGS}장까지예요`); return; }
+  _tcClamp();
+  const n={i:-1, bg:_tc.bg, ink:_tc.ink, tgt:_tc.tgt, spec:false, txt:'', x:_tc.x, y:_tc.y, k:_tc.k, al:_tc.al, edit:false, L:null};
+  _tcs.splice(_tcAt+1,0,n); _tcAt++; _tc=n; if(ta) ta.value='';
+  _tcRenderCols(); _tcRenderOpts(); _tcStackRender(); _tcPaint();
+  const card=document.getElementById('tcCard'); if(card) card.scrollIntoView({block:'center'});
+  _tcSetEdit(true);   // 같은 모양으로 바로 글 쓰기
+}
+function tcRemove(j){
+  if(_tcs.length<2||!_tcs[j]||_tcs[j].i>=0) return;
+  const ta=document.getElementById('tcTxt'); if(ta) _tc.txt=ta.value;
+  _tcs.splice(j,1); if(_tcAt>=j && _tcAt>0) _tcAt--; _tc=_tcs[_tcAt]; if(ta) ta.value=_tc.txt||'';
+  _tcRenderCols(); _tcRenderOpts(); _tcStackRender(); _tcPaint();
+}
+const _openTextCardOne=openTextCard;
+openTextCard=function(i){ _tcs=[]; _tcAt=0; _openTextCardOne(i); if(!document.getElementById('mo-tcard').classList.contains('on')) return; _tcs=[_tc]; _tcStackRender(); };
+// 쓰기 화면을 취소했는데 새 카드가 비어 있으면 그 카드는 뺀다
+_tcSetEdit=(function(prev){ return function(on, quiet){
+  if(!on){ prev(false, quiet); return; }
+  const ink=_tc.ink||_tcInk(_tc.bg);
+  txtEnterOpen({val:_tc.txt||'', ink, bg:_tc.bg, light:ink!=='#FFFFFF', al:_tc.al, max:300,
+    onDone:v=>{ const ta=document.getElementById('tcTxt'); _tc.txt=v; if(ta) ta.value=v; _tcSetEditOrig(false, true); _tcStackRender(); },
+    onCancel:()=>{ if(!(_tc.txt||'').trim() && _tcs.length>1 && _tc.i<0) tcRemove(_tcAt); }});
+}; })(_tcSetEdit);
+tcardDone=function(){
+  const ta=document.getElementById('tcTxt'); if(ta) _tc.txt=ta.value;
+  _tcClamp();
+  const cards=_tcs.filter(c=>(c.txt||'').trim());
+  if(!cards.length){ toast('카드를 눌러 글을 써 주세요'); return; }
+  const editI=_tcs.length&&_tcs[0].i>=0 ? _tcs[0].i : -1;
+  const first=!selImgs.length || (editI===0 && selImgs.length===1);
+  const r=first ? 1 : (_postRatio||1);
+  if(first) _postRatio=1;
+  S.s('tcLast',{bg:_tc.bg, ink:_tc.ink||null, k:_tc.k, al:_tc.al});
+  const outs=cards.map(c=>{ const opt=_tcOptOf(c), t=c.txt.trim(); return {c, img:_tcMake(t, c.bg, r, 1080, opt), meta:{card:Object.assign({txt:t, bg:c.bg}, opt)}}; });
+  let at;
+  if(editI>=0){
+    const ed=outs.find(o=>o.c.i===editI), rest=outs.filter(o=>o.c.i<0);
+    if(ed){ selImgs[editI]=ed.img; selEdit[editI]=ed.meta; }
+    at=editI+1; rest.forEach((o,k)=>{ selImgs.splice(at+k,0,o.img); selEdit.splice(at+k,0,o.meta); });
+    _mkPhSel=editI;
+  } else {
+    at=selImgs.length; outs.slice(0, MAX_IMGS-at).forEach(o=>{ selImgs.push(o.img); selEdit[selImgs.length-1]=o.meta; });
+    _mkPhSel=at;
+  }
+  if(selImgs.length>MAX_IMGS){ selImgs.length=MAX_IMGS; selEdit.length=MAX_IMGS; }
+  history.back();
+  setTimeout(()=>{ _renderImgPreview(); _updateSubBtn(); },30);
+};
+// 쌓인 다른 카드도 지금 카드와 같은 폭으로
+_tcPaint=(function(p0){ return function(){ p0(); const cv=document.getElementById('tcCv'); if(cv&&cv.style.width) document.querySelectorAll('#tcList .tc-oth,#tcList .tc-addcard').forEach(e=>e.style.width=cv.style.width); }; })(_tcPaint);
