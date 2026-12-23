@@ -1913,3 +1913,8 @@ body.uprof-open .tbar{z-index:830}
 .hp-sec-head .hp-hacts .act-btn{padding:6px 4px}
 .hp-more:has(.hp-more-n){width:auto;gap:3px;padding:0 2px 0 4px}
 .hp-more .hp-more-n{font-size:13px;font-weight:700;color:var(--text2);letter-spacing:-.2px}
+
+/* 글자 로고(12-23 사용자 결정): 두 p = 핀을 세로로 쪼갠 왼쪽 반·오른쪽 반(선), i 위 = 지금 로고의 보라 점 셋, 나머지는 직접 그린 가는 둥근 글자. 글자는 검정, 점 셋만 보라 */
+.hdr-logo .logo-mark{width:auto;height:auto}
+.hdr-logo .wm-svg{height:31px;width:auto;display:block}
+.hdr-logo #hdrTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
