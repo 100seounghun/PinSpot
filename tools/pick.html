@@ -87,7 +87,7 @@ const LS={g:(k,d)=>{try{const v=localStorage.getItem('pick_'+k);return v==null?d
 const get=async(ep,p)=>{const u=API+ep+'?'+new URLSearchParams(Object.assign({serviceKey:K,MobileOS:'ETC',MobileApp:'PinSpot',_type:'json'},p));const j=await fetch(u).then(r=>r.json());const it=j?.response?.body?.items?.item;return Array.isArray(it)?it:(it?[it]:[])};
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)}
-let groups=[], gk=LS.g('gk',''), tab='pick', dec=LS.g('dec2',{}), hist=[], catNames=LS.g('catNames',{}), info=LS.g('info',{});
+let groups=[], gk=LS.g('gk2','ALL'), tab='pick', dec=LS.g('dec2',{}), hist=[], catNames=LS.g('catNames',{}), info=LS.g('info',{});
 let sd=LS.g('sd','전국'), idG={};
 // gk: 구·군 하나의 key, 또는 'ALL' = 고른 시·도(또는 전국) 전부를 한 줄로
 const grp=()=>{ if(gk!=='ALL') return groups.find(g=>g.key===gk)||groups[0];
@@ -112,7 +112,11 @@ async function render(){
   ['pick','in'].forEach(t=>$('tb-'+t).classList.toggle('on',tab===t));
   if(tab==='in') return renderIn();
   const id=queue()[0];
-  if(!id){$('main').innerHTML='<div class="empty">이 구·군은 다 골랐어요.<br>위에서 다른 곳을 골라 주세요.</div>';return}
+  if(!id&&gk!=='ALL'){ // 이 구·군을 다 골랐으면 저절로 다음 구·군으로(없으면 전체)
+    const gs=sd==='전국'?groups:groups.filter(g=>g.sido===sd), i=gs.findIndex(g=>g.key===gk);
+    const nx=gs.slice(i+1).concat(gs.slice(0,i)).find(g=>g.ids.some(x=>!dec[x]));
+    gk=nx?nx.key:'ALL'; LS.s('gk2',gk); fillG(); if(nx) toast(nx.name+'(으)로 넘어갔어요'); return render(); }
+  if(!id){$('main').innerHTML='<div class="empty">여기는 다 골랐어요.<br>위에서 다른 시·도를 골라 주세요.</div>';return}
   $('main').innerHTML='<div class="empty">불러오는 중…</div>';
   const it=await infoOf(id); if(queue()[0]!==id) return;
   const og=gOf(id), rank=og.ids.indexOf(id)+1;
@@ -163,8 +167,8 @@ function renderIn(){
   };
 }
 function fillG(){const gs=sd==='전국'?groups:groups.filter(g=>g.sido===sd); const all=gs.reduce((a,g)=>a+g.ids.length,0), alld=gs.reduce((a,g)=>a+g.ids.filter(i=>dec[i]).length,0); $('rg').innerHTML=`<option value="ALL">구·군 전체 (${alld?alld+'/':''}${all})</option>`+gs.map(g=>{const d=g.ids.filter(i=>dec[i]).length;return `<option value="${g.key}">${esc(sd==='전국'?g.name:g.name.replace(sd+' ',''))} (${d?d+'/':''}${g.ids.length})</option>`}).join(''); if(gk!=='ALL'&&!gs.some(g=>g.key===gk)) gk='ALL'; $('rg').value=gk;}
-$('rs').onchange=()=>{sd=$('rs').value;LS.s('sd',sd);gk='ALL';fillG();LS.s('gk',gk);hist=[];render()};
-$('rg').onchange=()=>{gk=$('rg').value;LS.s('gk',gk);hist=[];render()};
+$('rs').onchange=()=>{sd=$('rs').value;LS.s('sd',sd);gk='ALL';fillG();LS.s('gk2',gk);hist=[];render()};
+$('rg').onchange=()=>{gk=$('rg').value;LS.s('gk2',gk);hist=[];render()};
 ['pick','in'].forEach(t=>$('tb-'+t).onclick=()=>{tab=t;render()});
 $('bIn').onclick=()=>decide('in');$('bOut').onclick=()=>decide('out');$('bSkip').onclick=()=>decide('skip');$('bUndo').onclick=undo;
 document.addEventListener('keydown',e=>{if(tab!=='pick')return;if(e.key==='ArrowRight')decide('in');if(e.key==='ArrowLeft')decide('out');if(e.key==='Backspace')undo()});
