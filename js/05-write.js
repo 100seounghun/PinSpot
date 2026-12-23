@@ -414,12 +414,13 @@ function _cropSetScale(nf, ux, uy){
 }
 function cropZoomSlider(v){ const s=_cropState; if(!s) return; _cropSetScale(parseFloat(v), s.fw/2, s.fh/2); }
 function _cropWheel(e){
-  const s=_cropState; if(!s) return;
+  const s=_cropState; if(!s || _cropTabNow!=='crop') return;   // 사진은 [자르기] 칸에서만 움직인다(12-23 사용자)
   e.preventDefault();
   const rect=document.getElementById('cropFrame').getBoundingClientRect();
   _cropSetScale(s.f*(e.deltaY<0?1.08:0.926), e.clientX-rect.left, e.clientY-rect.top);
 }
 function _cropPointerDown(e){
+  if(_cropTabNow!=='crop') return;   // 사진은 [자르기] 칸에서만 움직인다 — [글]·[필터]·[보정]에서는 고정(12-23 사용자)
   const f=e.currentTarget;
   try{ f.setPointerCapture(e.pointerId); }catch(_){}
   _cropPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1244,7 +1245,8 @@ function cropHeadBtn(){ if(_ovEdit){ _cropOvSetEdit(false); return; } cropConfir
 // [글] 칸에서는 사진 위 손가락이 사진 대신 글을 움직인다
 (function(){
   const pts=new Map(); let st=null;
-  const on=()=>_cropTabNow==='text' && !_ovEdit && _cropState;
+  // 글을 쓰는 중(키보드가 떠 있을 때)에도 끌면 글이 움직인다(12-23 사용자: 쓰는 중에 끌면 사진이 움직였다)
+  const on=()=>_cropTabNow==='text' && _cropState;
   document.addEventListener('pointerdown',e=>{
     const stg=document.getElementById('cropStage'); if(!stg||!stg.contains(e.target)||!on()) return;
     e.stopImmediatePropagation(); e.preventDefault();
@@ -1264,7 +1266,7 @@ function cropHeadBtn(){ if(_ovEdit){ _cropOvSetEdit(false); return; } cropConfir
   },true);
   const up=e=>{
     if(!pts.has(e.pointerId)) return; pts.delete(e.pointerId); e.stopImmediatePropagation();
-    if(st && pts.size===0){ if(st.mode==='tap') _cropOvSetEdit(true); st=null; }
+    if(st && pts.size===0){ if(st.mode==='tap' && !_ovEdit) _cropOvSetEdit(true); else if(_ovEdit){ const ta=document.getElementById('cropOvTa'); if(ta) ta.focus(); } st=null; }
   };
   document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true);
 })();
