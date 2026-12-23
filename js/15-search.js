@@ -493,12 +493,14 @@ function openSearchPlace(pl){ openPlacePage(pl); }
 //  · 이름이 없으면(동네 이름·주소뿐) → 50m 안의 글 (GPS 좌표가 사람마다 조금씩 달라서)
 //  · 지금 보이는 글만(남에겐 사라진 24시간 지난 모먼트 제외)
 const SAME_SPOT_M=50;
+const SPOT_BUB_M=10;   // 지도 말풍선 +N·그 말풍선으로 연 화면 = 이 반경 안 글(12-24 사용자)
 const _realPlaceName=nm=>!!nm && !_isAddrName(nm) && !/근처$/.test(nm.trim()) && nm.trim()!=='저장한 장소';
 function _postsAtPlace(pl){
   const now=Date.now(), named=_realPlaceName(pl.name), nm=named?pl.name.replace(/\s+/g,'').toLowerCase():'';
   return S.visiblePosts().filter(p=>{
     if(p.area||!_validLatLng(p.lat,p.lng)) return false;
     if(p.kind==='moment'&&(now-p.ts)>DAY) return false;
+    if(pl.spot) return dist(pl.lat,pl.lng,p.lat,p.lng)<=(pl.r||SPOT_BUB_M);   // 말풍선 +N으로 연 화면: 자리(10m)로만
     if(pl.placeId && p.placeId && p.placeId===pl.placeId) return true;
     if(named && (p.place||'').replace(/\s+/g,'').toLowerCase()===nm) return true;
     if(named && _realPlaceName(p.place)) return false;          // 다른 장소 이름이 붙은 글은 섞지 않음
@@ -506,8 +508,7 @@ function _postsAtPlace(pl){
   }).sort((a,b)=>_newsScore(b)-_newsScore(a)||b.ts-a.ts);
 }
 function _otherPostsHere(p){
-  const named=_realPlaceName(p.place);
-  return _postsAtPlace({name:named?p.place:'', lat:p.lat, lng:p.lng, placeId:named?(p.placeId||null):null}).filter(x=>x.id!==p.id).length;
+  return _postsAtPlace({name:'', lat:p.lat, lng:p.lng, r:SPOT_BUB_M, spot:true}).filter(x=>x.id!==p.id).length;
 }
 function _placeRender(){
   const pl=_placeCur; if(!pl) return;

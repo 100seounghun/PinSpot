@@ -1067,26 +1067,8 @@ function _saveCheckin(lat,lng,place,placeId,cb){
 function _clearCheckinPop(){ if(_checkinPopOv){ _checkinPopOv.setMap(null); _checkinPopOv=null; } }
 // 역지오코딩 후 저장(장소명 실패해도 좌표로 저장). 호출 시 _checkinInFlight=true 상태 가정.
 function _geocodeSaveCheckin(lat,lng,cb){
-  let named=false;
-  const finish=(place)=>{ if(named) return; named=true; _checkinInFlight=false; _saveCheckin(lat,lng,place,null,cb); };
-  try{
-    if(window.kakao && kakao.maps && kakao.maps.services){
-      const gc=new kakao.maps.services.Geocoder();
-      gc.coord2Address(lng,lat,(res,status)=>{
-        let place=null;
-        if(status===kakao.maps.services.Status.OK && res && res[0]){
-          const r=res[0];
-          place=(r.road_address&&r.road_address.building_name)
-            || (r.address&&(r.address.region_3depth_name||r.address.region_2depth_name))
-            || null;
-        }
-        finish(place);
-      });
-      setTimeout(()=>finish(null),4000);   // 콜백 지연 대비 안전망
-      return;
-    }
-  }catch(e){}
-  finish(null);
+  // 체크인은 장소에 묶지 않고 내 자리(좌표)에 꽂는다(12-24 사용자) — 건물·가게 이름을 붙이지 않는다. 보일 때는 '○○동 근처'
+  _checkinInFlight=false; _saveCheckin(lat,lng,null,null,cb);
 }
 // 체크인은 '지도에서 보는 위치'가 아니라 반드시 사용자의 실제 현재 GPS 위치에만 기록한다.
 //  • maximumAge:0 → 캐시된 좌표 금지, 매번 새로 측정

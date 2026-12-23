@@ -1379,7 +1379,8 @@ function _mapPostBubble(mapRef, p, old){
   if(old){ try{ old.setMap(null); }catch(e){} }
   if(!mapRef || !p || !_validLatLng(p.lat,p.lng)) return null;
   const named=_realPlaceName(p.place);
-  const others=_postsAtPlace({name:named?p.place:'', lat:p.lat, lng:p.lng, placeId:named?(p.placeId||null):null}).filter(x=>x.id!==p.id);
+  // +N = 그 글 자리 10m 안의 다른 글(이름과 상관없이, 12-24 사용자)
+  const others=_postsAtPlace({name:'', lat:p.lat, lng:p.lng, r:SPOT_BUB_M, spot:true}).filter(x=>x.id!==p.id);
   const thumbs=others.map(x=>_postImgs(x)[0]).filter(Boolean).slice(0,3);
   const el=document.createElement('div'); el.className='map-bub'+(others.length?' tap':'');
   const nameEl=document.createElement('b'); nameEl.textContent=named?p.place:(_isAddrName(p.place||'')&&_dongFromAddr(p.place))||'…'; el.appendChild(nameEl);
@@ -1387,7 +1388,7 @@ function _mapPostBubble(mapRef, p, old){
   if(others.length){
     const n=document.createElement('span'); n.className='mb-n'; n.textContent='+'+others.length; el.appendChild(n);
     if(thumbs.length){ const t=document.createElement('span'); t.className='mb-th'; thumbs.forEach(src=>{ const i=document.createElement('img'); i.src=src; i.alt=''; t.appendChild(i); }); el.appendChild(t); }
-    el.onclick=(e)=>{ e.stopPropagation(); _openPlaceFromCard(p, named?null:(nameEl.textContent+' 근처')); };
+    el.onclick=(e)=>{ e.stopPropagation(); openPlacePage({name:named?p.place:(nameEl.textContent+' 근처'), lat:p.lat, lng:p.lng, r:SPOT_BUB_M, spot:true}); };
   }
   const bub=new kakao.maps.CustomOverlay({position:kll(p.lat,p.lng), content:el, yAnchor:2.05, zIndex:9}); bub.setMap(mapRef); return bub;
 }

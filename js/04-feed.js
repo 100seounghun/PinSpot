@@ -458,7 +458,7 @@ function openPlacePage(d){
   if(!d || !_validLatLng(d.lat,d.lng)) return;
   const nm=(d.name||'').trim();
   if(!nm || nm==='저장한 장소' || nm==='선택한 장소'){ _dongName(+d.lat,+d.lng,dn=>openPlacePage(Object.assign({},d,{name:dn?dn+' 근처':'이 위치'}))); return; }
-  const pl={type:'place', name:nm, lat:+d.lat, lng:+d.lng, placeId:d.placeId||null, cat:d.cat||null, address:d.address||'', url:d.url||null, r:d.r||0, tour:d.tour||null};   // r·tour = 100선 명소(넓은 곳이라 글을 반경 r 안에서 모음, 관광공사 자료)
+  const pl={type:'place', name:nm, lat:+d.lat, lng:+d.lng, placeId:d.placeId||null, cat:d.cat||null, address:d.address||'', url:d.url||null, r:d.r||0, tour:d.tour||null, spot:!!d.spot};   // r·tour = 100선 명소(넓은 곳이라 글을 반경 r 안에서 모음, 관광공사 자료)
   document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });
   _placeOpenPl(pl);
 }
