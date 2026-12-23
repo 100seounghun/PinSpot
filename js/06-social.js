@@ -434,14 +434,14 @@ function _mkHotSection(g, type){
     const st=_groupStats(g);
     // 100선 명소는 글이 없을 때가 많아 핀마크 수를 축제처럼 '내가 누른 것'까지 더하고, 0이면 숨긴다.
     const pmN=g.t100 ? (st.saves||0)+(_festIsSaved(g)?1:0) : st.saves;
-    const hero=!!(g.t100&&g.tour&&g.tour.img);
+    const hero=!!(g.t100&&g.tour&&g.tour.img) || _popCoverImgs(g,posts).length>0;   // 사진 있는 인기 명소도 100선처럼 앞 사진 칸 + 그 아래 버튼 줄(12-24 사용자)
     // 사진 없는 인기 명소 묶음(12-23 사용자): 이름 줄에 [공유][핀마크 n][게시물 더보기 +글 수] — '게시물 n개' 글자는 빼고 더보기 옆 +n으로
     const pmSaved=_festIsSaved(g), pmBase=st.saves||0;
     const acts=hero?'':`<span class="hp-hacts"><button class="act-btn act-share" onclick="event.stopPropagation();popShare('${g.key}')" aria-label="공유">${IC_SHARE}</button>`
       +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">POPULAR</span>
-      ${hero?`<span class="hp-sec-name hp-sec-when">한국관광 100선</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}${g.t100&&!g.count?'<small>한국관광 100선</small>':''}</span>`}
+      ${hero?`<span class="hp-sec-name hp-sec-when">${g.t100&&g.tour&&g.tour.img?'한국관광 100선':'인기 명소'}</span>`:`<span class="hp-sec-name">${esc(g.name||'인기 명소')}${g.t100&&!g.count?'<small>한국관광 100선</small>':''}</span>`}
       ${acts}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
     </div>`;
@@ -465,11 +465,21 @@ function _mkHotSection(g, type){
     emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'명소')}</b><span class="hf-info">${where}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>${_bunActs('popular',g)}`
       : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span></div>`;
   }
+  // 관광공사 사진이 없는 인기 명소: 글 사진들로 앞 사진 칸을 만든다(이름 크게 + 게시물 수, 그 아래 하트·공유·핀마크) — 12-24 사용자
+  const pCov = (type==='popular' && !tImg) ? _popCoverImgs(g,posts) : [];
+  if(pCov.length){
+    _festHeroCss();
+    const bar=`<div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'인기 명소')}</b><span class="hf-info"><span class="hf-row"><b>게시물</b>${fmtCount(g.count||posts.length)}개</span></span></span></div>`;
+    emptyRow=`<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)">`
+      +pCov.map((u,k)=>`<div class="hfh-sl${k?' x':''}"><img src="${esc(u)}" alt="" loading="lazy">${k?'':bar}</div>`).join('')
+      +`</div></div>${_bunActs('popular',g)}`;
+  }
   const heroSlide = (posts.length && emptyRow.indexOf('hp-fest-hero')>=0) ? `<div class="hp-slide hp-hero-slide" data-pid="">${emptyRow}</div>` : '';
   if(heroSlide){ emptyRow=''; sec.classList.add('has-hero'); }
   const nSl=posts.length+(heroSlide?1:0);
   const dotsAll=Array.from({length:nSl},(_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
   sec.innerHTML=head+emptyRow+(posts.length?`<div class="hp-cards-wrap"><div class="hp-cards" onscroll="_hpCardsScroll(this)">${heroSlide}${slides}</div>${nSl>1?`<button class="pc-imgs-nav prev" onclick="_hpCardsNav(this,-1,event)" aria-label="이전">‹</button><button class="pc-imgs-nav next" onclick="_hpCardsNav(this,1,event)" aria-label="다음">›</button>`:''}</div>`:'')+`${nSl>1?`<div class="hp-dots">${dotsAll}</div>`:''}`;
+  if(pCov.length>1){ const sc=sec.querySelector('.hfh-sc'); if(sc) setTimeout(()=>_festHeroDots(sc),0); }
   // 글이 없는 축제: '아직 글이 없어요' 자리에 장소·시간·요금 세 줄(관광공사 자료)을 채운다. 못 받으면 원래 글자 그대로.
   if(type==='fest' && (!posts.length || fImg) && g.ev && g.ev.contentid){
     _festIntro(g.ev.contentid).then(d=>{
@@ -969,11 +979,14 @@ function festPinmark(btn,key){
 }
 // 축제·100선 묶음 사진 아래 버튼 줄(12-23 사용자 결정 '다' — 글 버튼 줄과 같은 모양·자리): 댓글 n · 하트 n · 공유 · 핀마크 n.
 //  댓글·하트 수 = 그 묶음 글들을 합친 수(+ 내가 이 묶음에 누른 하트). 말풍선 = 묶음 더보기(글·댓글이 있는 곳)로, 핀마크 = 그 장소 핀마크.
+// 인기 명소 앞 사진 칸에 쓸 글 사진(글마다 첫 장, 5장까지)
+function _popCoverImgs(g,posts){ return (posts||g.posts||[]).map(p=>_postImgs(p)[0]).filter(Boolean).slice(0,5); }
 function _bunActs(type,g){
   const ps=g.posts||[], nC=ps.reduce((n,p)=>n+_visCmts(p).length,0);
   const liked=(S.g('bunLikes',[])||[]).includes(g.key), nL=ps.reduce((n,p)=>n+(p.likes||0),0);
   const saved=_festIsSaved(g), base=(_groupStats(g).saves||0);
-  return `<div class="pc-acts hp-bacts"><button class="act-btn dt-cmt" onclick="event.stopPropagation();const m=this.closest('.hp-sec').querySelector('.hp-more');if(m)m.click()" aria-label="댓글 ${nC}개">${IC_CMT_ROUND}<span class="act-n">${_cntTxt(nC)}</span></button>`
+  // 말풍선은 뺐다(12-24 사용자: '묶음 댓글을 누르니 게시물이 뜬다, 여기 댓글 버튼은 필요 없다') — 하트·공유·핀마크만
+  return `<div class="pc-acts hp-bacts">`
    +`<button class="act-btn${liked?' liked':''}" data-n="${nL}" onclick="_bunLike(this,'${g.key}',event)" aria-label="좋아요">${IC_HEART}<span class="act-n">${_cntTxt(nL+(liked?1:0))}</span></button>`
    +`<button class="act-btn act-share" onclick="event.stopPropagation();${type==='fest'?'festShare':'popShare'}('${g.key}')" aria-label="공유">${IC_SHARE}</button>`
    +`<button class="act-btn bm-btn${saved?' saved on':''}" data-n="${base}" onclick="event.stopPropagation();${type==='fest'?'festPinmark':'popPinmark'}(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(base+(saved?1:0))}</span></button></div>`;
