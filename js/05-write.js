@@ -1488,3 +1488,31 @@ tcardDone=function(){
 };
 // 쌓인 다른 카드도 지금 카드와 같은 폭으로
 _tcPaint=(function(p0){ return function(){ p0(); const cv=document.getElementById('tcCv'); if(cv&&cv.style.width) document.querySelectorAll('#tcList .tc-oth,#tcList .tc-addcard').forEach(e=>e.style.width=cv.style.width); }; })(_tcPaint);
+// ── 글은 카드·사진 위에서 바로 쓴다(12-24 사용자: '따로 화면 말고 — 모양이 보이게, 바탕·색은 키보드 위에서') ──
+//  쓰는 동안 창은 줄지 않고(카드·사진 자리 그대로), 크기·정렬·바탕|글자·색 줄만 키보드 바로 위에 붙는다(.typing-on .tc-dock).
+_tcSetEdit=function(on, quiet){
+  _tcSetEditOrig(on, quiet);
+  const m=document.getElementById('mo-tcard'); if(m) m.classList.toggle('typing-on', !!(on && _tc.edit));
+  if(!on){ if(!(_tc.txt||'').trim() && _tcs.length>1 && _tc.i<0) tcRemove(_tcAt); else _tcStackRender(); }
+  setTimeout(_tcPaint,0);
+};
+_cropOvSetEdit=function(on){
+  _cropOvSetEditOrig(on);
+  const m=document.getElementById('mo-crop'); if(m) m.classList.toggle('typing-on', !!(on && _ovEdit));
+};
+// 쓰는 동안 카드 자리 고정: 고르는 줄이 키보드 위로 빠져도 카드판 높이를 그대로 붙들고,
+// 쓰는 글이 그 줄에 가릴 때만 그만큼 카드를 위로 올린다(12-24)
+_tcSetEdit=(function(prev){ return function(on, quiet){
+  const stg=document.getElementById('tcStage');
+  if(on && stg && !stg.style.height){ stg.style.height=stg.clientHeight+'px'; stg.style.flex='none'; }
+  prev(on, quiet);
+  if(!on && stg){ stg.style.height=''; stg.style.flex=''; }
+}; })(_tcSetEdit);
+function _tcPinApply(textBottom){
+  const cd=document.getElementById('tcCard'); if(!cd) return;
+  cd.style.transform=''; if(!_tc.edit) return;
+  const dock=document.querySelector('#mo-tcard .tc-dock'); if(!dock) return;
+  const lim=dock.getBoundingClientRect().top-12, r=cd.getBoundingClientRect();
+  const over=r.top+(textBottom||r.height/2)-lim;
+  if(over>0) cd.style.transform=`translateY(${(-over).toFixed(1)}px)`;
+}

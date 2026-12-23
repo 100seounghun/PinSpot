@@ -2001,3 +2001,9 @@ body.uprof-open .tbar{z-index:830}
 .tc-oth .tc-no{position:absolute;left:8px;top:7px;font-size:11px;font-weight:700;line-height:1;color:rgba(0,0,0,.45)}
 .tc-rm{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;padding:0}
 .tc-addcard{flex-shrink:0;width:min(100%,360px);height:48px;border:none;border-radius:10px;background:#26262b;color:#fff;font:inherit;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+/* 글 쓰는 동안(12-24 사용자): 창은 줄지 않고 카드·사진은 그 자리, 고르는 줄만 키보드 바로 위 */
+#mo-tcard.typing-on,#mo-crop.typing-on{bottom:0!important;transition:none}
+#mo-tcard.typing-on .tc-hint,#mo-crop.typing-on .tc-hint{display:none}
+.typing-on .tc-dock{position:fixed;left:0;right:0;bottom:var(--kb,0);z-index:20;background:#0d0d0f;padding:8px 0 8px;box-shadow:0 -1px 0 rgba(255,255,255,.08)}
+.typing-on .tc-dock .tc-bar,.typing-on .tc-dock .tc-colrow,.typing-on .tc-dock .tc-cols{margin-top:0;margin-bottom:0}
+.typing-on .tc-dock .tc-cols{margin-top:8px}
