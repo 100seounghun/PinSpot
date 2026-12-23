@@ -1921,3 +1921,9 @@ body.uprof-open .tbar{z-index:830}
 /* 머리 로고 — 앞 보라 핀(꽉 채움+흰 점 셋) + 글자 로고 (12-23 사용자 결정 F2) */
 .hdr-logo .logo-mark{display:flex;align-items:center;gap:5px}
 .hdr-logo .lg-pin{height:29px;width:auto;display:block;flex-shrink:0}
+/* 위 줄 조금 작게 (12-23 사용자: '상단만 조금 줄여도') — 높이 56→52, 로고 31→28·핀 29→26, 종·톱니 25→23 */
+:root{--hh:52px}
+.hdr-logo .wm-svg{height:28px}
+.hdr-logo .lg-pin{height:26px}
+.hdr .icon-btn{width:40px;height:40px}
+.hdr .icon-btn svg{width:23px;height:23px}
