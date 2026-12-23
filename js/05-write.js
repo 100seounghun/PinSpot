@@ -1647,3 +1647,5 @@ _fitAboveKb=(function(f){ return function(el, head){
 }; })(_fitAboveKb);
 (function(){ const ta=document.getElementById('cropOvTa'); if(!ta) return; const fo=ta.focus.bind(ta);
   ta.focus=function(o){ try{ fo(Object.assign({preventScroll:true},o||{})); }catch(_){ fo(); } }; })();
+// 쓰기를 끝내면(다른 카드가 다시 보일 때) 지금 카드가 보이게
+_tcSetEdit=(function(f){ return function(on,q){ f(on,q); if(!on) setTimeout(()=>{ const c=document.getElementById('tcCard'); if(c&&c.isConnected) try{ c.scrollIntoView({block:'nearest'}); }catch(_){} },60); }; })(_tcSetEdit);

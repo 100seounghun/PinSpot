@@ -2028,3 +2028,8 @@ body.uprof-open .tbar{z-index:830}
 #mo-crop.typing-on .crop-modal,#mo-tcard.typing-on .tc-modal{overflow:visible}
 #mo-crop.typing-on .crop-frame{overflow:hidden!important}
 #mo-crop.typing-on .crop-head,#mo-tcard.typing-on .crop-head{position:relative;z-index:40}
+/* 쓰는 동안엔 쓰는 카드 하나만 — 쌓인 다른 카드·✕·카드 추가는 감춘다(12-24 고장: 추가한 카드에 쓰면 처음 카드와 겹쳐 보였다) */
+#mo-tcard.typing-on .tc-oth,#mo-tcard.typing-on .tc-rm,#mo-tcard.typing-on .tc-addcard{display:none!important}
+#mo-tcard.typing-on #tcList{overflow:visible!important}
+/* 카드가 여러 장이면 위쪽 카드가 칸 밖(위)으로 밀려 잘리고 올려 볼 수도 없던 것 → 넘치면 위에서부터 */
+#tcList{justify-content:safe center}
