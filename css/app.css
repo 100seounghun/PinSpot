@@ -2138,8 +2138,11 @@ body:has(#stRoot.on) #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 
 #s-search.has-place .srch-loc-btn{display:none}
 /* 흰 바탕 글 카드 그림 = 아주 옅은 테두리(12-24 사용자) */
 img.img-white{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
-/* 꾸미기 버튼 줄이 7개 넘으면 옆으로 밀어 봄(사진에 글이 있을 때 8개) */
-#stRoot .st-tools.many{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;gap:2px}
-#stRoot .st-tools.many::-webkit-scrollbar{display:none}
-#stRoot .st-tools.many .st-tb{min-width:50px;flex-shrink:0}
-#stRoot .st-tools .st-tb{min-width:44px}
+/* 꾸미기 버튼 줄: 글을 넣기 전·후가 같은 줄(12-25 사용자). 옆으로 밀어야 보이는 버튼이 없게 한 줄에 다 넣고(같은 폭), 지금 못 쓰는 버튼은 흐리게 */
+#stRoot .st-tools .st-tb{flex:1 1 0;min-width:0;max-width:72px}
+#stRoot .st-tools .st-tb small{white-space:nowrap}
+#stRoot .st-tools .st-tb.off{opacity:.32}
+#stRoot .st-tools[data-n="8"] .st-tb small,#stRoot .st-tools[data-n="9"] .st-tb small{font-size:10.5px;letter-spacing:-.2px}
+#stRoot .st-tools[data-n="8"],#stRoot .st-tools[data-n="9"]{padding-left:3px;padding-right:3px}
+/* 글 상자가 여럿일 때 고른 글의 손잡이가 맨 위 */
+#stRoot .st-txh.sel{z-index:4}
