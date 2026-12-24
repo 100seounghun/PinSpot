@@ -2200,3 +2200,5 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 /* 글 버튼 줄(댓글·하트·공유·저장): 그림 크기는 그대로, 누르는 자리만 넓힌다 — 공유는 22×30뿐이라 옆 버튼을 잘못 누르기 쉬웠다(버튼 사이 14px을 반씩, 위아래는 줄 안 여백까지) */
 .post-card .pc-acts .act-btn{position:relative}
 .post-card .pc-acts .act-btn::after{content:'';position:absolute;left:-7px;right:-7px;top:-8px;bottom:-4px}
+/* 사진이 뜨기 전이나 못 받았을 때의 빈 칸은 검정이 아니라 옅은 회색(흰 화면에서 검은 네모가 번쩍이지 않게) */
+.pc-img{background:var(--soft,#F1F1F4)}
