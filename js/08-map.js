@@ -709,7 +709,7 @@ function refreshHomeMapPins(force){
   if(!a) return;
   if(a.type==='post'){
     const p=a.p; if(!_validLatLng(p.lat,p.lng)) return;
-    homeMapMarkers.push(_placePostPin(homeMapObj,p,true,`homePostPinTap('${p.id}')`,7,{focus:true}));   // 보는 글 = 파란 테두리(12-24 사용자: 내 체크인·저장 표시와 헷갈리지 않게)
+    homeMapMarkers.push(_placePostPin(homeMapObj,p,true,`homePostPinTap('${p.id}')`,7,{focus:true}));   // 보는 글 = 같은 색 진한 테두리(12-25 사용자 — 내 체크인·저장 표시와 헷갈리지 않게)
   } else if(a.type==='hot'){
     // 핫플레이스 = 범위(흐린 원) + 그 안의 게시물 핀 전부(캡 40). 지금 보는 카드가 있으면 그것만 또렷.
     const g=a.g, r=g.radius||HOT_RANGE_M;
@@ -766,7 +766,9 @@ const _PIN_SPEC={
   flag:   {w:32,h:38,tip:[7.5,36]},     // 깃대 밑동(왼쪽 하단) — 하단 중앙 아님
   evt:    {w:26,h:34,tip:[13,33],disp:22}   // 축제도 같은 물방울(보라 + 흰 깃발, 12-19 B안)
 };
-const _RING_COLOR={mine:'#FF3B30',active:'#F97316',preview:'#3B82F6',focus:'#2563EB'};   // focus = HOT 묶음에서 지금 보는 글(12-24 사용자: 파란 테두리, 내 글이어도 보는 동안엔 파랑)
+const _RING_COLOR={mine:'#FF3B30',active:'#F97316',preview:'#3B82F6',focus:'#5E1890'};
+// focus = 지금 보는 글. 12-25 사용자: 파란 테두리는 너무 쨍하고 이질감 → 그 핀과 같은 색을 진하게(모먼트 = 진한 주황, 핀 = 진한 보라). 내 글이어도 보는 동안엔 이 테두리.
+const _RING_FOCUS={moment:'#B86E00', pin:'#5E1890'};
 // 링 pad·stroke는 '화면 px' 기준(모든 마커 공통 두께). shape별 표시 스케일로 viewBox 단위로 환산한다.
 const _RING_PAD_PX=3, _RING_STROKE_PX=5.5;
 // viewBox 1단위당 화면 px(= disp/w). disp 없으면 1:1.
@@ -861,7 +863,7 @@ function _pinSVG(kind, opts){
   const grad = opts.embed ? 'url(#pg)'
     : ((kind==='pin'||kind==='moment') ? 'url(#mkPost)' : 'url(#sunsetGrad)');
   const parts=_pinShape(shape, {grad, indoor:opts.indoor, embed:!!opts.embed, col:opts.col});
-  const ringCol = opts.ring ? _RING_COLOR[opts.ring] : null;
+  const ringCol = opts.ring ? (opts.ring==='focus' ? (_RING_FOCUS[kind]||_RING_COLOR.focus) : _RING_COLOR[opts.ring]) : null;
   const padVB = (ringCol && parts.ringPath) ? _RING_PAD_PX/scale : 0;   // 링 pad(viewBox 단위)
   const strokeVB = _RING_STROKE_PX/scale;                               // 링 stroke(viewBox 단위)
   const Wv=s.w+2*padVB, Hv=s.h+2*padVB;
