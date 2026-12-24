@@ -719,7 +719,7 @@ function refreshHomeMapPins(force){
     (g.posts||[]).slice(0,40).forEach(p=>{
       if(!_validLatLng(p.lat,p.lng)) return;
       const isF = p.id===focusId;
-      homeMapMarkers.push(_placePostPin(homeMapObj,p,isF,`homePostPinTap('${p.id}')`,isF?7:5,{dim:!!focusId&&!isF}));
+      homeMapMarkers.push(_placePostPin(homeMapObj,p,isF,`homePostPinTap('${p.id}')`,isF?7:5,{dim:!!focusId&&!isF, focus:isF}));
     });
   } else if(a.type==='fest'){
     // 🎪 축제 피드(축제 [더보기]로 들어간 화면) = 축제 자리에 축제 핀(보라 + 흰 깃발) 1개.
@@ -766,7 +766,7 @@ const _PIN_SPEC={
   flag:   {w:32,h:38,tip:[7.5,36]},     // 깃대 밑동(왼쪽 하단) — 하단 중앙 아님
   evt:    {w:26,h:34,tip:[13,33],disp:22}   // 축제도 같은 물방울(보라 + 흰 깃발, 12-19 B안)
 };
-const _RING_COLOR={mine:'#FF3B30',active:'#F97316',preview:'#3B82F6'};
+const _RING_COLOR={mine:'#FF3B30',active:'#F97316',preview:'#3B82F6',focus:'#2563EB'};   // focus = HOT 묶음에서 지금 보는 글(12-24 사용자: 파란 테두리, 내 글이어도 보는 동안엔 파랑)
 // 링 pad·stroke는 '화면 px' 기준(모든 마커 공통 두께). shape별 표시 스케일로 viewBox 단위로 환산한다.
 const _RING_PAD_PX=3, _RING_STROKE_PX=5.5;
 // viewBox 1단위당 화면 px(= disp/w). disp 없으면 1:1.
@@ -986,6 +986,7 @@ function _placePostPin(mapRef, p, active, onclick, z, extra){
   //   extra: {dim:true}(범위 안 다른 글, 흐리게) · {hot:true}(핫플 대표 핀 🔥) · {star:true}(인기 명소 ⭐)
   const kind=_postPinKind(p), mine=_isMinePost(p);
   const opts=Object.assign({onclick, active, ring:mine?'mine':null}, extra||{});
+  if(opts.focus) opts.ring='focus';
   return _placePin(mapRef, p.lat, p.lng, kind, opts, z);
 }
 // ── 지도 공통 렌더 헬퍼 ── 어느 지도(홈·소식 등)에서 그리든 '생김새'가 동일하도록 단일 소스로 묶는다.
