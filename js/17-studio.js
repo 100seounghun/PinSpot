@@ -90,6 +90,11 @@ function _stRoot(){
   ['contextmenu','selectstart','dragstart'].forEach(t=>r.addEventListener(t, e=>{ if(!e.target.closest('textarea')) e.preventDefault(); }));
   // 손가락을 뗀 뒤 따라오는 마우스 누름이 글 칸 포커스를 빼앗지 않게
   r.addEventListener('mousedown', e=>{ if(_st.edit && !e.target.closest('button,input,textarea')) e.preventDefault(); });
+  // 쓰는 중에 글 칸 밖(다른 사진·카드·빈 곳)을 톡 하면 쓰기를 끝내고 키보드를 내린다(12-24 사용자 — 인스타처럼)
+  r.addEventListener('pointerdown', e=>{ _st._od=(_st.edit && !e.target.closest('textarea,#stNextBtn,#stPvBtn'))?{x:e.clientX,y:e.clientY,t:Date.now()}:null; }, true);
+  r.addEventListener('pointerup', e=>{ const d=_st._od; _st._od=null; if(!d || !_st.edit) return;
+    if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10 || Date.now()-d.t>500 || Date.now()-_st._edT<400) return;
+    stEditEnd(); }, true);
   const vv=window.visualViewport;
   if(vv) vv.addEventListener('resize', ()=>{ if(!_stOn()) return;
     const kb=window.innerHeight-vv.height;
@@ -102,7 +107,8 @@ function _stRoot(){
 function _stSize(){
   const vw=document.documentElement.clientWidth, vh=window.innerHeight, r=_postRatio||1;
   const view=document.getElementById('stView'), vH=view?view.clientHeight:0;
-  let w=Math.min(vw-24, 560), h=w/r; const mh=Math.max(180, (vH>120?vH:vh-330)-22);
+  const k=_stCropping()?0.72:1;   // 자르기 칸에선 틀을 작게 — 틀 밖으로 나간 사진이 보이게
+  let w=Math.min(vw-24, 560)*k, h=w/r; const mh=Math.max(150, ((vH>120?vH:vh-330)-22)*k);
   if(h>mh){ h=mh; w=h*r; }
   _st.W=Math.round(w); _st.H=Math.round(h); return [_st.W,_st.H];
 }
@@ -112,10 +118,12 @@ function _stRender(){
   if(!_stOn()){ const r=document.getElementById('stRoot'); if(r) r.classList.remove('on'); return; }
   const r=_stRoot(); r.classList.add('on'); r.dataset.kind=postKind;
   const n=selEdit.length; if(_st.i>=n) _st.i=Math.max(0,n-1);
+  _st._crK=_stCropping();
   const [W,H]=_stSize(), tr=document.getElementById('stTrack');
   document.getElementById('stEmpty').style.display=n?'none':'';
   document.getElementById('stEmpty').style.height=H+'px'; document.getElementById('stEmpty').style.width=W+'px';
   tr.style.height=n?(H+'px'):'0px';
+  { const vH=document.getElementById('stView').clientHeight; tr.style.marginTop=_stCropping()?Math.max(0,Math.round((vH-H)/2-14))+'px':''; }
   tr.innerHTML=selEdit.map((m,i)=>`<div class="st-slide" data-i="${i}"><div class="st-box" style="width:${W}px;height:${H}px"><canvas class="st-cv"></canvas>${i===_st.i?'<button class="st-rm" onclick="stRemove()" aria-label="이 장 빼기">'+_stIc('<path d="M6 6l12 12M18 6 6 18"/>',16)+'</button>':''}</div></div>`).join('');
   tr.querySelectorAll('.st-slide').forEach(el=>{ const i=+el.dataset.i; _stDrawSlide(i); });
   tr.scrollLeft=_st.i*tr.clientWidth;
@@ -143,11 +151,15 @@ function _stDots(){ const n=selEdit.length, el=document.getElementById('stDots')
 function _stDecor(){
   const sl=document.querySelector(`#stTrack .st-slide[data-i="${_st.i}"] .st-box`); if(!sl) return;
   if(_st._drag){ const h=sl.querySelector('.st-txh'), m=_stCur(); if(h&&m){ const L=_stLayout(m), pad=10; Object.assign(h.style,{left:(L.left-pad)+'px', top:(L.top-pad)+'px', width:(L.w+pad*2)+'px', height:(L.h+pad*2)+'px'}); } return; }
-  sl.querySelectorAll('.st-txh,.st-gv,.st-gh,.st-stk,.st-pan').forEach(e=>e.remove());
   const m=_stCur(); if(!m) return;
+  if(!_st.edit && !!_st._crK!==_stCropping()){ setTimeout(_stRender,0); return; }   // 자르기 칸이 열리고 닫히면 틀 크기가 바뀐다
+  // 자르기 손잡이는 지우지 않고 그대로 둔다(12-24 고장 — 끄는 중에 다시 그리면서 손잡이를 새로 만들어 손가락을 놓쳤다: 한 번만 움직이고 멈춤)
+  const keepPan=_st.tool==='ratio' && !m.card;
+  sl.querySelectorAll('.st-txh,.st-gv,.st-gh,.st-stk'+(keepPan?'':',.st-pan')).forEach(e=>e.remove());
+  _stGhost();
   if(_mkSticker && _st.i===0){ const s=document.createElement('span'); s.className='st-stk'; s.innerHTML=(typeof _mkStkPin!=='undefined'?_mkStkPin:'')+esc(_mkStickerText()); s.style.fontSize=(13*_st.W/360)+'px'; sl.appendChild(s); _stStkPlace(s); _stStkInit(s); }
   sl.insertAdjacentHTML('beforeend','<i class="st-gv"></i><i class="st-gh"></i>');
-  if(_st.tool==='ratio' && !m.card){ const p=document.createElement('div'); p.className='st-pan'; sl.appendChild(p); _stPanInit(p); return; }
+  if(keepPan){ if(!sl.querySelector('.st-pan')){ const p=document.createElement('div'); p.className='st-pan'; sl.appendChild(p); _stPanInit(p); } return; }
   if(_st.edit || !_stHasT(m)) return;
   const L=_stLayout(m); if(!L) return;
   const h=document.createElement('div'); h.className='st-txh'+(_st.sel?' sel':'');
@@ -191,7 +203,9 @@ function stTool(k){
   if(k==='tal'){ const o=_stTxtObj(m); o.al=o.al==='c'?'l':o.al==='l'?'r':'c'; o.x=o.al==='l'?0:o.al==='r'?1:.5; _stTxtSaved(m); _stRedraw(); _stTools(); return; }
   if(k==='sticker'){ _mkSticker=!_mkSticker; _mkStickerPrev=null; _mkStickerPos=null; _stTools(); _stDecor(); return; }
   if(k!=='tink') _st.sel=false;
+  const wasCrop=_stCropping();
   _st.tool = _st.tool===k ? null : k; _st.fxAmt=false;
+  if(wasCrop!==_stCropping()){ _stRender(); return; }
   _stTools(); _stPanel(); _stDecor();
 }
 // 아래 칸(버튼을 고르면 나오는 것)
@@ -433,6 +447,25 @@ function _stStkInit(s){
 }
 function _stOnTrash(e){ const t=document.getElementById('stTrash'); if(!t||!e) return false; const r=t.getBoundingClientRect(); return Math.hypot(e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2))<52; }
 // 자르기 칸이 열려 있을 때: 사진을 끌어 위치, 두 손가락으로 확대
+function _stCropping(){ const m=_stCur(); return _st.tool==='ratio' && !!m && !m.card; }
+// 틀 밖으로 나간 사진을 어둡게(사진 칸 위에 덮는 그림 — 틀 자리는 비워 둔다)
+function _stGhost(){
+  const view=document.getElementById('stView'); let g=document.getElementById('stGhost');
+  const m=_stCur();
+  if(!_stCropping() || !m || !m._im){ if(g) g.remove(); return; }
+  const box=document.querySelector(`#stTrack .st-slide[data-i="${_st.i}"] .st-box`); if(!box) return;
+  if(!g){ g=document.createElement('canvas'); g.id='stGhost'; view.appendChild(g); }
+  const vr=view.getBoundingClientRect(), br=box.getBoundingClientRect(), d=_stDpr();
+  const VW=Math.round(vr.width), VH=Math.round(vr.height);
+  if(g.width!==Math.round(VW*d)||g.height!==Math.round(VH*d)){ g.width=Math.round(VW*d); g.height=Math.round(VH*d); g.style.width=VW+'px'; g.style.height=VH+'px'; }
+  const c=g.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,VW,VH);
+  const im=m._im, st=m.st||{}, W=_st.W, H=_st.H, iw=im.naturalWidth, ih=im.naturalHeight;
+  const sc=Math.max(W/iw,H/ih)*Math.max(1,Math.min(4,st.f||1)), dW=iw*sc, dH=ih*sc, mx=(dW-W)/2, my=(dH-H)/2;
+  const tx=Math.max(-mx,Math.min(mx,(st.tx||0)*W)), ty=Math.max(-my,Math.min(my,(st.ty||0)*H));
+  const bx=br.left-vr.left, by=br.top-vr.top;
+  c.globalAlpha=.38; c.drawImage(im, bx+(W-dW)/2+tx, by+(H-dH)/2+ty, dW, dH); c.globalAlpha=1;
+  c.clearRect(bx, by, W, H);
+}
 function _stPanInit(p){
   const pts=new Map(); let st=null;
   p.addEventListener('pointerdown',e=>{ e.stopPropagation(); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); try{ p.setPointerCapture(e.pointerId); }catch(_){}
@@ -454,6 +487,7 @@ function _stClampPan(m){ const im=m._im; if(!im) return; const s=m.st, W=_st.W, 
 // ── 글쓰기 ──
 function stEditStart(){
   const m=_stCur(); if(!m) return;
+  if(_stCropping()){ _st.tool=null; _stRender(); }   // 자르기 칸(작은 틀)에서 바로 글 쓰기로 가면 틀을 원래 크기로
   const box=document.querySelector(`#stTrack .st-slide[data-i="${_st.i}"] .st-box`); if(!box) return;
   _st.edit=true; _st._edT=Date.now(); _st.sel=true; _st.tool=null; _st.editNew=!_stHasT(m); _st._kbOpen=false;
   if(_st.editNew){ const o=_stTxtObj(m); o.x=.5; }

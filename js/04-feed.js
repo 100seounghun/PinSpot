@@ -582,3 +582,15 @@ function mkCard(p, opts){
   return el;
 }
 
+
+// 흰 바탕 글 카드(거의 흰 그림)는 흰 피드 위에서 어디까지가 카드인지 안 보여 아주 옅은 테두리를 준다(12-24 사용자)
+// 사진이 뜰 때 네 귀퉁이 밝기를 재서 거의 흰색이면 .img-white
+document.addEventListener('load', e=>{
+  const im=e.target; if(!im || im.tagName!=='IMG' || im._wchk) return;
+  if(!im.closest('.post-card,.pc-imgs,.hp-sec,#mo-detail,#mo-mkprev')) return;
+  im._wchk=true;
+  try{ const c=document.createElement('canvas'); c.width=c.height=8; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0,8,8);
+    const d=x.getImageData(0,0,8,8).data, pts=[0,7,56,63]; let w=0;
+    pts.forEach(p=>{ const i=p*4; if(d[i]>238&&d[i+1]>238&&d[i+2]>238) w++; });
+    if(w>=4) im.classList.add('img-white'); }catch(_){}
+}, true);

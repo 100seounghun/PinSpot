@@ -1,3 +1,5 @@
+// 지도 범위 원 색 하나 — HOT 묶음처럼 옅은 빨강(12-24 사용자: 지역 피드·범위 고르기도 같게)
+const RANGE_COL='#EF4444';
 // ═══════════════════════════════════════════════
 // RADIUS
 // ═══════════════════════════════════════════════
@@ -52,7 +54,7 @@ function updateRadiusCircle(){
   if(!radiusMapObj || !_kakaoReady) return;
   if(radiusCircleObj){ radiusCircleObj.setMap(null); radiusCircleObj=null; }
   const c = FEED_LOC || LOC || {lat:37.5172,lng:127.0473};
-  const col = FEED_LOC ? '#F97316' : '#A843D7';
+  const col = RANGE_COL;
   radiusCircleObj = new kakao.maps.Circle({
     center:kll(c.lat,c.lng), radius:RADIUS,
     strokeWeight:2, strokeColor:col, strokeOpacity:0.8,
@@ -288,7 +290,7 @@ function refreshMapPins(){
 
   const base=FEED_LOC||LOC;
   if(base&&RADIUS<99999){
-    const cc=FEED_LOC?'#F97316':'#A843D7';
+    const cc=RANGE_COL;
     mapCircle=new kakao.maps.Circle({
       center:kll(base.lat,base.lng), radius:RADIUS,
       strokeWeight:1.5, strokeColor:cc, strokeOpacity:0.8,
@@ -696,7 +698,7 @@ function refreshHomeMapPins(force){
   if(_homeScope==='near' && !_homeSub && !(a&&a.type==='hot') && RADIUS<99999 && _mapOptEditing('home')){   // 12-22: 범위를 고르는 동안에만
     const c=FEED_LOC||LOC;
     if(c){ homeMapCircle=new kakao.maps.Circle({ center:kll(c.lat,c.lng), radius:RADIUS,
-      strokeWeight:1.5, strokeColor:'#A843D7', strokeOpacity:.7, strokeStyle:'solid', fillColor:'#A843D7', fillOpacity:.07 }); homeMapCircle.setMap(homeMapObj); }
+      strokeWeight:1.5, strokeColor:RANGE_COL, strokeOpacity:.75, strokeStyle:'solid', fillColor:RANGE_COL, fillOpacity:.10 }); homeMapCircle.setMap(homeMapObj); }
   }
   // 작은 것들 — 내 체크인 / 저장한 곳 (활성 핀과 겹치면 활성 핀이 위)
   const aLat=a?(a.p?a.p.lat:a.g.lat):null, aLng=a?(a.p?a.p.lng:a.g.lng):null;
@@ -712,7 +714,7 @@ function refreshHomeMapPins(force){
     // 핫플레이스 = 범위(흐린 원) + 그 안의 게시물 핀 전부(캡 40). 지금 보는 카드가 있으면 그것만 또렷.
     const g=a.g, r=g.radius||HOT_RANGE_M;
     homeMapCircle=new kakao.maps.Circle({ center:kll(g.lat,g.lng), radius:r,
-      strokeWeight:1.5, strokeColor:'#EF4444', strokeOpacity:.75, strokeStyle:'solid', fillColor:'#EF4444', fillOpacity:.10 }); homeMapCircle.setMap(homeMapObj);
+      strokeWeight:1.5, strokeColor:RANGE_COL, strokeOpacity:.75, strokeStyle:'solid', fillColor:RANGE_COL, fillOpacity:.10 }); homeMapCircle.setMap(homeMapObj);
     const focusId=a.p?a.p.id:null;
     (g.posts||[]).slice(0,40).forEach(p=>{
       if(!_validLatLng(p.lat,p.lng)) return;

@@ -291,7 +291,7 @@ function _srchDrawRegionCircle(rg){
   if(rg && !_mapOptEditing('srch') && !_srchOvOn) return;   // 지역 피드 맨 위(_srchOvOn)도 · 12-22 사용자: 범위 원은 범위를 고르는 동안(지도 설정 창이 열림)에만
   if(!rg || !srchMapObj || rg.mode==='fest' || rg.one || !(window.kakao&&kakao.maps&&kakao.maps.Circle)) return;
   _srchRCircle=new kakao.maps.Circle({ center:kll(rg.lat,rg.lng), radius:rg.radius||1000,
-    strokeWeight:1.5, strokeColor:'#A843D7', strokeOpacity:.7, strokeStyle:'solid', fillColor:'#A843D7', fillOpacity:.07 });
+    strokeWeight:1.5, strokeColor:RANGE_COL, strokeOpacity:.75, strokeStyle:'solid', fillColor:RANGE_COL, fillOpacity:.10 });
   _srchRCircle.setMap(srchMapObj);
 }
 function setRegionRadius(v){
@@ -564,3 +564,10 @@ function writeAtSearchPlace(){
   toast('📍 '+pl.name+' 위치로 설정했어요');
 }
 
+
+// 검색 첫 화면 지도의 ◎ = 내 위치로(12-24 사용자 — 홈처럼)
+function srchCenterMe(){
+  if(!LOC){ try{ reqLoc(); }catch(e){} toast('내 위치를 찾고 있어요'); return; }
+  if(!srchMapObj) return;
+  try{ if(srchMapObj.getLevel()>5) srchMapObj.setLevel(4); srchMapObj.setCenter(kll(LOC.lat,LOC.lng)); }catch(e){}
+}
