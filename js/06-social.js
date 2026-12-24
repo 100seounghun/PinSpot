@@ -409,8 +409,13 @@ function _mkHotSection(g, type){
   //  줄었다 늘었다 해서 아래 글이 오르내린다. 사진 있는 글끼리·없는 글끼리의 순서(인기·최신)는 그대로 둔다.
   const _all=(g.posts||[]);
   // 축제·100선은 관광공사 사진을 맨 앞에 두고(글이 있어도) 그 뒤에 글 4개까지, 끝에 [홈페이지 열기](12-23 사용자 결정)
-  const _heroImg = (type==='fest' && g.ev && g.ev.img) ? g.ev.img : ((type==='popular' && g.t100 && g.tour && g.tour.img) ? g.tour.img : '');
-  const posts=_all.filter(p=>_postImgs(p).length).concat(_all.filter(p=>!_postImgs(p).length)).slice(0,_heroImg?4:8);
+  // 인기 명소 앞 사진 칸(12-24 사용자): 그 장소 글 중 하트가 많은 글의 사진 몇 장. 그 글들은 넘겨 보는 글에서 빼서 같은 사진이 두 번 안 나오게.
+  //  직접 고른 명소도 사진 있는 글이 POP_APP_MIN개 쌓이면 관광공사 사진 대신 앱 글 사진으로 바뀐다(같은 규칙).
+  const covPs = type==='popular' ? _popCoverPosts(g,_all) : [];
+  const _useTour = type==='popular' && g.t100 && g.tour && g.tour.img && !covPs.length;
+  const _heroImg = (type==='fest' && g.ev && g.ev.img) ? g.ev.img : (_useTour ? g.tour.img : (covPs.length?'app':''));
+  const _rest=_all.filter(p=>!covPs.includes(p));
+  const posts=_rest.filter(p=>_postImgs(p).length).concat(_rest.filter(p=>!_postImgs(p).length)).slice(0,_heroImg?4:8);
   if(posts[0]) sec.dataset.curPid=posts[0].id;
   let head;
   if(type==='hot'){
@@ -434,7 +439,7 @@ function _mkHotSection(g, type){
     const st=_groupStats(g);
     // 100선 명소는 글이 없을 때가 많아 핀마크 수를 축제처럼 '내가 누른 것'까지 더하고, 0이면 숨긴다.
     const pmN=g.t100 ? (st.saves||0)+(_festIsSaved(g)?1:0) : st.saves;
-    const hero=!!(g.t100&&g.tour&&g.tour.img) || _popCoverImgs(g,posts).length>0;   // 사진 있는 인기 명소도 100선처럼 앞 사진 칸 + 그 아래 버튼 줄(12-24 사용자)
+    const hero=!!_useTour || covPs.length>0;   // 사진 있는 인기 명소도 100선처럼 앞 사진 칸 + 그 아래 버튼 줄(12-24 사용자)
     // 사진 없는 인기 명소 묶음(12-23 사용자): 이름 줄에 [공유][핀마크 n][게시물 더보기 +글 수] — '게시물 n개' 글자는 빼고 더보기 옆 +n으로
     const pmSaved=_festIsSaved(g), pmBase=st.saves||0;
     const acts=hero?'':`<span class="hp-hacts"><button class="act-btn act-share" onclick="event.stopPropagation();popShare('${g.key}')" aria-label="공유">${IC_SHARE}</button>`
@@ -458,21 +463,22 @@ function _mkHotSection(g, type){
             : `<div class="hp-fest-empty"><span class="hf-info">${fWhen}</span></div>`)
     : '';
   // 100선 명소에 글이 없으면: 관광공사 사진을 크게 + 위치·이용시간·쉬는 날(축제와 같은 모양, '첫 글 쓰기'는 뺌). 사진도 없으면 한 줄만.
-  const tImg = type==='popular' && g.t100 && g.tour && g.tour.img;
-  if(type==='popular' && g.t100 && (!posts.length || tImg)){
+  const tImg = _useTour;
+  if(type==='popular' && g.t100 && !covPs.length && (!posts.length || tImg)){
     _festHeroCss();
     const where=g.tour&&g.tour.addr ? `<span class="hf-row"><b>위치</b>${esc(g.tour.addr.split(' ').slice(0,3).join(' '))}</span>` : '<span class="hf-row">아직 글이 없어요</span>';
     emptyRow = tImg ? `<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(g.tour.img)}" alt="" loading="lazy" onerror="this.closest('.hp-fest-hero').classList.add('noimg')"><div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'명소')}</b><span class="hf-info">${where}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>${_bunActs('popular',g)}`
       : `<div class="hp-fest-empty"><span class="hf-info">아직 글이 없어요</span></div>`;
   }
   // 관광공사 사진이 없는 인기 명소: 글 사진들로 앞 사진 칸을 만든다(이름 크게 + 게시물 수, 그 아래 하트·공유·핀마크) — 12-24 사용자
-  const pCov = (type==='popular' && !tImg) ? _popCoverImgs(g,posts) : [];
+  const pCov = covPs;
   if(pCov.length){
     _festHeroCss();
     const bar=`<div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'인기 명소')}</b><span class="hf-info"><span class="hf-row"><b>게시물</b>${fmtCount(g.count||posts.length)}개</span></span></span></div>`;
     emptyRow=`<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)">`
-      +pCov.map((u,k)=>`<div class="hfh-sl${k?' x':''}"><img src="${esc(u)}" alt="" loading="lazy">${k?'':bar}</div>`).join('')
+      +pCov.map((p,k)=>`<div class="hfh-sl${k?' x':''}" onclick="openDetail('${p.id}')"><img src="${esc(_postImgs(p)[0])}" alt="" loading="lazy">${k?'':bar}</div>`).join('')
       +`</div></div>${_bunActs('popular',g)}`;
+    if(g.t100 && g.tour && g.tour.cid) setTimeout(()=>_heroGoAdd(sec, g.tour.cid, g.name),0);
   }
   const heroSlide = (posts.length && emptyRow.indexOf('hp-fest-hero')>=0) ? `<div class="hp-slide hp-hero-slide" data-pid="">${emptyRow}</div>` : '';
   if(heroSlide){ emptyRow=''; sec.classList.add('has-hero'); }
@@ -528,9 +534,9 @@ function _hpSlideH(sl){
 function _hpFitH(sc, i){
   _hpWatch(sc);
   if(i==null){ const w=sc.clientWidth||1; i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); }
-  const sl=sc.children[i]; if(!sl) return;
-  // 축제·100선 사진 칸은 사진 + 그 아래 버튼 줄까지 잰다(12-23 고장 수정: 사진 높이만 재서 버튼 줄이 잘려 안 보였다)
-  const h=_hpSlideH(sl);
+  if(!sc.children[i]) return;
+  // 묶음 높이는 가장 키 큰 칸에 맞춰 고정(12-24 사용자: 짧은 글로 넘기면 아래 글이 확 당겨 왔다 — 사진 없는 글은 뒤에 모여 있어 빈 곳은 끝에만)
+  const h=Math.max(0,...[...sc.children].map(_hpSlideH));
   if(h>0) sc.style.height=h+'px';
 }
 // 묶음 안 글의 키가 바뀌면(사진이 늦게 뜸·더보기로 펼침·접기) 묶음 높이를 저절로 다시 맞춘다
@@ -593,8 +599,8 @@ function _hpWatch(sc){
   if(sc._ro || typeof ResizeObserver==='undefined') return;
   let t=null;
   sc._ro=new ResizeObserver(()=>{ clearTimeout(t); t=setTimeout(()=>{ const w=sc.clientWidth||1;
-    const i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); const sl=sc.children[i]; if(!sl) return;
-    const h=_hpSlideH(sl); if(h>0 && Math.abs(h-sc.offsetHeight)>1) sc.style.height=h+'px'; },30); });
+    if(!sc.children.length) return;
+    const h=Math.max(0,...[...sc.children].map(_hpSlideH)); if(h>0 && Math.abs(h-sc.offsetHeight)>1) sc.style.height=h+'px'; },30); });
   [...sc.children].forEach(sl=>{ if(sl.classList.contains('hp-hero-slide')) [...sl.children].forEach(c=>sc._ro.observe(c)); else sc._ro.observe(sl.firstElementChild||sl); });
 }
 // 글 없는 축제 묶음의 사진 줄(12-19 사용자 결정): 첫 장 = 대표 사진 + 기간·장소·시간·요금, 뒤 장 = 관광공사 사진 최대 5장(포스터 먼저).
@@ -980,7 +986,13 @@ function festPinmark(btn,key){
 // 축제·100선 묶음 사진 아래 버튼 줄(12-23 사용자 결정 '다' — 글 버튼 줄과 같은 모양·자리): 댓글 n · 하트 n · 공유 · 핀마크 n.
 //  댓글·하트 수 = 그 묶음 글들을 합친 수(+ 내가 이 묶음에 누른 하트). 말풍선 = 묶음 더보기(글·댓글이 있는 곳)로, 핀마크 = 그 장소 핀마크.
 // 인기 명소 앞 사진 칸에 쓸 글 사진(글마다 첫 장, 5장까지)
-function _popCoverImgs(g,posts){ return (posts||g.posts||[]).map(p=>_postImgs(p)[0]).filter(Boolean).slice(0,5); }
+const POP_COVER_N=3, POP_APP_MIN=3;
+function _popCoverPosts(g,all){
+  const ph=(all||g.posts||[]).filter(p=>_postImgs(p).length);
+  if(g.t100 && g.tour && g.tour.img && ph.length<POP_APP_MIN) return [];   // 직접 고른 명소: 사진 글이 모자라면 관광공사 사진 그대로
+  return ph.slice().sort((a,b)=>(b.likes||0)-(a.likes||0)||b.ts-a.ts).slice(0,POP_COVER_N);
+}
+function _popCoverImgs(g,posts){ return _popCoverPosts(g,posts).map(p=>_postImgs(p)[0]); }
 function _bunActs(type,g){
   const ps=g.posts||[], nC=ps.reduce((n,p)=>n+_visCmts(p).length,0);
   const liked=(S.g('bunLikes',[])||[]).includes(g.key), nL=ps.reduce((n,p)=>n+(p.likes||0),0);
