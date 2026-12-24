@@ -88,7 +88,7 @@ function reqLoc(){
   _locFallbackTimer = setTimeout(()=>{
     if(!_locReqInFlight) return;
     _finishLocReq();
-    toast('위치 응답이 없어 데모 모드로 시작합니다.');
+    toast('위치를 받지 못해 데모 모드로 시작해요');
     demoLoc();
   }, 15000);  // 고정밀 GPS는 시간이 더 걸릴 수 있어 넉넉히
   try{
@@ -106,15 +106,15 @@ function reqLoc(){
         const denied = err && err.code === 1;  // PERMISSION_DENIED
         const ml=S.g('manualLoc',null);
         if(ml){ LOC={lat:ml.lat,lng:ml.lng}; _gpsReal=false; boot(); toast(`직접 고른 위치(${ml.name})로 시작해요`); return; }
-        toast(denied ? '위치 권한이 거부되어 데모 모드로 시작합니다.'
-                     : '위치를 가져올 수 없어 데모 모드로 시작합니다.');
+        toast(denied ? '위치 권한이 꺼져 있어 데모 모드로 시작해요'
+                     : '위치를 받지 못해 데모 모드로 시작해요');
         demoLoc();
       },
       {timeout:12000, maximumAge:0, enableHighAccuracy:true}
     );
   } catch(e){
     _finishLocReq();
-    toast('위치 요청 중 오류가 발생해 데모 모드로 시작합니다.');
+    toast('위치를 받지 못해 데모 모드로 시작해요');
     demoLoc();
   }
 }

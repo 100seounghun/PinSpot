@@ -55,7 +55,7 @@ function _mkDefaultToRecentCk(){
 }
 function openLocPicker(){
   if(postKind==='moment'){ toast('모먼트는 체크인한 곳에서만 올릴 수 있어요'); return; }
-  if(!LOC){ toast('위치 정보가 필요합니다.'); return; }
+  if(!LOC){ toast('내 위치를 아직 받지 못했어요'); return; }
   openM('locpick');
   setTimeout(()=>initLPMap(), 180);
 }

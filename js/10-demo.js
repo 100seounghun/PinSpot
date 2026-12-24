@@ -340,9 +340,9 @@ function _demoKeepFresh(){
 }
 
 async function clearAll(){
-  if(!await uiAsk('모든 데이터를 초기화할까요?\n게시물·알림·프로필·설정이 모두 삭제되고 앱이 초기 상태로 돌아갑니다. 이 작업은 되돌릴 수 없어요.',{ok:'초기화',danger:true})) return;
+  if(!await uiAsk('모든 데이터를 초기화할까요?\n게시물·알림·프로필·설정이 모두 지워지고 앱이 처음 상태로 돌아가요. 되돌릴 수 없어요.',{ok:'초기화',danger:true})) return;
   localStorage.clear();   // localStorage 전체 리셋
-  toast('데이터가 초기화됐어요. 앱을 다시 시작합니다…');
+  toast('모두 지웠어요. 앱을 다시 시작해요');
   setTimeout(()=>location.reload(),500);
 }
 

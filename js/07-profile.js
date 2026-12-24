@@ -316,6 +316,7 @@ function _uprofShow(uid, fallback){
   _pvFillHead(c);
   const el=document.getElementById('userProf'); el.classList.add('open'); el.scrollTop=0;
   document.body.classList.add('uprof-open');   // 다른 사람 프로필에서도 아래 탭 줄이 보이게(12-21 사용자 결정, 인스타처럼)
+  document.body.classList.remove('uprof-down');   // 판을 열면 탭 줄은 늘 보이는 채로 시작(내리면 숨고 휙 올리면 나온다 — _setupFeedScrollUX)
   pvSetMode('other','posts');
   return true;
 }
@@ -329,7 +330,7 @@ function _uprofBack(){
 function closeUserProf(){
   const c=_PV.other;
   document.getElementById('userProf').classList.remove('open');
-  document.body.classList.remove('uprof-open');
+  document.body.classList.remove('uprof-open','uprof-down');
   _pvSpyOff(c); c.feedOn=false;
   _curUserProf=null; c.active=null;
   uprofMapMarkers.forEach(m=>{ try{ m.ov.setMap(null); }catch(e){} }); uprofMapMarkers=[];
@@ -471,7 +472,10 @@ function setMapOptLevel(v){
   const l=document.getElementById('moLvl'); if(l) l.textContent=v<=3?'가깝게':v<=6?'보통':'멀리';
 }
 window.addEventListener('resize',()=>{ try{ _placeMapOptPanel(); }catch(e){} });
-document.addEventListener('pointerdown', e=>{ if(document.getElementById('mapOptRow') && !e.target.closest('#mapOptPanel,#mapOptRow,.map-opt-btn')) _closeMapOpt(); }, {capture:true});
+document.addEventListener('pointerdown', e=>{ if(document.getElementById('mapOptRow') && !e.target.closest('#mapOptPanel,#mapOptRow,.map-opt-btn')){
+  const hadPanel=!!document.getElementById('mapOptPanel'); _closeMapOpt();
+  if(hadPanel) _popShut(e);   // [지도 설정] 창이 떠 있었으면 이 누름은 창 닫기로만(밑의 글이 열리지 않게). 버튼 줄만 떠 있을 땐 그대로 눌린다
+} }, {capture:true});
 // 검색 탭 지도의 내 표시(검색 결과 핀과 따로 관리 — 지도를 다시 그릴 때마다 같이 그림)
 let _srchMyMarks=[];
 function _srchDrawMyMarks(){

@@ -432,7 +432,8 @@ function _setupHomePullExpand(){
     const ind=_ptrInd(); if(dy>12){ ind.style.display='flex'; ind.style.transform=`translate(-50%,${Math.min(dy*0.5,56)}px)`; ind.textContent=dy>90?'↻ 놓으면 새로고침':'↓ 당겨서 새로고침'; ind._go=dy>90; }
   },{passive:true});
   home.addEventListener('touchend',()=>{ startY=null; const ind=_ptrInd(); if(ind.style.display==='none') return;
-    if(ind._go){ ind._go=false; ind.textContent='새로고침 중…'; setTimeout(()=>{ try{ renderFeed(); updateNtfBadge&&updateNtfBadge(); }catch(e){} ind.style.display='none'; toast('새로고침했어요'); },450); }
+    if(ind._go){ ind._go=false; ind.textContent='새로고침 중…'; setTimeout(()=>{ try{ if(typeof _feedMixReroll==='function') _feedMixReroll();   // 홈 탭을 다시 눌렀을 때와 같은 새로고침(새 글 받기·순서 다시 섞기·본 글 뒤로) — 예전엔 같은 순서로 다시 그리기만 해서 바뀐 게 없어 보였다(12-25 점검). 보던 범위(내 주변·더보기)는 그대로
+      renderFeed(); updateNtfBadge&&updateNtfBadge(); }catch(e){} ind.style.display='none'; toast('새로고침했어요'); },450); }
     else ind.style.display='none'; },{passive:true});
   // [마우스] 피드 최상단에서 휠을 위로 굴리면 확장(터치 드래그 대체). 지도 위 휠은 지도 줌에 양보.
   home.addEventListener('wheel',e=>{
@@ -504,8 +505,12 @@ function _setupFeedScrollUX(){
   if(prof) _attachFeedScrollUX(prof, 'profile');
   // 검색(지역 피드)·장소 화면도 홈과 같게(12-23 사용자: 검색에선 위 로고 줄·아래 탭이 계속 보였다)
   ['s-search','s-place'].forEach(id=>{ const el=document.getElementById(id); if(el) _attachFeedScrollUX(el, 'profile'); });
+  // 다른 사람 프로필 판도 같은 규칙(12-25 점검 — 홈을 내리다 이름을 눌러 들어가면 탭 줄이 아예 없고, 맨 위에서 들어가면 내려도 계속 떠 있었다).
+  //  판은 화면 위에 따로 떠 있어서 밑 화면의 숨김 상태(bars-hidden)는 건드리지 않고 판 자신의 표시(uprof-down)만 바꾼다 → 닫으면 밑 화면은 보던 그대로.
+  const up=document.getElementById('userProf'); if(up) _attachFeedScrollUX(up, 'profile', h=>document.body.classList.toggle('uprof-down', !!h));
 }
-function _attachFeedScrollUX(scroller, which){
+function _attachFeedScrollUX(scroller, which, setFn){
+  const setBars=setFn||_setBars;   // 이 화면이 줄을 숨기고 보이는 방법(기본 = 로고 줄·탭 줄)
   let last=scroller.scrollTop, upAcc=0, hist=[], lastT=0;
   scroller.addEventListener('scroll',()=>{
     const now=performance.now();
@@ -515,7 +520,7 @@ function _attachFeedScrollUX(scroller, which){
     // 홈 지도 전체확장 중엔 바를 건드리지 않음(스크롤은 지도 축소용)
     if(which==='home' && typeof homeMapExpanded!=='undefined' && homeMapExpanded){ last=scroller.scrollTop; _refreshNewPostsBtn(); return; }
     const y=scroller.scrollTop;
-    if(y<8){ _setBars(false, null); }                 // 최상단 근처: 항상 표시(보정 불필요)
+    if(y<8){ setBars(false, null); }                 // 최상단 근처: 항상 표시(보정 불필요)
     else {
       const dy=y-last;
       // 위로 조금 올리는 것(사진을 자세히 보려고 위치 맞추기)으로는 바를 꺼내지 않는다(12-18 사용자 결정).
@@ -525,8 +530,8 @@ function _attachFeedScrollUX(scroller, which){
       hist.push([now,y]); while(hist.length && now-hist[0][0]>150) hist.shift();
       const span=hist.length>2 ? now-hist[0][0] : 0;
       const avgUp=span>=60 ? (hist[0][1]-y)/span : 0;   // 최근 0.15초 동안 위로 간 평균 빠르기
-      if(y>_BAR_HIDE_START && dy>_BAR_DELTA) _setBars(true, scroller);        // 아래로 → 숨김
-      else if(dy<0 && avgUp>=_BAR_SHOW_SPEED){ upAcc=0; hist=[]; _setBars(false, scroller); }  // 위로 세게(빠르게) → 표시
+      if(y>_BAR_HIDE_START && dy>_BAR_DELTA) setBars(true, scroller);        // 아래로 → 숨김
+      else if(dy<0 && avgUp>=_BAR_SHOW_SPEED){ upAcc=0; hist=[]; setBars(false, scroller); }  // 위로 세게(빠르게) → 표시
     }
     last=scroller.scrollTop;    // 보정으로 바뀌었을 수 있어 다시 읽음
     // 최상단에 도달하면 대기 중인 새 글을 자동 반영

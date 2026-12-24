@@ -602,7 +602,7 @@ function _renderImgPreview(){
 function mkAddMenu(anchor){
   let m=document.getElementById('mkAddPop');
   if(!m){ m=document.createElement('div'); m.id='mkAddPop'; m.className='mk-add-pop'; document.body.appendChild(m);
-    document.addEventListener('pointerdown',e=>{ const mm=document.getElementById('mkAddPop'); if(mm&&mm.classList.contains('on')&&!mm.contains(e.target)&&!e.target.closest('.img-add,.mk-ph-big.empty')) mm.classList.remove('on'); },true); }
+    document.addEventListener('pointerdown',e=>{ const mm=document.getElementById('mkAddPop'); if(mm&&mm.classList.contains('on')&&!mm.contains(e.target)&&!e.target.closest('.img-add,.mk-ph-big.empty')){ mm.classList.remove('on'); _popShut(e); } },true); }
   if(m.classList.contains('on')){ m.classList.remove('on'); return; }
   const ic=(d)=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const go=(f)=>`onclick="document.getElementById('mkAddPop').classList.remove('on');${f}"`;
@@ -724,7 +724,7 @@ function onMakeTab(){
   const pop=document.getElementById('mkPop'); if(!pop) return;
   if(pop.style.display!=='none'){ pop.style.display='none'; return; }
   pop.style.display='flex';
-  setTimeout(()=>{ const close=(e)=>{ if(!e.target.closest('#mkPop,#tb-post')){ pop.style.display='none'; document.removeEventListener('pointerdown',close,true); } }; document.addEventListener('pointerdown',close,true); },0);
+  setTimeout(()=>{ const close=(e)=>{ if(pop.style.display==='none'){ document.removeEventListener('pointerdown',close,true); return; } if(!e.target.closest('#mkPop,#tb-post')){ pop.style.display='none'; document.removeEventListener('pointerdown',close,true); _popShut(e); } }; document.addEventListener('pointerdown',close,true); },0);
 }
 function pickMakeKind(k){
   const pop=document.getElementById('mkPop'); if(pop) pop.style.display='none';
@@ -878,7 +878,7 @@ function doPost(){
 function _doPostNow(){
   const txt=document.getElementById('pta').value.trim();
   if(!txt&&!selImgs.length){ toast('글이나 사진을 넣어 주세요'); return; }   // 12-24 밤 점검: 빈 글에서 [게시]를 누르면 아무 반응이 없었다
-  if(!LOC){toast('위치 정보가 필요합니다.');return;}
+  if(!LOC){toast('내 위치를 알아야 올릴 수 있어요');return;}
   if(_momentLocked()){ toast('모먼트는 먼저 체크인해야 올릴 수 있어요'); return; }
   // 핀도 체크인 없이 작성 가능. 체크인은 작성 조건이 아니라 '방문 인증' 배지의 근거(아래 here 판정).
   // 마커가 정확히 겹치지 않게 살짝만 흔든다. ±~33m로 작게 → 100m 반경 필터 안에 항상 들어옴.

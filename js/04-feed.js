@@ -57,7 +57,7 @@ function homeRefresh(){
     if(mapReady) refreshMapPins();
     const home=document.getElementById('s-home'); if(home) home.scrollTop=0;
     const strip=document.getElementById('popStripScroll'); if(strip) strip.scrollLeft=0;
-    toast('피드를 새로고침했어요');
+    toast('새로고침했어요');   // 당겨서 새로고침과 같은 말
   });
 }
 

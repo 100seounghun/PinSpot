@@ -439,7 +439,9 @@ function _stStripDrag(el){
 function stAddMenu(anchor){
   let m=document.getElementById('mkAddPop');
   if(!m){ m=document.createElement('div'); m.id='mkAddPop'; m.className='mk-add-pop'; document.body.appendChild(m);
-    document.addEventListener('pointerdown',e=>{ const mm=document.getElementById('mkAddPop'); if(mm&&mm.classList.contains('on')&&!mm.contains(e.target)&&!e.target.closest('.st-add,.st-empty,.img-add')) mm.classList.remove('on'); },true); }
+    document.addEventListener('pointerdown',e=>{ const mm=document.getElementById('mkAddPop'); if(mm&&mm.classList.contains('on')&&!mm.contains(e.target)&&!e.target.closest('.st-add,.st-empty,.img-add')){ mm.classList.remove('on');
+      // 메뉴만 닫는다 — 이 누름으로 사진이 눌려 글쓰기(키보드)가 시작되거나 글·스티커가 골라지지 않게(12-25 점검)
+      if(_popShut(e) && e.target.closest('#stRoot')) e.stopPropagation(); } },true); }
   if(m.classList.contains('on')){ m.classList.remove('on'); return; }
   const go=f=>`onclick="document.getElementById('mkAddPop').classList.remove('on');${f}"`;
   m.innerHTML=`<button ${go("document.getElementById('fileIn').click()")}>${_stIc('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8.5"/>',20)}앨범에서</button>`

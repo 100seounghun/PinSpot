@@ -109,7 +109,7 @@ function openLegal(kind){
 // 계정 삭제 — 앱스토어 심사 요건. 지금(로컬 전용)은 전체 초기화와 동일하게 동작, 백엔드 붙으면 서버 계정 삭제 API 호출로 교체.
 async function deleteAccount(){
   if(!await uiAsk('정말 계정을 삭제할까요?\n내 글·체크인·저장 기록이 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
-  if(!await uiAsk('마지막 확인이에요. 계정을 삭제합니다.',{ok:'계정 삭제',danger:true})) return;
+  if(!await uiAsk('마지막 확인이에요. 계정을 삭제할게요.',{ok:'계정 삭제',danger:true})) return;
   localStorage.clear();
   toast('계정이 삭제됐어요.');
   setTimeout(()=>location.reload(),600);

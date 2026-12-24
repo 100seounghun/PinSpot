@@ -54,6 +54,13 @@ function _lpGuard(){
   setTimeout(()=>{ if(_lpHold===id){ _lpHold=0; done(); } },15000);   // 혹시 손 뗌을 못 받아도 풀리게
 }
 document.addEventListener('click',e=>{ if(_lpHold){ _lpHold=0; e.stopPropagation(); e.preventDefault(); } },true);
+// 작은 창·메뉴([지도 설정] 창, + 를 눌러 뜬 [모먼트][핀], 사진 넣기 메뉴)가 떠 있을 때 바깥을 누르면 '닫기'로만 쓴다(12-25 점검)
+//  — 그 누름이 밑의 글·사진·버튼까지 눌러서, 창만 닫으려 했는데 글이 열리거나 키보드가 뜨던 것.
+//  하단 탭·위 줄(로고·종·톱니)은 그대로 눌린다('하단 탭을 누르면 항상 그 탭 처음 화면').
+function _popShut(e){
+  if(e && e.target && e.target.closest && e.target.closest('.tb,#hdr')) return false;
+  _lpGuard(); return true;
+}
 // 길게 누르기(0.5초) — 카드 ⋯ 메뉴 등. 스크롤/드래그 중이면 취소.
 function _bindLongPress(el, cb){
   let t=null, sx=0, sy=0;
@@ -203,11 +210,11 @@ function renderNotifs(){
     let ico='💬',cls='ntf-ico-grad',txt='',onclick='';
     if(t==='like'){
       ico='❤️'; cls='ntf-ico-red';
-      txt=`<strong>${esc(n.from)}</strong>님이 회원님의 게시물을 좋아합니다`;
+      txt=`<strong>${esc(n.from)}</strong>님이 내 게시물에 하트를 눌렀어요`;
       onclick=n.pid?`openDetail('${n.pid}')`:'';
     } else if(t==='follow'){
       ico='👋'; cls='ntf-ico-grad';
-      txt=`<strong>${esc(n.from)}</strong>님이 회원님을 팔로우하기 시작했어요`;
+      txt=`<strong>${esc(n.from)}</strong>님이 나를 팔로우했어요`;
       onclick=n.fromId?`openUserProf('${n.fromId}')`:'';
     } else {
       ico='💬'; cls='ntf-ico-grad';
@@ -443,7 +450,7 @@ function _mkHotSection(g, type){
     const fGo=(_groupStats(g).saves||0)+((typeof _festIsSaved==='function'&&_festIsSaved(g))?1:0);
     head=`<div class="hp-sec-head">
       <span class="hp-tag fest">${g.near?'내 주변 축제':'FESTIVAL'}</span>
-      ${ev.img?`<span class="hp-sec-name hp-sec-when">${esc(_festWhen(ev).replace(/^(D-\d+) · .*/,'$1 · 곧 시작'))}</span>`:`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')}<small>${esc(_festWhen(ev))}</small></span>`}
+      ${ev.img?`<span class="hp-sec-name hp-sec-when">${esc(_festWhen(ev).replace(/^(D-\d+) · .*/,'$1 · 곧 시작'))}</span>`:`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')} <small>${esc(_festWhen(ev))}</small></span>`}
       ${(fGo&&!ev.img)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
       <button class="hp-more" aria-label="더보기" onclick="homeEnterSubMode('fest','${g.key}')">${IC_MORE}</button>
     </div>`;
@@ -550,6 +557,15 @@ function _hpFitH(sc, i){
   // 묶음 안 사진 없는 글은 글 칸을 '사진 한 장 + 첫 줄' 높이만큼 잡아 버튼 줄이 사진 글과 같은 자리에 오게(12-25 사용자 — 버튼이 글 바로 밑에 붙고 아래가 텅 비어 이질적이었다)
   [...sc.children].forEach(sl=>{ if(sl.classList.contains('hp-hero-slide')) return; const c=sl.firstElementChild; if(!c || c.querySelector('.pc-img')) return;
     const b=c.querySelector('.pc-body.clampsq'); if(b){ const mh=Math.round((sl.clientWidth||c.clientWidth||0)+32)+'px'; if(b.style.minHeight!==mh) b.style.minHeight=mh; } });
+  // 사진 글끼리도 사진·버튼 자리를 맞춘다(12-25 점검): 글 줄이 없는 사진 글(모먼트 등)은 글 한 줄만큼 사진이 위에 붙어 있어, 옆으로 넘길 때 사진·버튼 줄이 위아래로 움직였다.
+  //  같은 묶음에 글 줄이 있는 사진 글이 있을 때만 그 한 줄만큼 이름 줄 아래를 비운다(모두 글 줄이 없으면 비우지 않는다). 펼친 글은 셈에서 뺀다.
+  const ph=[...sc.children].map(sl=>sl.classList.contains('hp-hero-slide')?null:sl.firstElementChild).filter(c=>c && c.classList.contains('post-card') && c.querySelector('.pc-img'));
+  if(ph.length){
+    const pad=c=>parseFloat(c.style.getPropertyValue('--hp-pad'))||0, nat=c=>c.offsetHeight-pad(c), open=c=>!!c.querySelector('.pc-less');
+    const top=Math.max(0,...ph.filter(c=>!open(c)).map(nat));
+    ph.forEach(c=>{ const d=open(c)?0:top-nat(c), v=(d>0.5 && d<=40)?Math.round(d)+'px':'';
+      if((c.style.getPropertyValue('--hp-pad')||'')!==v){ if(v) c.style.setProperty('--hp-pad',v); else c.style.removeProperty('--hp-pad'); } });
+  }
   // 묶음 높이는 가장 키 큰 칸에 맞춰 고정(12-24 사용자: 짧은 글로 넘기면 아래 글이 확 당겨 왔다 — 사진 없는 글은 뒤에 모여 있어 빈 곳은 끝에만)
   const h=Math.max(0,...[...sc.children].map(_hpSlideH));
   if(h>0) sc.style.height=h+'px';
@@ -1543,11 +1559,11 @@ function renderMyActivity(){
       onclick=`openSavedPlaceDetail('${a.spid}')`;
     } else if(a.t==='in_like'){
       ico='❤️'; cls='ntf-ico-red';
-      txt=`<strong>${esc(a.from)}</strong>님이 내 게시물을 좋아해요`;
+      txt=`<strong>${esc(a.from)}</strong>님이 내 게시물에 하트를 눌렀어요`;
       onclick=a.pid?`openDetail('${a.pid}')`:'';
     } else if(a.t==='in_follow'){
       ico='👋'; cls='ntf-ico-grad';
-      txt=`<strong>${esc(a.from)}</strong>님이 나를 팔로우하기 시작했어요`;
+      txt=`<strong>${esc(a.from)}</strong>님이 나를 팔로우했어요`;
       onclick=a.fromId?`openUserProf('${a.fromId}')`:'';
     } else if(a.t==='in_cmt'){
       ico='💬'; cls='ntf-ico-grad';
