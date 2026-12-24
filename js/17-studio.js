@@ -180,19 +180,20 @@ function _stTools(){
   const el=document.getElementById('stTools'), m=_stCur();
   if(!m || _st.edit){ el.innerHTML=''; return; }
   const b=(k,ic,nm,on)=>`<button class="st-tb${on?' on':''}" onclick="stTool('${k}')">${_stIc(ic)}<small>${nm}</small></button>`;
-  if(_st.sel && _stHasT(m)){
-    el.innerHTML=b('tsm','<path d="M4 18 8.5 6h1L14 18M5.6 14h6.8"/><path d="M17 12h4"/>','작게')+b('tlg','<path d="M3 18 7.5 6h1L13 18M4.6 14h6.8"/><path d="M16 12h5M18.5 9.5v5"/>','크게')
+  // 버튼 줄은 하나(12-24 사용자 — '고쳐 쓰기'·'카드로 돌아가기' 버튼 없이, 글 고치는 버튼과 사진·카드 버튼을 같은 줄에).
+  // 글이 있으면 [작게][크게][정렬][글자색] + 나머지, 글이 없으면 [글] + 나머지. 글을 고쳐 쓰려면 글을 누른다.
+  const sticker=_st.i===0?b('sticker','<path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><circle cx="12" cy="9.7" r="2.2"/>','스티커',_mkSticker):'';
+  const inkK=m.card?'ink':'tink';
+  const txt=_stHasT(m)
+    ? b('tsm','<path d="M4 18 8.5 6h1L14 18M5.6 14h6.8"/><path d="M17 12h4"/>','작게')+b('tlg','<path d="M3 18 7.5 6h1L13 18M4.6 14h6.8"/><path d="M16 12h5M18.5 9.5v5"/>','크게')
       +b('tal',({l:'<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>',r:'<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'})[_stTxtObj(m).al]||'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',({l:'왼쪽',r:'오른쪽'})[_stTxtObj(m).al]||'가운데')
-      +b('tink','<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/>','글자색',_st.tool==='tink')
-      +b('tedit','<path d="M4 20h4L19 9l-4-4L4 16Z"/>','고쳐 쓰기')+b('tback','<path d="M5 12h14M12 5l7 7-7 7"/>',m.card?'카드':'사진');
-    return;
-  }
-  if(m.card) el.innerHTML=b('text','<path d="M5 6h14M12 6v13"/>','글')+b('bg','<rect x="4" y="4" width="16" height="16" rx="3"/>','바탕색',_st.tool==='bg')+b('ink','<path d="M6 19 11 5h2l5 14M8 14h8"/>','글자색',_st.tool==='ink')
-    +(_st.i===0?b('sticker','<path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><circle cx="12" cy="9.7" r="2.2"/>','스티커',_mkSticker):'');
-  else el.innerHTML=b('text','<path d="M5 6h14M12 6v13"/>','글')+b('filter','<circle cx="9" cy="10" r="5.5"/><circle cx="15" cy="10" r="5.5"/><circle cx="12" cy="15.5" r="5.5"/>','필터',_st.tool==='filter')
+      +b(inkK,'<path d="M6 19 11 5h2l5 14M8 14h8"/>','글자색',_st.tool===inkK)
+    : b('text','<path d="M5 6h14M12 6v13"/>','글')+(m.card?b('ink','<path d="M6 19 11 5h2l5 14M8 14h8"/>','글자색',_st.tool==='ink'):'');
+  if(m.card) el.innerHTML=txt+b('bg','<rect x="4" y="4" width="16" height="16" rx="3"/>','바탕색',_st.tool==='bg')+sticker;
+  else el.innerHTML=txt+b('filter','<circle cx="9" cy="10" r="5.5"/><circle cx="15" cy="10" r="5.5"/><circle cx="12" cy="15.5" r="5.5"/>','필터',_st.tool==='filter')
     +b('adjust','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','보정',_st.tool==='adjust')
-    +b('ratio','<path d="M7 3v14h14"/><path d="M3 7h14v14"/>','자르기',_st.tool==='ratio')
-    +(_st.i===0?b('sticker','<path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><circle cx="12" cy="9.7" r="2.2"/>','스티커',_mkSticker):'');
+    +b('ratio','<path d="M7 3v14h14"/><path d="M3 7h14v14"/>','자르기',_st.tool==='ratio')+sticker;
+  el.classList.toggle('many', el.children.length>7);
 }
 function stTool(k){
   const m=_stCur(); if(!m) return;
@@ -202,7 +203,7 @@ function stTool(k){
   if(k==='tsm'||k==='tlg'){ const o=_stTxtObj(m); o.k=Math.max(0.4,Math.min(2.6,(o.k||1)*(k==='tlg'?1.12:1/1.12))); _stTxtSaved(m); _stRedraw(); return; }
   if(k==='tal'){ const o=_stTxtObj(m); o.al=o.al==='c'?'l':o.al==='l'?'r':'c'; o.x=o.al==='l'?0:o.al==='r'?1:.5; _stTxtSaved(m); _stRedraw(); _stTools(); return; }
   if(k==='sticker'){ _mkSticker=!_mkSticker; _mkStickerPrev=null; _mkStickerPos=null; _stTools(); _stDecor(); return; }
-  if(k!=='tink') _st.sel=false;
+  if(!['tink','ink'].includes(k)) _st.sel=false;
   const wasCrop=_stCropping();
   _st.tool = _st.tool===k ? null : k; _st.fxAmt=false;
   if(wasCrop!==_stCropping()){ _stRender(); return; }
@@ -257,7 +258,8 @@ function stAdj(u){ const m=_stCur(); if(!m) return; const a=_ADJ.find(x=>x.k===_
   document.querySelectorAll('#stPanel .st-adj button').forEach((el,i)=>el.classList.toggle('chg', Math.abs(_stFx(m.st.fx)[_ADJ[i].k]-1)>0.004)); }
 function stColor(t, c){ const m=_stCur(); if(!m) return;
   if(t==='tink'){ _stTxtObj(m).ink=c; _stTxtSaved(m); _stRedraw(); _stPanel(); return; }
-  _stLook('card', m, x=>{ if(t==='bg') x.card.bg=c; else x.card.ink=c; });
+  _stLook('card', m, x=>{ if(t==='bg') x.card.bg=c; else { x.card.ink=c; if(_stHasT(x)){ const o=_stTxtObj(x); if(o) o.ink=null; } } });
+  if(t!=='bg') _stRedraw();
   try{ const L=_tcLast(); S.s('tcLast', Object.assign({}, L, t==='bg'?{bg:c}:{ink:c})); }catch(e){}
   _stPanel(); }
 function stRatio(r){ _postRatio=+r; _stRender(); }

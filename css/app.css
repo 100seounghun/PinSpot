@@ -2138,3 +2138,8 @@ body:has(#stRoot.on) #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 
 #s-search.has-place .srch-loc-btn{display:none}
 /* 흰 바탕 글 카드 그림 = 아주 옅은 테두리(12-24 사용자) */
 img.img-white{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
+/* 꾸미기 버튼 줄이 7개 넘으면 옆으로 밀어 봄(사진에 글이 있을 때 8개) */
+#stRoot .st-tools.many{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;gap:2px}
+#stRoot .st-tools.many::-webkit-scrollbar{display:none}
+#stRoot .st-tools.many .st-tb{min-width:50px;flex-shrink:0}
+#stRoot .st-tools .st-tb{min-width:44px}
