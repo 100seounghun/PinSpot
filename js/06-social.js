@@ -446,7 +446,7 @@ function _mkHotSection(g, type){
       +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">POPULAR</span>
-      ${hero?(g.t100?'':`<span class="hp-sec-name hp-sec-when">인기 명소</span>`):`<span class="hp-sec-name">${esc(g.name||'인기 명소')}</span>`}
+      ${hero?(g.t100?'<span class="hp-sec-name"></span>':`<span class="hp-sec-name hp-sec-when">인기 명소</span>`):`<span class="hp-sec-name">${esc(g.name||'인기 명소')}</span>`}
       ${acts}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
     </div>`;
@@ -938,7 +938,7 @@ function _infoHead(o){
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}</button>`}
     </div>
     ${o.plain?'':`<div class="ih-sub">${esc(sub)}</div>`}
-    ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button>${o.showUrl?`<a class="sp-btn ih-url" target="_blank" rel="noopener" style="display:none">홈페이지</a>`:''}<button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
+    ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button>${o.showUrl?`<a class="sp-btn ih-url" target="_blank" rel="noopener" href="https://search.naver.com/search.naver?query=${encodeURIComponent(o.name||'')}">검색해 보기</a>`:''}<button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
     <div class="hp-info ih-box" style="display:none"></div>`}
   </div>`;
 }
@@ -976,7 +976,8 @@ function _infoHeadFill(id, d){
   Object.keys(d).forEach(k=>{ if(d[k]) cur[k]=d[k]; });
   if(d.sub){ cur.cat=d.sub; const sub=root.querySelector('.ih-sub'); if(sub && !cur.plain) sub.textContent=[cur.cat, `게시물 ${cur.count}개`].filter(Boolean).join(' · '); }
   // 축제는 홈페이지를 '정보 더보기' 안이 아니라 버튼 줄에 바로(12-21 사용자 결정)
-  const ub=root.querySelector('.ih-url'); if(ub && cur.url){ ub.href=cur.url; ub.style.display=''; }
+  // 홈페이지를 못 받으면(관광공사 자료에 없음·하루 요청 수를 넘김) 처음부터 [검색해 보기](네이버) — 12-24 사용자: 홈페이지 가는 버튼이 어디에도 없었다
+  const ub=root.querySelector('.ih-url'); if(ub && cur.url){ ub.href=cur.url; ub.textContent='홈페이지'; }
   const box=root.querySelector('.ih-box'); if(box && box.style.display!=='none') _ihRenderMore(id);
 }
 function _festIsSaved(g){ return isPlaceSaved({placeId:null, lat:g.lat, lng:g.lng, name:g.name}); }

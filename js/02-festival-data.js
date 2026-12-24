@@ -157,6 +157,8 @@ const _tourDetailCache={};
 async function _fetchTourDetail(contentId){
   const key=String(contentId);
   if(_tourDetailCache[key]) return _tourDetailCache[key];
+  // 받아 둔 상세는 기기에 30일(12-24: 하루 요청 수를 넘긴 날엔 홈페이지 버튼이 사라졌다)
+  try{ const m=S.g('tourDet',{})||{}, c=m[key]; if(c && Date.now()-c.t<30*DAY){ _tourDetailCache[key]={overview:c.o||'', urls:c.u||[]}; return _tourDetailCache[key]; } }catch(e){}
   const params=new URLSearchParams({
     serviceKey:FESTIVAL_API_KEY, MobileOS:'ETC', MobileApp:'PinSpot', _type:'json',
     contentId:key
@@ -173,6 +175,7 @@ async function _fetchTourDetail(contentId){
   while((m=re.exec(raw))) urls.push(m[0]);
   const out={overview, urls};
   _tourDetailCache[key]=out;
+  if(it.contentid || overview || urls.length){ try{ const m=S.g('tourDet',{})||{}; m[key]={o:overview.slice(0,800), u:urls, t:Date.now()}; const ks=Object.keys(m); if(ks.length>300) ks.sort((a,b)=>m[a].t-m[b].t).slice(0,ks.length-300).forEach(k=>delete m[k]); S.s('tourDet',m); }catch(e){} }
   return out;
 }
 // homepage 링크 배열(기존 시그니처 유지) — 상세 캐시를 재사용.

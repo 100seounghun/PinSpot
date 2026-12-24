@@ -709,7 +709,7 @@ function refreshHomeMapPins(force){
   if(!a) return;
   if(a.type==='post'){
     const p=a.p; if(!_validLatLng(p.lat,p.lng)) return;
-    homeMapMarkers.push(_placePostPin(homeMapObj,p,true,`homePostPinTap('${p.id}')`,7));
+    homeMapMarkers.push(_placePostPin(homeMapObj,p,true,`homePostPinTap('${p.id}')`,7,{focus:true}));   // 보는 글 = 파란 테두리(12-24 사용자: 내 체크인·저장 표시와 헷갈리지 않게)
   } else if(a.type==='hot'){
     // 핫플레이스 = 범위(흐린 원) + 그 안의 게시물 핀 전부(캡 40). 지금 보는 카드가 있으면 그것만 또렷.
     const g=a.g, r=g.radius||HOT_RANGE_M;
@@ -726,7 +726,7 @@ function refreshHomeMapPins(force){
     //  지금 보는 글이 축제 자리에서 떨어져 있으면 그 글 핀도 또렷하게(12-21 고장 수정: 이 종류를 그리는 줄이 없어 지도에 핀이 하나도 안 보였다)
     const g=a.g;
     homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'festival',{onclick:`openFest('${String(g.key||'').replace(/^fest:/,'')}')`,title:esc(g.name||''),active:true},7));
-    if(a.p && _validLatLng(a.p.lat,a.p.lng) && dist(a.p.lat,a.p.lng,g.lat,g.lng)>25) homeMapMarkers.push(_placePostPin(homeMapObj,a.p,true,`homePostPinTap('${a.p.id}')`,6));
+    if(a.p && _validLatLng(a.p.lat,a.p.lng) && dist(a.p.lat,a.p.lng,g.lat,g.lng)>25) homeMapMarkers.push(_placePostPin(homeMapObj,a.p,true,`homePostPinTap('${a.p.id}')`,6,{focus:true}));
   } else if(a.type==='popular'){
     // 인기 명소 = 한 위치에 쌓인 곳 → 핀 1개 + ⭐
     const g=a.g;
@@ -1288,16 +1288,21 @@ function setHomeScope(s){
 function homeEnterSubMode(type, key){
   if(CURTAB==='search' && _srchRegion){ _srchEnterSub(type,key); return; }   // 검색 탭 지역 피드 안에서는 탭 이동 없이
   const g=_hotPlaceCache[key]; if(!g){ toast('장소 정보를 불러올 수 없어요'); return; }
+  // 보던 홈 피드는 다시 그리지 않고 통째로 맡겨 둔다(12-24 사용자: 더보기 갔다 뒤로 오면 다른 글 자리로 떴다 —
+  //  다시 그리면 이어 붙인 글·사진 높이가 달라져 같은 높이로 돌아가도 다른 글이었다). 돌아오면 그대로 꺼내 붙인다.
+  const home=document.getElementById('s-home');
+  if(!_homeSub){
+    _homeScrollBeforeSub = home ? home.scrollTop : 0;   // 뒤로 오면 보던 자리로 돌려놓기 위해 기억(글을 떼어 내기 전에 — 떼면 높이가 줄어 0 근처가 된다)
+    const fw=document.getElementById('feedWrap'); if(fw){ _homeFeedKeep=document.createElement('div'); while(fw.firstChild) _homeFeedKeep.appendChild(fw.firstChild); }
+  }
   _homeSub={type, g};
   _pushHistory({type:'homeSub'});
-  const home=document.getElementById('s-home');
-  _homeScrollBeforeSub = home ? home.scrollTop : 0;   // 뒤로 오면 보던 자리로 돌려놓기 위해 기억
   if(home) home.scrollTop=0;
   _homeActiveKey=null; _homeActive=null; _popActiveId=null;
   _renderHomeModeLabel();
   renderFeed();
 }
-let _homeScrollBeforeSub=0;
+let _homeScrollBeforeSub=0, _homeFeedKeep=null;
 function homeExitSubMode(fromHistory){
   if(_homeSub){
     const _prevSub=_homeSub;
@@ -1306,7 +1311,9 @@ function homeExitSubMode(fromHistory){
     _homeActiveKey=null; _homeActive=null;
     _renderHomeModeLabel();
     if(_prevSub && _prevSub.type==='region' && _prevSub.g.fromTab && _prevSub.g.fromTab!=='home'){ renderFeed(); goTab(_prevSub.g.fromTab,false); return; }   // 검색에서 왔으면 검색으로
-    renderFeed();
+    const fw=document.getElementById('feedWrap'), keep=_homeFeedKeep; _homeFeedKeep=null;
+    if(fw && keep && keep.firstChild){ fw.innerHTML=''; while(keep.firstChild) fw.appendChild(keep.firstChild); }
+    else renderFeed();
     // 더보기 들어가기 전에 보던 자리로 복원(사진이 늦게 로드돼 높이가 변할 수 있어 두 번 맞춘다)
     const y=_homeScrollBeforeSub, home=document.getElementById('s-home');
     if(home && y>0){
