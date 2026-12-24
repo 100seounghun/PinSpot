@@ -675,6 +675,8 @@ function _festHeroScroll(sc){
 // 축제 사진 목록 — 한국관광공사 detailImage2. 축제마다 한 번만 받고 기기에 7일 넣어 둔다.
 const _festImgMem={};
 function _festImages(contentid){
+  const kv=(typeof T100_KV_IMGS!=='undefined')&&T100_KV_IMGS[String(contentid)];   // 창고에 사진이 없는 명소 = 구석구석 사진
+  if(kv) return Promise.resolve(kv.map(u=>({u:'https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id='+u, poster:0})).slice(0,8));
   if(!contentid || typeof FESTIVAL_API_KEY==='undefined' || !FESTIVAL_API_KEY) return Promise.resolve([]);
   if(_festImgMem[contentid]) return _festImgMem[contentid];
   const store=S.g('festImgs',{}), c=store[contentid];
