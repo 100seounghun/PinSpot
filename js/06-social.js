@@ -988,8 +988,12 @@ function festPinmark(btn,key){
 // 인기 명소 앞 사진 칸에 쓸 글 사진(글마다 첫 장, 5장까지)
 const POP_COVER_N=3, POP_APP_MIN=3;
 function _popCoverPosts(g,all){
-  const ph=(all||g.posts||[]).filter(p=>_postImgs(p).length);
-  if(g.t100 && g.tour && g.tour.img && ph.length<POP_APP_MIN) return [];   // 직접 고른 명소: 사진 글이 모자라면 관광공사 사진 그대로
+  let ph=(all||g.posts||[]).filter(p=>_postImgs(p).length);
+  if(g.t100 && g.tour && g.tour.img){
+    // 직접 고른 명소: 진짜 사람 사진 글이 모자라면 관광공사 사진 그대로(견본 글 사진은 세지도 쓰지도 않는다 — 가짜 사진이 명소 대표가 되던 것)
+    ph=ph.filter(p=>!(typeof _isDemoPost==='function'&&_isDemoPost(p)));
+    if(ph.length<POP_APP_MIN) return [];
+  }
   return ph.slice().sort((a,b)=>(b.likes||0)-(a.likes||0)||b.ts-a.ts).slice(0,POP_COVER_N);
 }
 function _popCoverImgs(g,posts){ return _popCoverPosts(g,posts).map(p=>_postImgs(p)[0]); }

@@ -915,7 +915,14 @@ const TOUR100 = [
 [125874,"백마강",36.2899,126.9075,600,"~17/3568217*","충남 부여군"],
 [2763779,"태평성대경상감영공원",36.4204,128.1797,600,"~08/3528008*","경북 상주시"],
 [2738075,"달빛공원",36.3107,128.8025,600,"~36/3542236*","경북 의성군"],
-[2783810,"황룡친수공원",35.1440,126.7744,600,"~91/3514491*","광주 광산구"]
+[2783810,"황룡친수공원",35.1440,126.7744,600,"~91/3514491*","광주 광산구"],
+[125981,"운주산성",36.6820,127.2415,600,"https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=6f60025d-200a-4e12-8ccd-a6ccca26afd8","세종 세종시"],
+[126164,"고견사",35.7456,128.0393,600,"https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=f31b629c-f0a3-431e-a91f-25512da399cf","경남 거창군"],
+[2675029,"원적산공원 은행나무숲",37.5131,126.6943,1500,"https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=1fc288de-ece9-4f82-a09e-c025c9b3c806","인천 부평구"],
+[2774103,"강씨봉자연휴양림",37.9687,127.4094,1000,"https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=4c617257-c561-4ef7-b419-3bb33ec0ab1d","경기 가평군"],
+[2777952,"심학산 둘레길",37.7025,126.7043,1500,"https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=66ad11a2-d061-40c6-94c2-c6b187074aa4","경기 파주시"],
+[2782706,"영남용바위",34.5940,127.5068,600,"https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=f1e68b52-867e-46dd-9580-ce4722a84b3d","전남 고흥군"],
+[2998618,"오어지둘레길",35.9267,129.3699,1500,"https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=15604ccb-038a-46e9-817c-dd268130d461","경북 포항시"]
 ].map(r=>({id:r[0], n:r[1], q:r[1], lat:r[2], lng:r[3], r:r[4], tour:{cid:String(r[0]), tid:'12', lat:r[2], lng:r[3], addr:r[6], img:r[5]?String(r[5]).replace(/^~/,'https://tong.visitkorea.or.kr/cms/resource/').replace(/^\^/,'https://tong.visitkorea.or.kr/cms/resource_photo/').replace(/\*$/,'_image2_1.jpg'):''}}));
 
 const TOUR_SEARCH_URL='https://apis.data.go.kr/B551011/KorService2/searchKeyword2';

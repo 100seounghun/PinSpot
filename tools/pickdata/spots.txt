@@ -635,3 +635,10 @@
 2763779|태평성대경상감영공원|36.4204|128.1797|~08/3528008*
 2738075|달빛공원|36.3107|128.8025|~36/3542236*
 2783810|황룡친수공원|35.1440|126.7744|~91/3514491*
+125981|운주산성|36.6820|127.2415|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=6f60025d-200a-4e12-8ccd-a6ccca26afd8
+126164|고견사(거창)|35.7456|128.0393|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=f31b629c-f0a3-431e-a91f-25512da399cf
+2675029|원적산공원 은행나무숲|37.5131|126.6943|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=1fc288de-ece9-4f82-a09e-c025c9b3c806
+2774103|강씨봉자연휴양림|37.9687|127.4094|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=4c617257-c561-4ef7-b419-3bb33ec0ab1d
+2777952|심학산 둘레길|37.7025|126.7043|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=66ad11a2-d061-40c6-94c2-c6b187074aa4
+2782706|영남용바위|34.5940|127.5068|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=f1e68b52-867e-46dd-9580-ce4722a84b3d
+2998618|오어지둘레길|35.9267|129.3699|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=15604ccb-038a-46e9-817c-dd268130d461
