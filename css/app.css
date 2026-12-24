@@ -2171,6 +2171,12 @@ img.img-white{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
 #mo-share .s-txt .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 검색 줄의 +N(근처 최근 글 수): 분홍·회색 딱지 대신 글자만 — 색 바탕 딱지는 쓰지 않는다 */
 .sac-act,.sac-act.hot{background:none;color:#222;padding:0;font-weight:700}
+/* 글 카드 이름 줄: 이름이 길어도 한 줄(말줄임) — 두 줄로 넘어가면 카드 머리 높이가 글마다 달라진다. 체크인 표시는 늘 보이게 */
+.pc-name{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.pc-name .pc-nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pc-name > :not(.pc-nm){flex-shrink:0;margin-left:4px}
+/* 모먼트는 두 단계(위치 → 꾸미기)라 진행 막대도 두 칸 — '위치 · 1/2'인데 막대는 세 칸이었다 */
+#s-post[data-kind="moment"] .mk-prog i:nth-child(3){display:none}
 /* 다른 사람 프로필 지도도 내 프로필과 같은 기본 크기(손잡이로 바꾼 크기는 원래 둘이 같이 쓴다) */
 #userProf .prof-map-wrap{height:252px}
 /* 빈 화면의 큰 그림: 이모지 대신 선 그림(줄 높이 때문에 생기던 빈틈 없이) */

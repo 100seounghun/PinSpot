@@ -273,13 +273,19 @@ let _srchRCircle=null, _srchOvOn=false;
 // 지역 피드 맨 위(지역 머리가 지도 아래에 보이는 동안)·글이 없을 때는 지도가 정한 범위 전체 + 범위 원(12-22 사용자: '지역 피드면 설정한 반경을 지도로 우선 보여주자').
 //  글로 내려가면 홈처럼 보는 글을 따라가고 원은 사라진다.
 // 범위 원이 검색창에 가리지 않고 다 보이게 맞춘다(위 여백 = 검색창 아래까지)
-function _srchFitRange(rg){
-  srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng));
+function _srchFitRange(rg, again){
+  const base=Math.min(9,_radiusToLevel(rg.radius||1000)+1);
+  srchMapObj.setLevel(base); srchMapObj.setCenter(kll(rg.lat,rg.lng));
   try{
-    const M=_SM&&_SM.map; if(!M||!_srchRCircle||!_srchRCircle.getBounds) return;
+    const M=_SM&&_SM.map, el=_SM&&_SM.el; if(!M||!_srchRCircle||!_srchRCircle.getBounds) return;
+    // 지도 칸이 아직 제 크기로 자리 잡기 전이면(화면이 막 바뀌는 중) 조금 뒤에 다시 맞춘다. 맞추기 전엔 지도에게 지금 크기를 알려 준다 —
+    // 예전 크기(0이거나 화면 가득)인 채로 맞추면 지도가 세계 지도만큼 멀어지거나 원이 잘린다(12-25 점검: 실제 주소에서 '성수 지역 피드'가 중국 지도로 떴다)
+    if(el && (!el.offsetWidth || !el.offsetHeight) && !again){ setTimeout(()=>{ if(_srchRegion===rg && _srchOvOn) _srchFitRange(rg,true); },150); return; }
+    try{ M.relayout(); }catch(_){ }
     const bar=document.getElementById('srchBar'), wrap=document.getElementById('srchMapWrap');
     const top=bar&&wrap?Math.max(0,bar.getBoundingClientRect().bottom-wrap.getBoundingClientRect().top)+6:60;
     M.setBounds(_srchRCircle.getBounds(), top, 8, 8, 8);
+    if(M.getLevel()>base+3){ srchMapObj.setLevel(base); srchMapObj.setCenter(kll(rg.lat,rg.lng)); return; }   // 그래도 터무니없이 멀면 범위 크기로 정한 넓이로
     const c=M.getCenter(); srchMapObj.setLevel(M.getLevel()); srchMapObj.setCenter(c);
   }catch(e){}
 }

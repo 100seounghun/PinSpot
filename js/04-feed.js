@@ -570,7 +570,7 @@ function mkCard(p, opts){
       <div class="pc-user" onclick="openUserProf('${p.uid}')">
         ${avHtml(p.uid,p.uname,p.col,'m')}
         <div class="pc-meta">
-          <div class="pc-name">${esc(p.uname)}${(own&&p.uname!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''} ${kindBadge}${areaBadge}${hereBadge}</div>
+          <div class="pc-name"><span class="pc-nm">${esc(p.uname)}</span>${(own&&p.uname!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''} ${kindBadge}${areaBadge}${hereBadge}</div>
           <div class="pc-sub"><span class="pc-time" data-ts="${p.ts}">${fmtTime(p.ts)}</span></div>
         </div>
       </div>
