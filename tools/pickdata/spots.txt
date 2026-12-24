@@ -106,7 +106,7 @@
 126223|주산지(청송 국가지질공원)|36.3627|129.1898|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=0ee3053e-6895-4448-8332-f5f6e69b088a
 126232|상족암군립공원|34.9091|128.1543|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=749eab41-609d-49ac-8975-a6ae311f6587
 126235|마이산도립공원|35.7755|127.4179|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=f5aeb22f-e34a-4252-85c7-d389efe92963
-126237|내장산국립공원|35.4711|126.8670|~09/4169709*
+126237|내장산국립공원|35.4711|126.8670|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=b7f0f8c7-4ba6-4e1c-959d-07327664d557
 126239|변산반도국립공원|35.6418|126.5798|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=472a6f79-9ae6-439b-b646-38c7645f2441
 126241|두륜산도립공원|34.4975|126.6167|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=f2df431d-dcf9-4894-b05e-59d324df0282
 126249|강천산 군립공원|35.4088|127.0675|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=282bd473-a4ec-4eb0-a88a-9484a76c0f5b
@@ -575,7 +575,7 @@
 4114539|국립정원문화원|35.3668|127.0385|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=21fa407a-13d1-4f2a-ad75-4a495200435a
 4114585|한티억새마을|36.0163|128.6280|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=8d21aa27-74d4-44d4-aa7c-7ad9398c3065
 4134831|대운산자연휴양림|35.4179|129.2089|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=e0117a8e-f756-44d7-8bf4-8bc349258209
-126130|달성공원|35.8740|128.5781|~60/3565160*
+126130|달성공원|35.8740|128.5781|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=a1aed282-6317-431d-94e0-926e757eca0f
 128918|양평 두물머리|37.5336|127.3175|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=12b39fc7-21c7-4364-9a78-b12fb80625ca
 1906334|동대문역사문화공원|37.5661|127.0096|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=50be22bb-73b3-4f85-8ff3-ef9a878c41a4
 649968|우화정(내장산)|35.4864|126.9102|https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id=9a3bab9c-9459-4b12-9222-0a739eaef8fc

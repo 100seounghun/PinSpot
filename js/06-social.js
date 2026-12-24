@@ -677,7 +677,7 @@ function _festHeroScroll(sc){
 // 축제 사진 목록 — 한국관광공사 detailImage2. 축제마다 한 번만 받고 기기에 7일 넣어 둔다.
 const _festImgMem={};
 let _spotImgsP=null;
-function _spotImgs(){ if(!_spotImgsP) _spotImgsP=fetch('data/spot-imgs.json?v=1').then(r=>r.ok?r.json():{}).catch(()=>({})); return _spotImgsP; }
+function _spotImgs(){ if(!_spotImgsP) _spotImgsP=fetch('data/spot-imgs.json?v=2').then(r=>r.ok?r.json():{}).catch(()=>({})); return _spotImgsP; }
 function _isSpotId(cid){ return typeof TOUR100!=='undefined' && TOUR100.some(e=>String(e.id)===String(cid)); }
 function _festImages(contentid){
   // 직접 고른 명소는 관광공사 창고 사진(화장실 같은 시설 사진이 섞임) 대신 구석구석 여행지 사진(12-24 사용자) — data/spot-imgs.json
