@@ -43,11 +43,22 @@ function toggleLike(id,ev){
     b.innerHTML=`${IC_HEART}<span class="act-n">${_cntTxt(p.likes)}</span>`;
   });
 }
+// 꾹 눌러 메뉴가 뜬 뒤 손을 뗄 때, 브라우저에 따라 그 자리에 '누름'이 한 번 더 온다 — 방금 뜬 메뉴의 바깥(닫힘)이나 메뉴 줄(신고 등)이 눌리지 않게
+// 손을 뗀 직후까지의 누름 한 번을 삼킨다(12-25 점검)
+let _lpHold=0, _lpSeq=0;
+function _lpGuard(){
+  const id=++_lpSeq; _lpHold=id;
+  const done=()=>{ document.removeEventListener('touchend',off,true); document.removeEventListener('touchcancel',off,true); };
+  const off=()=>{ done(); setTimeout(()=>{ if(_lpHold===id) _lpHold=0; },380); };
+  document.addEventListener('touchend',off,true); document.addEventListener('touchcancel',off,true);
+  setTimeout(()=>{ if(_lpHold===id){ _lpHold=0; done(); } },15000);   // 혹시 손 뗌을 못 받아도 풀리게
+}
+document.addEventListener('click',e=>{ if(_lpHold){ _lpHold=0; e.stopPropagation(); e.preventDefault(); } },true);
 // 길게 누르기(0.5초) — 카드 ⋯ 메뉴 등. 스크롤/드래그 중이면 취소.
 function _bindLongPress(el, cb){
   let t=null, sx=0, sy=0;
   const clear=()=>{ if(t){ clearTimeout(t); t=null; } };
-  el.addEventListener('touchstart',e=>{ const p=e.touches[0]; sx=p.clientX; sy=p.clientY; clear(); t=setTimeout(()=>{ t=null; if(navigator.vibrate) try{navigator.vibrate(10);}catch(_){ } cb(); },520); },{passive:true});
+  el.addEventListener('touchstart',e=>{ const p=e.touches[0]; sx=p.clientX; sy=p.clientY; clear(); t=setTimeout(()=>{ t=null; if(navigator.vibrate) try{navigator.vibrate(10);}catch(_){ } _lpGuard(); cb(); },520); },{passive:true});
   el.addEventListener('touchmove',e=>{ const p=e.touches[0]; if(Math.abs(p.clientX-sx)>8||Math.abs(p.clientY-sy)>8) clear(); },{passive:true});
   el.addEventListener('touchend',clear,{passive:true}); el.addEventListener('touchcancel',clear,{passive:true});
   el.addEventListener('contextmenu',e=>{ e.preventDefault(); cb(); });   // 데스크톱: 우클릭
@@ -158,12 +169,12 @@ function _nearbyActivity(){
   const now=Date.now(), out=[];
   const near=(lat,lng,r)=>_validLatLng(lat,lng)&&dist(LOC.lat,LOC.lng,lat,lng)<=r;
   // 🔥 요새 뜨는 곳이 내 주변에
-  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>이(가) 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${g.key}');goTab('home')`}); });
+  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>${_josaP(g.name||'내 주변','이/가')} 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${g.key}');goTab('home')`}); });
   // 새 글(48h, 3km) — 모먼트는 '지금', 핀은 '새 기록'
   S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&near(p.lat,p.lng,3000)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>b.ts-a.ts).slice(0,12)
     .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(p.place||'근처')}에 ${p.kind==='moment'?'지금 모먼트를':'핀을'} 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
   // 저장한 곳 근처 새 글
-  savedPlaces().forEach(sp=>{ S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&_validLatLng(p.lat,p.lng)&&dist(sp.lat,sp.lng,p.lat,p.lng)<=150).slice(0,2).forEach(p=>out.push({t:'saved', ico:'🔖', cls:'ntf-ico-grad', ts:p.ts, txt:`저장한 <strong>${esc(sp.name)}</strong>에 새 글이 올라왔어요`, onclick:`openDetail('${p.id}')`})); });
+  savedPlaces().forEach(sp=>{ S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&_validLatLng(p.lat,p.lng)&&dist(sp.lat,sp.lng,p.lat,p.lng)<=150).slice(0,2).forEach(p=>out.push({t:'saved', ico:'🔖', cls:'ntf-ico-grad', ts:p.ts, txt:`핀마크한 <strong>${esc(sp.name)}</strong>에 새 글이 올라왔어요`, onclick:`openDetail('${p.id}')`})); });
   // 가까운 축제·행사(5km, 진행 중/곧)
   (EVENTS||[]).filter(e=>near(e.lat,e.lng,5000)).slice(0,4).forEach(e=>out.push({t:'evt', ico:'🎪', cls:'ntf-ico-grad', ts:now-6*HOUR, txt:`근처에서 <strong>${esc(e.title)}</strong>${e.date?` · ${esc(e.date)}`:''}`, onclick:`_openEventBySid('${_evtShareId(e)}')`}));
   const seen=new Set();
@@ -175,7 +186,8 @@ function renderNotifs(){
   if(_ntfTab==='nearby'){
     const acts=_nearbyActivity();
     if(!acts.length){ w.innerHTML=''; return; }   // 주변 활동이 없으면 문구 없이 빈 칸
-    w.innerHTML=acts.map(a=>`<div class="ntf-item" onclick="history.back();setTimeout(()=>{${a.onclick}},80)">
+    // 글을 여는 줄은 '내 활동' 줄과 똑같이 알림 창 위에 글 상세를 띄운다 — 뒤로 = 보던 알림 목록(12-25 점검: 여기만 알림 창을 먼저 닫아 뒤로 가면 홈이었다)
+    w.innerHTML=acts.map(a=>`<div class="ntf-item" onclick="${/^openDetail\(/.test(a.onclick)?a.onclick:`history.back();setTimeout(()=>{${a.onclick}},80)`}">
       <div class="ntf-icon ${a.cls}">${a.ico}</div>
       <div class="ntf-body"><div class="ntf-txt">${a.txt}</div><div class="ntf-time">${fmtTime(a.ts)}</div></div>
     </div>`).join('');
@@ -1136,9 +1148,10 @@ function openFest(id){
       && (dist(ev.lat,ev.lng,p.lat,p.lng)<=300 || (tn && ((p.place||'')+(p.txt||'')).replace(/\s+/g,'').toLowerCase().includes(tn))))
     .sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
   _hotPlaceCache[key]={key, name:ev.title, lat:ev.lat, lng:ev.lng, posts, count:posts.length, ev};
-  document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });
-  if(CURTAB!=='home' && !(CURTAB==='search'&&_srchRegion)) goTab('home');
-  homeEnterSubMode('fest',key);
+  _closeOverlaysThen(()=>{   // 창을 닫고(뒤로가기 기록도 같이) 축제 피드로
+    if(CURTAB!=='home' && !(CURTAB==='search'&&_srchRegion)) goTab('home');
+    homeEnterSubMode('fest',key);
+  });
 }
 let _feedMixSeed=Math.floor(Math.random()*1e9);
 function _feedMixReroll(){ if(typeof _flushIncoming==='function') _flushIncoming(); _feedMixSeed=Math.floor(Math.random()*1e9); _seenTake(); _myNewPost=null; }
@@ -1258,7 +1271,7 @@ function newsFollowUser(id,name){
   if(btn){ btn.textContent=was?'팔로우':'팔로잉'; btn.classList.toggle('following',!was); }
   const stFg=document.getElementById('stFg');
   if(stFg){ const{following:meFg}=fakeFollowStats(ME.id); stFg.textContent=fmtCount(meFg+_uprofFollowed.size); }
-  toast(was?`${name} 님 팔로우를 취소했어요`:`${name} 님을 팔로우했어요! 🎉`);
+  toast(was?`${name} 님 팔로우를 취소했어요`:`${name} 님을 팔로우했어요`);
 }
 
 function newsCenterMe(){
@@ -1526,7 +1539,7 @@ function renderMyActivity(){
       onclick=`openDetail('${a.pid}')`;
     } else if(a.t==='saveplace'){
       ico='📍'; cls='ntf-ico-grad';
-      txt=`<strong>${esc(a.name)}</strong>을(를) 핀마크했어요`;
+      txt=`<strong>${esc(a.name)}</strong>${_josaP(a.name,'을/를')} 핀마크했어요`;
       onclick=`openSavedPlaceDetail('${a.spid}')`;
     } else if(a.t==='in_like'){
       ico='❤️'; cls='ntf-ico-red';

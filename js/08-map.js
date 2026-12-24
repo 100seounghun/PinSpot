@@ -37,7 +37,7 @@ function initRadiusMap(){
         updateRadiusCircle();      // 원+지도 중심을 새 핀 위치로
         renderFeed();
         if(mapReady) refreshMapPins();
-        toast('피드 기준 위치가 변경됐어요! 🗺️');
+        toast('피드 기준 위치가 변경됐어요');
       });
     } else {
       radiusMapObj.setCenter(kll(c.lat,c.lng));
@@ -1035,7 +1035,7 @@ function homeExploreAt(lat,lng){
   if(homeMapObj) homeMapObj.panTo(kll(lat,lng));
   _pulseHomeMapAt(lat,lng);
   if(homeMapExpanded) collapseHomeMap();
-  toast('📍 이 위치 주변 피드로 이동했어요');
+  toast('이 위치 주변 피드로 이동했어요');
 }
 // 홈 지도 좌표 강조 펄스
 function _pulseHomeMapAt(lat,lng){
@@ -1353,9 +1353,9 @@ function _hideHomeRadiusUI(){
 }
 function _bindHomeLocBtn(){
   const b=document.getElementById('homeLocBtn'); if(!b || b._bound) return; b._bound=true;
-  let lp=false;
-  _bindLongPress(b, ()=>{ lp=true; _showHomeRadiusUI(); });
-  b.addEventListener('click', e=>{ if(lp){ lp=false; return; } centerHomeMap(); });
+  // 꾹 누른 뒤 따라오는 '누름'은 _bindLongPress 쪽(_lpGuard)이 삼킨다 — 여기서 따로 세면(예전 lp) 삼켜진 뒤에 값이 남아 다음 한 번의 누름이 먹통이 된다
+  _bindLongPress(b, ()=>{ _showHomeRadiusUI(); });
+  b.addEventListener('click', e=>{ centerHomeMap(); });
   // 슬라이더/반경바를 만지면 타이머 연장, 바깥 탭하면 닫기
   ['homeRadiusBar','homeScaleBar'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('pointerdown',()=>{ clearTimeout(_homeRadiusUIT); _homeRadiusUIT=setTimeout(_hideHomeRadiusUI,4500); }); } });
   document.addEventListener('pointerdown', e=>{ if(_homeRadiusUIT && !e.target.closest('#homeRadiusBar,#homeScaleBar,#homeLocBtn')) _hideHomeRadiusUI(); }, {capture:true});
@@ -1606,7 +1606,7 @@ function writeAtActivePlace(){
   goTab('post'); postScope='spot';
   postLoc={lat:ll.lat, lng:ll.lng, name:nm, placeId:p.id||null};   // 검색으로 고른 장소 → place_id 저장
   updateLocTxt();
-  toast('📍 '+(nm||'선택한 장소')+' 위치로 글쓰기');
+  toast((nm||'선택한 장소')+' 위치로 글쓰기');
 }
 // 작성 위치 선택기: 이 장소를 글 위치로 확정
 function setLpPlaceAsLoc(){
@@ -1748,7 +1748,7 @@ function goToHomeRegion(){
     homeMapObj.setLevel(_radiusToLevel(RADIUS));
     homeMapObj.panTo(kll(r.lat,r.lng));
   });
-  toast('🏘 '+r.name+' 둘러보기');
+  toast(r.name+' 둘러보기');
 }
 function clearHomeSearch(){
   const inp=document.getElementById('hmsInp');
@@ -1842,7 +1842,7 @@ function confirmMapFeedPin(){
   cancelMapPin();
   renderFeed();
   if(mapReady) refreshMapPins();
-  toast('홈 피드가 선택 위치 기준으로 바뀌었어요! 🏠');
+  toast('홈 피드가 선택 위치 기준으로 바뀌었어요');
   goTab('home');
 }
 
@@ -1852,7 +1852,7 @@ function resetFeedLoc(){
   if(radiusMapObj) updateRadiusCircle();
   renderFeed();
   if(mapReady) refreshMapPins();
-  toast('내 위치 기준으로 돌아왔어요. 📍');
+  toast('내 위치 기준으로 돌아왔어요');
 }
 
 // ─── 홈 지도 손잡이(12-17 사용자 결정) ───
@@ -1863,7 +1863,7 @@ const _GRIP_MIN=136, _GRIP_DEF=240;
 const _GRIPS={
   home:{wrap:'homeMapWrap', key:'homeMapH', def:_GRIP_DEF, map:()=>homeMapObj},
   prof:{wrap:'profMapWrap', key:'profMapH', def:252, map:()=>profMapObj},
-  uprof:{wrap:'uprofMapWrap', key:'profMapH', def:200, map:()=>uprofMapObj},
+  uprof:{wrap:'uprofMapWrap', key:'profMapH', def:252, map:()=>uprofMapObj},   // 두 프로필은 같은 크기(기본값도 같게 — 12-25 점검: 여기만 200이라 손잡이를 톡 하면 서로 다른 크기로 돌아갔다)
   // 검색 지역 피드·장소 화면 지도도 홈처럼(12-22 사용자). 검색 첫 화면은 지도가 화면 가득이라 높이를 css 변수(--gh)로만 준다.
   srch:{wrap:'srchMapWrap', key:'srchMapH', def:240, map:()=>srchMapObj, cssVar:true},
   place:{wrap:'placeMapWrap', key:'srchMapH', def:240, map:()=>placeMapObj, cssVar:true},

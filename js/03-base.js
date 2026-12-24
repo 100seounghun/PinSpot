@@ -105,7 +105,7 @@ function reqLoc(){
         _finishLocReq();
         const denied = err && err.code === 1;  // PERMISSION_DENIED
         const ml=S.g('manualLoc',null);
-        if(ml){ LOC={lat:ml.lat,lng:ml.lng}; _gpsReal=false; boot(); toast(`📍 직접 고른 위치(${ml.name})로 시작해요`); return; }
+        if(ml){ LOC={lat:ml.lat,lng:ml.lng}; _gpsReal=false; boot(); toast(`직접 고른 위치(${ml.name})로 시작해요`); return; }
         toast(denied ? '위치 권한이 거부되어 데모 모드로 시작합니다.'
                      : '위치를 가져올 수 없어 데모 모드로 시작합니다.');
         demoLoc();
@@ -157,7 +157,7 @@ function pickManualLoc(i){
   S.s('manualLoc',{lat:r.lat,lng:r.lng,name:r.name});
   history.back();
   _applyManualLoc(r, true);
-  toast(`📍 내 위치를 '${r.name}'(으)로 정했어요`);
+  toast(`내 위치를 '${r.name}'${_josaP(r.name,'으로/로')} 정했어요`);
 }
 function clearManualLoc(){
   S.s('manualLoc',null); history.back();
@@ -414,7 +414,7 @@ function togglePostSave(pid){
   let saved;
   if(i>=0){ list.splice(i,1); saved=false; } else { list.unshift({pid, ts:Date.now()}); saved=true; }
   S.s('savedPosts',list);
-  toast(saved?'북마크했어요 🔖':'북마크를 해제했어요');
+  toast(saved?'북마크했어요':'북마크를 해제했어요');
   return saved;
 }
 // 게시물 → 그 장소의 정규 저장 객체. 저장·조회가 반드시 '같은 키'를 쓰도록 한 곳에서 만든다.
@@ -524,14 +524,14 @@ function bmkToggleIn(lid){
   if(_bmkKind==='post'){
     const list=savedPosts(), i=list.findIndex(s=>s.pid===id && (s.list||'default')===lid);
     if(i>=0){ list.splice(i,1); toast(`'${_bmkListName(lid)}'에서 뺐어요`); }
-    else { list.unshift({pid:id, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 저장했어요 🔖`); }
+    else { list.unshift({pid:id, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 저장했어요`); }
     S.s('savedPosts',list);
   } else {
     const o=_postPlaceObj(p);
     if(!_validLatLng(o.lat,o.lng)){ toast('위치 정보가 없어 장소로 저장할 수 없어요'); return; }
     const list=savedPlaces(), k=_placeSaveKey(o), i=list.findIndex(s=>_placeSaveKey(s)===k && (s.list||'default')===lid);
     if(i>=0){ list.splice(i,1); toast(`'${_bmkListName(lid)}'에서 뺐어요`); }
-    else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 장소를 저장했어요 📍`); }
+    else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 장소를 저장했어요`); }
     S.s('savedPlaces',list);
     if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved');
   }

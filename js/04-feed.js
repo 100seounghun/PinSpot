@@ -57,7 +57,7 @@ function homeRefresh(){
     if(mapReady) refreshMapPins();
     const home=document.getElementById('s-home'); if(home) home.scrollTop=0;
     const strip=document.getElementById('popStripScroll'); if(strip) strip.scrollLeft=0;
-    toast('피드를 새로고침했어요 🔄');
+    toast('피드를 새로고침했어요');
   });
 }
 
@@ -127,7 +127,7 @@ function renderFeed(){
     // 빈 상태 — 다음 행동 3개: 반경 넓히기(3km까지) / 전국 보기 / 첫 글 쓰기
     const nextR = RADIUS_OPTS.find(o=>o.v>RADIUS);
     const widen = (!focus && nextR) ? `<button class="ebtn" onclick="setRadius(${nextR.v})">${fmtR(nextR.v)}로 넓히기</button>` : '';
-    wrap.innerHTML+=`<div class="empty"><div class="ei">🌍</div><h4>${focus?'이 위치엔 아직 글이 없어요':`${fmtR(RADIUS)} 안에 아직 글이 없어요`}</h4><p>${focus?'핀을 다시 눌러 반경으로 돌아가거나':'조금 더 넓혀 보거나 전국에서 뜨는 곳을 둘러보세요.'}<br>이 동네 첫 글의 주인공이 되어도 좋고요 ✨</p>
+    wrap.innerHTML+=`<div class="empty"><div class="ei">🌍</div><h4>${focus?'이 위치엔 아직 글이 없어요':`${fmtR(RADIUS)} 안에 아직 글이 없어요`}</h4><p>${focus?'핀을 다시 눌러 반경으로 돌아가거나':'조금 더 넓혀 보거나 전국에서 뜨는 곳을 둘러보세요.'}<br>이 동네 첫 글의 주인공이 되어도 좋고요</p>
       <div class="eacts">${widen}<button class="ebtn" onclick="setHomeScope('nation')">전국 보기</button><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div></div>`;
     if(homeMapReady){ _homeActive=null; _homeActiveKey=null; refreshHomeMapPins(true); }
     return;
@@ -185,13 +185,16 @@ function brandPin(size, fill){
 // 아웃라인 아이콘(24×24, sw2, currentColor) — path 문자열을 받아 size(px)로 렌더.
 // 설정·메뉴·공유 줄 왼쪽 아이콘: 이모지 대신 굵기·색이 같은 선 아이콘(기기마다 모양이 달라지지 않게). 새로 그려지는 줄도 자동으로 바뀐다.
 const _LI={"👋": "<circle cx=\"10\" cy=\"8\" r=\"3.6\"/><path d=\"M3.5 20a6.5 6.5 0 0 1 13 0\"/><path d=\"M19 8v6M16 11h6\"/>", "❤": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z\"/>", "🔥": "<path d=\"M12 21a6 6 0 0 0 6-6c0-3-2-5-3-7-1 2-2 3-3 3 0-3-1-6-3-8 0 4-3 6-3 10a6 6 0 0 0 6 8Z\"/>", "🎪": "<path d=\"M3 20 12 5l9 15Z\"/><path d=\"M12 3v17M9.5 20l2.5-5 2.5 5\"/>", "☕": "<path d=\"M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5Z\"/><path d=\"M16 10h2a2.5 2.5 0 0 1 0 5h-2\"/><path d=\"M8 3v3M12 3v3\"/>", "🍽": "<path d=\"M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10\"/><path d=\"M17 3c-2 1-3 3.5-3 6.5V13h3V3ZM17 13v8\"/>", "📌": "<path d=\"M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z\"/><path d=\"M9 9.7v.01M12 9.7v.01M15 9.7v.01\"/>", "🔍": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-3.6-3.6\"/>", "⛔": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5.6 5.6l12.8 12.8\"/>", "🚩": "<path d=\"M5 21V4\"/><path d=\"M5 4h12l-2.5 4 2.5 4H5\"/>", "🔖": "<path d=\"M6 3h12v18l-6-4.5L6 21Z\"/>", "🗑": "<path d=\"M4 7h16\"/><path d=\"M9 7V4h6v3\"/><path d=\"M6 7l1 13h10l1-13\"/><path d=\"M10 11v6M14 11v6\"/>", "🔔": "<path d=\"M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z\"/><path d=\"M10 20a2 2 0 0 0 4 0\"/>", "📍": "<path d=\"M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.4\"/>", "💬": "<path d=\"M4 5h16v11H9l-5 4Z\"/>", "🙂": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 14.5a4.5 4.5 0 0 0 7 0\"/><path d=\"M9 9.5v.5M15 9.5v.5\"/>", "🖼": "<rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M20.5 15.5l-5-5-8 9\"/>", "🧭": "<circle cx=\"12\" cy=\"12\" r=\"9.5\"/><path d=\"M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5Z\"/>", "🧑💻": "<path d=\"M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14\"/>", "🚪": "<path d=\"M10 4H5v16h5\"/><path d=\"M14 8l4 4-4 4\"/><path d=\"M18 12H9\"/>", "🗺": "<path d=\"M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z\"/><path d=\"M9 4v13M15 6.5v13\"/>", "🔒": "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V8a4 4 0 0 1 8 0v2.5\"/>", "📷": "<path d=\"M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z\"/><circle cx=\"12\" cy=\"13.2\" r=\"3.3\"/>", "📡": "<circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14\"/>", "📄": "<path d=\"M7 3h7l4 4v14H7Z\"/><path d=\"M14 3v4h4\"/><path d=\"M10 12h5M10 16h5\"/>", "📂": "<path d=\"M3.5 6.5h6l2 2.5h9v10h-17Z\"/>", "👁": "<path d=\"M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"2.8\"/>", "🎯": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5\"/>", "🌐": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18\"/>", "✨": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z\"/><path d=\"M19 16v4M17 18h4\"/>", "✓": "<path d=\"M5 12.5l4.5 4.5L19 7\"/>", "✏": "<path d=\"M4 20l1-4L16.5 4.5l3 3L8 19Z\"/><path d=\"M14.5 6.5l3 3\"/>", "⚡": "<path d=\"M13 2.5 5 13.5h6l-1 8 8-11h-6Z\"/>", "⚠": "<path d=\"M12 4l9.5 16h-19Z\"/><path d=\"M12 10v4.5M12 17.5v.3\"/>", "💚": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z\"/>", "👤": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20.5a7.5 7.5 0 0 1 15 0\"/>", "📸": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.6\"/><path d=\"M16.8 7.2v.01\"/>", "🔗": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "⋯": "<path d=\"M6 12v.01M12 12v.01M18 12v.01\"/>"};
+_LI['🌍']=_LI['🌐'];   // 빈 화면 그림에 쓰는 지구 = 같은 선 그림
 function _lineIcons(root){
   // 설정·메뉴 줄(.s-ico) + 알림 줄(.ntf-icon) + 검색 자동완성 줄(.sac-em) + 프로필 격자의 종류 뱃지(.pg-kind)
-  (root||document).querySelectorAll('.s-ico:not(.li),.ntf-icon:not(.li),.sac-em:not(.li),.pg-kind:not(.li)').forEach(el=>{
+  // + 빈 화면의 큰 그림(.ei)도 이모지 대신 같은 선 그림으로(12-25 점검 — 메시지 빈 화면만 선 그림이고 나머지는 이모지였다)
+  (root||document).querySelectorAll('.s-ico:not(.li),.ntf-icon:not(.li),.sac-em:not(.li),.pg-kind:not(.li),.empty .ei:not(.li)').forEach(el=>{
     if(el.children.length) return;
     const key=(el.textContent||'').replace(/[\uFE0F\u200D\s]/g,''), p=_LI[key]; if(!p) return;
     el.classList.add('li');
-    if(el.classList.contains('s-ico')){ if(/FEF2F2/i.test(el.getAttribute('style')||'')) el.classList.add('red'); el.innerHTML=uiIcon(p,18); }
+    if(el.classList.contains('ei')){ el.innerHTML=`<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`; }
+    else if(el.classList.contains('s-ico')){ if(/FEF2F2/i.test(el.getAttribute('style')||'')) el.classList.add('red'); el.innerHTML=uiIcon(p,18); }
     else if(el.classList.contains('pg-kind')){ el.innerHTML=uiIcon(p,11); if(key==='⚡'){ el.style.color='#F5B301'; const v=el.firstElementChild; if(v) v.style.fill='#F5B301'; } }
     else el.innerHTML=uiIcon(p, el.classList.contains('ntf-icon')?19:16);
   });
@@ -459,8 +462,7 @@ function openPlacePage(d){
   const nm=(d.name||'').trim();
   if(!nm || nm==='저장한 장소' || nm==='선택한 장소'){ _dongName(+d.lat,+d.lng,dn=>openPlacePage(Object.assign({},d,{name:dn?dn+' 근처':'이 위치'}))); return; }
   const pl={type:'place', name:nm, lat:+d.lat, lng:+d.lng, placeId:d.placeId||null, cat:d.cat||null, address:d.address||'', url:d.url||null, r:d.r||0, tour:d.tour||null, spot:!!d.spot};   // r·tour = 100선 명소(넓은 곳이라 글을 반경 r 안에서 모음, 관광공사 자료)
-  document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });
-  _placeOpenPl(pl);
+  _closeOverlaysThen(()=>_placeOpenPl(pl));   // 창을 닫고(뒤로가기 기록도 같이) 장소 화면으로
 }
 // ── 장소 화면: 검색 탭과 다른 층위. 연 탭(_placeTab) 위에 뜨고, 뒤로 = 오던 화면. 하단 탭을 누르면 닫힌다(_tabFresh).
 let _placeCur=null, _placeStack=[], _placeOpen=false, _placeTab='home';
@@ -510,6 +512,22 @@ function _entryClose(entry){
   else if(entry.type==='chatView') closeDM();
   else if(entry.type==='imgViewer') closeImgViewer();
   else if(entry.type==='screen'){ if(typeof entry.close==='function') entry.close(); }
+}
+// 창(알림·글 상세 등)이 떠 있는 채로 화면(다른 사람 프로필·장소·축제 피드)으로 넘어갈 때: 창을 닫으면서 그 창이 쌓아 둔 뒤로가기 기록도 같이 걷는다.
+// (12-25 점검 — 기록은 남긴 채 창만 닫아서, 넘어간 화면에서 돌아온 뒤 뒤로가기를 눌러도 아무 일도 안 일어나는 헛걸음이 한 번씩 생겼다)
+function _closeOverlaysThen(run){
+  let n=0; const was=_poppingHistory; _poppingHistory=true;
+  while(_backStack.length && _backStack[_backStack.length-1].type==='modal'){ const e=_backStack.pop(); try{ _entryClose(e); }catch(err){} n++; }
+  _poppingHistory=was;
+  document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });   // 기록 없이 열린 창이 남아 있으면 그것도
+  _histDrop(n, run);
+}
+// 브라우저의 뒤로가기 기록 n칸을 조용히 되감은 뒤 run (되감는 신호가 온 다음에 이어 가야 순서가 안 섞인다)
+function _histDrop(n, run){
+  if(!n){ run(); return; }
+  _histSkip++; _histAfter=run;
+  try{ history.go(-n); }catch(e){ _histSkip=0; _histAfter=null; run(); return; }
+  setTimeout(()=>{ if(_histAfter===run){ _histSkip=0; _histAfter=null; run(); } },400);
 }
 function _tabFresh(fn){
   const n=_backStack.length, was=_poppingHistory;

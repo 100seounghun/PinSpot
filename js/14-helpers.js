@@ -58,6 +58,7 @@ function uiAsk(msg, opt){
     ov.querySelector('.ua-no').onclick=()=>done(inp?null:false);
     ov.querySelector('.ua-ok').onclick=()=>done(inp?inp.value:true);
     ov.onclick=e=>{ if(e.target===ov) done(opt.dismiss!==undefined?opt.dismiss:(inp?null:false)); };   // 바깥을 누르면 취소(dismiss 값을 주면 그 값)
+    ov._cancel=()=>done(opt.dismiss!==undefined?opt.dismiss:(inp?null:false));   // 휴대폰 뒤로가기 = 이 확인 창만 취소(뒤로가기 처리 쪽에서 부른다)
     if(inp) inp.onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing) done(inp.value); };
     document.body.appendChild(ov); if(inp) setTimeout(()=>{ inp.focus(); try{ inp.select(); }catch(e){} },50);
   });
@@ -111,6 +112,19 @@ function _sheetSwipeInit(){
 document.addEventListener('DOMContentLoaded',_sheetSwipeInit); if(document.readyState!=='loading') setTimeout(_sheetSwipeInit,0);
 
 let _toastT=null;
+// 조사 고르기(12-25 점검 — '광장이(가)'·'○○(으)로' 같은 어색한 말을 없앰): _josaP('광장','이/가') → '이', _josaP('카페','을/를') → '를', _josaP('서울','으로/로') → '로'
+// 앞 = 받침 있을 때, 뒤 = 없을 때. 따옴표·괄호 같은 끝 기호는 건너뛰고 마지막 글자를 본다
+function _josaP(word, pair){
+  const w=String(word||''), ab=pair.split('/'), a=ab[0], b=ab[1];
+  const m=w.match(/[가-힣A-Za-z0-9](?=[^가-힣A-Za-z0-9]*$)/); if(!m) return a;
+  const ch=m[0], code=ch.charCodeAt(0); let jong=0;
+  if(code>=0xAC00 && code<=0xD7A3) jong=(code-0xAC00)%28;
+  else if(/[0-9]/.test(ch)) jong=({'0':21,'1':8,'3':16,'6':1,'7':8,'8':8})[ch]||0;   // 영·일·삼·육·칠·팔
+  else jong=/l/i.test(ch)?8:((/[mn]/i.test(ch)||/ng[^A-Za-z]*$/i.test(w))?16:0);   // 영어 이름은 대충(l·m·n·ng로 끝나면 받침)
+  if(a==='으로') return (jong && jong!==8)?'으로':'로';   // ㄹ 받침은 '로'
+  return jong?a:b;
+}
+function _josa(word, pair){ return String(word||'')+_josaP(word,pair); }
 function toast(msg){
   const el=document.getElementById('toast');
   el.textContent=msg; el.classList.add('on');

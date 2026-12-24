@@ -174,7 +174,7 @@ function pickCkPlace(id, silent){
   updateLocTxt();
   _refreshPinEligibility();                           // 체크인한 곳 → 핀도 바로 작성 가능
   _collapseCkPlaceList();
-  if(!silent) toast((c.place?`'${c.place}'`:'체크인 장소')+'(으)로 설정됐어요');
+  if(!silent) toast((c.place?`'${c.place}'${_josaP(c.place,'으로/로')}`:'체크인 장소로')+' 설정됐어요');
   if(typeof _mkNearRender==='function') _mkNearRender();
 }
 function onFileIn(e){

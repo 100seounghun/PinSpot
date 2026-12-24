@@ -42,7 +42,9 @@ function onSearchInput(v){
   const loc0=_localAcItems(_srchQ); if(loc0.length) _renderSrchAc(loc0);
   _srchAcT=setTimeout(()=>_kakaoAc(_srchQ), 260);       // 디바운스: 카카오 장소 자동완성
 }
-document.addEventListener('pointerdown', e=>{ const ac=document.getElementById('srchAc'); if(ac && ac.style.display!=='none' && !e.target.closest('#srchAc,#srchBar')){ _hideSrchAc(); const i=document.getElementById('srchInp'); if(i) i.blur(); } }, {capture:true});   // 검색창·목록 바깥을 누르면 목록(최근 검색 등)을 닫는다
+document.addEventListener('pointerdown', e=>{ const ac=document.getElementById('srchAc'), sc=document.getElementById('s-search');
+  if(!sc || !sc.classList.contains('active')) return;   // 검색 화면이 보일 때만 — 그 위에 뜬 장소 화면을 만졌다고 밑의 목록을 지우면, 뒤로 왔을 때 목록이 사라져 있다(12-25 점검: '뒤로 = 치던 검색어와 목록 그대로')
+  if(ac && ac.style.display!=='none' && !e.target.closest('#srchAc,#srchBar')){ _hideSrchAc(); const i=document.getElementById('srchInp'); if(i) i.blur(); } }, {capture:true});   // 검색창·목록 바깥을 누르면 목록(최근 검색 등)을 닫는다
 function _hideSrchAc(){ const ac=document.getElementById('srchAc'); if(ac){ ac.style.display='none'; ac.innerHTML=''; } }
 // ① 공간 층위 + 앱 안 장소(글이 쌓인 곳·핫플·명소)
 const _regionPt={};   // 지역 이름 → {lat,lng}(확인됨) | false(없는 지역)
@@ -562,7 +564,7 @@ function writeAtSearchPlace(){
   const pl=_placeCur; if(!pl) return;
   goTab('post'); setPostKind('pin');   // 장소에 대해 쓰는 글 = 핀(모먼트는 체크인해야 하므로)
   postScope='spot'; postLoc={lat:pl.lat,lng:pl.lng,name:pl.name,placeId:pl.placeId||null,fixed:true}; updateLocTxt(); _mkFixedStart();   // fixed = 이 장소에 대해 쓰는 글(체크인해도 위치가 내 위치로 바뀌지 않음)
-  toast('📍 '+pl.name+' 위치로 설정했어요');
+  toast(pl.name+' 위치로 설정했어요');
 }
 
 

@@ -8,7 +8,7 @@
 //  데이터는 예전 그대로: selEdit[i] = 사진 {src, st:{rot,fx,f,tx,ty,ov}} | 카드 {card:{txt,bg,ink,x,y,k,al}}, selImgs[i] = 다 그린 그림(넘어갈 때 _stCommit이 만든다)
 //  글 상자를 더 넣으면(12-25) 그 장에 more:[{t,x,y,k,al,ink}]가 붙는다(사진·카드 공통)
 // ═══════════════════════════════════════════════
-let _st={i:0, ti:0, tiM:null, tool:null, sub:'ink', sel:false, edit:false, editNew:false, editY:null, pan:false, fxAmt:false, adjK:'b',
+let _st={i:0, ti:0, tiM:null, tool:null, sub:'ink', spec:null, sel:false, edit:false, editNew:false, editY:null, pan:false, fxAmt:false, adjK:'b',
   look:{fxSet:false, fx:null, fxOwner:null, cardSet:false, card:null, cardOwner:null}, W:0, H:0};
 const _stDpr=()=>Math.min(2, window.devicePixelRatio||1);
 const _stKind=m=>m&&m.card?'card':'photo';
@@ -287,7 +287,31 @@ function stStkOff(){ _mkSticker=false; _mkStickerPos=null; _mkStickerRot=0; _mkS
 function stFlip(){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; m.st.flip=!m.st.flip; m.st.tx=-(m.st.tx||0); m.st.ang=-(m.st.ang||0); _stRedraw(); _stThumbSoon(m); _stPanel(); }   // 지금 보이는 그대로를 거울에 비춘 모양(기울기도 반대로)
 function stAng(v){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; let a=Math.max(-30,Math.min(30,Math.round(+v||0))); if(Math.abs(a)<2) a=0; m.st.ang=a; _stClampPan(m); _stSlLbl(a); _stRedraw(); }
 // 아래 칸(버튼을 고르면 나오는 것)
+// 색 줄: 정한 색 8가지 + 맨 끝 무지개 동그라미. 무지개를 누르면 그 줄이 무지개 띠로 바뀌어 손가락으로 훑어 아무 색이나 고른다(오른쪽 동그라미 = 다시 8가지 줄)
+// (12-23 사용자 '색을 다채롭게' — 예전 글 카드 창에 있던 것. 꾸미기 화면으로 바꾸면서 빠져 있었다)
+function _stColRow(t, list, cur){
+  cur=cur||'#FFFFFF';
+  if(_st.spec===t) return `<div class="st-cols st-specrow"><canvas id="stSpec" class="tc-spec" width="600" height="40" aria-label="색 고르기"></canvas><button class="st-speccur" style="background:${cur}" onclick="stSpec(null)" aria-label="색 고르기 끝"></button></div>`;
+  const u=cur.toUpperCase(), custom=!list.some(x=>x.toUpperCase()===u);
+  return `<div class="st-cols">${list.map(x=>`<button class="${x.toUpperCase()===u?'on':''}" style="background:${x}" onclick="stColor('${t}','${x}')" aria-label="색"></button>`).join('')}<button class="st-rainbow${custom?' on':''}" onclick="stSpec('${t}')" aria-label="다른 색 고르기">${custom?`<i style="background:${cur}"></i>`:''}</button></div>`;
+}
+function stSpec(t){ _st.spec=t; _stPanel(); }
+function _stSpecInit(t){
+  const cv=document.getElementById('stSpec'); if(!cv) return;
+  const c=cv.getContext('2d',{willReadFrequently:true}), g=c.createLinearGradient(0,0,cv.width,0);
+  TC_SPEC.forEach((col,i)=>g.addColorStop(i/(TC_SPEC.length-1), col)); c.fillStyle=g; c.fillRect(0,0,cv.width,cv.height);
+  let drag=false, last=null;
+  const pick=e=>{ const r=cv.getBoundingClientRect(), x=Math.max(0,Math.min(cv.width-1,(e.clientX-r.left)/r.width*cv.width)), d=c.getImageData(Math.round(x), cv.height>>1, 1, 1).data;
+    last='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+    const cur=document.querySelector('#stPanel .st-speccur'); if(cur) cur.style.background=last;
+    _stApplyColor(t, last, true); };
+  cv.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); drag=true; try{ cv.setPointerCapture(e.pointerId); }catch(_){ } pick(e); });
+  cv.addEventListener('pointermove',e=>{ if(drag){ e.preventDefault(); pick(e); } });
+  const end=()=>{ if(!drag) return; drag=false; if(last) _stApplyColor(t, last, false); };   // 손을 뗄 때 한 번만 저장·다른 장에 반영
+  cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+}
 function _stPanel(){
+  { const t=_st.tool; if(_st.spec && !((t==='text' && _st.sub!=='rot' && _st.spec==='ink') || (t==='bg' && _st.spec==='bg'))) _st.spec=null; }
   const el=document.getElementById('stPanel'), m=_stCur(); el.innerHTML='';
   if(!m || _st.edit || !_st.tool) return;
   const t=_st.tool;
@@ -312,15 +336,15 @@ function _stPanel(){
       +c('al',({l:'<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>',r:'<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'})[o.al]||'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',({l:'왼쪽',r:'오른쪽'})[o.al]||'가운데')
       +c('ink','<path d="M6 19 11 5h2l5 14M8 14h8"/>','글자색',sub==='ink')+c('rot','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','각도',sub==='rot')+'</div>';
     if(sub==='rot'){ const r=Math.round(+o.r||0); el.innerHTML=row+`<div class="st-sl"><small>각도</small><input type="range" min="-180" max="180" value="${r}" oninput="stTxtRot(this.value)"><b>${r}°</b></div>`; }
-    else { const cur=_stInk(m); el.innerHTML=row+`<div class="st-cols">${TC_INK_COLS.map(x=>`<button class="${(cur||'').toLowerCase()===x.toLowerCase()?'on':''}" style="background:${x}" onclick="stColor('ink','${x}')" aria-label="색"></button>`).join('')}</div>`; }
+    else el.innerHTML=row+_stColRow('ink', TC_INK_COLS, _stInk(m));
   } else if(t==='sticker'){
     const r=Math.round(+_mkStickerRot||0);
-    el.innerHTML=`<div class="st-rt"><button onclick="stStkOff()">스티커 끄기</button><button onclick="stStkRot(0,true)">똑바로</button></div>
+    el.innerHTML=`<div class="st-rt"><button onclick="stStkOff()">스티커 끄기</button></div>
       <div class="st-sl"><small>각도</small><input type="range" min="-180" max="180" value="${r}" oninput="stStkRot(this.value)"><b>${r}°</b></div><p class="st-note">스티커를 끌어서 옮길 수 있어요</p>`;
   } else if(t==='bg'){
-    const cur=m.card&&m.card.bg;
-    el.innerHTML=`<div class="st-cols">${TC_COLORS.map(x=>x.bg).map(x=>`<button class="${(cur||'').toLowerCase()===x.toLowerCase()?'on':''}" style="background:${x}" onclick="stColor('bg','${x}')" aria-label="색"></button>`).join('')}</div>`;
+    el.innerHTML=_stColRow('bg', TC_COLORS.map(x=>x.bg), (m.card&&m.card.bg)||'#FFFFFF');
   }
+  if(_st.spec) _stSpecInit(_st.spec);
 }
 
 // ── 모양 맞추기: 처음 고른 모양은 모두에, 그 뒤 다른 장에서 고치면 그 장만 ──
@@ -349,14 +373,17 @@ function stAdj(u){ const m=_stCur(); if(!m) return; const a=_ADJ.find(x=>x.k===_
 // 색 고르기. 고른 글자색은 그 글에 그대로 남는다 — 바탕을 바꿔도 안 바뀐다(글자색과 바탕색이 같아져도 그대로, 12-25 사용자 '가').
 // 글자색을 한 번도 안 고른 카드만 바탕 밝기에 맞춰 검정/흰색이 된다.
 // (12-25 고장: 글이 적힌 카드에서 글자색을 고르면 넣자마자 지워서 ① 버튼이 먹통 ② 새 카드만 그 색 ③ 바탕을 바꾸면 글자색이 튀었다)
-function stColor(t, c){ const m=_stCur(); if(!m) return;
+// live = 무지개 띠를 훑는 중(지금 장만 바로 칠해 보고, 저장·다른 장 반영은 손을 뗄 때 한 번)
+function _stApplyColor(t, c, live){ const m=_stCur(); if(!m) return;
   const ti=_stTi(m);
   if(t!=='bg' && (!m.card || ti>0)){   // 사진 위 글·카드에 더 넣은 글: 그 글만
-    const o=_stTxtObj(m,ti); if(!o) return; o.ink=c; _stTxtSaved(m); _stRedraw(); _stPanel(); return; }
+    const o=_stTxtObj(m,ti); if(!o) return; o.ink=c; if(!live) _stTxtSaved(m); _stRedraw(); return; }
   if(!m.card) return;
+  if(live){ if(t==='bg') m.card.bg=c; else m.card.ink=c; _stRedraw(); return; }
   _stLook('card', m, x=>{ if(t==='bg') x.card.bg=c; else x.card.ink=c; });
   try{ S.s('tcLast', Object.assign({}, _tcLast(), {bg:m.card.bg, ink:m.card.ink||null})); }catch(e){}
-  _stPanel(); }
+}
+function stColor(t, c){ _stApplyColor(t, c, false); _stPanel(); }
 function stRatio(r){ _postRatio=+r; _stRender(); }
 function stRotate(){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; m.st.rot=((m.st.rot||0)+(m.st.flip?3:1))%4; m.st.tx=0; m.st.ty=0; _stRedraw(); _stThumbSoon(m); }   // 반전한 사진도 눈에 보이는 방향은 늘 같은 쪽으로 돈다
 // 글 모양(크기·정렬·글자색)은 다음에 쓸 글도 그대로 시작

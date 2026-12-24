@@ -214,7 +214,7 @@ function confirmLocPick(){
   document.getElementById('lpConfirm').textContent='이 위치로 설정';
   closeLocPick();
   updateLocTxt();
-  toast(postLoc?(postLoc.name?`'${postLoc.name}'(으)로 설정됐어요! 📍`:'위치가 선택됐어요! 📍'):'현재 위치로 설정됐어요.');
+  toast(postLoc?(postLoc.name?`'${postLoc.name}'${_josaP(postLoc.name,'으로/로')} 설정됐어요`:'위치가 선택됐어요'):'현재 위치로 설정됐어요');
 }
 
 function closeLocPick(){
@@ -436,7 +436,7 @@ function _fallbackCopy(text,msg){
     ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0';
     document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,text.length);
     document.execCommand('copy'); document.body.removeChild(ta);
-    toast(msg||'클립보드에 복사됐어요 📋');
+    toast(msg||'복사했어요');
   }catch(e){ toast('이 브라우저에서는 공유를 지원하지 않아요.'); }
 }
 // 앱 기본 주소(쿼리/해시 제외) — 공유 딥링크의 베이스

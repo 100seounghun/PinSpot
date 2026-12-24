@@ -86,12 +86,13 @@ function _refreshPermLabels(){
 function requestLocPermission(){
   if(!navigator.geolocation){ toast('이 기기에선 위치를 쓸 수 없어요'); return; }
   toast('현재 위치를 가져오는 중…');
-  navigator.geolocation.getCurrentPosition(pos=>{ LOC={lat:pos.coords.latitude,lng:pos.coords.longitude}; _gpsReal=true; toast('위치를 갱신했어요 📍'); _refreshPermLabels(); try{ renderFeed(); }catch(e){} }, err=>{ toast('위치 권한이 없어요. 브라우저 설정에서 허용해주세요'); _refreshPermLabels(); }, {enableHighAccuracy:true, timeout:8000});
+  navigator.geolocation.getCurrentPosition(pos=>{ LOC={lat:pos.coords.latitude,lng:pos.coords.longitude}; _gpsReal=true; toast('위치를 갱신했어요'); _refreshPermLabels(); try{ renderFeed(); }catch(e){} }, err=>{ toast('위치 권한이 없어요. 브라우저 설정에서 허용해주세요'); _refreshPermLabels(); }, {enableHighAccuracy:true, timeout:8000});
 }
 function requestNotifPermission(){
   if(!('Notification' in window)){ toast('이 브라우저는 푸시 알림을 지원하지 않아요'); return; }
   if(Notification.permission==='granted'){ toast('이미 허용돼 있어요'); return; }
-  Notification.requestPermission().then(()=>_refreshPermLabels());
+  if(Notification.permission==='denied'){ toast('알림이 막혀 있어요. 브라우저 설정에서 허용해 주세요'); return; }   // 막아 둔 상태에선 브라우저가 다시 묻지 않아 눌러도 아무 일이 없었다(12-25 점검)
+  Notification.requestPermission().then(p=>{ _refreshPermLabels(); toast(p==='granted'?'알림을 허용했어요':'알림을 허용하지 않았어요'); });
 }
 // 약관 모달 — 출시 전 초안 안내. 실제 전문은 법무 검토 후 교체.
 const _LEGAL={

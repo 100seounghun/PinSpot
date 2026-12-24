@@ -292,11 +292,22 @@ function renderProfile(){
 }
 // 다른 사람 프로필(옆에서 들어오는 판). fallback = {uname, col} — 글이 없는 상대(예: 채팅 상대)도 열 수 있게.
 function openUserProf(uid, fallback){
-  // 창(알림·글 상세 등) 안에서 사람을 누르면: 창을 닫고 그 사람 프로필로(안 닫으면 프로필이 창 뒤에 열려 안 보임)
-  document.querySelectorAll('.overlay.on').forEach(o=>{ try{ closeM(o.id.replace(/^mo-/,'')); }catch(e){ o.classList.remove('on'); } });
-  if(uid===ME.id){ goTab('profile'); return; }
+  // 창(알림·글 상세 등) 안에서 사람을 누르면: 창을 닫고(그 창의 뒤로가기 기록도 같이) 그 사람 프로필로 — 안 닫으면 프로필이 창 뒤에 열려 안 보인다
+  if(document.querySelector('.overlay.on')){ _closeOverlaysThen(()=>openUserProf(uid,fallback)); return; }
+  if(uid===ME.id){ if(document.getElementById('userProf').classList.contains('open')) tabTap('profile'); else goTab('profile'); return; }
+  const el=document.getElementById('userProf'), open=el.classList.contains('open');
+  if(open && _curUserProf && _curUserProf.uid===uid){ el.scrollTo({top:0,behavior:'smooth'}); return; }   // 이미 그 사람 프로필 — 또 쌓지 않고 맨 위로만
+  // 격자에서 글을 이어 보던 중이면 그때 쌓은 뒤로가기 한 칸을 먼저 걷는다(안 그러면 새 프로필이 뜨자마자 닫힌다)
+  if(open && _PV.other.feedOn){ _PV.other.feedOn=false; const t=_backStack[_backStack.length-1]; if(t && t.type==='screen'){ _backStack.pop(); _histDrop(1, ()=>openUserProf(uid,fallback)); return; } }
+  // 프로필에서 다른 사람 프로필로 넘어갈 때: 돌아올 자리(보던 높이·칸)를 적어 둔다 — 뒤로 = 보던 프로필 그대로(12-25 점검: 예전엔 한 번에 홈으로 가고 뒤로가기가 두 번 헛돌았다)
+  if(open){ const top=_backStack[_backStack.length-1]; if(top && top.type==='userProf'){ top.y=el.scrollTop; top.mode=_PV.other.mode; } }
+  if(!_uprofShow(uid,fallback)){ toast('이 사용자의 게시물이 없어요.'); return; }
+  _pushHistory({type:'userProf', uid, fb:fallback||null});
+}
+// 다른 사람 프로필 판을 그 사람 것으로 그린다(뒤로가기 기록은 건드리지 않음). 그릴 수 없으면 false
+function _uprofShow(uid, fallback){
   const posts=S.posts().filter(p=>p.uid===uid).sort((a,b)=>b.ts-a.ts);
-  if(!posts.length && !fallback){ toast('이 사용자의 게시물이 없어요.'); return; }
+  if(!posts.length && !fallback) return false;
   const u=posts[0]||{uname:fallback.uname, col:fallback.col};
   const c=_PV.other; c.uid=uid; c.user={uid, uname:u.uname, col:u.col}; c.active=null; c.mode='posts';
   _curUserProf=c.user;
@@ -305,8 +316,15 @@ function openUserProf(uid, fallback){
   _pvFillHead(c);
   const el=document.getElementById('userProf'); el.classList.add('open'); el.scrollTop=0;
   document.body.classList.add('uprof-open');   // 다른 사람 프로필에서도 아래 탭 줄이 보이게(12-21 사용자 결정, 인스타처럼)
-  _pushHistory({type:'userProf'});
   pvSetMode('other','posts');
+  return true;
+}
+// 뒤로가기로 프로필 하나가 닫힐 때: 바로 아래에 다른 사람 프로필이 쌓여 있으면 그 프로필을 보던 자리 그대로 다시 보여 준다
+function _uprofBack(){
+  const prev=_backStack[_backStack.length-1];
+  if(!(prev && prev.type==='userProf' && prev.uid && _uprofShow(prev.uid, prev.fb))){ closeUserProf(); return; }
+  if(prev.mode && prev.mode!=='posts') pvSetMode('other', prev.mode);
+  const el=document.getElementById('userProf'), y=prev.y||0; el.scrollTop=y; requestAnimationFrame(()=>{ el.scrollTop=y; });
 }
 function closeUserProf(){
   const c=_PV.other;
@@ -321,7 +339,10 @@ function profMapMarkerTap(pid){
   const c=document.getElementById('userProf').classList.contains('open')?_PV.other:_PV.me;
   _pvActivate(c,pid);
   const root=document.getElementById(c.root);
-  const card=(root&&root.querySelector('#pc-'+CSS.escape(pid))) || (root&&root.querySelector(`.pgrid-item[data-pid="${pid}"]`));
+  const find=()=>(root&&root.querySelector('#pc-'+CSS.escape(pid))) || (root&&root.querySelector(`.pgrid-item[data-pid="${pid}"]`));
+  let card=find();
+  // 체크인·저장 칸을 보던 중이면 게시물 칸으로 바꿔 그 글을 보여 준다(12-25 점검: 그 칸들에선 글 핀을 눌러도 아무 일이 없었다)
+  if(!card && c.mode!=='posts'){ pvSetMode(c.k,'posts'); _pvActivate(c,pid); card=find(); }
   if(!card) return;
   card.scrollIntoView({behavior:'smooth',block:'center'});
   card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
@@ -501,7 +522,7 @@ function renderProfSaved(tl){
       });
     });
   } else {
-    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty"><div class="ei">🔖</div><h4>북마크한 게시물이 없어요</h4><p>다시 보고 싶은 글의 🔖를 눌러 모아두세요</p><div class="eacts"><button class="ebtn" onclick="goTab('home')">피드 둘러보기</button></div></div>`; frag.appendChild(e); }
+    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty"><div class="ei">🔖</div><h4>북마크한 게시물이 없어요</h4><p>다시 보고 싶은 글 아래의 <span class="ei-inl">${IC_BM}</span> 를 눌러 모아두세요</p><div class="eacts"><button class="ebtn" onclick="goTab('home')">피드 둘러보기</button></div></div>`; frag.appendChild(e); }
     lists.forEach(l=>{
       const lp=posts.filter(x=>(x.s.list||'default')===l.id).map(x=>x.p); if(!lp.length) return;
       hdr(l,lp.length);

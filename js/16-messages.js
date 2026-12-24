@@ -137,6 +137,9 @@ document.addEventListener('keydown',e=>{
 
 window.addEventListener('popstate', e=>{
   if(_histSkip){ _histSkip--; if(!_histSkip && _histAfter){ const f=_histAfter; _histAfter=null; f(); } return; }   /* 하단 탭이 기록을 한꺼번에 되감는 중 */
+  // 확인·입력 창(uiAsk)이 떠 있을 때 뒤로가기 = 그 창만 취소. 밑의 화면·창은 그대로 둔다
+  // (12-25 점검: 예전엔 확인 창은 남고 그 밑의 창이 닫혔다) — 브라우저는 이미 한 칸 뒤로 갔으니 기록을 한 칸 다시 채워 둔다
+  { const ask=document.querySelector('.ui-ask'); if(ask && typeof ask._cancel==='function'){ try{ history.pushState({depth:_backStack.length},''); }catch(_){ } ask._cancel(); return; } }
   const entry = _backStack.pop();
   if(!entry) return;
   _poppingHistory = true;
@@ -148,7 +151,7 @@ window.addEventListener('popstate', e=>{
   } else if(entry.type==='evtFull'){
     closeEvtFull();
   } else if(entry.type==='userProf'){
-    closeUserProf();
+    _uprofBack();   // 아래에 다른 프로필이 있으면 그 프로필로, 없으면 닫기
   } else if(entry.type==='homeSub'){
     homeExitSubMode(true);          // 핫플/명소 더보기 모드 → 뒤로
   } else if(entry.type==='chatView'){
@@ -183,7 +186,7 @@ window.addEventListener('popstate', e=>{
       else {
         const loc=_pendingWriteLoc; _pendingWriteLoc=null;
         goTab('post'); setPostKind('pin'); postScope='spot'; postLoc=Object.assign({},loc,{fixed:true}); updateLocTxt(); _mkFixedStart();
-        toast('📍 '+loc.name+' 위치로 설정했어요');
+        toast(loc.name+' 위치로 설정했어요');
       }
     }
   },0);
