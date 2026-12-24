@@ -2145,8 +2145,13 @@ img.img-white{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
 /* 꾸미기 버튼 줄: 글을 넣기 전·후가 같은 줄(12-25 사용자). 옆으로 밀어야 보이는 버튼이 없게 한 줄에 다 넣고(같은 폭), 지금 못 쓰는 버튼은 흐리게 */
 #stRoot .st-tools .st-tb{flex:1 1 0;min-width:0;max-width:72px}
 #stRoot .st-tools .st-tb small{white-space:nowrap}
-#stRoot .st-tools .st-tb.off{opacity:.32}
-#stRoot .st-tools[data-n="8"] .st-tb small,#stRoot .st-tools[data-n="9"] .st-tb small{font-size:10.5px;letter-spacing:-.2px}
-#stRoot .st-tools[data-n="8"],#stRoot .st-tools[data-n="9"]{padding-left:3px;padding-right:3px}
+/* 묶음 안 버튼 줄([글] 묶음: 글 추가·작게·크게·정렬·글자색·각도) */
+#stRoot .st-sub{display:flex;gap:2px;margin:0 -4px 10px}
+#stRoot .st-sub button{flex:1 1 0;min-width:0;background:none;border:none;color:#dcdce0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;border-radius:10px}
+#stRoot .st-sub button.on{background:#26262b;color:#fff}
+#stRoot .st-sub small{font-size:11px;font-weight:600;white-space:nowrap}
+#stRoot .st-rt5{gap:6px}#stRoot .st-rt5 button{padding:8px 10px;font-size:12.5px;white-space:nowrap}
+#stRoot .st-rt button svg{flex:0 0 auto}
+#stRoot .st-txh{transform-origin:50% 50%}
 /* 글 상자가 여럿일 때 고른 글의 손잡이가 맨 위 */
 #stRoot .st-txh.sel{z-index:4}

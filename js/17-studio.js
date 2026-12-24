@@ -8,7 +8,7 @@
 //  데이터는 예전 그대로: selEdit[i] = 사진 {src, st:{rot,fx,f,tx,ty,ov}} | 카드 {card:{txt,bg,ink,x,y,k,al}}, selImgs[i] = 다 그린 그림(넘어갈 때 _stCommit이 만든다)
 //  글 상자를 더 넣으면(12-25) 그 장에 more:[{t,x,y,k,al,ink}]가 붙는다(사진·카드 공통)
 // ═══════════════════════════════════════════════
-let _st={i:0, ti:0, tiM:null, tool:null, sel:false, edit:false, editNew:false, editY:null, pan:false, fxAmt:false, adjK:'b',
+let _st={i:0, ti:0, tiM:null, tool:null, sub:'ink', sel:false, edit:false, editNew:false, editY:null, pan:false, fxAmt:false, adjK:'b',
   look:{fxSet:false, fx:null, fxOwner:null, cardSet:false, card:null, cardOwner:null}, W:0, H:0};
 const _stDpr=()=>Math.min(2, window.devicePixelRatio||1);
 const _stKind=m=>m&&m.card?'card':'photo';
@@ -30,7 +30,7 @@ function _stTxtObj(m, i){
   if(m.card){ const c=m.card, o=_tcOpt(c); c.x=o.x; c.y=o.y; c.k=o.k; c.al=o.al; if(c.txt==null) c.txt=''; return c; }
   m.st=m.st||{};
   if(!m.st.ov){ const L=S.g('ovLast',null)||{}; m.st.ov={t:'', k:L.k, al:'c', ink:L.ink}; }
-  m.st.ov=_ovNorm(m.st.ov); return m.st.ov;
+  { const r=m.st.ov.r; m.st.ov=_ovNorm(m.st.ov); if(r) m.st.ov.r=r; } return m.st.ov;
 }
 const _stGetT=(m,i)=>{ if(!m) return ''; if(i==null) i=_stTi(m); const o=_stPeek(m,i); return o ? ((i===0&&m.card)?o.txt:o.t)||'' : ''; };
 function _stSetT(m,v,i){ if(!m) return; if(i==null) i=_stTi(m); const o=_stTxtObj(m,i); if(!o) return; if(i===0&&m.card) o.txt=v; else o.t=v; }
@@ -46,6 +46,12 @@ function _stInk(m,i){ if(i==null) i=_stTi(m); const o=_stPeek(m,i)||{};
   if(m.card) return (i>0&&o.ink) || m.card.ink || _tcInk(m.card.bg||'#FFFFFF');
   return o.ink||'#FFFFFF'; }
 function _stDelBox(m,i){ if(i>0){ if(m.more) m.more.splice(i-1,1); } else { _stSetT(m,'',0); if(!m.card && m.st) m.st.ov=undefined; } _stSetTi(m,_stFirstT(m)); }
+// 가운데 높이 y(0~1)에 me 크기의 글을 두면 다른 글 상자와 겹치나
+function _stHits(m, ti, y, me){
+  const cy=y*_st.H, t=cy-me.h/2, bt=cy+me.h/2, l=me.left, r=me.left+me.w;
+  for(let i=0;i<_stN(m);i++){ if(i===ti||!_stHasTi(m,i)) continue; const L=_stLayout(m,null,i); if(L && !(L.left+L.w<l-4 || L.left>r+4 || L.top+L.h<t-6 || L.top>bt+6)) return true; }
+  return false;
+}
 // 새 글이 내려앉을 높이: 정가운데가 비었으면 가운데, 다른 글이 있으면 그 아래·위 빈 자리
 function _stFreeY(m, ti){
   const me=_stLayout(m, .5, ti); if(!me) return .5;
@@ -63,28 +69,35 @@ function _stImg(m, cb){
   _rotSrc(m.src, rot, disp=>{ const im=new Image(); im.onload=()=>{ m._im=im; m._imRot=rot; cb(im); }; im.onerror=()=>cb(null); im.src=disp; });
 }
 // 사진을 틀(W×H)에 맞춰 그린다 — 확대 f, 위치 tx·ty(틀 비율), 필터. css=true면 화면용(빠른 ctx.filter)
+// 사진 놓임새: 확대 f, 위치 tx·ty(틀 비율), 기울기 ang(도, -30~30), 좌우 반전 flip.
+// 기울여도 틀에 빈 곳이 안 생기게 그만큼 키우고, 움직일 수 있는 범위도 기울어진 축에서 잰다
+function _stGeo(m, im, W, H){
+  const st=m.st||{}, iw=im.naturalWidth, ih=im.naturalHeight, th=(+st.ang||0)*Math.PI/180, c=Math.cos(th), s=Math.sin(th), ac=Math.abs(c), as=Math.abs(s);
+  const base=Math.max((W*ac+H*as)/iw, (W*as+H*ac)/ih), f=Math.max(1,Math.min(4,st.f||1)), dW=iw*base*f, dH=ih*base*f;
+  const mx=Math.max(0,(dW-(W*ac+H*as))/2), my=Math.max(0,(dH-(W*as+H*ac))/2);
+  let tx=(st.tx||0)*W, ty=(st.ty||0)*H, u=tx*c+ty*s, v=-tx*s+ty*c;
+  u=Math.max(-mx,Math.min(mx,u)); v=Math.max(-my,Math.min(my,v));
+  return {dW, dH, tx:u*c-v*s, ty:u*s+v*c, th, flip:!!st.flip};
+}
+function _stDrawIm(c, im, g, W, H){ c.save(); c.translate(W/2+g.tx, H/2+g.ty); if(g.th) c.rotate(g.th); if(g.flip) c.scale(-1,1); c.drawImage(im, -g.dW/2, -g.dH/2, g.dW, g.dH); c.restore(); }
+// 사진을 틀(W×H)에 맞춰 그린다. css=true면 화면용(빠른 ctx.filter)
 function _stPaintPhoto(c, W, H, m, im, css){
-  const st=m.st||{}, iw=im.naturalWidth, ih=im.naturalHeight;
-  const base=Math.max(W/iw, H/ih), f=Math.max(1,Math.min(4,st.f||1)), sc=base*f, dW=iw*sc, dH=ih*sc, mx=(dW-W)/2, my=(dH-H)/2;
-  const tx=Math.max(-mx,Math.min(mx,(st.tx||0)*W)), ty=Math.max(-my,Math.min(my,(st.ty||0)*H));
-  const fx=_stFx(st.fx), dx=(W-dW)/2+tx, dy=(H-dH)/2+ty;
+  const g=_stGeo(m,im,W,H), fx=_stFx((m.st||{}).fx);
   c.imageSmoothingQuality='high';
-  if(css && ('filter' in c) && !_fxIsNone(fx)){ c.filter=_fxCss(fx); c.drawImage(im,dx,dy,dW,dH); c.filter='none'; }
-  else { c.drawImage(im,dx,dy,dW,dH); if(!_fxIsNone(fx)) _fxApply(c,W,H,fx); }
+  if(css && ('filter' in c) && !_fxIsNone(fx)){ c.filter=_fxCss(fx); _stDrawIm(c,im,g,W,H); c.filter='none'; }
+  else { _stDrawIm(c,im,g,W,H); if(!_fxIsNone(fx)) _fxApply(c,W,H,fx); }
 }
 function _stCardOpt(m, editY){ const c=_stTxtObj(m,0); return {x:c.x, y:editY!=null?editY:c.y, k:c.k, al:c.al, ink:c.ink||undefined}; }
 // 한 장을 캔버스에 그린다(화면·작은 사진·올릴 그림 모두 같은 함수)
 function _stPaint(cv, m, css, cb, editY){
   const W=cv.width, H=cv.height, c=cv.getContext('2d',{willReadFrequently:!css});
-  const ei=editY!=null?_stTi(m):-1, more=m.more||[];   // 쓰는 중인 글만 '보이는 칸 가운데' 높이로
+  const ei=editY!=null?_stTi(m):-1, more=m.more||[];   // 쓰는 중인 글만 '보이는 칸' 높이로(각도는 잠깐 0) — 다른 글은 그대로 보인다(12-25 사용자)
   const at=(o,i)=>i===ei?Object.assign({},o,{y:editY}):o;
-  // 쓰는 동안엔 쓰는 글만 또렷하게 — 다른 글 상자는 아주 흐리게(새 글이 처음 글 위에 겹쳐 보이지 않게)
-  const dim=(i,fn)=>{ if(ei<0||i===ei){ fn(); return; } c.save(); c.globalAlpha=.14; fn(); c.restore(); };
   if(m.card){
     const t=m.card.txt||'', o=_stCardOpt(m, ei===0?editY:null), bg=m.card.bg||'#FFFFFF', base=m.card.ink||_tcInk(bg);
-    _tcDraw(cv, t, bg, o, !t.trim() || (ei>0));
-    if(ei>0 && t.trim()) dim(0, ()=>_stCardText(c,W,H,t,o,base));
-    more.forEach((x,k)=>{ if((x.t||'').trim()) dim(k+1, ()=>_stCardText(c,W,H,x.t,at(x,k+1), x.ink||base)); });
+    c.fillStyle=bg; c.fillRect(0,0,W,H);
+    if(t.trim()) _stDrawTxt(c,W,H,t,Object.assign({},o,{r:m.card.r}),base,false,ei===0);
+    more.forEach((x,k)=>{ if((x.t||'').trim()) _stDrawTxt(c,W,H,x.t,at(x,k+1),x.ink||base,false,ei===k+1); });
     if(!_stHasT(m) && css && !(_st.edit && m===_stCur())){   // 빈 카드: 흐린 안내 글
       const L=_tcLayout(c,'눌러서 글 쓰기',W,H,o); c.save(); c.globalAlpha=.4; c.font=`800 ${L.fs}px ${TC_FONT}`; c.fillStyle=base; c.textAlign='center'; c.textBaseline='middle'; c.fillText('눌러서 글 쓰기', L.cx, L.cy); c.restore(); }
     cb&&cb(); return;
@@ -92,15 +105,18 @@ function _stPaint(cv, m, css, cb, editY){
   _stImg(m, im=>{
     c.clearRect(0,0,W,H);
     if(im) _stPaintPhoto(c,W,H,m,im,css); else { c.fillStyle='#222'; c.fillRect(0,0,W,H); }
-    const ov=m.st&&m.st.ov; if(ov && (ov.t||'').trim()) dim(0, ()=>_ovDraw(c,W,H, at(ov,0)));
-    more.forEach((x,k)=>{ if((x.t||'').trim()) dim(k+1, ()=>_ovDraw(c,W,H, at(x,k+1))); });
+    const ov=m.st&&m.st.ov; if(ov && (ov.t||'').trim()){ const n=_ovNorm(ov); n.r=ov.r; _stDrawTxt(c,W,H,n.t,at(n,0),n.ink,true,ei===0); }
+    more.forEach((x,k)=>{ if((x.t||'').trim()) _stDrawTxt(c,W,H,x.t,at(x,k+1),x.ink||'#FFFFFF',true,ei===k+1); });
     cb&&cb();
   });
 }
-// 카드에 더 넣은 글(바탕은 이미 칠해져 있다 — 글만)
-function _stCardText(c, W, H, t, o, ink){
-  const L=_tcLayout(c, t, W, H, o);
-  c.save(); c.font=`800 ${L.fs}px ${TC_FONT}`; c.fillStyle=ink; c.textBaseline='middle'; c.textAlign=L.al==='l'?'left':L.al==='r'?'right':'center';
+// 글 한 덩어리(사진 위 = 그림자, 카드 = 그림자 없음). o.r = 각도(도) — 글 덩어리 가운데를 축으로 돌린다
+function _stDrawTxt(c, W, H, t, o, ink, shadow, noRot){
+  const L=_tcLayout(c, t, W, H, o), r=noRot?0:(+o.r||0);
+  c.save();
+  if(r){ c.translate(L.cx,L.cy); c.rotate(r*Math.PI/180); c.translate(-L.cx,-L.cy); }
+  c.font=`800 ${L.fs}px ${TC_FONT}`; c.fillStyle=ink; c.textBaseline='middle'; c.textAlign=L.al==='l'?'left':L.al==='r'?'right':'center';
+  if(shadow){ const light=_tcInk(ink)==='#111111'; c.shadowColor=light?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)'; c.shadowBlur=Math.round(W*0.018); c.shadowOffsetY=Math.round(W*0.003); }
   const x=L.al==='l'?L.left:L.al==='r'?L.left+L.bw:L.cx; let y=L.top+L.lh/2;
   L.lines.forEach(l=>{ c.fillText(l, x, y); y+=L.lh; });
   c.restore(); return L;
@@ -193,7 +209,7 @@ function _stDots(){ const n=selEdit.length, el=document.getElementById('stDots')
 // 지금 장 위의 덧붙임: 글 손잡이(끌기용)·안내선·스티커
 function _stDecor(){
   const sl=document.querySelector(`#stTrack .st-slide[data-i="${_st.i}"] .st-box`); if(!sl) return;
-  if(_st._drag){ const m=_stCur(), h=m&&sl.querySelector('.st-txh[data-ti="'+_stTi(m)+'"]'); if(h){ const L=_stLayout(m), pad=10; if(L) Object.assign(h.style,{left:(L.left-pad)+'px', top:(L.top-pad)+'px', width:(L.w+pad*2)+'px', height:(L.h+pad*2)+'px'}); } return; }
+  if(_st._drag){ const m=_stCur(), h=m&&sl.querySelector('.st-txh[data-ti="'+_stTi(m)+'"]'); if(h){ const L=_stLayout(m), pad=10, o=_stTxtObj(m); if(L) Object.assign(h.style,{left:(L.left-pad)+'px', top:(L.top-pad)+'px', width:(L.w+pad*2)+'px', height:(L.h+pad*2)+'px', transform:(o&&o.r)?`rotate(${o.r}deg)`:''}); } return; }
   const m=_stCur(); if(!m) return;
   if(!_st.edit && !!_st._crK!==_stCropping()){ setTimeout(_stRender,0); return; }   // 자르기 칸이 열리고 닫히면 틀 크기가 바뀐다
   // 자르기 손잡이는 지우지 않고 그대로 둔다(12-24 고장 — 끄는 중에 다시 그리면서 손잡이를 새로 만들어 손가락을 놓쳤다: 한 번만 움직이고 멈춤)
@@ -208,53 +224,68 @@ function _stDecor(){
   for(let i=0;i<_stN(m);i++){ if(!_stHasTi(m,i)) continue;   // 글 상자마다 손잡이 하나
     const L=_stLayout(m,null,i); if(!L) continue;
     const h=document.createElement('div'); h.className='st-txh'+((_st.sel&&i===cur)?' sel':''); h.dataset.ti=i;
-    Object.assign(h.style,{left:(L.left-pad)+'px', top:(L.top-pad)+'px', width:(L.w+pad*2)+'px', height:(L.h+pad*2)+'px'});
+    const o=_stTxtObj(m,i);
+    Object.assign(h.style,{left:(L.left-pad)+'px', top:(L.top-pad)+'px', width:(L.w+pad*2)+'px', height:(L.h+pad*2)+'px', transform:(o&&o.r)?`rotate(${o.r}deg)`:''});
     sl.appendChild(h); _stTxhInit(h); }
 }
 // 글 덩어리 자리(화면 px)
-function _stLayout(m, editY, i){
+function _stLayout(m, editY, i, ph){   // ph = 글이 비었을 때 자리를 잴 안내 글
   if(i==null) i=_stTi(m);
   const W=_st.W, H=_st.H, c=document.createElement('canvas').getContext('2d');
   let L;
-  if(m.card && i===0) L=_tcLayout(c, m.card.txt||'가', W, H, _stCardOpt(m, editY));
-  else { const ov=_stTxtObj(m,i); if(!ov) return null; L=_tcLayout(c, ov.t||'가', W, H, editY!=null?Object.assign({},ov,{y:editY}):ov); }
+  if(m.card && i===0) L=_tcLayout(c, m.card.txt||ph||'가', W, H, _stCardOpt(m, editY));
+  else { const ov=_stTxtObj(m,i); if(!ov) return null; L=_tcLayout(c, ov.t||ph||'가', W, H, editY!=null?Object.assign({},ov,{y:editY}):ov); }
   return {cx:L.cx, cy:L.cy, left:L.left, top:L.top, w:L.bw, h:L.h, fs:L.fs, lh:L.lh, al:L.al};
 }
 
 // ── 버튼 줄 ──
+// 아래 버튼 줄 = 묶음 이름만(12-25 사용자 — '버튼을 구분해서, 누르면 지금 필터처럼 그 일에 필요한 버튼들이 나오게'. 흐린 버튼은 두지 않는다).
+//  사진: [글][필터][보정][자르기] / 카드: [글][바탕색] / 첫 장엔 [스티커]. 누르면 그 묶음의 기능이 위 칸(_stPanel)에 펼쳐진다.
 function _stTools(){
   const el=document.getElementById('stTools'), m=_stCur();
   if(!m || _st.edit){ el.innerHTML=''; return; }
-  const b=(k,ic,nm,on,off)=>`<button class="st-tb${on?' on':''}${off?' off':''}" onclick="stTool('${k}')">${_stIc(ic)}<small>${nm}</small></button>`;
-  // 버튼 줄은 글을 넣기 전·후가 같다(12-25 사용자 — 글을 넣으면 [글] 버튼이 사라져 글 상자를 더 못 만들었다).
-  // [글] = 글 상자 넣기(한 장에 여러 개), [작게][크게][정렬][글자색] = 지금 글. 글이 없으면 흐리게 두고 자리는 그대로. 글을 고쳐 쓰려면 글을 누른다.
-  const has=_stHasT(m), al=has?(_stTxtObj(m)||{}).al:'c', inkK=m.card?'ink':'tink';
-  const sticker=_st.i===0?b('sticker','<path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><circle cx="12" cy="9.7" r="2.2"/>','스티커',_mkSticker):'';
-  const txt=b('text','<path d="M5 6h14M12 6v13"/>','글')
-    +b('tsm','<path d="M4 18 8.5 6h1L14 18M5.6 14h6.8"/><path d="M17 12h4"/>','작게',false,!has)+b('tlg','<path d="M3 18 7.5 6h1L13 18M4.6 14h6.8"/><path d="M16 12h5M18.5 9.5v5"/>','크게',false,!has)
-    +b('tal',({l:'<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>',r:'<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'})[al]||'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',({l:'왼쪽',r:'오른쪽'})[al]||'가운데',false,!has)
-    +b(inkK,'<path d="M6 19 11 5h2l5 14M8 14h8"/>','글자색',_st.tool===inkK,!has&&!m.card);
-  if(m.card) el.innerHTML=txt+b('bg','<rect x="4" y="4" width="16" height="16" rx="3"/>','바탕색',_st.tool==='bg')+sticker;
-  else el.innerHTML=txt+b('filter','<circle cx="9" cy="10" r="5.5"/><circle cx="15" cy="10" r="5.5"/><circle cx="12" cy="15.5" r="5.5"/>','필터',_st.tool==='filter')
-    +b('adjust','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','보정',_st.tool==='adjust')
-    +b('ratio','<path d="M7 3v14h14"/><path d="M3 7h14v14"/>','자르기',_st.tool==='ratio')+sticker;
+  const b=(k,ic,nm)=>`<button class="st-tb${_st.tool===k?' on':''}" onclick="stTool('${k}')">${_stIc(ic)}<small>${nm}</small></button>`;
+  const sticker=_st.i===0?b('sticker','<path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><circle cx="12" cy="9.7" r="2.2"/>','스티커'):'';
+  const txt=b('text','<path d="M5 6h14M12 6v13"/>','글');
+  if(m.card) el.innerHTML=txt+b('bg','<rect x="4" y="4" width="16" height="16" rx="3"/>','바탕색')+sticker;
+  else el.innerHTML=txt+b('filter','<circle cx="9" cy="10" r="5.5"/><circle cx="15" cy="10" r="5.5"/><circle cx="12" cy="15.5" r="5.5"/>','필터')
+    +b('adjust','<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>','보정')
+    +b('ratio','<path d="M7 3v14h14"/><path d="M3 7h14v14"/>','자르기')+sticker;
   el.classList.remove('many'); el.dataset.n=el.children.length;
 }
 function stTool(k){
   const m=_stCur(); if(!m) return;
-  if(k==='text'){ stEditStart(true); return; }
-  const tx=['tsm','tlg','tal','tink'].includes(k);
-  if(tx && !_stHasT(m)){ toast('먼저 [글]을 눌러 글을 써 주세요'); return; }
-  if((tx||k==='ink') && _stCnt(m)>1 && !_st.sel){ _st.sel=true; _stDecor(); }   // 글이 여럿이면 어느 글이 바뀌는지 테두리로 보여 준다
-  if(k==='tsm'||k==='tlg'){ const o=_stTxtObj(m); o.k=Math.max(0.4,Math.min(2.6,(o.k||1)*(k==='tlg'?1.12:1/1.12))); _stTxtSaved(m); _stRedraw(); return; }
-  if(k==='tal'){ const o=_stTxtObj(m); o.al=o.al==='c'?'l':o.al==='l'?'r':'c'; o.x=o.al==='l'?0:o.al==='r'?1:.5; _stTxtSaved(m); _stRedraw(); _stTools(); return; }
-  if(k==='sticker'){ _mkSticker=!_mkSticker; _mkStickerPrev=null; _mkStickerPos=null; _stTools(); _stDecor(); return; }
-  if(!['tink','ink'].includes(k)) _st.sel=false;
   const wasCrop=_stCropping();
-  _st.tool = _st.tool===k ? null : k; _st.fxAmt=false;
+  if(k==='text'){
+    if(!_stHasT(m)){ stEditStart(true); return; }   // 글이 아직 없으면 바로 쓰기
+    if(_st.tool==='text'){ _st.tool=null; _st.sel=false; } else { _st.tool='text'; _st.sel=true; }   // 어느 글이 바뀌는지 테두리로 보여 준다
+  } else if(k==='sticker'){
+    if(!_mkSticker){ _mkSticker=true; _mkStickerPrev=null; _st.tool='sticker'; } else _st.tool=_st.tool==='sticker'?null:'sticker';
+    _st.sel=false;
+  } else { _st.sel=false; _st.tool = _st.tool===k ? null : k; }
+  _st.fxAmt=false;
   if(wasCrop!==_stCropping()){ _stRender(); return; }
   _stTools(); _stPanel(); _stDecor();
 }
+// [글] 묶음 안 버튼: 글 추가·작게·크게·정렬은 바로, 글자색·각도는 아래 줄에 고르는 것이 나온다
+function stTxt(k){
+  const m=_stCur(); if(!m) return;
+  if(k==='add'){ stEditStart(true); return; }
+  if(k==='ink'||k==='rot'){ _st.sub=k; _stPanel(); return; }
+  const o=_stTxtObj(m); if(!o) return;
+  _st.sel=true;
+  if(k==='sm'||k==='lg') o.k=Math.max(0.4,Math.min(2.6,(o.k||1)*(k==='lg'?1.12:1/1.12)));
+  if(k==='al'){ o.al=o.al==='c'?'l':o.al==='l'?'r':'c'; o.x=o.al==='l'?0:o.al==='r'?1:.5; }
+  _stTxtSaved(m); _stRedraw(); _stPanel();
+}
+const _stSnapR=v=>{ let r=Math.round(+v||0); while(r>180) r-=360; while(r<-180) r+=360; return Math.abs(r)<4?0:r; };   // 0도 가까이는 똑바로
+function _stSlLbl(v){ const b=document.querySelector('#stPanel .st-sl b'); if(b) b.textContent=v+'°'; }
+function stTxtRot(v){ const m=_stCur(), o=m&&_stTxtObj(m); if(!o) return; o.r=_stSnapR(v); _st.sel=true; _stSlLbl(o.r); _stRedraw(); }
+function stStkRot(v, redraw){ _mkStickerRot=_stSnapR(v); _mkStickerPrev=null; _stSlLbl(_mkStickerRot); const s=document.querySelector('#stTrack .st-stk'); if(s) _stStkPlace(s); if(redraw) _stPanel(); }
+function stStkOff(){ _mkSticker=false; _mkStickerPos=null; _mkStickerRot=0; _mkStickerPrev=null; _st.tool=null; _stTools(); _stPanel(); _stDecor(); }
+// 사진 좌우 반전·기울기(자르기 묶음)
+function stFlip(){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; m.st.flip=!m.st.flip; m.st.tx=-(m.st.tx||0); m.st.ang=-(m.st.ang||0); _stRedraw(); _stThumbSoon(m); _stPanel(); }   // 지금 보이는 그대로를 거울에 비춘 모양(기울기도 반대로)
+function stAng(v){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; let a=Math.max(-30,Math.min(30,Math.round(+v||0))); if(Math.abs(a)<2) a=0; m.st.ang=a; _stClampPan(m); _stSlLbl(a); _stRedraw(); }
 // 아래 칸(버튼을 고르면 나오는 것)
 function _stPanel(){
   const el=document.getElementById('stPanel'), m=_stCur(); el.innerHTML='';
@@ -269,13 +300,26 @@ function _stPanel(){
     el.innerHTML=`<div class="st-adj">${_ADJ.map(x=>`<button class="${x.k===a.k?'on':''}${Math.abs(fx[x.k]-1)>0.004?' chg':''}" onclick="stAdjPick('${x.k}')">${_stIc(x.ic,20)}<small>${x.n}</small></button>`).join('')}</div>
       <div class="st-sl"><small>${a.n}</small><input type="range" min="-100" max="100" value="${u}" oninput="stAdj(this.value)"><b>${u>0?'+':''}${u}</b></div>`;
   } else if(t==='ratio'){
-    const r=_postRatio||1, on=k=>Math.abs(r-k)<0.01?'on':'';
+    const r=_postRatio||1, on=k=>Math.abs(r-k)<0.01?'on':'', st=m.st||{}, ang=Math.round(+st.ang||0);
     const orig=m._im?Math.max(0.8,Math.min(1.91,m._im.naturalWidth/m._im.naturalHeight)):1;
-    el.innerHTML=`<div class="st-rt"><button class="${on(1)}" onclick="stRatio(1)">1:1</button><button class="${on(0.8)}" onclick="stRatio(0.8)">4:5</button><button class="${(on(1)||on(0.8))?'':'on'}" onclick="stRatio(${orig.toFixed(4)})">원본</button><button onclick="stRotate()">${_stIc('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',18)}돌리기</button></div><p class="st-note">끌어서 위치 · 두 손가락으로 크기 · 비율은 모든 장 같이</p>`;
-  } else if(t==='bg'||t==='ink'||t==='tink'){
-    const cur = t==='bg' ? (m.card&&m.card.bg) : _stInk(m);
-    const cols = t==='bg' ? TC_COLORS.map(c=>c.bg) : TC_INK_COLS;
-    el.innerHTML=`<div class="st-cols">${cols.map(c=>`<button class="${(cur||'').toLowerCase()===c.toLowerCase()?'on':''}" style="background:${c}" onclick="stColor('${t}','${c}')" aria-label="색"></button>`).join('')}</div>`;
+    el.innerHTML=`<div class="st-rt st-rt5"><button class="${on(1)}" onclick="stRatio(1)">1:1</button><button class="${on(0.8)}" onclick="stRatio(0.8)">4:5</button><button class="${(on(1)||on(0.8))?'':'on'}" onclick="stRatio(${orig.toFixed(4)})">원본</button><button onclick="stRotate()">${_stIc('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',16)}돌리기</button><button class="${st.flip?'on':''}" onclick="stFlip()">${_stIc('<path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5"/>',16)}반전</button></div>
+      <div class="st-sl"><small>기울기</small><input type="range" min="-30" max="30" value="${ang}" oninput="stAng(this.value)"><b>${ang}°</b></div>`;
+  } else if(t==='text'){
+    const o=_stTxtObj(m)||{}, sub=_st.sub==='rot'?'rot':'ink';
+    const c=(k,ic,nm,on)=>`<button class="${on?'on':''}" onclick="stTxt('${k}')">${_stIc(ic,19)}<small>${nm}</small></button>`;
+    const row='<div class="st-sub">'+c('add','<path d="M12 5v14M5 12h14"/>','글 추가')
+      +c('sm','<path d="M4 18 8.5 6h1L14 18M5.6 14h6.8"/><path d="M17 12h4"/>','작게')+c('lg','<path d="M3 18 7.5 6h1L13 18M4.6 14h6.8"/><path d="M16 12h5M18.5 9.5v5"/>','크게')
+      +c('al',({l:'<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>',r:'<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'})[o.al]||'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',({l:'왼쪽',r:'오른쪽'})[o.al]||'가운데')
+      +c('ink','<path d="M6 19 11 5h2l5 14M8 14h8"/>','글자색',sub==='ink')+c('rot','<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>','각도',sub==='rot')+'</div>';
+    if(sub==='rot'){ const r=Math.round(+o.r||0); el.innerHTML=row+`<div class="st-sl"><small>각도</small><input type="range" min="-180" max="180" value="${r}" oninput="stTxtRot(this.value)"><b>${r}°</b></div>`; }
+    else { const cur=_stInk(m); el.innerHTML=row+`<div class="st-cols">${TC_INK_COLS.map(x=>`<button class="${(cur||'').toLowerCase()===x.toLowerCase()?'on':''}" style="background:${x}" onclick="stColor('ink','${x}')" aria-label="색"></button>`).join('')}</div>`; }
+  } else if(t==='sticker'){
+    const r=Math.round(+_mkStickerRot||0);
+    el.innerHTML=`<div class="st-rt"><button onclick="stStkOff()">스티커 끄기</button><button onclick="stStkRot(0,true)">똑바로</button></div>
+      <div class="st-sl"><small>각도</small><input type="range" min="-180" max="180" value="${r}" oninput="stStkRot(this.value)"><b>${r}°</b></div><p class="st-note">스티커를 끌어서 옮길 수 있어요</p>`;
+  } else if(t==='bg'){
+    const cur=m.card&&m.card.bg;
+    el.innerHTML=`<div class="st-cols">${TC_COLORS.map(x=>x.bg).map(x=>`<button class="${(cur||'').toLowerCase()===x.toLowerCase()?'on':''}" style="background:${x}" onclick="stColor('bg','${x}')" aria-label="색"></button>`).join('')}</div>`;
   }
 }
 
@@ -309,11 +353,12 @@ function stColor(t, c){ const m=_stCur(); if(!m) return;
   const ti=_stTi(m);
   if(t!=='bg' && (!m.card || ti>0)){   // 사진 위 글·카드에 더 넣은 글: 그 글만
     const o=_stTxtObj(m,ti); if(!o) return; o.ink=c; _stTxtSaved(m); _stRedraw(); _stPanel(); return; }
+  if(!m.card) return;
   _stLook('card', m, x=>{ if(t==='bg') x.card.bg=c; else x.card.ink=c; });
   try{ S.s('tcLast', Object.assign({}, _tcLast(), {bg:m.card.bg, ink:m.card.ink||null})); }catch(e){}
   _stPanel(); }
 function stRatio(r){ _postRatio=+r; _stRender(); }
-function stRotate(){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; m.st.rot=((m.st.rot||0)+1)%4; m.st.tx=0; m.st.ty=0; _stRedraw(); }
+function stRotate(){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; m.st.rot=((m.st.rot||0)+(m.st.flip?3:1))%4; m.st.tx=0; m.st.ty=0; _stRedraw(); _stThumbSoon(m); }   // 반전한 사진도 눈에 보이는 방향은 늘 같은 쪽으로 돈다
 // 글 모양(크기·정렬·글자색)은 다음에 쓸 글도 그대로 시작
 function _stTxtSaved(m){ const o=_stTxtObj(m); if(!o) return; try{ if(m.card) S.s('tcLast', Object.assign({}, _tcLast(), {k:o.k, al:o.al})); else S.s('ovLast', {k:o.k, al:o.al, ink:o.ink}); }catch(e){} }
 
@@ -337,7 +382,7 @@ function _stSetI(i){
   if(_st.edit) stEditEnd();
   _st.i=i; _st.sel=false; _st.fxAmt=false; _st.tiM=null;
   _st.look.fxOwner=null; _st.look.cardOwner=null;   // 다른 장으로 넘어가면 '모두에 적용' 시간은 끝
-  if(_st.tool && _stCur() && ((_stCur().card && !['bg','ink'].includes(_st.tool)) || (!_stCur().card && ['bg','ink'].includes(_st.tool)) || (_st.tool==='tink' && !_stHasT(_stCur())))) _st.tool=null;
+  { const m2=_stCur(), t=_st.tool; if(t && m2 && ((m2.card && ['filter','adjust','ratio'].includes(t)) || (!m2.card && t==='bg') || (t==='sticker' && i!==0) || (t==='text' && !_stHasT(m2)))) _st.tool=null; }
   document.querySelectorAll('#stTrack .st-rm').forEach(e=>e.remove());
   const box=document.querySelector(`#stTrack .st-slide[data-i="${i}"] .st-box`); if(box) box.insertAdjacentHTML('beforeend','<button class="st-rm" onclick="stRemove()" aria-label="이 장 빼기">'+_stIc('<path d="M6 6l12 12M18 6 6 18"/>',16)+'</button>');
   document.querySelectorAll('#stTrack .st-txh,#stTrack .st-pan,#stTrack .st-stk').forEach(e=>e.remove());
@@ -435,15 +480,14 @@ function _stTrackUp(e){
 // (12-24 영상: 스티커를 만지려고 사진을 눌렀는데 글이 골라지고 한 번 더 누르자 키보드가 떴다)
 function _stTap(){
   const m=_stCur(); if(!m || _st.edit) return;
-  if(_st.sel){ _st.sel=false; _st.tool=null; _stTools(); _stPanel(); _stDecor(); return; }
-  if(_st.tool){ _st.tool=null; _stTools(); _stPanel(); _stDecor(); return; }   // 열린 칸이 있으면 닫기
+  if(_st.sel || _st.tool){ const cr=_stCropping(); _st.sel=false; _st.tool=null; if(cr){ _stRender(); return; } _stTools(); _stPanel(); _stDecor(); return; }   // 고른 글 풀기·열린 칸 닫기
   if(!_stHasT(m)) stEditStart(true);
 }
-// 글 자체를 톡: 한 번 = 고르기, 고른 글을 한 번 더 = 고쳐 쓰기
+// 글 자체를 톡: 한 번 = 고르기([글] 묶음이 열린다), 고른 글을 한 번 더 = 고쳐 쓰기
 // 글이 여럿이면 누른 그 글이 '지금 글'이 된다(was = 누르기 전에 이미 그 글을 골라 둔 상태였나)
 function _stTextTap(was){
   const m=_stCur(); if(!m || _st.edit) return;
-  if(!was){ _st.sel=true; if(!['tink','ink'].includes(_st.tool)) _st.tool=null; _stTools(); _stPanel(); _stDecor(); return; }
+  if(!was){ _st.sel=true; _st.tool='text'; _stTools(); _stPanel(); _stDecor(); return; }
   stEditStart();
 }
 // 글 손잡이: 끌면 옮기기(가운데 가까이 딱 붙음·안내선), 휴지통에 놓으면 지우기, 톡 = 고르기/고쳐 쓰기
@@ -453,11 +497,13 @@ function _stTxhInit(h){
     const m=_stCur(), ti=+h.dataset.ti||0;
     if(pts.size===1){ const was=_st.sel && _stTi(m)===ti; _stSetTi(m,ti); const L0=_stLayout(m,null,ti);
       st={mode:'tap', was, x0:e.clientX, y0:e.clientY, ox:L0.cx/_st.W, oy:L0.cy/_st.H, t:Date.now(), box:h.parentElement}; }
-    else if(pts.size===2){ const a=[...pts.values()], o=_stTxtObj(m); st={mode:'pinch', box:h.parentElement, d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, k0:o.k}; }
+    else if(pts.size===2){ const a=[...pts.values()], o=_stTxtObj(m); st={mode:'pinch', box:h.parentElement, d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, k0:o.k, a0:Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x), r0:+o.r||0};
+      _st.sel=true; if(!_stCropping()) _st.tool='text'; }   // 만진 글 = 고른 글, [글] 묶음도 같이 열린다(크기·각도 값이 바로 보이게)
     _st._drag=true; });
   h.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)||!st) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); e.preventDefault();
     const m=_stCur(), o=_stTxtObj(m);
-    if(st.mode==='pinch' && pts.size>=2){ const a=[...pts.values()]; o.k=Math.max(0.4,Math.min(2.6, st.k0*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/st.d0)); _stRedraw(); return; }
+    if(st.mode==='pinch' && pts.size>=2){ const a=[...pts.values()]; o.k=Math.max(0.4,Math.min(2.6, st.k0*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/st.d0));
+      o.r=_stSnapR(st.r0+(Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)-st.a0)*180/Math.PI); _stRedraw(); return; }   // 두 손가락을 돌리면 각도
     const dx=e.clientX-st.x0, dy=e.clientY-st.y0;
     if(st.mode==='tap' && Math.hypot(dx,dy)>6){ st.mode='drag'; _st.sel=true; document.getElementById('stRoot').classList.add('dragging');
       st.box.querySelectorAll('.st-txh').forEach(x=>x.classList.toggle('sel', x===h)); }
@@ -472,8 +518,11 @@ function _stTxhInit(h){
     const onTrash=s.mode==='drag' && _stOnTrash(e);   // 휴지통을 감추기 전에 먼저 잰다(감춘 뒤엔 자리가 0이라 늘 '아님'이 나와 글이 안 지워졌다)
     const root=document.getElementById('stRoot'); root.classList.remove('dragging'); document.getElementById('stTrash').classList.remove('hot');
     if(s.box) s.box.classList.remove('st-snv','st-snh');
-    if(s.mode==='drag'){ if(onTrash){ const m=_stCur(); _stDelBox(m,_stTi(m)); _st.sel=false; toast('글을 지웠어요'); } _stTools(); _stPanel(); _stDrawSlide(_st.i); _stHead(); return; }
-    if(s.mode==='tap' && Date.now()-s.t<450) _stTextTap(s.was); else { _stTools(); _stDecor(); } };
+    if(s.mode==='drag'){
+      if(onTrash){ const m=_stCur(); _stDelBox(m,_stTi(m)); _st.sel=false; if(_st.tool==='text') _st.tool=null; toast('글을 지웠어요'); }
+      else if(!_stCropping()) _st.tool='text';   // 옮긴 글은 고른 글 — [글] 묶음도 같이 열린다
+      _stTools(); _stPanel(); _stDrawSlide(_st.i); _stHead(); return; }
+    if(s.mode==='tap' && Date.now()-s.t<450) _stTextTap(s.was); else { _stTools(); _stPanel(); _stDecor(); } };
   h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up);
 }
 // ── 장소·시간 스티커: 글처럼 끌어 옮긴다(12-24 사용자 결정 '나'). 가운데 안내선·휴지통(놓으면 스티커 끔)도 글과 같다 ──
@@ -482,6 +531,7 @@ function _stStkPlace(s){
   const W=_st.W, H=_st.H, k=W/360, w=s.offsetWidth, h=s.offsetHeight, mg=4*k, P=_mkStickerPos;
   const l=P?P.x*W-w/2:12*k, t=P?P.y*H-h/2:H-h-12*k;
   s.style.left=Math.max(mg,Math.min(W-w-mg,l))+'px'; s.style.top=Math.max(mg,Math.min(H-h-mg,t))+'px';
+  s.style.transform=_mkStickerRot?`rotate(${_mkStickerRot}deg)`:'';
 }
 function _stStkInit(s){
   let st=null;
@@ -498,9 +548,9 @@ function _stStkInit(s){
   const up=e=>{ const q=st; st=null; if(!q) return;
     const onTrash=q.drag && _stOnTrash(e);
     document.getElementById('stRoot').classList.remove('dragging'); document.getElementById('stTrash').classList.remove('hot'); q.box.classList.remove('st-snv','st-snh');
-    if(!q.drag) return;
+    if(!q.drag){ if(_st.tool!=='sticker'){ _st.tool='sticker'; _st.sel=false; _stTools(); _stPanel(); } return; }   // 스티커를 톡 = [스티커] 묶음 열기
     _mkStickerPrev=null;
-    if(onTrash){ _mkSticker=false; _mkStickerPos=null; _stTools(); _stDecor(); return; }
+    if(onTrash){ stStkOff(); return; }
     _mkStickerPos=ctr(q.box); };   // 틀 안으로 눌러 넣은 실제 자리로 적어 둔다
   s.addEventListener('pointerup',up); s.addEventListener('pointercancel',up);
 }
@@ -518,11 +568,8 @@ function _stGhost(){
   const VW=Math.round(vr.width), VH=Math.round(vr.height);
   if(g.width!==Math.round(VW*d)||g.height!==Math.round(VH*d)){ g.width=Math.round(VW*d); g.height=Math.round(VH*d); g.style.width=VW+'px'; g.style.height=VH+'px'; }
   const c=g.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,VW,VH);
-  const im=m._im, st=m.st||{}, W=_st.W, H=_st.H, iw=im.naturalWidth, ih=im.naturalHeight;
-  const sc=Math.max(W/iw,H/ih)*Math.max(1,Math.min(4,st.f||1)), dW=iw*sc, dH=ih*sc, mx=(dW-W)/2, my=(dH-H)/2;
-  const tx=Math.max(-mx,Math.min(mx,(st.tx||0)*W)), ty=Math.max(-my,Math.min(my,(st.ty||0)*H));
-  const bx=br.left-vr.left, by=br.top-vr.top;
-  c.globalAlpha=.38; c.drawImage(im, bx+(W-dW)/2+tx, by+(H-dH)/2+ty, dW, dH); c.globalAlpha=1;
+  const im=m._im, W=_st.W, H=_st.H, geo=_stGeo(m,im,W,H), bx=br.left-vr.left, by=br.top-vr.top;
+  c.save(); c.translate(bx,by); c.globalAlpha=.38; _stDrawIm(c,im,geo,W,H); c.restore();
   c.clearRect(bx, by, W, H);
 }
 function _stPanInit(p){
@@ -539,9 +586,7 @@ function _stPanInit(p){
   p.addEventListener('pointerup',up); p.addEventListener('pointercancel',up);
   p.addEventListener('wheel',e=>{ e.preventDefault(); const m=_stCur(); m.st.f=Math.max(1,Math.min(4,(m.st.f||1)*(e.deltaY<0?1.08:1/1.08))); _stClampPan(m); _stRedraw(); },{passive:false});
 }
-function _stClampPan(m){ const im=m._im; if(!im) return; const s=m.st, W=_st.W, H=_st.H;
-  const base=Math.max(W/im.naturalWidth, H/im.naturalHeight), f=s.f||1, mx=(im.naturalWidth*base*f-W)/2/W, my=(im.naturalHeight*base*f-H)/2/H;
-  s.tx=Math.max(-mx,Math.min(mx,s.tx||0)); s.ty=Math.max(-my,Math.min(my,s.ty||0)); }
+function _stClampPan(m){ const im=m._im; if(!im) return; const g=_stGeo(m,im,_st.W,_st.H); m.st.tx=g.tx/_st.W; m.st.ty=g.ty/_st.H; }
 
 // ── 글쓰기 ──
 // add = [글] 버튼(또는 글 없는 장을 톡): 글 상자를 하나 더 만들어 쓴다. 첫 글 자리가 비어 있으면 그 자리부터.
@@ -575,15 +620,20 @@ function stEditStart(add){
 function _stEditLayout(){
   if(!_st.edit) return;
   const m=_stCur(), box=document.querySelector(`#stTrack .st-slide[data-i="${_st.i}"] .st-box`), ta=document.getElementById('stTa'); if(!m||!box||!ta) return;
-  const br=box.getBoundingClientRect(), vv=window.visualViewport, vb=Math.min(br.bottom, (vv?vv.offsetTop+vv.height:window.innerHeight)-14);
-  const o=_stTxtObj(m), realY=o.y, L0=_stLayout(m), half=L0.h/2+8;
-  let ey = _st.editNew ? ((br.top+vb)/2-br.top)/_st.H : realY;
-  if(br.top+ey*_st.H+half>vb) ey=Math.max(0.05,(vb-br.top-half)/_st.H);
+  const br=box.getBoundingClientRect(), vv=window.visualViewport, vb=Math.min(br.bottom, (vv?vv.offsetTop+vv.height:window.innerHeight)-14), H=_st.H;
+  const ti=_stTi(m), o=_stTxtObj(m,ti), ph=_stGetT(m,ti).trim()?null:'글을 써 보세요', L0=_stLayout(m,null,ti,ph), half=L0.h/2+8;
+  const hi=(vb-br.top-half)/H, lo=Math.min(hi,(half+2)/H);
+  // 쓰는 자리: 새 글 = 보이는 칸 가운데, 고쳐 쓰는 글 = 제자리(키보드에 가리면 보이는 곳으로). 먼저 쓴 글은 그대로 보이고(12-25 사용자),
+  // 그 글과 겹치면 가장 가까운 빈 자리로 조금만 비킨다. 쓰는 동안엔 자리를 함부로 옮기지 않는다(글이 길어져 닿을 때만 살짝)
+  const ok=y=>y>=lo-1e-3 && y<=hi+1e-3 && !_stHits(m,ti,y,L0), clampY=y=>Math.max(lo,Math.min(hi,y));
+  const near=y0=>{ const s0=clampY(y0); if(ok(s0)) return s0; for(let k=1;k<=40;k++) for(const y of [s0-k*0.025, s0+k*0.025]) if(ok(y)) return y; return s0; };
+  let ey;
+  if(_st.editNew) ey=near(_st.editY!=null?_st.editY:((br.top+vb)/2-br.top)/H);
+  else ey=(o.y>=lo && o.y<=hi) ? o.y : near(_st.editY!=null?_st.editY:o.y);
   _st.editY=ey;
-  const L=_stLayout(m, ey), ink=_stInk(m), dark=ink==='#111111';
+  const L=_stLayout(m, ey, ti, ph), ink=_stInk(m,ti), dark=ink==='#111111';
   const bw=_st.W*0.84, tl=L.al==='l'?L.left:L.al==='r'?L.left+L.w-bw:L.cx-bw/2;
-  Object.assign(ta.style,{left:tl+'px', width:bw+'px', fontSize:L.fs/1+'px', lineHeight:L.lh+'px', textAlign:L.al==='l'?'left':L.al==='r'?'right':'center',
-    caretColor:ink, height:'auto'});
+  Object.assign(ta.style,{left:tl+'px', width:bw+'px', fontSize:L.fs/1+'px', lineHeight:L.lh+'px', textAlign:L.al==='l'?'left':L.al==='r'?'right':'center', caretColor:ink, height:'auto'});
   ta.style.setProperty('--ph', dark?'rgba(0,0,0,.4)':'rgba(255,255,255,.85)');
   ta.style.setProperty('--phs', (!m.card && !dark)?'0 1px 6px rgba(0,0,0,.75)':'none');
   const th=Math.max(L.lh, ta.scrollHeight); ta.style.height=th+'px'; ta.style.top=Math.max(0,Math.min(_st.H-th, L.cy-th/2))+'px';
@@ -591,14 +641,16 @@ function _stEditLayout(){
 }
 function stEditEnd(){
   if(!_st.edit) return;
-  const m=_stCur(), ta=document.getElementById('stTa');
+  const m=_stCur(), ta=document.getElementById('stTa'), lastY=_st.editY;
   _st.edit=false; _st.editY=null;
   if(ta){ const v=ta.value; ta.remove(); if(m) _stSetT(m, v.replace(/\s+$/,'')); }
   document.getElementById('stRoot').classList.remove('typing');
   try{ document.activeElement&&document.activeElement.blur&&document.activeElement.blur(); }catch(_){}
   if(m){ const ti=_stTi(m);
-    if(_stHasTi(m,ti)){ const o=_stTxtObj(m,ti); if(_st.editNew){ o.x=.5; o.al='c'; o.y=_stFreeY(m,ti); } _st.sel=true; _stTxtSaved(m); }   // 새 글은 가운데로(다른 글이 있으면 그 아래 빈 자리)
-    else { _st.sel=false; _stDelBox(m,ti); } }   // 아무것도 안 쓴 글 상자는 없앤다
+    if(_stHasTi(m,ti)){ const o=_stTxtObj(m,ti);
+      if(_st.editNew){ o.x=.5; o.al='c'; o.y=(_stCnt(m)>1 && lastY!=null && !_stHits(m,ti,lastY,_stLayout(m,lastY,ti))) ? lastY : _stFreeY(m,ti); }   // 첫 글은 정가운데로, 더 넣은 글은 쓰던 그 자리에
+      _st.sel=true; _st.tool='text'; _stTxtSaved(m); }   // 다 쓰면 [글] 묶음이 열려 바로 크기·색·각도를 고칠 수 있다
+    else { _st.sel=false; _st.tool=null; _stDelBox(m,ti); } }   // 아무것도 안 쓴 글 상자는 없앤다
   _st.editNew=false;
   _stDrawSlide(_st.i); _stTools(); _stPanel(); _stHead();
 }
@@ -650,5 +702,5 @@ function _stEnter(){
 }
 mkGoStep=(function(prev){ return function(n, fromBack){ if(postKind==='moment' && n>2) n=2; return prev(n, fromBack); }; })(mkGoStep);
 // 글쓰기를 떠나거나 다 올리면(rmImg) 모양 맞추기도 처음부터
-rmImg=(function(prev){ return function(){ prev(); _st.look={fxSet:false, fx:null, fxOwner:null, cardSet:false, card:null, cardOwner:null}; _st.i=0; _st.ti=0; _st.tiM=null; _st.tool=null; _st.sel=false; _mkStickerPos=null; }; })(rmImg);
+rmImg=(function(prev){ return function(){ prev(); _st.look={fxSet:false, fx:null, fxOwner:null, cardSet:false, card:null, cardOwner:null}; _st.i=0; _st.ti=0; _st.tiM=null; _st.tool=null; _st.sel=false; _mkStickerPos=null; _mkStickerRot=0; }; })(rmImg);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && _st.edit) stEditEnd(); });
