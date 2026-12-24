@@ -478,7 +478,7 @@ function _mkHotSection(g, type){
     emptyRow=`<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)">`
       +pCov.map((p,k)=>`<div class="hfh-sl${k?' x':''}" onclick="openDetail('${p.id}')"><img src="${esc(_postImgs(p)[0])}" alt="" loading="lazy">${k?'':bar}</div>`).join('')
       +`</div></div>${_bunActs('popular',g)}`;
-    if(g.t100 && g.tour && g.tour.cid) setTimeout(()=>_heroGoAdd(sec, g.tour.cid, g.name),0);
+    setTimeout(()=>_heroGoAdd(sec, null, g.name, 'more'),0);   // 명소 끝 칸 = 게시물 더보기(12-24 사용자)
   }
   const heroSlide = (posts.length && emptyRow.indexOf('hp-fest-hero')>=0) ? `<div class="hp-slide hp-hero-slide" data-pid="">${emptyRow}</div>` : '';
   if(heroSlide){ emptyRow=''; sec.classList.add('has-hero'); }
@@ -515,7 +515,7 @@ function _mkHotSection(g, type){
       const more=list.filter(im=>key(im.u)!==key(g.tour.img)).slice(0,5); if(!more.length) return;
       sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
       _festHeroDots(sc);
-    }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.tour.cid, g.name));
+    }).catch(()=>{}).finally(()=>_heroGoAdd(sec, null, g.name, 'more'));
   }
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
   sec.querySelectorAll('.hp-slide:not(.hp-hero-slide)').forEach((sl,i)=>{
@@ -619,7 +619,7 @@ function _festHeroCss(){
 // 사진을 다 넘긴 뒤 한 번 더 넘기면 좁은 검은 칸(.hfh-go)이 보이고, 그 안의 [홈페이지 열기] 버튼을 누르면 홈페이지가 새 창으로
 //  (12-23 사용자 결정 — 넘기기만으로는 열지 않는다). 마지막 사진 오른쪽 끝에 작은 '›' 표시. 홈페이지가 없으면 아무것도 붙이지 않는다.
 //  관광공사 자료에 홈페이지가 없거나 못 받아 오면 같은 칸에 [검색해 보기](네이버에서 그 이름 검색)를 둔다(12-23 — 아차산 해맞이축제처럼 홈페이지가 비어 있는 곳).
-function _heroGoAdd(sec, cid, name){
+function _heroGoAdd(sec, cid, name, mode){
   if(!sec) return;
   // 글이 있는 묶음이면 끝 칸은 글 뒤(묶음 줄 맨 끝), 글이 없으면 사진 줄 맨 끝
   const sc=sec.querySelector('.hp-cards')||sec.querySelector('.hfh-sc'); if(!sc || sc._go) return;
@@ -630,6 +630,7 @@ function _heroGoAdd(sec, cid, name){
     sc.insertAdjacentHTML('beforeend',`<div class="hfh-go"><button class="hfh-go-btn" onclick="event.stopPropagation();_heroGoOpen(this.closest('.hfh-sc,.hp-cards'))">${label}</button></div>`);
     if(sc.classList.contains('hfh-sc')) _festHeroDots(sc); else _heroGoMark(sc);
   };
+  if(mode==='more'){ put('more','게시물<br>더보기'); return; }   // 명소: 넘겨 본 뒤 그 장소 글 전체로(12-24 사용자 — '명소는 게시물 더보기, 축제는 홈페이지')
   const search=()=>{ if(name) put('https://search.naver.com/search.naver?query='+encodeURIComponent(name),'검색해<br>보기'); };
   if(!cid || typeof fetchEventLinks!=='function'){ search(); return; }
   fetchEventLinks(cid).then(urls=>{
@@ -640,10 +641,11 @@ function _heroGoAdd(sec, cid, name){
 function _heroGoMark(sc){
   sc.querySelectorAll('.hfh-next').forEach(e=>e.remove());
   const go=sc.querySelector('.hfh-go'), last=go&&go.previousElementSibling; if(!last) return;
-  last.insertAdjacentHTML('beforeend','<span class="hfh-next" aria-label="넘기면 홈페이지">›</span>');
+  last.insertAdjacentHTML('beforeend','<span class="hfh-next" aria-label="넘기면 더 보기">›</span>');
 }
 function _heroGoOpen(sc){
   if(!sc || !sc._go) return;
+  if(sc._go==='more'){ const b=sc.closest('.hp-sec')&&sc.closest('.hp-sec').querySelector('.hp-more'); if(b) b.click(); return; }
   window.open(sc._go,'_blank','noopener');
 }
 function _heroGoCss(){
@@ -674,9 +676,15 @@ function _festHeroScroll(sc){
 }
 // 축제 사진 목록 — 한국관광공사 detailImage2. 축제마다 한 번만 받고 기기에 7일 넣어 둔다.
 const _festImgMem={};
+let _spotImgsP=null;
+function _spotImgs(){ if(!_spotImgsP) _spotImgsP=fetch('data/spot-imgs.json?v=1').then(r=>r.ok?r.json():{}).catch(()=>({})); return _spotImgsP; }
+function _isSpotId(cid){ return typeof TOUR100!=='undefined' && TOUR100.some(e=>String(e.id)===String(cid)); }
 function _festImages(contentid){
-  const kv=(typeof T100_KV_IMGS!=='undefined')&&T100_KV_IMGS[String(contentid)];   // 창고에 사진이 없는 명소 = 구석구석 사진
-  if(kv) return Promise.resolve(kv.map(u=>({u:'https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id='+u, poster:0})).slice(0,8));
+  // 직접 고른 명소는 관광공사 창고 사진(화장실 같은 시설 사진이 섞임) 대신 구석구석 여행지 사진(12-24 사용자) — data/spot-imgs.json
+  if(_isSpotId(contentid)) return _spotImgs().then(d=>{ const l=d[String(contentid)]; return l&&l.length ? l.map(u=>({u:'https://cdn.visitkorea.or.kr/img/call?cmd=VIEW&id='+u, poster:0})).slice(0,8) : _festImagesApi(contentid); });
+  return _festImagesApi(contentid);
+}
+function _festImagesApi(contentid){
   if(!contentid || typeof FESTIVAL_API_KEY==='undefined' || !FESTIVAL_API_KEY) return Promise.resolve([]);
   if(_festImgMem[contentid]) return _festImgMem[contentid];
   const store=S.g('festImgs',{}), c=store[contentid];
