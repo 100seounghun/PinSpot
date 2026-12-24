@@ -335,10 +335,12 @@ function _ckById(id){
 // 프로필 지도용 체크인 마커 — 홈 지도와 동일하게 탭하면 '체크인 · 시간' 말풍선이 뜬다.
 // 프로필 지도에 그 사용자의 체크인 마커 추가(mapKey: 'prof'=내 프로필 · 'uprof'=타인 프로필)
 // 내 프로필의 체크인만 '내 것'(민트 링), 타인 프로필은 링 없음.
-function _addCheckinOverlays(mapObj, markersArr, userId, mapKey){
+//  posts = 이 지도에 같이 그리는 글들 — 체크 배지가 붙은 글 핀 옆(CK_SAME_M)의 체크인 핀은 따로 안 그린다(12-25: 같은 자리에 둘이 겹쳐 아무렇게나 보였다)
+function _addCheckinOverlays(mapObj, markersArr, userId, mapKey, posts){
   if(!mapObj) return;
   const mine = userId===(ME&&ME.id);
   checkinsOf(userId).forEach(c=>{
+    if(posts && _nearCkPost(c.lat,c.lng,posts)) return;
     const ov=_placePin(mapObj,c.lat,c.lng,'checkin',
       {onclick:`checkinTapProf('${c.id}','${mapKey}')`, title:`${esc(c.place||'여기')} 체크인`, ring:mine?'mine':null},4);
     markersArr.push({ov,pid:null,lat:c.lat,lng:c.lng});

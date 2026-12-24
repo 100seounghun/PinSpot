@@ -703,7 +703,9 @@ function refreshHomeMapPins(force){
   // 작은 것들 — 내 체크인 / 저장한 곳 (활성 핀과 겹치면 활성 핀이 위)
   const aLat=a?(a.p?a.p.lat:a.g.lat):null, aLng=a?(a.p?a.p.lng:a.g.lng):null;
   const nearActive=(lat,lng)=> aLat!=null && dist(lat,lng,aLat,aLng)<25;
-  myCk.forEach(c=>{ if(nearActive(c.lat,c.lng)) return; homeMapMarkers.push(_placePin(homeMapObj,c.lat,c.lng,'checkin',{onclick:`checkinTap('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2)); });
+  // 지도에 그릴 글 핀(보는 글·핫플 범위 안 글) 가운데 체크 배지가 붙는 글 옆에는 내 체크인 핀을 따로 안 그린다
+  const shown=a?(a.type==='hot'?(a.g.posts||[]).slice(0,40):(a.p?[a.p]:[])):[];
+  myCk.forEach(c=>{ if(nearActive(c.lat,c.lng) || _nearCkPost(c.lat,c.lng,shown)) return; homeMapMarkers.push(_placePin(homeMapObj,c.lat,c.lng,'checkin',{onclick:`checkinTap('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2)); });
   svd.forEach(s=>{ if(nearActive(s.lat,s.lng)) return; homeMapMarkers.push(_placePin(homeMapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2)); });
   bms.forEach(p=>{ if(nearActive(p.lat,p.lng) || (a&&a.p&&a.p.id===p.id)) return; homeMapMarkers.push(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,homeMapObj,0.5,0.5,2)); });
   if(!a) return;
@@ -888,7 +890,9 @@ function _brandPinHtml(kind, opts){
   const blink=opts.blink?'<div class="pinmk-blink"></div>':'';   // 카드↔마커 연동 반짝임
   // 배지(공용 부품) — 모먼트=조회수(viewBadge), 핀·가볼만한곳 핫플=🔥(hotBadge), 인기 명소=⭐(starBadge). 모두 마커 우상단.
   const badge = (opts.badge!=null) ? viewBadge(opts.badge) : (opts.hot ? hotBadge() : (opts.star ? starBadge() : ''));
-  return `<div class="${cls}"${oc}${ti}>${hint}${blink}${_pinSVG(kind,opts)}${badge}</div>`;
+  // 체크인하고 쓴 글 = 글 핀 오른쪽 위에 작은 체크 배지(12-25 사용자 결정 '가' — 보라 동그라미 + 흰 체크). 그 자리엔 체크인 핀을 따로 그리지 않는다.
+  const ck = (opts.ck && !badge) ? ckBadge(!!opts.ring) : '';
+  return `<div class="${cls}"${oc}${ti}>${hint}${blink}${_pinSVG(kind,opts)}${badge}${ck}</div>`;
 }
 
 // ══ 공용 아이콘 부품(마커/배지 '생김새'의 단일 소스) ══
@@ -902,6 +906,11 @@ function viewBadge(count){ return `<div class="mk-views">${count}</div>`; }
 function hotBadge(){ return `<div class="mk-hot">🔥</div>`; }
 // 인기 명소 배지(⭐) — 누적 인기. 🔥(급증)와 섞지 않는다.
 function starBadge(){ return `<div class="mk-star">⭐</div>`; }
+// 체크인 배지 — 체크인하고 쓴 글(p.here)의 핀·모먼트 오른쪽 위에 살짝 걸친다. 테두리(내 글·보는 글)가 있으면 그만큼 안쪽으로.
+function ckBadge(ringed){ return `<i class="mk-ck${ringed?' rg':''}"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.1 6.3l2 2 3.8-4.3"/></svg></i>`; }
+// 체크인 핀을 따로 안 그려도 되는 거리: 체크 배지가 붙은 글 핀에서 이만큼 안(체크인 기록을 한곳으로 묶는 거리와 같다)
+const CK_SAME_M=80;
+function _nearCkPost(lat,lng,posts){ return (posts||[]).some(p=>p && p.here && _validLatLng(p.lat,p.lng) && dist(+lat,+lng,+p.lat,+p.lng)<CK_SAME_M); }
 // 내 위치 점 — 전 지도 공통 단일 디자인(파란 헤일로 + 파란 점). 이전 변형(파랑 헤일로 3: 홈·소식·#map + 보라 소형 3: 프로필2·반경맵1)을 하나로 통일.
 function myLocDot(){ return '<div class="my-loc-marker"><div class="my-loc-halo"></div><div class="my-loc-dot"></div></div>'; }
 
@@ -991,6 +1000,7 @@ function _placePostPin(mapRef, p, active, onclick, z, extra){
   const kind=_postPinKind(p), mine=_isMinePost(p);
   const opts=Object.assign({onclick, active, ring:mine?'mine':null}, extra||{});
   if(opts.focus) opts.ring='focus';
+  if(opts.ck==null) opts.ck=!!p.here;
   return _placePin(mapRef, p.lat, p.lng, kind, opts, z);
 }
 // ── 지도 공통 렌더 헬퍼 ── 어느 지도(홈·소식 등)에서 그리든 '생김새'가 동일하도록 단일 소스로 묶는다.
@@ -1010,7 +1020,7 @@ function _drawSpotMarkers(mapObj, markersArr, events, z){
 }
 // setContent 갱신용 HTML(생성 때와 동일 형태 유지 → 앵커 불변).
 function _footprintMarkerHtml(p, active, onclick){
-  return _brandPinHtml(_postPinKind(p), {onclick, active, ring:_isMinePost(p)?'mine':null});
+  return _brandPinHtml(_postPinKind(p), {onclick, active, ring:_isMinePost(p)?'mine':null, ck:!!p.here});
 }
 // 최상단 "🔥 인기 게시물" 스트립 — 현재 반경 인기 게시물(_popularPins)을 상시 표시.
 // 목록(id 조합)이 그대로면 재구성하지 않아 스와이프 위치가 유지된다.

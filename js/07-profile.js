@@ -229,7 +229,7 @@ function pvInitMap(k){
       arr.push({ov,pid:p.id,lat:+p.lat,lng:+p.lng,p});
     });
     const ckOn = mine ? _mapShow.checkins!==false : _uprofCkShow;
-    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key);
+    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, posts);
     if(mine){
       if(c.mode==='saved' && _svTab==='post') _drawMyMarks(m, arr, {checkins:false, saved:false, bookmarks:true, wrap:(ov,lat,lng)=>({ov,pid:null,lat,lng})});
       if(_mapShow.saved!==false) _addSavedPlaceOverlays(m, arr, c.key);
