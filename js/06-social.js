@@ -535,6 +535,9 @@ function _hpFitH(sc, i){
   _hpWatch(sc);
   if(i==null){ const w=sc.clientWidth||1; i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); }
   if(!sc.children[i]) return;
+  // 묶음 안 사진 없는 글은 글 칸을 '사진 한 장 + 첫 줄' 높이만큼 잡아 버튼 줄이 사진 글과 같은 자리에 오게(12-25 사용자 — 버튼이 글 바로 밑에 붙고 아래가 텅 비어 이질적이었다)
+  [...sc.children].forEach(sl=>{ if(sl.classList.contains('hp-hero-slide')) return; const c=sl.firstElementChild; if(!c || c.querySelector('.pc-img')) return;
+    const b=c.querySelector('.pc-body.clampsq'); if(b){ const mh=Math.round((sl.clientWidth||c.clientWidth||0)+32)+'px'; if(b.style.minHeight!==mh) b.style.minHeight=mh; } });
   // 묶음 높이는 가장 키 큰 칸에 맞춰 고정(12-24 사용자: 짧은 글로 넘기면 아래 글이 확 당겨 왔다 — 사진 없는 글은 뒤에 모여 있어 빈 곳은 끝에만)
   const h=Math.max(0,...[...sc.children].map(_hpSlideH));
   if(h>0) sc.style.height=h+'px';
