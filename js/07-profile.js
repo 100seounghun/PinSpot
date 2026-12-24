@@ -264,6 +264,7 @@ function _pvSpyOn(c){
   const find=()=>{
     pending=false;
     if(!_pvOpenNow(c)) return;
+    if(_gripHold==='prof'||_gripHold==='uprof') return;   // 지도 크기를 바꾼 직후엔 보던 글 그대로
     const cards=tl.querySelectorAll('.post-card[id^="pc-"]'); if(!cards.length) return;
     const mapEl=_pvEl(c,'MapWrap'), tb=document.getElementById('tbar');
     const top=mapEl?mapEl.getBoundingClientRect().bottom:0;

@@ -1859,6 +1859,12 @@ function _gripRelayout(k){
   const m=_GRIPS[k||'home'].map(); if(!m) return;
   try{ const c=m.getCenter(); m.relayout(); if(c) m.setCenter(c); }catch(e){}
 }
+// 손잡이로 지도 크기를 바꾸는 동안·바꾼 뒤엔 보던 글에서 지도를 떼지 않는다(12-24 사용자: 수봉공원을 크게 보려고 지도를 늘렸더니
+//  아래 글(청라)로 지도가 넘어갔다 — 지도가 커지며 보던 글이 지도 밑으로 들어가 '지금 보는 글'이 바뀌었던 것).
+//  다음에 지도 밖(글 쪽)을 손으로 만지면 다시 보는 글을 따라간다.
+let _gripHold=null;
+document.addEventListener('touchstart',e=>{ if(_gripHold && !(e.target.closest&&e.target.closest('.map-grip,[id$="MapWrap"],.home-map-wrap'))) _gripHold=null; },{capture:true,passive:true});
+document.addEventListener('wheel',e=>{ if(_gripHold && !(e.target.closest&&e.target.closest('[id$="MapWrap"],.home-map-wrap'))) _gripHold=null; },{capture:true,passive:true});
 function _gripInit(k){
   k=(typeof k==='string'&&_GRIPS[k])?k:'home';
   const G=_GRIPS[k], wrap=document.getElementById(G.wrap); if(!wrap || wrap.querySelector('.map-grip')) return;
@@ -1867,7 +1873,7 @@ function _gripInit(k){
   wrap.appendChild(g);
   const saved=+S.g(G.key,0); if(saved) _gripApply(saved,false,k);
   let y0=0,h0=0,moved=false,raf=0,drag=false;
-  g.addEventListener('pointerdown',e=>{ drag=true; moved=false; y0=e.clientY; h0=wrap.getBoundingClientRect().height; wrap.classList.add('grip-drag'); try{ g.setPointerCapture(e.pointerId); }catch(_){ } e.preventDefault(); });
+  g.addEventListener('pointerdown',e=>{ _gripHold=k; drag=true; moved=false; y0=e.clientY; h0=wrap.getBoundingClientRect().height; wrap.classList.add('grip-drag'); try{ g.setPointerCapture(e.pointerId); }catch(_){ } e.preventDefault(); });
   g.addEventListener('pointermove',e=>{
     if(!drag) return;
     const dy=e.clientY-y0; if(Math.abs(dy)>4) moved=true; if(!moved) return;

@@ -1443,6 +1443,7 @@ function _setHomeActive(a, instant){
 // 스크롤 → 활성 갱신(전국·내 주변 공통: "피드를 내려서 다른 피드로 가면 자동으로 그 피드가 위치한 곳으로 이동")
 function _onHomeFeedScroll(){
   if(!homeMapReady || !homeMapObj) return;
+  if(_gripHold==='home') return;   // 지도 크기를 바꾼 직후엔 보던 글 그대로
   if(_homeScrollRAF) return;
   _homeScrollRAF=requestAnimationFrame(()=>{
     _homeScrollRAF=0;

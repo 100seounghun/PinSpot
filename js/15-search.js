@@ -397,6 +397,7 @@ function _renderSearchRegionBody(rg, first){
 // 스크롤 → 지도가 지금 보는 카드/섹션 위치로(핀 1개)
 function _srchRegionFollow(){
   if(!_srchRegion || !srchMapObj) return;
+  if(_gripHold==='srch') return;   // 지도 크기를 바꾼 직후엔 보던 글 그대로
   const wrap=document.getElementById('srchMapWrap'), lim=wrap?wrap.getBoundingClientRect().bottom+30:0;
   const els=[...document.querySelectorAll('#srchRegionFeed > [data-lat]')];
   if(!_srchSubG && !_mapOptEditing('srch') && (!els.length || _srchRgOverview())){
