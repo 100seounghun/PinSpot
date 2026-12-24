@@ -998,7 +998,17 @@ function _tourPlaceInfo(pl){
 // ── 100선 → ⭐ popular 묶음 후보 ──
 const _t100Mem={};   // id → 찾은 결과(_tourFind 결과) / 'wait'
 function _t100Data(e){ if(e.tour&&e.tour.cid) return e.tour; const st=S.g('tour100b',{}), c=st[e.id]; return (c && Date.now()-c.ts<TOUR_KEEP_MS) ? c.d : (_t100Mem[e.id]&&_t100Mem[e.id]!=='wait' ? _t100Mem[e.id] : null); }
-function _t100HasPosts(e,d){ const p=(d&&d.cid)?d:e, now=Date.now(); return S.visiblePosts().some(q=>!q.area && _validLatLng(q.lat,q.lng) && !(q.kind==='moment'&&(now-q.ts)>DAY) && dist(p.lat,p.lng,q.lat,q.lng)<=e.r); }
+// 명소 글로 셀 것(12-25 사용자: 원적산공원 더보기에 1km 넘게 떨어진 '역 앞 광장' 글이 섞였다): 그 명소 이름이 붙은 글은 반경 안이면, 다른 장소 이름이 붙은 글은 빼고,
+//  이름 없는 글(체크인·모먼트)은 국립·도립공원(3km)만 반경 안 전부, 나머지는 600m 안만.
+function _t100PostOk(e,p,q){
+  if(q.area || !_validLatLng(q.lat,q.lng)) return false;
+  const d=dist(p.lat,p.lng,q.lat,q.lng); if(d>e.r) return false;
+  const nm=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+  if(q.place && nm(q.place)===nm(e.n)) return true;
+  if(typeof _realPlaceName==='function' && _realPlaceName(q.place)) return false;
+  return e.r>=3000 || d<=600;
+}
+function _t100HasPosts(e,d){ const p=(d&&d.cid)?d:e, now=Date.now(); return S.visiblePosts().some(q=>!(q.kind==='moment'&&(now-q.ts)>DAY) && _t100PostOk(e,p,q)); }
 let _t100Redraw=null;
 function _t100Resolve(e){
   if(_t100Mem[e.id]) return;
@@ -1041,7 +1051,7 @@ function _t100Groups(base, k, maxM, skip, homeR){
     const e=o.e, d=_t100Data(e); if(!d) continue;                 // 아직 찾는 중
     if(!(d.cid && d.img) && !_t100HasPosts(e,d)) continue;        // 사진도 글도 없으면 띄우지 않는다(12-21 사용자: 글자만 있는 묶음은 보기 싫다)
     const p=pos(e);
-    const posts=S.visiblePosts().filter(q=>!q.area && _validLatLng(q.lat,q.lng) && !(q.kind==='moment'&&(now-q.ts)>DAY) && dist(p.lat,p.lng,q.lat,q.lng)<=e.r)
+    const posts=S.visiblePosts().filter(q=>!(q.kind==='moment'&&(now-q.ts)>DAY) && _t100PostOk(e,p,q))
       .sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
     const g={key:'t100:'+e.id, name:e.n, lat:p.lat, lng:p.lng, r:e.r, posts, count:posts.length, t100:1,
       tour:d.cid?{cid:d.cid, tid:d.tid, img:d.img, addr:d.addr}:null};

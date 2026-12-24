@@ -269,12 +269,14 @@ function _addTour100Demos(){
   S.setPosts(keep.concat(out));
 }
 
-const DEMO_VER='v22';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v21: 12-24 명소 645곳으로 바뀜, v22: 같은 장소 견본 글은 8m 안에 모음 — 지도 말풍선 +N이 10m 기준이라)
+const DEMO_VER='v23';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v21: 12-24 명소 645곳으로 바뀜, v22: 같은 장소 견본 글은 8m 안에 모음 — 지도 말풍선 +N이 10m 기준이라, v23: 견본 모먼트 글은 모두 글 카드 안에만)
 const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
 
 function _demoMarkCard(p, i){
-  if(!(p.imgs||[]).length){ p._needCard={bg:'#FFFFFF', txt:p.txt}; p.tcard=true; return; }
-  if(i%2===0){ const head=String(p.txt).split(/[.!?…~]|\s[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u)[0].trim().slice(0,28); if(head.length>=6) p._needCard={bg:_DEMO_CARD_COLS[i%_DEMO_CARD_COLS.length], txt:head, head:true}; }
+  // 모먼트엔 본문이 없다(12-24 꾸미기 개편) — 견본 모먼트도 글은 모두 맨 앞 글 카드 안에만, 피드의 글 줄은 숨김(12-25 사용자: '모먼트인데 왜 글이 있지')
+  const t=String(p.txt||'').trim(); if(!t) return;
+  const bg=(p.imgs||[]).length ? _DEMO_CARD_COLS[i%_DEMO_CARD_COLS.length] : '#FFFFFF';
+  p._needCard={bg, txt:t.length>70?t.slice(0,69)+'…':t, head:(p.imgs||[]).length>0}; p.tcard=true;
 }
 async function _demoCardsFill(){
   const posts=S.posts(); if(!posts.some(p=>p._needCard)) return;
