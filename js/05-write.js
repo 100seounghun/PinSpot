@@ -775,6 +775,7 @@ function _mkDraftPost(){
     txt:(document.getElementById('pta')||{}).value||'', imgs:_mkAutoCardNeeded()?[_mkAutoCard()]:(_mkStickerOn()?selImgs.map((x,i)=>i===0&&_mkStickerPrev?_mkStickerPrev:x):selImgs.slice()), kind:postKind, tcard:_mkAutoCardNeeded()||undefined,
     ir:(selImgs.length && Math.abs(_postRatio-1)>0.01) ? +(+_postRatio).toFixed(4) : undefined,
     lat:L.lat, lng:L.lng, place:(!area&&postLoc&&postLoc.name)||null, area, here:_ckState()==='done',
+    withIds:(typeof _mkWithList==='function' && _mkWithList().length)?_mkWithList():undefined,   // 미리 보기에도 '+n명과 함께'가 보이게
     ts:Date.now(), likes:0, likedBy:[], cmts:[], views:0 };
 }
 function mkPreview(){

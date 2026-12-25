@@ -804,6 +804,36 @@ function mkWithToggle(id){
 // 마지막 화면을 그릴 때 같이 그린다. 모먼트는 본문이 없으니 글 칸에 남아 있던 글도 비운다
 _mkRenderSum=(function(prev){ return function(){ prev();
   if(postKind==='moment'){ const t=document.getElementById('pta'); if(t && t.value){ t.value=''; const c=document.getElementById('charC'); if(c) c.textContent='0 / 500'; } }
-  _mkOptsRender(); }; })(_mkRenderSum);
+  _mkBigRender(); _mkOptsRender(); }; })(_mkRenderSum);
+// 모먼트 마지막 화면은 글 칸이 없어 비어 보여서, 올릴 사진·글 카드를 크게 한 줄로 보여 준다(12-25 사용자 결정 '나' — 옆으로 넘겨 봄, 누르면 꾸미기로 돌아가 고침).
+// 핀은 글 칸이 있으니 위 요약 줄의 작은 사진 그대로.
+function _mkBigRender(){
+  const sum=document.getElementById('mkSum'); if(!sum) return;
+  let el=document.getElementById('mkBig'); if(!el){ el=document.createElement('div'); el.id='mkBig'; el.className='mk-big'; sum.insertAdjacentElement('afterend', el); }
+  el.style.setProperty('--r', _postRatio||1);
+  el.innerHTML=(postKind==='moment')?selImgs.map((src,i)=>`<button onclick="history.back()" aria-label="${i+1}번째 사진 고치기"><img src="${src}" alt=""></button>`).join(''):'';
+  el.scrollLeft=0;
+}
+// ── 글 카드의 '+n명과 함께'(12-25 사용자 — 이름 옆에 적고, 누르면 누구인지 알려 주기) ──
+function _userInfo(id){
+  if(id===ME.id) return {id, name:ME.name, col:ME.col};
+  const p=S.posts().find(x=>x.uid===id); if(p) return {id, name:p.uname, col:p.col};
+  const u=(typeof _DEMO_USERS!=='undefined'?_DEMO_USERS:[]).find(x=>x.id===id);
+  return u?{id, name:u.name, col:u.col}:{id, name:id, col:'c0'};
+}
+function _withBadge(p){
+  const n=(p&&p.withIds||[]).length; if(!n) return '';
+  return `<button class="pc-with" onclick="event.stopPropagation();openWith('${p.id}')">+${n}명과 함께</button>`;
+}
+function openWith(pid){
+  let ids=null;
+  if(pid==='mkprev') ids=_mkWithList(); else { const p=S.posts().find(x=>x.id===pid); ids=p&&p.withIds; }
+  if(!ids||!ids.length) return;
+  const b=_mkOptSheet('함께한 사람');
+  b.innerHTML=ids.map(_userInfo).map(u=>`<button class="mk-pick" onclick="_withGo('${u.id}')">${avHtml(u.id,u.name,u.col,'s')}<span class="tx"><b>${esc(u.name)}</b></span><svg class="go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('');
+  openM('mkopt');
+}
+// 그 사람 프로필로: 떠 있는 창(이 창·글 상세)을 기록까지 걷고 넘어간다. 글쓰기 미리 보기 안에서는 넘어가지 않는다(쓰던 글을 두고 나가게 되므로)
+function _withGo(id){ if(CURTAB==='post') return; _closeOverlaysThen(()=>{ if(id===ME.id) tabTap('profile'); else openUserProf(id); }); }
 // 공개 범위 창에서 친한 친구 목록을 고치면 그 창의 'n명'도 바로 따라간다
 toggleCloseFriend=(function(prev){ return function(id){ prev(id); const ov=document.getElementById('mo-mkopt'), b=document.getElementById('mkOptBody'); if(ov && b && ov.classList.contains('on') && b.querySelector('.mk-pick-link')) b.innerHTML=_mkVisBody(); }; })(toggleCloseFriend);
