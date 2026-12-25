@@ -935,16 +935,15 @@ window.addEventListener('error', function(ev){
     <div class="ck-sub" id="ckSub">현재 위치 근처 장소예요.</div>
     <div class="ck-search">
       <span class="ck-search-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
-      <input class="ck-search-inp" id="ckSearchInp" type="text" placeholder="장소 검색 (근처에 없으면 직접 검색)"
+      <input class="ck-search-inp" id="ckSearchInp" type="text" placeholder="목록에 없으면 이름으로 찾기"
              autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" name="ckSearch_nofill"
              oninput="ckSearchInput(this.value)" oncompositionend="ckSearchInput(this.value)">
       <button class="ck-search-clr" id="ckSearchClr" style="display:none" onclick="ckSearchClear()">✕</button>
     </div>
     <div class="ck-body" id="ckBody"></div>
     <div class="ck-foot">
-      <div class="ck-here-hint">가게가 아니어도 지금 있는 곳에 체크인할 수 있어요</div>
       <button class="ck-here" onclick="checkinHere()">
-        <span>📍 지금 이 자리에 체크인</span>
+        <span>이름 없이 이 자리에 체크인</span>
       </button>
     </div>
   </div>

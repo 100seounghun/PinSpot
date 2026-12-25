@@ -2224,3 +2224,9 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 .post-card .pc-acts .act-btn::after{content:'';position:absolute;left:-7px;right:-7px;top:-8px;bottom:-4px}
 /* 사진이 뜨기 전이나 못 받았을 때의 빈 칸은 검정이 아니라 옅은 회색(흰 화면에서 검은 네모가 번쩍이지 않게) */
 .pc-img{background:var(--soft,#F1F1F4)}
+/* 체크인 장소 고르기 창(12-25): 가장 가까운 곳은 크게, 먼 곳(검색 결과)은 흐리게 */
+#mo-checkin .ck-item.ck-top{background:var(--soft);margin:4px 12px 6px;width:calc(100% - 24px);border-radius:14px;border-bottom:none;padding:15px 16px}
+#mo-checkin .ck-item.ck-top .ck-name{font-size:16.5px;font-weight:800}
+#mo-checkin .ck-item.ck-top .ck-go{background:#111;color:#fff;border-radius:999px;padding:8px 14px;font-size:13px}
+#mo-checkin .ck-item.ck-far{opacity:.45;cursor:default}
+#mo-checkin .ck-item.ck-far .ck-go{color:var(--text3);font-weight:700}

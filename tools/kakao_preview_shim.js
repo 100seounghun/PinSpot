@@ -160,7 +160,12 @@
       if(nm&&k.includes(qn)&&!seen.has(k)&&out.length<15){ seen.add(k); const d=nearestDong(p.lat,p.lng); out.push({id:p.placeId||('pvp_'+k),place_name:nm,x:String(p.lng),y:String(p.lat),category_name:'장소',category_group_name:'',address_name:`${d[0]} ${d[1]} ${d[2]}`,road_address_name:'',place_url:'',phone:''}); } }); }catch(e){}
     setTimeout(()=>cb(out,out.length?Status.OK:Status.ZERO_RESULT,{}),40);
   };
-  Places.prototype.categorySearch=function(c,cb){ setTimeout(()=>cb([],Status.ZERO_RESULT,{}),30); };
+  Places.prototype.categorySearch=function(c,cb,o){   // 미리보기용: 지금 위치 둘레에 가짜 가게 몇 곳
+    const L=o&&o.location; if(!L){ setTimeout(()=>cb([],Status.ZERO_RESULT,{}),30); return; }
+    const NM={FD6:['동네 칼국수','김밥천국'],CE7:['블루보틀 커피','동네 카페'],CS2:['GS25'],MT1:['이마트24'],AT4:[],CT1:[],AD5:[],SW8:[]}[c]||[];
+    const out=NM.map((n,i)=>{ const a=(n.length*37+i*91)%360*Math.PI/180, m=12+((n.length*13+i*29)%70);
+      return {id:'pvc_'+c+i,place_name:n,x:String(L.getLng()+m*Math.sin(a)/88000),y:String(L.getLat()+m*Math.cos(a)/111000),category_name:'',category_group_code:c,category_group_name:{FD6:'음식점',CE7:'카페',CS2:'편의점',MT1:'마트'}[c]||'',address_name:'',road_address_name:'',place_url:'',phone:''}; });
+    setTimeout(()=>cb(out,out.length?Status.OK:Status.ZERO_RESULT,{}),30); };
   Places.prototype.setMap=function(){};
 
   window.kakao={__pv:true, maps:{load:cb=>cb(), LatLng, LatLngBounds, Size, Point, MarkerImage, Map, CustomOverlay, Marker, Circle, MarkerClusterer, event,

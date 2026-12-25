@@ -316,7 +316,7 @@ function _isVerifiedVisit(lat,lng){ return _isHere(lat,lng) || hasRecentCheckinN
 function _ckFromPost(p){ return {id:'ckp_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:'', ts:p.ts, _post:p.id}; }
 function checkinsOf(userId){
   const myId=ME&&ME.id;
-  const out=S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)).map(c=>Object.assign({},c,{place:'',placeId:null}));
+  const out=S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)).map(c=>c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null}));
   const near=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng)<80;
   S.posts().filter(p=>p.uid===userId && (p.here||p.kind==='moment') && _validLatLng(p.lat,p.lng))
     .sort((a,b)=>b.ts-a.ts).forEach(p=>{
@@ -328,7 +328,7 @@ function checkinsOf(userId){
 }
 // 체크인 번호로 찾기(저장된 것 + 글에서 나온 것)
 function _ckById(id){
-  const c=S.g('checkins',[]).find(x=>x.id===id); if(c) return Object.assign({},c,{place:'',placeId:null});
+  const c=S.g('checkins',[]).find(x=>x.id===id); if(c) return c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null});
   if(String(id).startsWith('ckp_')){ const p=S.posts().find(x=>'ckp_'+x.id===id); if(p) return _ckFromPost(p); }
   return null;
 }
