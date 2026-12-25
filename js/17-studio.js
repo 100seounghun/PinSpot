@@ -197,13 +197,13 @@ function _stDrawSlide(i, cb){
 }
 function _stRedraw(){ _stDrawSlide(_st.i); }
 function _stHead(){
-  const mo=postKind==='moment', tot=mo?2:3;
+  const mo=postKind==='moment', tot=3;   // 모먼트도 세 단계(12-25 사용자: 꾸미기 → [다음] → 마무리 화면에서 [게시])
   document.getElementById('stKind').innerHTML=mo?'<i class="st-k mo">'+_stIc('<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6Z"/>',15)+'</i>모먼트':'<i class="st-k pin">'+_stIc('<path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/>',15)+'</i>핀';
   document.getElementById('stStep').textContent=`꾸미기 · 2/${tot}`;
   document.getElementById('stProg').innerHTML=Array.from({length:tot},(_,k)=>`<i class="${k<2?'on':''}"></i>`).join('');
   const nx=document.getElementById('stNextBtn'), real=selEdit.some(m=>!m.card||_stHasT(m));
-  nx.textContent = mo ? '게시' : (real?'다음':'건너뛰기');
-  document.getElementById('stPvBtn').style.display = mo ? '' : 'none';
+  nx.textContent = mo ? '다음' : (real?'다음':'건너뛰기');
+  document.getElementById('stPvBtn').style.display = 'none';   // 미리 보기는 마지막 화면에 하나만
 }
 function _stDots(){ const n=selEdit.length, el=document.getElementById('stDots'); el.innerHTML=n>1?selEdit.map((_,i)=>`<i class="${i===_st.i?'on':''}"></i>`).join(''):''; }
 // 지금 장 위의 덧붙임: 글 손잡이(끌기용)·안내선·스티커
@@ -655,7 +655,7 @@ function stEditStart(add){
   _stEditLayout();
   try{ ta.focus({preventScroll:true}); }catch(_){ ta.focus(); }
   const n=ta.value.length; try{ ta.setSelectionRange(n,n); }catch(_){}
-  document.getElementById('stNextBtn').textContent=postKind==='moment'?'게시':'다음';
+  document.getElementById('stNextBtn').textContent='다음';
 }
 // 쓰는 동안 글은 '보이는 칸'(키보드 위) 가운데 — 사진은 그대로
 function _stEditLayout(){
@@ -712,7 +712,7 @@ function stNext(){
   if(_st.edit){ stEditEnd(); return; }   // 쓰는 중 = 쓰기만 끝(12-24 사용자)
   if(postKind==='moment'){
     if(_stMomentEmpty()){ toast('카드에 글을 쓰거나 사진을 넣어 주세요'); return; }
-    _stCommit(()=>{ _updateSubBtn(); doPost(); });
+    _stCommit(()=>{ _updateSubBtn(); mkGoStep(3); });
     return;
   }
   _stCommit(()=>{ _updateSubBtn(); mkGoStep(3); });
@@ -729,7 +729,7 @@ _renderImgPreview=(function(prev){ return function(){ try{ prev(); }catch(e){} i
 mkAddMenu=stAddMenu;
 _mkStepUI=(function(prev){ return function(){ prev();
   const mo=postKind==='moment', lbl=document.getElementById('mkStepLbl');
-  if(lbl){ const nm={1:'위치',2:'꾸미기',3:'글'}[_mkStep]; lbl.textContent=`${nm} · ${_mkStep}/${mo?2:3}`; }
+  if(lbl){ const nm={1:'위치',2:'꾸미기',3:mo?'마무리':'글'}[_mkStep]; lbl.textContent=`${nm} · ${_mkStep}/3`; }
   const sc=document.getElementById('s-post'); if(sc) sc.dataset.kind=postKind;
   const r=document.getElementById('stRoot');
   if(_stOn()){ if(!r||!r.classList.contains('on')) setTimeout(_stEnter,0); }
@@ -742,9 +742,68 @@ function _stEnter(){
   if(postKind==='pin'){ for(let i=selEdit.length-1;i>=0;i--) if(selEdit[i].card && !_stHasT(selEdit[i])){ selEdit.splice(i,1); selImgs.splice(i,1); } }
   _stRender();
 }
-mkGoStep=(function(prev){ return function(n, fromBack){ if(postKind==='moment' && n>2) n=2; return prev(n, fromBack); }; })(mkGoStep);
 // 글쓰기를 떠나거나 다 올리면(rmImg) 모양 맞추기도 처음부터
-rmImg=(function(prev){ return function(){ prev(); _st.look={fxSet:false, fx:null, fxOwner:null, cardSet:false, card:null, cardOwner:null}; _st.i=0; _st.ti=0; _st.tiM=null; _st.tool=null; _st.sel=false; }; })(rmImg);
+rmImg=(function(prev){ return function(){ prev(); _st.look={fxSet:false, fx:null, fxOwner:null, cardSet:false, card:null, cardOwner:null}; _st.i=0; _st.ti=0; _st.tiM=null; _st.tool=null; _st.sel=false; _mkVis=null; _mkWith=[]; }; })(rmImg);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && _st.edit) stEditEnd(); });
 // 스티커에 적히는 시각은 올리는 순간의 시각: 핀은 꾸미기 뒤 글 단계에서 시간이 가므로, 스티커가 있으면 올리기 직전에 그림을 한 번 더 만든다
 doPost=(function(prev){ return function(){ if(selEdit.some(m=>m&&m.stk) && !_st._rePost && Date.now()-(_st._cmtAt||0)>20000){ _st._rePost=true; _stCommit(()=>{ try{ prev(); } finally{ _st._rePost=false; } }); return; } return prev(); }; })(doPost);
+
+// ── ③ 마지막 화면의 고르는 줄: 공개 범위 · 함께한 사람(12-25 사용자 — 틱톡의 올리기 전 화면 참고, '버튼·구조만이라도') ──
+// 모먼트·핀 둘 다 꾸미기 다음에 이 화면을 거쳐 [게시]. 모먼트는 글 칸이 없고 이 줄들만 있다.
+// 지금은 고른 값을 글에 적어 두기만 한다(p.vis·p.withIds) — 실제로 가리고 알리는 일은 서버가 생긴 뒤.
+let _mkVis=null, _mkWith=[];   // _mkVis=null → 기본값(모먼트 = 설정의 모먼트 공개 범위, 핀 = 전체)
+const MK_VIS=[['all','전체','누구나 볼 수 있어요'],['followers','팔로워','나를 팔로우하는 사람만'],['close','친한 친구','내가 고른 친한 친구만'],['me','나만','내 프로필에서 나만 봐요']];
+const MK_WITH_MAX=10;
+function _mkVisCur(){ const v=_mkVis || (postKind==='moment' && typeof getVis==='function' ? getVis('moment') : 'all'); return MK_VIS.some(x=>x[0]===v)?v:'all'; }
+function _mkWithList(){ return _mkWith.slice(); }
+function _mkPeople(){   // 고를 수 있는 사람 = 내가 팔로우하는 사람
+  const names={}; S.posts().forEach(p=>{ if(!names[p.uid]) names[p.uid]={name:p.uname,col:p.col}; });
+  (typeof _DEMO_USERS!=='undefined'?_DEMO_USERS:[]).forEach(u=>{ if(!names[u.id]) names[u.id]={name:u.name,col:u.col}; });
+  return [..._uprofFollowed].filter(id=>id!==ME.id).map(id=>Object.assign({id},names[id]||{name:id,col:'c0'}));
+}
+function _mkWithTxt(){ const ps=_mkPeople().filter(u=>_mkWith.includes(u.id)); return !ps.length?'':ps.length===1?ps[0].name:`${ps[0].name} 외 ${ps.length-1}명`; }
+function _mkOptsRender(){
+  const step=document.querySelector('#s-post .mk-step[data-s="3"]'); if(!step) return;
+  let el=document.getElementById('mkOpts'); if(!el){ el=document.createElement('div'); el.id='mkOpts'; el.className='mk-opts'; step.appendChild(el); }
+  _mkWith=_mkWith.filter(id=>_uprofFollowed.has(id));
+  const ic=d=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const row=(fn,icon,t,v)=>`<button class="mk-opt" onclick="${fn}()">${ic(icon)}<span class="t">${t}</span><span class="v">${esc(v)}</span><svg class="go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  const vis=MK_VIS.find(x=>x[0]===_mkVisCur());
+  el.innerHTML=row('mkVisOpen','<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>','공개 범위',vis[1])
+    +row('mkWithOpen','<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.6a3.1 3.1 0 0 1 0 5.8M18 14.9c1.7.7 2.7 2.3 3 4.6"/>','함께한 사람',_mkWithTxt())
+    +'<p class="mk-opt-note">공개 범위와 함께한 사람은 로그인 기능이 생기면 적용돼요. 지금은 고른 값만 글에 적어 둬요.</p>';
+}
+function _mkOptSheet(title){
+  let ov=document.getElementById('mo-mkopt');
+  if(!ov){ ov=document.createElement('div'); ov.className='overlay'; ov.id='mo-mkopt'; ov.onclick=e=>{ if(e.target===ov) history.back(); };
+    ov.innerHTML='<div class="modal" style="max-height:80vh"><div class="m-handle"></div><div class="m-head"><span class="m-title" id="mkOptTitle"></span><button class="m-close" onclick="history.back()" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="m-body" id="mkOptBody" style="overflow-y:auto;padding:4px 14px 20px"></div></div>';
+    document.body.appendChild(ov); }
+  document.getElementById('mkOptTitle').textContent=title;
+  return document.getElementById('mkOptBody');
+}
+const _mkChk='<svg class="chk" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function _mkVisBody(){
+  const cur=_mkVisCur(), n=(typeof closeFriends==='function'?closeFriends().length:0);
+  return MK_VIS.map(([k,t,sub])=>`<button class="mk-pick${k===cur?' on':''}" onclick="mkVisSet('${k}')"><span class="tx"><b>${t}</b><small>${k==='close'?(n?`${n}명에게만 보여요`:'아직 고른 사람이 없어요'):sub}</small></span>${_mkChk}</button>`).join('')
+    +`<button class="mk-pick-link" onclick="openCloseFriends()">친한 친구 목록 고치기</button>`;
+}
+function mkVisOpen(){ const b=_mkOptSheet('공개 범위'); b.innerHTML=_mkVisBody(); openM('mkopt'); }
+function mkVisSet(k){ _mkVis=k; _mkOptsRender(); history.back(); }
+function _mkWithBody(){
+  const ps=_mkPeople();
+  if(!ps.length) return '<div class="empty" style="padding:28px 12px"><h4>아직 팔로우한 사람이 없어요</h4><p>함께한 사람은 팔로우 중인 사람 중에서 골라요</p></div>';
+  return ps.map(u=>`<button class="mk-pick${_mkWith.includes(u.id)?' on':''}" onclick="mkWithToggle('${u.id}')">${avHtml(u.id,u.name,u.col,'s')}<span class="tx"><b>${esc(u.name)}</b></span>${_mkChk}</button>`).join('');
+}
+function mkWithOpen(){ const b=_mkOptSheet('함께한 사람'); b.innerHTML=_mkWithBody(); openM('mkopt'); }
+function mkWithToggle(id){
+  if(_mkWith.includes(id)) _mkWith=_mkWith.filter(x=>x!==id);
+  else { if(_mkWith.length>=MK_WITH_MAX){ toast(`함께한 사람은 ${MK_WITH_MAX}명까지 고를 수 있어요`); return; } _mkWith.push(id); }
+  const b=document.getElementById('mkOptBody'), top=b?b.scrollTop:0; if(b){ b.innerHTML=_mkWithBody(); b.scrollTop=top; }
+  _mkOptsRender();
+}
+// 마지막 화면을 그릴 때 같이 그린다. 모먼트는 본문이 없으니 글 칸에 남아 있던 글도 비운다
+_mkRenderSum=(function(prev){ return function(){ prev();
+  if(postKind==='moment'){ const t=document.getElementById('pta'); if(t && t.value){ t.value=''; const c=document.getElementById('charC'); if(c) c.textContent='0 / 500'; } }
+  _mkOptsRender(); }; })(_mkRenderSum);
+// 공개 범위 창에서 친한 친구 목록을 고치면 그 창의 'n명'도 바로 따라간다
+toggleCloseFriend=(function(prev){ return function(id){ prev(id); const ov=document.getElementById('mo-mkopt'), b=document.getElementById('mkOptBody'); if(ov && b && ov.classList.contains('on') && b.querySelector('.mk-pick-link')) b.innerHTML=_mkVisBody(); }; })(toggleCloseFriend);

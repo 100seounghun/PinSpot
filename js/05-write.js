@@ -902,6 +902,9 @@ function _doPostNow(){
     // 방문 인증: 지금 GPS 현장에서 올렸거나, 48시간 내 그 근처에 체크인한 기록이 있으면 true.
     // (지터 적용 전 '의도한 위치'로 판정. 검색/지도로 아무 데나 찍어 올리면 false → 배지 없음)
     here:_ckState()==='done',   // 글의 '체크인' 뱃지 = 체크인한 글(12-16: '방문 인증'과 한 낱말로 통일)
+    // 마지막 화면에서 고른 공개 범위·함께한 사람(12-25 — 지금은 적어 두기만, 실제 적용은 서버가 생긴 뒤). 전체·없음이면 안 적는다
+    vis:(typeof _mkVisCur==='function' && _mkVisCur()!=='all')?_mkVisCur():undefined,
+    withIds:(typeof _mkWithList==='function' && _mkWithList().length)?_mkWithList():undefined,
     ts:Date.now(), likes:0, likedBy:[], cmts:[], views:0
   };
   // 저장. 사진 첨부 시 용량 초과(QuotaExceededError)로 실패할 수 있으니 방어한다.
