@@ -794,6 +794,22 @@ function _mkStickerText(){
   return `${where} · ${h<12?'오전':'오후'} ${h%12||12}:${m}`;
 }
 function mkStickerToggle(){ _mkSticker=!_mkSticker; _mkStickerPrev=null; _renderImgPreview(); }
+// 딱지 하나를 그림 위에 그린다(pos = 딱지 가운데 자리 비율·없으면 왼쪽 아래, rot = 각도). 꾸미기 화면은 장마다 따로 부른다(12-25)
+function _mkStickerDraw(c, W, H, pos, rot){
+  const k=W/360, fs=Math.round(13*k), padX=Math.round(11*k), padY=Math.round(7*k), pinW=Math.round(10*k);
+  c.font=`700 ${fs}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  const t=_mkStickerText(), tw=c.measureText(t).width, bw=padX*2+pinW+Math.round(6*k)+tw, bh=fs+padY*2;
+  const mg=Math.round(4*k), P=pos, r=bh/2;
+  const R=(+rot||0)*Math.PI/180, ac=Math.abs(Math.cos(R)), as=Math.abs(Math.sin(R)), hw=(bw*ac+bh*as)/2, hh=(bw*as+bh*ac)/2;   // 돌린 딱지도 그림 밖으로 안 나가게
+  const cx=Math.max(mg+hw,Math.min(W-mg-hw, P?P.x*W:12*k+bw/2)), cy=Math.max(mg+hh,Math.min(H-mg-hh, P?P.y*H:H-12*k-bh/2)), x=Math.round(cx-bw/2), y=Math.round(cy-bh/2);
+  c.save(); if(R){ c.translate(x+bw/2,y+bh/2); c.rotate(R); c.translate(-(x+bw/2),-(y+bh/2)); }   // 스티커 각도(12-25)
+  c.fillStyle='rgba(255,255,255,.94)'; c.beginPath();
+  c.moveTo(x+r,y); c.lineTo(x+bw-r,y); c.arc(x+bw-r,y+r,r,-Math.PI/2,Math.PI/2); c.lineTo(x+r,y+bh); c.arc(x+r,y+r,r,Math.PI/2,Math.PI*1.5); c.fill();
+  const px=x+padX, py=y+padY, ph=fs;   // 작은 핀 그림(지도 핀과 같은 보라)
+  c.fillStyle='#A843D7'; c.beginPath(); c.arc(px+pinW/2, py+pinW/2, pinW/2, Math.PI, 0); c.lineTo(px+pinW/2, py+ph); c.closePath(); c.fill();
+  c.fillStyle='#fff'; c.beginPath(); c.arc(px+pinW/2, py+pinW/2, pinW/5, 0, Math.PI*2); c.fill();
+  c.fillStyle='#111'; c.textBaseline='middle'; c.fillText(t, px+pinW+Math.round(6*k), y+bh/2+1); c.restore();
+}
 // 첫 사진에 딱지를 그린 새 그림을 만든다(원본 selImgs[0]은 그대로 두고, 올릴 때만 바꿔 넣는다)
 function _mkStickerMake(cb){
   if(!_mkStickerOn()){ cb(null); return; }
@@ -801,18 +817,7 @@ function _mkStickerMake(cb){
   im.onload=()=>{ try{
     const W=im.naturalWidth, H=im.naturalHeight, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
     const c=cv.getContext('2d'); c.drawImage(im,0,0);
-    const k=W/360, fs=Math.round(13*k), padX=Math.round(11*k), padY=Math.round(7*k), pinW=Math.round(10*k);
-    c.font=`700 ${fs}px Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
-    const t=_mkStickerText(), tw=c.measureText(t).width, bw=padX*2+pinW+Math.round(6*k)+tw, bh=fs+padY*2;
-    const mg=Math.round(4*k), P=_mkStickerPos, r=bh/2;
-    const x=P?Math.round(Math.max(mg,Math.min(W-bw-mg,P.x*W-bw/2))):Math.round(12*k), y=P?Math.round(Math.max(mg,Math.min(H-bh-mg,P.y*H-bh/2))):H-bh-Math.round(12*k);
-    const R=(+_mkStickerRot||0)*Math.PI/180; c.save(); if(R){ c.translate(x+bw/2,y+bh/2); c.rotate(R); c.translate(-(x+bw/2),-(y+bh/2)); }   // 스티커 각도(12-25)
-    c.fillStyle='rgba(255,255,255,.94)'; c.beginPath();
-    c.moveTo(x+r,y); c.lineTo(x+bw-r,y); c.arc(x+bw-r,y+r,r,-Math.PI/2,Math.PI/2); c.lineTo(x+r,y+bh); c.arc(x+r,y+r,r,Math.PI/2,Math.PI*1.5); c.fill();
-    const px=x+padX, py=y+padY, ph=fs;   // 작은 핀 그림(지도 핀과 같은 보라)
-    c.fillStyle='#A843D7'; c.beginPath(); c.arc(px+pinW/2, py+pinW/2, pinW/2, Math.PI, 0); c.lineTo(px+pinW/2, py+ph); c.closePath(); c.fill();
-    c.fillStyle='#fff'; c.beginPath(); c.arc(px+pinW/2, py+pinW/2, pinW/5, 0, Math.PI*2); c.fill();
-    c.fillStyle='#111'; c.textBaseline='middle'; c.fillText(t, px+pinW+Math.round(6*k), y+bh/2+1); c.restore();
+    _mkStickerDraw(c, W, H, _mkStickerPos, _mkStickerRot);
     _mkStickerPrev=cv.toDataURL('image/jpeg',0.88); cb(_mkStickerPrev);
   }catch(e){ cb(null); } };
   im.onerror=()=>cb(null); im.src=selImgs[0];

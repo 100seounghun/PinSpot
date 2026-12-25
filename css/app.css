@@ -2160,6 +2160,10 @@ img.img-white{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
 #stRoot .st-rt5{gap:6px}#stRoot .st-rt5 button{padding:8px 10px;font-size:12.5px;white-space:nowrap}
 #stRoot .st-rt button svg{flex:0 0 auto}
 #stRoot .st-txh{transform-origin:50% 50%}
+/* 각도가 0·90·180도에 딱 붙었을 때: 숫자·테두리가 안내선과 같은 노랑 */
+#stRoot .st-sl b.snap{color:#FFD43B}
+#stRoot .st-txh.snapr{outline:1.5px solid #FFD43B;outline-offset:-1px}
+#stRoot .st-stk.snapr{box-shadow:0 0 0 1.5px #FFD43B}
 /* 글 상자가 여럿일 때 고른 글의 손잡이가 맨 위 */
 #stRoot .st-txh.sel{z-index:4}
 
