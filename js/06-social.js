@@ -581,6 +581,11 @@ function _hpFitH(sc, i){
       const target=Math.max(0,...cards.map(c=>c.offsetHeight)), rest=[...hs.children].reduce((n,c)=>n+(c===hero?0:c.offsetHeight),0), nat=hs.clientWidth||0;
       const d=target-rest-nat, v=(nat>0 && d>0.5 && d<=nat*0.75)?Math.round(nat+d)+'px':'';   // 4:5로 올린 글이 섞인 묶음도 맞춘다(그 글이 가장 길다) — 터무니없는 값만 거른다
       if((hero.style.height||'')!==v) hero.style.height=v;
+      // 높이만 늘린다 — 폭은 칸 폭 그대로(12-27 밤 점검: 사진 칸이 정사각형 비율(css)을 따라 폭까지 같이 늘어나 화면보다 86px 넓어졌고,
+      //  그래서 사진이 왼쪽으로 치우쳐 잘리고 오른쪽 위 `사진 한국관광공사` 글자와 사진 넘김 점이 화면 밖으로 나가 있었다)
+      const w=v?'100%':'', ar=v?'auto':'';
+      if((hero.style.width||'')!==w) hero.style.width=w;
+      if((hero.style.aspectRatio||'')!==ar) hero.style.aspectRatio=ar;
     } }
   // 묶음 높이는 가장 키 큰 칸에 맞춰 고정(12-24 사용자: 짧은 글로 넘기면 아래 글이 확 당겨 왔다 — 사진 없는 글은 뒤에 모여 있어 빈 곳은 끝에만)
   const h=Math.max(0,...[...sc.children].map(_hpSlideH));
@@ -872,7 +877,8 @@ function renderNewsFeed(targetEl, opts){
   const hotPosts=_hotPosts(used, inLocal);     // 내 주변 인기 글
 
   // 일반 글(12-19): 각 무리 안에서 사진 먼저·본 글 뒤로. 점수로 고른 무리(전국 인기·지역 피드)는 핀/모먼트를 따로 순위 매겨 섞는다.
-  const items=_mixNewsItems(_feedArrange(nearRecent,'near',!!RG).concat(_feedArrange(followed,'fol',false)).concat((RG?_feedArrange(hotPosts,'hot',true):_feedRandom(hotPosts,'hot')).slice(0,14)), popular, trending, fests);
+  const items=_mixNewsItems(_feedArrange(nearRecent,'near',!!RG).concat(_feedArrange(followed,'fol',false)).concat((RG?_feedArrange(hotPosts,'hot',true):_feedRandom(hotPosts,'hot')).slice(0,14)), popular, trending, fests, !(opts&&opts.noMore));
+  const leftSecs=items._left||[];
 
   if(!RG && _myNewPost && Date.now()-_myNewPost.at<30*60000){
     const mp=S.visiblePosts().find(x=>x.id===_myNewPost.id);
@@ -918,7 +924,7 @@ function renderNewsFeed(targetEl, opts){
   if(!(opts&&opts.noMore)){
     const allShown=new Set([...shownIds, ...inSec]);
     const usedSec=new Set(fests.concat(popular, trending).map(g=>g.key));
-    _feedMoreSetup(feed, {RG, catKeep, base, inLocal, shown:allShown, usedSec, inRegionG, fBase, noFest:!!(opts&&opts.noFest)});
+    _feedMoreSetup(feed, {RG, catKeep, base, inLocal, shown:allShown, usedSec, inRegionG, fBase, noFest:!!(opts&&opts.noFest), firstSecs:leftSecs});
   }
   return shownIds;
 }
@@ -948,6 +954,7 @@ function _feedMoreSetup(feed, st){
     else { const inR=s=>B && dB(s.data)<=RADIUS; secs=secs.filter(inR).sort((a,b)=>dB(a.data)-dB(b.data)).concat(_seedShuffle(secs.filter(s=>!inR(s)),'moresec')); }   // 반경 안 먼저, 그다음 전국 무작위
     secs.forEach(s=>{ s.data.posts=_feedArrange(s.data.posts||[], s.data.key, true); });
   }
+  if(st.firstSecs && st.firstSecs.length) secs=st.firstSecs.concat(secs);   // 첫 화면에서 자리가 없어 못 끼운 묶음이 먼저(이미 순서가 정해져 있다)
   const sent=document.createElement('div'); sent.className='feed-more'; sent.innerHTML='<span class="fm-dot"></span>';
   feed.appendChild(sent);
   const addPage=()=>{
@@ -965,7 +972,11 @@ function _feedMoreSetup(feed, st){
       if(io) io.disconnect();
       sent.className='feed-end empty';
       sent.innerHTML=`<p>여기까지 다 봤어요</p><div class="eacts"><button class="ebtn" onclick="_feedToTop(this)">맨 위로</button></div>`;
+      return;
     }
+    // 붙인 뒤에도 끝 표시가 아직 화면 가까이에 있으면 한 번 더 붙인다 — 글이 다 떨어져 묶음만 하나씩 붙일 땐 끝 표시가 화면 근처를 벗어나지 않아
+    //  '다시 보임' 신호가 오지 않고, 남은 묶음과 `여기까지 다 봤어요`가 영영 안 나왔다(12-27 밤 점검).
+    setTimeout(()=>{ try{ if(sent.isConnected && sent.offsetParent!==null && sent.getBoundingClientRect().top < innerHeight+900) addPage(); }catch(e){} }, 80);
   };
   let io=null;
   if(!rest.length && !secs.length){ addPage(); return; }
@@ -1233,7 +1244,7 @@ function _mixSecOrder(secs){
   }
   return out;
 }
-function _mixNewsItems(posts, places, trending, fests){
+function _mixNewsItems(posts, places, trending, fests, hold){
   // 일반 글(내 주변)이 피드의 중심. 3번째 글 뒤에 🔥 hot, 이후 4개마다 ⭐popular → 🔥hot → ⭐popular 순으로 끼운다.
   // 글이 모자라면 남은 섹션은 맨 아래에 붙인다.
   // 묶음 순서는 섞는다(12-17 사용자 결정) — 늘 hot→festival→popular 순서로 나오지 않게.
@@ -1251,6 +1262,9 @@ function _mixNewsItems(posts, places, trending, fests){
     items.push({type:'post', data:p}); cnt++;
     if(si<secs.length && cnt>=next){ items.push(secs[si++]); cnt=0; next=2+Math.floor(rnd()*5); }
   });
+  // 글이 모자라 못 끼운 묶음: 아래로 글이 더 이어 붙는 피드(hold)면 끝에 몰아 붙이지 않고 남겨 두었다가 이어 붙는 글 사이에 끼운다
+  //  (12-27 밤 점검 — 첫 화면 끝에 묶음 셋이 연달아 붙어 있었다: HOT·FESTIVAL·POPULAR). 이어 붙지 않는 피드는 예전처럼 끝에 붙인다.
+  if(hold && posts.length){ items._left=secs.slice(si); return items; }   // 글이 하나도 없으면 묶음이라도 보여 준다(아래 줄)
   while(si<secs.length) items.push(secs[si++]);
   return items;
 }
