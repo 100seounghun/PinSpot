@@ -457,7 +457,7 @@ function togglePlaceSave(o){
   S.s('savedPlaces',list);
   if(saved && savedLists().length>1){ _bmkPlace=list[0]; _bmkPid=null; _renderBmkSheet(); openM('bmk'); }
   else toast(saved?'핀마크했어요 · 프로필 저장 탭에 모여요':'핀마크를 해제했어요');
-  if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved');
+  _profSavedSync();
   return saved;
 }
 function isPostSaved(pid){ return savedPosts().some(s=>s.pid===pid); }
@@ -468,7 +468,17 @@ function togglePostSave(pid){
   if(i>=0){ list.splice(i,1); saved=false; } else { list.unshift({pid, ts:Date.now()}); saved=true; }
   S.s('savedPosts',list);
   toast(saved?'북마크했어요':'북마크를 해제했어요');
+  _profSavedSync();   // 프로필 [저장] 칸에서 연 글을 북마크 해제했는데 격자·숫자가 그대로였다(12-27 밤 점검)
   return saved;
+}
+// 저장(핀마크·북마크)이 바뀌면 내 프로필의 [저장] 칸을 맞춘다 — 프로필이 지금 보이면 바로, 다른 화면(장소 화면 등)에 가려 있으면 다시 보일 때(_syncScr)
+let _profSavedDirty=false;
+function _profSavedSync(){
+  try{
+    if(typeof _profMode==='undefined' || _profMode!=='saved') return;
+    if(document.getElementById('s-profile').classList.contains('active')){ _profSavedDirty=false; setProfMode('saved'); }
+    else _profSavedDirty=true;
+  }catch(e){}
 }
 // 게시물 → 그 장소의 정규 저장 객체. 저장·조회가 반드시 '같은 키'를 쓰도록 한 곳에서 만든다.
 // (예전엔 저장은 name:'저장한 장소' 폴백, 조회는 name:p.place 로 달라서 place_id 없는 모먼트의
@@ -477,10 +487,11 @@ function _postPlaceObj(p){ return {placeId:p.placeId||null, lat:p.lat, lng:p.lng
 // 게시물 카드 북마크 버튼의 활성(채워짐) 상태 — 모먼트는 '장소 저장' 여부, 핀은 장소·게시물 중 하나라도 저장이면 활성.
 function _postBookmarkOn(p){
   if(!p) return false;
-  const placeOn=isPlaceSaved(_postPlaceObj(p));
-  return (p.kind==='moment') ? placeOn : (isPostSaved(p.id)||placeOn);
+  // 글의 저장 버튼 = 그 '글'을 북마크했는지만 본다(12-27 밤 점검). 예전엔 그 글의 장소를 핀마크해도 채워져서,
+  //  핀마크한 곳의 글이 전부 북마크한 것처럼 보였고 눌러서 끄려 하면 '북마크했어요'가 떴다. 장소 저장은 장소 화면의 핀마크가 맡는다.
+  if(p.kind==='moment') return isPlaceSaved(_postPlaceObj(p));   // (모먼트엔 저장 버튼이 없다 — 옛 길)
+  return isPostSaved(p.id);
 }
-// 화면에 떠 있는 같은 게시물의 모든 북마크 버튼 상태를 갱신(피드·상세 등 여러 곳 동기화).
 function _refreshBookmarkBtns(id){
   const p=S.posts().find(x=>x.id===id); if(!p) return;
   const on=_postBookmarkOn(p);
@@ -523,7 +534,7 @@ function setSavedListCol(lid, c){
   if((lid||'default')==='default'){ S.s('savedDefCol',c); }
   else { const l=S.g('savedLists',[]); const o=l.find(x=>x.id===lid); if(!o) return; o.col=c; S.s('savedLists',l); }
   try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){}
-  try{ if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved'); }catch(e){}
+  _profSavedSync();
 }
 function _svColDot(c,sz){ const k=SV_COLS[c]||SV_COLS[0]; sz=sz||18; return `<span class="sv-dot" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"></span>`; }
 function _bmkListName(id){ const l=savedLists().find(x=>x.id===(id||'default')); return l?l.name:'저장됨'; }
@@ -586,7 +597,7 @@ function bmkToggleIn(lid){
     if(i>=0){ list.splice(i,1); toast(`'${_bmkListName(lid)}'에서 뺐어요`); }
     else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 장소를 저장했어요`); }
     S.s('savedPlaces',list);
-    if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved');
+    _profSavedSync();
   }
   _renderBmkSheet();
   _refreshBookmarkBtns(id);
@@ -598,7 +609,7 @@ function bmkPlaceTo(lid){
   toast(`'${_bmkListName(lid)}'에 핀마크했어요`);
   _bmkPlace=null; history.back();
   try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){}
-  if(_profMode==='saved' && document.getElementById('s-profile').classList.contains('active')) setProfMode('saved');
+  _profSavedSync();
 }
 async function bmkNewList(){
   const name=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'});

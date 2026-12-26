@@ -497,6 +497,7 @@ function _syncScr(noRender){
   if(want==='s-place'){ _closeMapOpt(); if(!noRender) setTimeout(()=>{ if(_placeCur) _placeRender(); },0); }
   else if(want==='s-home'){ setTimeout(()=>{ try{ if(homeMapObj) homeMapObj.relayout(); }catch(e){} },80); }
   else if(want==='s-search'){ setTimeout(()=>{ try{ if(srchMapObj) srchMapObj.relayout(); }catch(e){} },80); }
+  else if(want==='s-profile'){ if(typeof _profSavedDirty!=='undefined' && _profSavedDirty) setTimeout(_profSavedSync,0); }   // 장소 화면에서 핀마크를 바꾸고 돌아왔으면 [저장] 칸을 맞춘다
 }
 function _placeDrawMyMarks(){
   _placeMyMarks.forEach(m=>{ try{ m.setMap(null); }catch(e){} }); _placeMyMarks.length=0;
