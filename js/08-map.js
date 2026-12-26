@@ -1205,7 +1205,7 @@ function _ckLoadNearby(){
     if(seq!==_ckLoadSeq) return;                                           // 더 새 위치로 다시 찾는 중
     if(st===kakao.maps.services.Status.OK && data) data.forEach(p=>{ if(seen[p.id]) return; seen[p.id]=1;
       p._d=dist(g.lat,g.lng,Number(p.y),Number(p.x)); if(p._d<=g.r) all.push(p); });
-    _checkinNearby=all.slice().sort((a,b)=>a._d-b._d).slice(0,12);
+    _checkinNearby=all.slice().sort((a,b)=>a._d-b._d).slice(0,40);
     if(typing()) return;
     if(_checkinNearby.length || left<=0) _renderCheckinPlaces(_checkinNearby);   // 받는 대로 바로(사용자 — '누르자마자'), 다 찾기 전엔 '없어요'를 띄우지 않는다
   };
