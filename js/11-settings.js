@@ -16,7 +16,7 @@ function openSettingsModal(){
   const av=document.getElementById('setAcctAv'); if(av&&ME){ av.innerHTML=''; av.className='s-ico grad'; setAvatar(av,ME,'s'); }
   const cn=document.getElementById('setCloseN'); if(cn) cn.textContent=closeFriends().length?closeFriends().length+'명':'';
   const sv=document.getElementById('setSavedSub'); if(sv) sv.textContent=`핀마크(장소) ${savedPlaces().length} · 북마크(게시물) ${savedPosts().length}`;
-  _paintVis('account'); _paintSeg('langSeg', S.g('lang','ko')); _paintSeg('dmAllowSeg', S.g('dmAllow','all'));
+  _paintVis('account'); _paintSeg('langSeg', 'ko'); _paintSeg('dmAllowSeg', S.g('dmAllow','all'));
   _refreshPermLabels();
   _tg('setNtfPush','ntfPush');     _tg('setNtfDm','ntfDm');
   // 위치 공개 정밀도 — 기본 '장소 단위만'(approx). 안전한 쪽이 기본, 원하는 사람만 정밀로.
@@ -46,7 +46,8 @@ function _paintVis(kind){
 }
 function _paintSeg(id,val){ const seg=document.getElementById(id); if(!seg) return; seg.querySelectorAll('.seg-opt').forEach(b=>b.classList.toggle('active', b.dataset.v===val)); }
 // 언어(영어는 준비 중 — 선택은 저장만)
-function setLang(v){ S.s('lang',v); _paintSeg('langSeg',v); if(v==='en') toast('English is coming soon — 지금은 한국어로 보여요'); }
+// 영어는 아직 없다 — 누르면 알려 주고 고른 칸은 한국어에 그대로 둔다(12-27 밤 점검: 화면은 한국어인데 English 칸이 켜진 채 남았다)
+function setLang(v){ if(v==='en'){ toast('영어는 준비 중이에요. 지금은 한국어로만 볼 수 있어요'); v='ko'; } S.s('lang',v); _paintSeg('langSeg',v); }
 // 메시지 받기 범위
 function setDmAllow(v){ S.s('dmAllow',v); _paintSeg('dmAllowSeg',v); toast(v==='all'?'누구나 메시지를 보낼 수 있어요':v==='followers'?'팔로워만 메시지를 보낼 수 있어요':'새 메시지를 받지 않아요'); }
 // 친한 친구 — 팔로우 중인 사람 중에서 고른다. 저장 키 closeFriends(uid 배열)
