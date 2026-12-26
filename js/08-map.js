@@ -1130,7 +1130,9 @@ function doCheckin(cb){
 // 검색(장소 기반)과 통일해, 좌표에 바로 찍는 대신 근처 장소 목록에서 고르게 한다.
 //   • 목록은 반드시 실제 현재 GPS 위치 기준으로만 조회한다(지도 중심/세션 위치 아님).
 //   • 장소를 고르면 place_name + place_id 저장, 마땅한 곳이 없으면 '현재 위치에 체크인'으로 좌표+역지오코딩.
-const CHECKIN_CATS=['FD6','CE7','CT1','AT4','AD5','MT1','CS2','SW8']; // 음식점/카페/문화/관광/숙박/마트/편의점/지하철역
+const CHECKIN_CATS=['FD6','CE7','CS2','MT1','SW8','CT1','AT4','PS3','SC4','HP8','PM9','AD5']; // 음식점/카페/편의점/마트/지하철역/문화/관광/어린이집/학교/병원/약국/숙박 — 하나씩 따로 묻는 거라 많을수록 늦다
+// 업종 분류가 없는 곳(아파트·건물·공원 등)은 낱말로 한 번 더 찾는다(12-27 사용자 — 아파트에 있는데 아무것도 안 떴다)
+const CHECKIN_KWS=['아파트','공원'];
 // 통일된 장소 선택 화면 상태
 //   _checkinMode: 'checkin'(홈 체크인, 체크인만) | 'write'(핀 작성, 체크인 후 이어서 글쓰기)
 //   _checkinNearby: 근처 장소 목록(검색창을 비우면 이걸로 복귀) · _checkinCand: 현재 표시 중인 후보(근처 또는 검색결과)
@@ -1155,12 +1157,15 @@ function startCheckin(mode){
   const got=(lat,lng,acc)=>{
     const g0=_checkinGps, r=Math.min(CK_PICK_MAX,Math.max(CK_PICK_M,Math.round(acc||0)));
     if(g0 && dist(g0.lat,g0.lng,lat,lng)<12 && r>=g0.r) return;          // 거의 같은 자리면 다시 찾지 않음
-    _checkinGps={lat,lng,r}; _ckLoadNearby(); _ckLoadAddr();
+    _checkinGps={lat,lng,r}; _ckLoadAddr(); _ckLoadNearby();
   };
   const demo=()=>{ if(!_gpsReal && LOC){ got(LOC.lat,LOC.lng,0); return true; } return false; };
   if(!navigator.geolocation){ if(!demo()){ history.back(); toast('이 기기에서는 GPS를 쓸 수 없어 체크인할 수 없어요.'); } return; }
   _ckWatchStop();
   let first=true;
+  // 앱이 이미 알고 있는 내 위치(_locRefine이 다듬는 중)로 바로 찾기 시작 — GPS를 새로 기다리면 몇 초씩 비어 있었다(12-27)
+  if(_gpsReal && LOC){ first=false; got(LOC.lat,LOC.lng,Math.min(typeof _locAcc==='number'?_locAcc:CK_PICK_M,CK_PICK_MAX)); }
+  try{ navigator.geolocation.getCurrentPosition(p=>{ first=false; got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },()=>{},{enableHighAccuracy:true,timeout:10000,maximumAge:0}); }catch(e){}
   try{
     _ckWatch=navigator.geolocation.watchPosition(p=>{ first=false; got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },
       ()=>{ if(first){ _ckWatchStop(); if(!demo()){ history.back(); toast('실제 위치를 확인할 수 없어 체크인할 수 없어요. 위치 권한을 허용해 주세요.'); } } },
@@ -1177,17 +1182,21 @@ function _ckLoadNearby(){
   const seq=++_ckLoadSeq, typing=()=>((document.getElementById('ckSearchInp')||{}).value||'').trim();
   if(!(window.kakao && kakao.maps && kakao.maps.services)){ _checkinNearby=[]; if(!typing()) _renderCheckinPlaces([]); return; }
   const ps=new kakao.maps.services.Places(), loc=new kakao.maps.LatLng(g.lat,g.lng), seen={}, all=[];
-  let left=CHECKIN_CATS.length;
-  CHECKIN_CATS.forEach(cat=>ps.categorySearch(cat,(data,st)=>{
+  const opt={location:loc, radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE};
+  const jobs=[...CHECKIN_KWS.map(k=>cb=>ps.keywordSearch(k,cb,opt)), ...CHECKIN_CATS.map(c=>cb=>ps.categorySearch(c,cb,opt))];   // 아파트 먼저(집에서 체크인이 가장 흔함)
+  let left=jobs.length;
+  const take=(data,st)=>{
     if(seq!==_ckLoadSeq) return;                                           // 더 새 위치로 다시 찾는 중
     if(st===kakao.maps.services.Status.OK && data) data.forEach(p=>{ if(seen[p.id]) return; seen[p.id]=1;
       p._d=dist(g.lat,g.lng,Number(p.y),Number(p.x)); if(p._d<=g.r) all.push(p); });
-    left--;
     _checkinNearby=all.slice().sort((a,b)=>a._d-b._d).slice(0,12);
     if(typing()) return;
-    if(_checkinNearby.length || left===0) _renderCheckinPlaces(_checkinNearby);   // 찾는 도중엔 '없어요'를 띄우지 않는다
-  },{location:loc, radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE}));
+    if(_checkinNearby.length || left<=0) _renderCheckinPlaces(_checkinNearby);   // 받는 대로 바로(사용자 — '누르자마자'), 다 찾기 전엔 '없어요'를 띄우지 않는다
+  };
+  _ckNearTake=(data)=>{ left++; take(data,kakao.maps.services.Status.OK); left--; };   // 건물 이름으로 찾은 것(_ckLoadAddr)
+  jobs.forEach(j=>j((d,st)=>{ left--; take(d,st); }));
 }
+let _ckNearTake=null;
 // 맨 아래 버튼 = 지금 자리 주소(12-27 사용자 — '이름 없이' 대신 주소를 보여 주고 그 주소로 체크인)
 function _ckShortAddr(s){ return String(s||'').trim(); }   // 시·도까지 그대로('인천 부평구 마장로 334', 12-27 사용자)
 function _ckLoadAddr(){
@@ -1196,6 +1205,11 @@ function _ckLoadAddr(){
     if(g!==_checkinGps || st!==kakao.maps.services.Status.OK || !res || !res[0]) return;
     const r=res[0], a=(r.road_address&&r.road_address.address_name)||(r.address&&r.address.address_name)||r.address_name||'';
     _checkinAddr=_ckShortAddr(a); _ckHereBtn();
+    // 지금 서 있는 건물 이름(예: 부평금호타운아파트)으로도 찾아 목록에 더한다 — 아파트·건물은 업종 분류가 없어 위에서 빠질 수 있다
+    const bn=r.road_address&&r.road_address.building_name;
+    if(bn && _ckNearTake){ const take=_ckNearTake;
+      new kakao.maps.services.Places().keywordSearch(bn,(d,st)=>{ if(g===_checkinGps && st===kakao.maps.services.Status.OK && d) take(d); },
+        {location:new kakao.maps.LatLng(g.lat,g.lng), radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE}); }
   });
 }
 function _ckHereBtn(){ const b=document.querySelector('#mo-checkin .ck-here span'); if(b) b.textContent=_checkinAddr?`${_checkinAddr}에 체크인`:'지금 이 자리에 체크인'; }
@@ -1250,6 +1264,7 @@ function _ckRunSearch(q){
     opts.sort=kakao.maps.services.SortBy.ACCURACY;      // GPS 없으면 정확도순(전국)
   }
   ps.keywordSearch(q,(data,status)=>{
+    if(((document.getElementById('ckSearchInp')||{}).value||'').trim()!==q) return;   // 그 사이 더 친 글자가 있으면 옛 결과는 버림(12-27 — 결과가 바뀌며 깜빡였다)
     if(status===kakao.maps.services.Status.OK && data && data.length){
       if(g) data.forEach(p=>{ p._d=dist(g.lat,g.lng,Number(p.y),Number(p.x)); });
       if(g) data.sort((a,b)=>a._d-b._d);
