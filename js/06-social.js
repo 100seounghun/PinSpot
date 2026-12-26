@@ -171,6 +171,8 @@ function setNtfTab(tab){
   renderNotifs();
 }
 // 주변 활동(SVG): "주변에 무슨 일이 있는지 푸시 알림" — 내 주변(3km) 48시간 안 새 글·🔥급증 동네·가까운 축제/행사·저장한 곳 근처 글
+// 알림 줄에 쓸 위치 말: 장소 이름이 있으면 그 이름, 주소로 체크인한 글이면 동 이름, 없으면 '근처'
+function _ntfWhere(p){ const nm=(p.place||'').trim(); if(!nm) return '근처'; if(_isAddrName(nm)) return _dongFromAddr(nm)||'근처'; return nm; }
 function _nearbyActivity(){
   if(!LOC) return [];
   const now=Date.now(), out=[];
@@ -179,9 +181,12 @@ function _nearbyActivity(){
   _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>${_josaP(g.name||'내 주변','이/가')} 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${g.key}');goTab('home')`}); });
   // 새 글(48h, 3km) — 모먼트는 '지금', 핀은 '새 기록'
   S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&near(p.lat,p.lng,3000)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>b.ts-a.ts).slice(0,12)
-    .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(p.place||'근처')}에 ${p.kind==='moment'?'지금 모먼트를':'핀을'} 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
+    .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(_ntfWhere(p))}에 ${p.kind==='moment'?'지금 모먼트를':'핀을'} 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
   // 저장한 곳 근처 새 글
-  savedPlaces().forEach(sp=>{ S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&_validLatLng(p.lat,p.lng)&&dist(sp.lat,sp.lng,p.lat,p.lng)<=150).slice(0,2).forEach(p=>out.push({t:'saved', ico:'🔖', cls:'ntf-ico-grad', ts:p.ts, txt:`핀마크한 <strong>${esc(sp.name)}</strong>에 새 글이 올라왔어요`, onclick:`openDetail('${p.id}')`})); });
+  //  '그 장소의 글'만(장소 화면과 같은 기준 _postsAtPlace) — 12-27 밤 점검: 예전엔 150m 안 아무 글이나 골라서,
+  //   '핀마크한 골목책방 다락에 새 글'을 눌렀는데 그 책방과 상관없는 근처 글이 열렸다
+  savedPlaces().forEach(sp=>{ let at=[]; try{ at=_postsAtPlace({name:sp.name, lat:sp.lat, lng:sp.lng, placeId:sp.placeId||null}); }catch(e){}
+    at.filter(p=>p.uid!==ME.id&&(now-p.ts)<=2*DAY).sort((a,b)=>b.ts-a.ts).slice(0,2).forEach(p=>out.push({t:'saved', ico:'🔖', cls:'ntf-ico-grad', ts:p.ts, txt:`핀마크한 <strong>${esc(sp.name)}</strong>에 새 글이 올라왔어요`, onclick:`openDetail('${p.id}')`})); });
   // 가까운 축제·행사(5km, 진행 중/곧)
   (EVENTS||[]).filter(e=>near(e.lat,e.lng,5000)).slice(0,4).forEach(e=>out.push({t:'evt', ico:'🎪', cls:'ntf-ico-grad', ts:now-6*HOUR, txt:`근처에서 <strong>${esc(e.title)}</strong>${e.date?` · ${esc(e.date)}`:''}`, onclick:`_openEventBySid('${_evtShareId(e)}')`}));
   const seen=new Set();
@@ -398,7 +403,9 @@ function _computeTrending(){
     // 대표 이름: 글의 장소명 다수결 → 없으면 글 첫 단어(동네명이 보통 첫 단어) 다수결
     const cnt={}; members.forEach(p=>{ const k=(p.place||'').trim()||((p.txt||'').trim().split(/\s+/)[0]||''); if(k&&k.length<=14) cnt[k]=(cnt[k]||0)+1; });
     const name=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'';
-    clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:members.sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts), count:members.length, act7, prev, delta:act7-prev});
+    // 보여 줄 글 = 24시간 지난 모먼트를 뺀 것(활동 수 act7·prev는 지난 모먼트까지 세지만, 묶음·지도 핀에는 싣지 않는다 — 12-27 밤 점검)
+    const shown=members.filter(p=>!(p.kind==='moment' && (now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
+    clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:shown, count:shown.length, act7, prev, delta:act7-prev});
   });
   const list=clusters
     .filter(c=>c.act7>=4 && c.posts.length>=3 && (c.prev===0 || c.act7>=c.prev*1.5))   // 급증 또는 새로 생긴 활동(묶음에 넘길 글이 3개는 있어야)
@@ -426,7 +433,9 @@ function _mkHotSection(g, type){
   if(type==='hot') sec.dataset.hot=g.key; else sec.dataset.popular=g.key;
   // 묶음에서는 사진 있는 글을 먼저(12-19 사용자 결정): 사람들은 사진을 보려고 옆으로 넘기는데, 사진 없는 글이 끼면 묶음 높이가
   //  줄었다 늘었다 해서 아래 글이 오르내린다. 사진 있는 글끼리·없는 글끼리의 순서(인기·최신)는 그대로 둔다.
-  const _all=(g.posts||[]);
+  // 24시간 지난 모먼트는 묶음에 싣지 않는다(12-27 밤 점검 — 🔥 범위는 2주 치 글로 셈하는데, 그 글들을 그대로 실어서
+  //  사라졌어야 할 남의 지난 모먼트가 '요새 뜨는 곳' 묶음 안에 나왔다. 견본 규칙 검사가 다른 동네에서 잡아냄)
+  const _all=(g.posts||[]).filter(p=>!(p.kind==='moment' && (Date.now()-p.ts)>DAY));
   // 축제·100선은 관광공사 사진을 맨 앞에 두고(글이 있어도) 그 뒤에 글 4개까지, 끝에 [홈페이지 열기](12-23 사용자 결정)
   // 인기 명소 앞 사진 칸(12-24 사용자): 그 장소 글 중 하트가 많은 글의 사진 몇 장. 그 글들은 넘겨 보는 글에서 빼서 같은 사진이 두 번 안 나오게.
   //  직접 고른 명소도 사진 있는 글이 POP_APP_MIN개 쌓이면 관광공사 사진 대신 앱 글 사진으로 바뀐다(같은 규칙).
@@ -838,7 +847,10 @@ function renderNewsFeed(targetEl, opts){
     if(t.length) popular=popular.slice(0,2-t.length).concat(t);
   }
   // 같은 곳이 축제 기간에 핫·인기 조건도 채우면 축제 섹션으로만(겹침 방지)
-  const nearFest = g => fests.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=(g.radius||300));
+  //  🔥 범위(반경 1km)는 그 안에 축제가 '있기만' 해서는 빼지 않는다 — 범위의 가운데가 축제 자리(300m)이거나, 범위 안 글의 절반 넘게가 축제 자리 글일 때만 같은 곳으로 본다
+  //  (12-27 밤 점검 — 내 위치에서 900m 떨어진 축제 하나 때문에 내 주변 '요새 뜨는 곳' 묶음이 통째로 안 나왔다)
+  const nearFest = g => fests.some(f=>{ if(dist(f.lat,f.lng,g.lat,g.lng)<=300) return true; if(!g.radius) return false;
+    const ps=g.posts||[]; return ps.length>0 && ps.filter(p=>dist(f.lat,f.lng,p.lat,p.lng)<=300).length>=ps.length*0.5; });
   for(let i=popular.length-1;i>=0;i--) if(nearFest(popular[i])) popular.splice(i,1);
   for(let i=trending.length-1;i>=0;i--) if(nearFest(trending[i])) trending.splice(i,1);
   // 묶음 안 글 순서(12-19): 사진 먼저·본 글 뒤로·핀/모먼트 섞기. _mkHotSection은 이 순서 그대로 앞 8개를 싣는다.
@@ -1301,7 +1313,7 @@ function _newsRecoBlock(emptyState){
     + cands.map(u=>`
       <div class="news-reco-item" onclick="openUserProf('${u.id}')">
         ${avHtml(u.id,u.name,u.col,'m')}
-        <div class="nr-info"><div class="nr-name">${esc(u.name)}</div><div class="nr-id">@${u.id}</div></div>
+        <div class="nr-info"><div class="nr-name">${esc(u.name)}</div><div class="nr-id">@${esc(_handleOf(u.id))}</div></div>
         <button class="nr-follow" id="nrf-${u.id}" onclick="event.stopPropagation();newsFollowUser('${u.id}','${esc(u.name)}')">팔로우</button>
       </div>`).join('');
   return sec;
@@ -1314,7 +1326,7 @@ function newsFollowUser(id,name){
   const btn=document.getElementById('nrf-'+id);
   if(btn){ btn.textContent=was?'팔로우':'팔로잉'; btn.classList.toggle('following',!was); }
   const stFg=document.getElementById('stFg');
-  if(stFg){ const{following:meFg}=fakeFollowStats(ME.id); stFg.textContent=fmtCount(meFg+_uprofFollowed.size); }
+  if(stFg){ stFg.textContent=fmtCount(followingOf(ME.id).length); }
   toast(was?`${name} 님 팔로우를 취소했어요`:`${name} 님을 팔로우했어요`);
 }
 

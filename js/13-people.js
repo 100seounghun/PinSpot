@@ -1,51 +1,39 @@
 // ═══════════════════════════════════════════════
 // FOLLOW LIST
 // ═══════════════════════════════════════════════
-const _DEMO_USERS=[
-  {id:'d1',name:'김민준',col:'c0'},{id:'d2',name:'이서연',col:'c4'},
-  {id:'d3',name:'박지호',col:'c2'},{id:'d4',name:'최수아',col:'c1'},
-  {id:'d5',name:'정태양',col:'c3'},{id:'d6',name:'한가영',col:'c6'},
-  {id:'d7',name:'오세훈',col:'c5'},{id:'d8',name:'유나',col:'c4'},
-  {id:'d9',name:'도윤',col:'c0'},{id:'d10',name:'서아',col:'c6'},
-  {id:'d11',name:'민재',col:'c3'},{id:'d12',name:'지아',col:'c5'},
-];
+const _DEMO_USERS=Object.keys(DEMO_PEOPLE).map(id=>({id, name:DEMO_PEOPLE[id].name, col:DEMO_PEOPLE[id].col}));   // 견본 사람 목록은 한 곳(js/10-demo.js의 DEMO_PEOPLE)에서
+// 팔로워·팔로잉 목록 — 숫자와 목록이 같은 자료에서 나온다(js/10-demo.js의 followersOf·followingOf).
+//  (12-27 밤 점검 — 예전엔 '팔로워 413명'이라 쓰고 목록은 늘 8줄이었다)
+function _userBrief(id){
+  if(ME && id===ME.id) return {id, name:ME.name, col:ME.col, isMe:true};
+  const d=DEMO_PEOPLE[id]; if(d) return {id, name:d.name, col:d.col};
+  const p=S.posts().find(x=>x.uid===id); return {id, name:p?p.uname:'알 수 없는 사용자', col:p?p.col:'c0'};
+}
 function openFollowList(uid,type){
   const isFollowers=type==='followers';
-  const {followers,following}=fakeFollowStats(uid);
-  const meFollows=uid!==ME.id&&_uprofFollowed.has(uid);
-  const total=(isFollowers?followers+(meFollows?1:0):following+(uid===ME.id?_uprofFollowed.size:0));
-  document.getElementById('flTitle').textContent=(isFollowers?'팔로워':'팔로잉')+' '+fmtCount(total)+'명';
-  let list=[];
-  if(isFollowers&&meFollows) list.push({id:ME.id,name:ME.name,col:ME.col,isMe:true});
-  if(!isFollowers&&uid===ME.id){
-    _uprofFollowed.forEach(fid=>{
-      const p=S.posts().find(x=>x.uid===fid);
-      if(p&&!list.find(l=>l.id===fid)) list.push({id:fid,name:p.uname,col:p.col});
-    });
-  }
-  let h=0; for(let i=0;i<uid.length+type.length;i++) h=Math.imul(h,37)+(uid+type).charCodeAt(i)|0; h=Math.abs(h);
-  const shuffled=[..._DEMO_USERS].filter(u=>u.id!==uid).sort((a,b)=>((h^a.id.charCodeAt(1)*7919)&0xffff)-((h^b.id.charCodeAt(1)*7919)&0xffff));
-  shuffled.forEach(u=>{ if(!list.find(l=>l.id===u.id)) list.push(u); });
-  _flAllUsers=list.slice(0,8);
+  const ids=isFollowers?followersOf(uid):followingOf(uid);
+  document.getElementById('flTitle').textContent=(isFollowers?'팔로워':'팔로잉')+' '+fmtCount(ids.length)+'명';
+  _flAllUsers=ids.map(_userBrief);
+  _flEmptyTxt=isFollowers?'아직 팔로워가 없어요':'아직 팔로우한 사람이 없어요';
   const s=document.getElementById('flSearch'); if(s) s.value='';   // 열 때마다 검색어 초기화
   renderFlList('');
   openM('follow-list');
 }
 // 팔로우 목록을 이름(또는 @아이디)으로 필터링해 렌더
-let _flAllUsers=[];
+let _flAllUsers=[], _flEmptyTxt='';
 function filterFollowList(q){ renderFlList(q); }
 function renderFlList(q){
   const el=document.getElementById('flList'); if(!el) return;
   const query=(q||'').trim().toLowerCase();
   const items=_flAllUsers.filter(u=>
-    !query || (u.name||'').toLowerCase().includes(query) || ('@'+u.id).toLowerCase().includes(query));
-  if(!items.length){ el.innerHTML='<div class="fl-empty">🔍 검색 결과가 없어요</div>'; return; }
+    !query || (u.name||'').toLowerCase().includes(query) || ('@'+_handleOf(u.id)).toLowerCase().includes(query));
+  if(!items.length){ el.innerHTML=`<div class="fl-empty">${(!query && !_flAllUsers.length)?_flEmptyTxt:'검색 결과가 없어요'}</div>`; return; }
   el.innerHTML=items.map(u=>`
     <div class="fl-item" onclick="${u.isMe?`history.back();setTimeout(()=>goTab('profile'),50)`:`openUserProf('${u.id}')`}">
       ${avHtml(u.isMe?ME.id:u.id, u.name, u.col, 'm')}
       <div class="fl-info">
         <div class="fl-name">${esc(u.name)}${u.isMe?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''}</div>
-        <div class="fl-id">@${u.id}</div>
+        <div class="fl-id">@${esc(_handleOf(u.id))}</div>
       </div>
     </div>`).join('');
 }

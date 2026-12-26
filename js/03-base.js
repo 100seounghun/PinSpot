@@ -636,10 +636,9 @@ function _addSavedPlaceOverlays(mapObj, markersArr, mapKey){
 }
 
 function fmtCount(n){ return n>=10000?(n/10000).toFixed(1).replace(/\.0$/,'')+'만':n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':String(n); }
+// 팔로워·팔로잉 수 — 목록(followersOf·followingOf, js/10-demo.js)의 길이 그대로. 이름만 예전 것(fakeFollowStats)을 남겨 둔다.
 function fakeFollowStats(uid){
-  let h=0; for(let i=0;i<uid.length;i++) h=Math.imul(h,31)+uid.charCodeAt(i)|0;
-  h=Math.abs(h);
-  return {followers:50+(h%450), following:20+((h>>>5)%250)};
+  try{ return {followers:followersOf(uid).length, following:followingOf(uid).length}; }catch(e){ return {followers:0, following:0}; }
 }
 function fmtTime(ts){
   const d=Date.now()-ts, m=Math.floor(d/60000);

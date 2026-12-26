@@ -112,12 +112,12 @@ function _pvFillHead(c){
   const u = mine ? ME : {id:uid, name:c.user.uname, col:c.user.col};
   setAvatar(_pvEl(c,'Av'), u, 'm');
   const nm=document.getElementById('profName'); if(mine && nm) nm.textContent=ME.name;
-  const idEl=_pvEl(c,'Id'); if(idEl) idEl.textContent='@'+(mine?ME.id.replace('u_','user'):uid);
+  const idEl=_pvEl(c,'Id'); if(idEl) idEl.textContent='@'+_handleOf(mine?ME.id:uid);
   const bio=_pvEl(c,'Bio'); if(bio){ const b=mine?ME.bio:''; bio.textContent=b||''; bio.style.display=b?'block':'none'; }
   const {followers,following}=fakeFollowStats(uid);
   const fr=document.getElementById(s+'Fr'), fg=document.getElementById(s+'Fg');
-  if(fr) fr.textContent=fmtCount(followers + (!mine && _uprofFollowed.has(uid) ? 1 : 0));
-  if(fg) fg.textContent=fmtCount(following + (mine ? _uprofFollowed.size : 0));
+  if(fr) fr.textContent=fmtCount(followers);   // 내가 팔로우했으면 그 사람 팔로워에 내가 이미 들어 있다(followersOf)
+  if(fg) fg.textContent=fmtCount(following);
   if(!mine){
     const on=_uprofFollowed.has(uid), btn=document.getElementById('uprofFollowBtn');
     if(btn){ btn.textContent=on?'팔로잉':'팔로우'; btn.className='follow-btn'+(on?' following':''); }

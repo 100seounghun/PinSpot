@@ -1,0 +1,117 @@
+// 견본 글이 지금 규칙에 맞게 만들어졌는지 검사한다(앱 화면 안에서 실행 — tools/demo_check.py가 넣어 돌린다).
+//  돌려주는 것: [{name, ok, detail}] — 규칙 하나에 한 줄. 견본 글(js/10-demo.js)이나 규칙을 바꾸면 여기도 같이 고친다.
+(() => {
+  const R = [], ok = (name, cond, detail) => R.push({ name, ok: !!cond, detail: detail == null ? '' : String(detail) });
+  const now = Date.now(), posts = S.posts(), demo = posts.filter(_isDemoPost), cks = S.g('checkins', []), me = ME.id;
+  const isLive = p => p.kind === 'moment' && (now - p.ts) <= DAY, isDead = p => p.kind === 'moment' && (now - p.ts) > DAY;
+  const ids = a => a.map(p => p.id).slice(0, 6).join(',');
+  const D = (a, b) => dist(a.lat, a.lng, b.lat, b.lng);
+  const nImg = p => (p.imgs || []).length - (p.tcard && (p.imgs || []).length ? 1 : 0);   // 글 카드를 뺀 사진 수
+
+  // ── 1. 체크인 = 고른 장소(이름) 또는 그 자리 주소 ──
+  let bad = cks.filter(c => c._demo && !(c.pick && c.place));
+  ok('체크인은 모두 고른 장소(이름)이거나 주소', !bad.length, bad.map(c => c.id).slice(0, 6));
+  bad = demo.filter(p => p.here && !p.place);
+  ok('체크인하고 쓴 글에는 장소 이름(또는 주소)이 있음', !bad.length, ids(bad));
+  bad = demo.filter(p => p.here).filter(p => !checkinsOf(p.uid).some(c => D(c, p) <= 80));
+  ok('체크인하고 쓴 글 자리에는 그 사람의 체크인 기록이 있음', !bad.length, ids(bad));
+  ok('주소로 체크인한 글이 있음(장소 대신 그 자리 주소)', demo.some(p => p.here && _isAddrName(p.place || '')), demo.filter(p => p.here && _isAddrName(p.place || '')).map(p => p.id + ':' + p.place).slice(0, 3));
+  ok('글 없이 체크인만 한 곳이 있음(지도엔 체크인 핀으로만)', cks.some(c => c._demo && !posts.some(p => p.uid === (c.uid || me) && D(p, c) <= 80)));
+  const myCk = checkinsOf(me);
+  ok('내 체크인은 모두 이름이 보임', myCk.length >= 5 && myCk.every(c => c.place), myCk.filter(c => !c.place).length + '곳 이름 없음 / ' + myCk.length + '곳');
+
+  // ── 2. 모먼트 ──
+  const moms = demo.filter(p => p.kind === 'moment');
+  ok('모먼트는 체크인한 곳에서만(모두 체크인 표시)', moms.length >= 10 && moms.every(p => p.here), ids(moms.filter(p => !p.here)));
+  bad = moms.filter(p => p.txt && !(p.tcard && (p.imgs || []).length >= 1 && !p._needCard));
+  ok('모먼트의 글은 글 카드 안에만(본문 줄 없음)', !bad.length, ids(bad));
+  const lv = moms.filter(isLive).map(p => (now - p.ts) / 3600000);
+  ok('띠 길이가 다른 살아 있는 모먼트: 방금(1시간 안)·한창·거의 끝(20시간 넘음)', lv.some(h => h < 1) && lv.some(h => h > 2 && h < 12) && lv.some(h => h > 20), lv.map(h => h.toFixed(1)).sort((a, b) => a - b).join(' '));
+  ok('사진 있는 모먼트(글 카드 + 사진)와 사진 없는 모먼트(글 카드만)', moms.some(p => nImg(p) >= 1) && moms.some(p => nImg(p) === 0));
+  const deadOther = moms.filter(p => isDead(p) && p.uid !== me), deadMine = moms.filter(p => isDead(p) && p.uid === me);
+  ok('24시간 지난 남의 모먼트가 자료엔 있고 홈 피드엔 안 보임', deadOther.length >= 1 && deadOther.every(p => !document.querySelector('#feedWrap #pc-' + CSS.escape(p.id))), ids(deadOther));
+  ok('24시간 지난 내 모먼트가 있음(내 프로필에만 남는 것)', deadMine.length >= 1, ids(deadMine));
+
+  // ── 3. 핀 ──
+  const pins = demo.filter(p => p.kind !== 'moment');
+  ok('핀 세 가지: 체크인한 핀 · 검색으로 장소만 고른 핀 · 자리만 찍은 핀(이름 없음)',
+    pins.some(p => p.here && p.place) && pins.some(p => !p.here && p.place) && pins.some(p => !p.here && !p.place),
+    [pins.filter(p => p.here && p.place).length, pins.filter(p => !p.here && p.place).length, pins.filter(p => !p.here && !p.place).length].join(' / '));
+  ok('사진 0장 · 1장 · 여러 장(6장 이상) 글이 모두 있음', pins.some(p => nImg(p) === 0) && pins.some(p => nImg(p) === 1) && pins.some(p => nImg(p) >= 6));
+  ok('사진은 10장까지', demo.every(p => (p.imgs || []).length <= 10));
+  ok('사진 비율 1:1과 4:5 글이 모두 있음(그 밖의 비율은 없음)', demo.some(p => p.ir === 0.8) && demo.some(p => nImg(p) && (!p.ir || p.ir === 1)) && demo.every(p => !p.ir || p.ir === 0.8 || p.ir === 1), [...new Set(demo.map(p => p.ir || 1))].join(' '));
+  const w = demo.filter(p => (p.withIds || []).length);
+  ok("'+n명과 함께' 글이 있고(내 글 하나, 남의 글 하나) 사람 번호가 맞음", w.some(p => p.uid === me) && w.some(p => p.uid !== me) && w.every(p => p.withIds.every(k => DEMO_PEOPLE[k]) && p.withIds.length <= 10), w.map(p => p.id + ':+' + p.withIds.length).join(' '));
+  ok('공개 범위를 고른 글이 있고 값이 맞음', demo.some(p => p.vis) && demo.filter(p => p.vis).every(p => ['followers', 'close', 'me'].includes(p.vis)));
+  const tx = ['dtx1', 'dtx2', 'dtx3', 'dtx4'].map(id => posts.find(p => p.id === id));
+  ok('글 펼치기 견본 넷: 짧은 글 · 조금 긴 글 · 넘치는 글(사진 없음) · 사진 있는 긴 글', tx.every(Boolean) && !nImg(tx[0]) && !nImg(tx[1]) && !nImg(tx[2]) && nImg(tx[3]) === 1 && tx[0].txt.length < 60 && tx[2].txt.length > 300, tx.map(p => p ? p.txt.length : '-').join(' '));
+
+  // ── 4. 같은 자리에 쌓인 글(지도 말풍선 +N = 10m 안) ──
+  const stack = demo.filter(p => !isDead(p)).map(p => [p.id, _otherPostsHere(p)]).filter(x => x[1] >= 2);
+  ok('같은 자리(10m 안)에 글이 3개 넘게 쌓인 곳이 있음 → 지도 말풍선 +N', stack.length >= 3, stack.slice(0, 4).map(x => x[0] + ':+' + x[1]).join(' '));
+
+  // ── 5. HOT(요새 뜨는 곳) ──
+  const T = _computeTrending(), nearT = T.filter(g => D(LOC, g) <= Math.max(RADIUS, 1000));
+  ok('내 주변 🔥이 있음(글 3개 이상)', nearT.length >= 1 && nearT[0].posts.length >= 3, nearT.map(g => g.name + ' +' + g.act7).join(' '));
+  ok('다른 동네 🔥이 있음', T.some(g => D(LOC, g) > 2000), T.filter(g => D(LOC, g) > 2000).map(g => g.name + ' +' + g.act7).join(' '));
+  ok('🔥은 급증한 곳만(최근 7일 활동이 그 전 7일의 1.5배 이상, 4 이상)', T.every(g => g.act7 >= 4 && (g.prev === 0 || g.act7 >= g.prev * 1.5)), T.map(g => g.act7 + '/' + g.prev).join(' '));
+  ok('🔥 범위끼리 겹치지 않음(가운데가 1.5km 넘게 떨어짐)', T.every((g, i) => T.every((o, j) => i === j || D(g, o) >= 1500)));
+
+  // ── 6. POPULAR(인기 명소 — 같은 장소에 글 4개 이상) ──
+  const Pp = _computeHotPlaces(), hasImg = p => nImg(p) >= 1;
+  ok('내 주변 ⭐이 있고 사진 글이 3개 이상(앞 사진 칸)', Pp.some(g => D(LOC, g) <= 1000 && g.posts.filter(hasImg).length >= 3), Pp.filter(g => D(LOC, g) <= 1000).map(g => g.name + ' ' + g.count).join(' '));
+  ok('사진 글이 하나도 없는 ⭐이 있음(머리 줄에 공유·핀마크가 붙는 모양)', Pp.some(g => g.posts.every(p => !hasImg(p))), Pp.filter(g => g.posts.every(p => !hasImg(p))).map(g => g.name).join(' '));
+  ok('⭐은 모두 글 4개 이상', Pp.every(g => g.count >= 4), Pp.map(g => g.name + ' ' + g.count).join(' / '));
+  const t100names = new Set((typeof TOUR100 !== 'undefined' ? TOUR100 : []).map(e => e.n.replace(/\s+/g, '')));
+  const festNames = new Set(((_evtSrc && _evtSrc.length) ? _evtSrc : _EVENTS_DEMO).map(e => (e.title || '').replace(/\s+/g, '')));
+  bad = Pp.filter(g => t100names.has(g.name.replace(/\s+/g, '')) || festNames.has(g.name.replace(/\s+/g, '')) || /행사장$/.test(g.name));
+  ok('축제 자리·직접 고른 명소가 ⭐ 묶음으로 한 번 더 나오지 않음(이름마다 견본 글 3개까지)', !bad.length, bad.map(g => g.name + ' ' + g.count).join(' '));
+  const pop = Pp.find(g => D(LOC, g) <= 1000);
+  ok('내가 핀마크한 곳이 묶음에서도 핀마크한 것으로 보임(같은 장소 판단)', pop && isPlaceSaved({ placeId: null, lat: pop.lat, lng: pop.lng, name: pop.name }), pop ? pop.name : '');
+  ok('묶음의 글 수 = 들어간 화면의 글 수', pop && typeof _popAllPosts === 'function' && _popAllPosts(pop).length >= pop.count);
+
+  // ── 7. 직접 고른 명소 ──
+  if (typeof TOUR100 !== 'undefined') {
+    const e = TOUR100.slice().sort((a, b) => D(LOC, a) - D(LOC, b))[0];
+    const inS = posts.filter(q => !isDead(q) && _t100PostOk(e, e, q));
+    const x = posts.find(q => q.id === 'dt_' + e.id + '_x');
+    ok('가장 가까운 명소(' + e.n + ')에 글이 4개 이상 모임(이름 붙은 글 + 600m 안 이름 없는 글)', inS.length >= 4, inS.length + '개');
+    ok('명소 반경 안이어도 다른 장소 이름이 붙은 글은 그 명소 글에 안 섞임', x && D(e, x) <= e.r && !_t100PostOk(e, e, x), x ? x.place : '(없음)');
+  }
+
+  // ── 8. 축제(실제 자료를 못 받았을 때의 견본 축제) ──
+  if (!(_evtSrc && _evtSrc.length)) {
+    const W = _EVENTS_DEMO.map(e => [e.id, e.title, _festWhen(e)]);
+    const has = re => W.some(x => re.test(x[2]));
+    ok('견본 축제 상태: 하는 중(종료 D-n) · 오늘 마지막 날 · 곧 시작(D-3) · 3주 뒤(D-21)', has(/진행 중 · 종료 D-\d/) && has(/오늘 마지막 날/) && has(/^D-3 /) && has(/^D-21 /), W.map(x => x[1] + '=' + x[2]).join(' | '));
+    const nf = _EVENTS_DEMO.find(e => e.id === 'evn');
+    ok("'내 주변 축제'가 처음 반경(1km) 안에 있음", nf && D(LOC, nf) <= 1000, nf ? Math.round(D(LOC, nf)) + 'm' : '(없음)');
+    const mo = new Date().getMonth() + 1, winter = mo === 12 || mo <= 2;
+    ok('견본 축제 이름이 철에 맞음', !winter || !_EVENTS_DEMO.some(e => /장미|벚꽃|봄꽃|물놀이|여름/.test(e.title)), _EVENTS_DEMO.map(e => e.title).join(', '));
+    const fp = posts.filter(p => p._festDemo);
+    ok('하는 중인 축제엔 지금 분위기 모먼트, 시작 전 축제엔 실황 모먼트 없음', _EVENTS_DEMO.every(e => { const ps = fp.filter(p => p._festEvId === e.id), live = e.ongoing || e.dday <= 0; return ps.length === 5 && (live ? ps.some(p => p.kind === 'moment') : ps.every(p => p.kind !== 'moment')); }));
+  } else ok('(실제 축제 자료를 받은 상태 — 견본 축제 검사는 건너뜀)', true, _evtSrc.length + '개');
+
+  // ── 9. 팔로우(숫자 = 목록) ──
+  const all = _DKEYS.concat([me]);
+  ok('팔로워·팔로잉이 서로 맞음(A가 B를 팔로우 ⇔ B의 팔로워에 A)', all.every(a => followingOf(a).every(b => followersOf(b).includes(a))) && all.every(b => followersOf(b).every(a => followingOf(a).includes(b))));
+  ok('프로필 숫자 = 목록 길이', all.every(u => { const s = fakeFollowStats(u); return s.followers === followersOf(u).length && s.following === followingOf(u).length; }), 'me ' + followersOf(me).length + '/' + followingOf(me).length);
+  const fn = S.notifs().filter(n => n._demo && n.type === 'follow').map(n => n.fromId).sort().join(), ff = followersOf(me).slice().sort().join();
+  ok("'나를 팔로우했어요' 알림 = 내 팔로워 목록", fn === ff, fn + ' vs ' + ff);
+  const hs = _DKEYS.map(k => _handleOf(k));
+  ok('견본 사람 아이디(@…)가 번호(d1…)가 아니고 서로 다름', new Set(hs).size === hs.length && hs.every(h => !/^d\d+$/.test(h)), hs.join(' '));
+
+  // ── 10. 알림·저장·댓글·시각 ──
+  bad = S.notifs().filter(n => n._demo && ((n.pid && !posts.some(p => p.id === n.pid)) || !DEMO_PEOPLE[n.fromId]));
+  ok('알림이 가리키는 글·사람이 모두 있음', !bad.length, bad.map(n => n.id).slice(0, 5));
+  bad = savedPosts().filter(s => s._demo && !posts.some(p => p.id === s.pid && p.kind !== 'moment'));
+  ok('북마크한 견본 글이 모두 있고 핀임(모먼트엔 저장이 없음)', !bad.length && savedPosts().some(s => s._demo), bad.map(s => s.pid));
+  bad = demo.filter(p => { const t = (p.cmts || []).map(c => c.txt); return new Set(t).size !== t.length; });
+  ok('한 글에 같은 댓글이 두 번 없음', !bad.length, ids(bad));
+  ok('글쓴이가 답한 댓글이 있음', demo.some(p => (p.cmts || []).some(c => c.uid === p.uid)));
+  bad = demo.filter(p => p.ts > now + 60000 || (p.cmts || []).some(c => c.ts > now + 60000 || c.ts < p.ts - 60000));
+  ok('글·댓글 시각이 앞뒤가 맞음(앞날 없음, 댓글은 글 뒤)', !bad.length, ids(bad));
+  bad = demo.filter(p => p._needCard || p._needAddr);
+  ok('글 카드·주소 채우기가 끝남', !bad.length, ids(bad));
+  return R;
+})()
