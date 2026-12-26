@@ -331,6 +331,7 @@ function closeUserProf(){
   const c=_PV.other;
   document.getElementById('userProf').classList.remove('open');
   document.body.classList.remove('uprof-open','uprof-down');
+  try{ _profOverChat(false); }catch(e){}   // 채팅 위에 띄웠던 순서를 되돌린다
   _pvSpyOff(c); c.feedOn=false;
   _curUserProf=null; c.active=null;
   uprofMapMarkers.forEach(m=>{ try{ m.ov.setMap(null); }catch(e){} }); uprofMapMarkers=[];
@@ -407,9 +408,11 @@ function _mapOptEditing(w){ return _mapOptEditingW()===w; }
 function _rangeEdit(w,on){
   try{
     if(w==='home' && homeMapObj){
-      if(on && _homeScope==='near' && !_homeSub && RADIUS<99999 && (FEED_LOC||LOC)){ const c=FEED_LOC||LOC; homeMapObj.setLevel(_rangeLevel(RADIUS)); homeMapObj.setCenter(kll(c.lat,c.lng)); }
+      // 창이 열리면 범위 원이 다 보이게(◎를 누르기 전 처음 화면에서도 — 12-27 밤 점검: 예전엔 ◎나 범위를 한 번 누른 뒤에만 원이 보였다)
+      if(on && !_homeSub && RADIUS<99999 && (FEED_LOC||LOC)){ const c=FEED_LOC||LOC; homeMapObj.setLevel(_rangeLevel(RADIUS)); homeMapObj.setCenter(kll(c.lat,c.lng)); }
       refreshHomeMapPins(true);
-      if(!on && _homeActive){ _homeActiveKey=null; const a=_homeActive; _homeActive=null; _setHomeActive(a,true); }
+      if(!on && typeof _meHold!=='undefined' && _meHold && LOC && !_homeSub){ homeMapObj.setLevel(_focusLevel()); homeMapObj.setCenter(kll(LOC.lat,LOC.lng)); }   // ◎로 내 위치를 보던 중이면 내 위치로
+      else if(!on && _homeActive){ _homeActiveKey=null; const a=_homeActive; _homeActive=null; _setHomeActive(a,true); }
     } else if(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && srchMapObj){
       const rg=_srchRegion;
       if(on && !_srchSubG){ srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchDrawRegionCircle(rg); }

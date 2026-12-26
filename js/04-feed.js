@@ -586,9 +586,19 @@ function mkCard(p, opts){
   const sub=el.querySelector('.pc-sub');
   if(p.place && _isAddrName(p.place)){ const dg=_dongFromAddr(p.place); if(dg) p={...p, _locLabel:dg}; }
   const showLoc=(nm,isPlace)=>{ if(!nm||!sub) return; const s=document.createElement('span'); s.className='pc-loc'; s.textContent=nm;
-    // 같은 위치에 다른 글이 있으면 '· 글 n ›'을 붙이고, 누르면 그 위치의 장소 페이지(지도 + 같은 위치 글)로. 없으면 그냥 이름만.
-    const n=_validLatLng(p.lat,p.lng)?_otherPostsHere(p):0;
-    if(n>0){ s.textContent=`${nm} · 글 ${n}`; s.classList.add('tap'); s.onclick=(e)=>{ e.stopPropagation(); openPlacePage({name:isPlace?p.place:nm+' 근처', lat:p.lat, lng:p.lng, r:SPOT_BUB_M, spot:true}); }; }   // 글 n = 10m 안 글(지도 말풍선과 같게, 12-24)
+    // 위치 글자를 누르면 늘 그 자리 화면(지도 + 그곳 글 + 정보·길찾기)으로(12-27 밤 점검 — 예전엔 같은 자리에 다른 글이 있을 때만 됐고,
+    //  없으면 누름이 이름 줄로 넘어가 글쓴이 프로필이 열렸다: '여기가 어디지' 하고 눌렀는데 사람 화면이 뜨던 것).
+    //  같은 자리(10m)에 다른 글이 있으면 '· 글 n'을 붙이고 그 10m 안 글 화면(지도 말풍선과 같게, 12-24), 없으면 이름 있는 곳 = 그 장소 화면 · 이름 없는 곳 = 그 자리 화면.
+    if(_validLatLng(p.lat,p.lng)){
+      const n=_otherPostsHere(p), spot={name:isPlace?p.place:nm+' 근처', lat:p.lat, lng:p.lng, r:SPOT_BUB_M, spot:true};
+      const d=n>0?spot:(isPlace?{name:p.place, lat:p.lat, lng:p.lng, placeId:p.placeId||null}:spot);
+      if(n>0) s.textContent=`${nm} · 글 ${n}`;
+      s.classList.add('tap'); s.setAttribute('role','button');
+      s.onclick=(e)=>{ e.stopPropagation();
+        const c=(typeof _placeOpen!=='undefined'&&_placeOpen)?_placeCur:null;   // 이미 그 장소 화면에서 연 글이면 창만 닫는다(같은 화면을 또 쌓지 않게)
+        if(c && (c.name||'')===(d.name||'') && !!c.spot===!!d.spot && dist(c.lat,c.lng,d.lat,d.lng)<=30){ const mo=document.getElementById('mo-detail'); if(mo&&mo.classList.contains('on')) history.back(); return; }
+        openPlacePage(d); };
+    }
     sub.insertBefore(s, sub.firstChild); };
   // 카드에는 위치를 쓰지 않는다(2026-12-15): 위치는 지도의 말풍선이 보여준다(지도 = 어디).
   //   지도가 없는 곳(글 상세)에서만 위치 줄을 보여준다.

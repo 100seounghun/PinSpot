@@ -209,10 +209,17 @@ function resetToMyLoc(){
   btn.textContent='현재 위치로 설정';
 }
 
+// 위치를 '골라서' 창을 닫을 때는 그 창이 쌓아 둔 뒤로가기 기록도 같이 걷는다
+//  (12-27 밤 점검 — 창만 닫고 기록을 남겨서, 위치를 고른 뒤 글쓰기에서 뒤로가기가 한 번 아무 일도 안 했다)
+function _lpDone(){
+  const mo=document.getElementById('mo-locpick'), top=_backStack[_backStack.length-1];
+  if(mo && mo.classList.contains('on') && top && top.type==='modal' && top.id==='locpick') history.back();   // 뒤로가기 처리가 closeLocPick을 부른다
+  else closeLocPick();
+}
 function confirmLocPick(){
   postLoc=lpSelected; // null = use current LOC (set by resetToMyLoc)
   document.getElementById('lpConfirm').textContent='이 위치로 설정';
-  closeLocPick();
+  _lpDone();
   updateLocTxt();
   toast(postLoc?(postLoc.name?`'${postLoc.name}'${_josaP(postLoc.name,'으로/로')} 설정됐어요`:'위치가 선택됐어요'):'현재 위치로 설정됐어요');
 }
@@ -502,7 +509,7 @@ function _shareVia(k){
       if(/Android|iPhone|iPad/i.test(navigator.userAgent)) setTimeout(()=>{ try{ location.href='instagram://app'; }catch(e){} },350);
       return;
     }
-    _copyToClipboard(c.url,'링크를 복사했어요 🔗');
+    _copyToClipboard(c.url,'링크를 복사했어요');
   },80);
 }
 
@@ -520,7 +527,7 @@ function toggleFavEvent(ev0){
   const sid=_evtShareId(_curEvt);
   const favs=_favEvents(); const i=favs.indexOf(sid);
   let log=(S.g('favLog',[])||[]).filter(f=>f.sid!==sid);   // 내 활동 기록
-  if(i===-1){ favs.push(sid); log.push({sid,title:_curEvt.title,place:_curEvt.place,ts:Date.now()}); toast('관심 축제로 저장했어요 ❤️'); }
+  if(i===-1){ favs.push(sid); log.push({sid,title:_curEvt.title,place:_curEvt.place,ts:Date.now()}); toast('관심 축제로 저장했어요'); }
   else { favs.splice(i,1); toast('관심 축제에서 해제했어요'); }
   S.s('favEvents',favs); S.s('favLog',log);
   renderEvtActions(_curEvt);       // 상세 하트 상태 갱신

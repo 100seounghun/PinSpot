@@ -713,7 +713,7 @@ function tabTap(tab){
   if(tab==='search'){
     const sc=document.getElementById('s-search'), deep=!!(_srchRegion||sc.classList.contains('has-place')), onRoot=CURTAB==='search' && !deep && !_placeOpen;
     if(onRoot){ _hideSrchAc(); return; }   // 이미 검색 첫 화면이면 그대로(키보드 안 띄움, 12-22 사용자)
-    _tabFresh(()=>{ _srchPlaceHist=false; clearSearch(true); goTab('search'); sc.scrollTop=0; });
+    _tabFresh(()=>{ _srchPlaceHist=false; _srchBackList=null; clearSearch(true); goTab('search'); sc.scrollTop=0; });
     return;
   }
   if(tab==='messages'){ _tabFresh(()=>goTab('messages')); return; }   // 채팅 중이면 닫히고 목록

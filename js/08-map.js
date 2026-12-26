@@ -154,7 +154,8 @@ function kov(lat,lng,html,mapRef,xA,yA,z){
 }
 // 지도 위 파란 내 위치 점들 — 위치가 더 정확해지면 다시 그리지 않고 자리만 옮긴다(_locRefine)
 const _MY_DOTS=[];
-function _myDotsMove(){ if(!LOC) return; const ll=kll(LOC.lat,LOC.lng); _MY_DOTS.forEach(o=>{ try{ o.setPosition(ll); }catch(e){} }); }
+function _myDotsMove(){ if(!LOC) return; const ll=kll(LOC.lat,LOC.lng); _MY_DOTS.forEach(o=>{ try{ o.setPosition(ll); }catch(e){} });
+  try{ if(typeof _meHold!=='undefined' && _meHold && CURTAB==='home' && homeMapObj) homeMapObj.panTo(ll); }catch(e){} }   // ◎로 내 위치를 보고 있는 동안엔 다듬어진 자리로 지도도 같이
 // ══ 장소 지도는 한 장(12-16) — 홈·검색·장소 화면이 같은 카카오 지도 하나를 같이 쓴다 ══
 //  · 화면마다 '손잡이'(homeMapObj·srchMapObj·placeMapObj)를 갖고, 지금 보이는 화면의 손잡이만 실제 지도를 움직인다.
 //  · 안 보이는 화면이 지도를 움직이거나 핀을 그리면: 자리(가운데·확대)는 적어만 두고, 핀은 등록만 해 둔다 → 그 화면이 다시 보일 때 그대로 나타난다.
@@ -711,7 +712,7 @@ function refreshHomeMapPins(force){
   if(homeMapCircle){ homeMapCircle.setMap(null); homeMapCircle=null; }
   _drawMyLoc(homeMapObj, homeMapMarkers);
   // 내 주변 보기: 반경(100m/1km/10km)을 핫플레이스 범위처럼 원으로(12-21 사용자 결정). 핫플 묶음을 보고 있으면 그 범위 원이 대신 그려진다.
-  if(_homeScope==='near' && !_homeSub && !(a&&a.type==='hot') && RADIUS<99999 && _mapOptEditing('home')){   // 12-22: 범위를 고르는 동안에만
+  if(!_homeSub && RADIUS<99999 && _mapOptEditing('home')){   // 12-22: 범위를 고르는 동안에만(12-27: ◎를 누르기 전에도, 핫플 묶음을 보던 중에도 내 범위 원)
     const c=FEED_LOC||LOC;
     if(c){ homeMapCircle=new kakao.maps.Circle({ center:kll(c.lat,c.lng), radius:RADIUS,
       strokeWeight:1.5, strokeColor:RANGE_COL, strokeOpacity:.75, strokeStyle:'solid', fillColor:RANGE_COL, fillOpacity:.10 }); homeMapCircle.setMap(homeMapObj); }
@@ -731,8 +732,8 @@ function refreshHomeMapPins(force){
   } else if(a.type==='hot'){
     // 핫플레이스 = 범위(흐린 원) + 그 안의 게시물 핀 전부(캡 40). 지금 보는 카드가 있으면 그것만 또렷.
     const g=a.g, r=g.radius||HOT_RANGE_M;
-    homeMapCircle=new kakao.maps.Circle({ center:kll(g.lat,g.lng), radius:r,
-      strokeWeight:1.5, strokeColor:RANGE_COL, strokeOpacity:.75, strokeStyle:'solid', fillColor:RANGE_COL, fillOpacity:.10 }); homeMapCircle.setMap(homeMapObj);
+    if(!homeMapCircle){ homeMapCircle=new kakao.maps.Circle({ center:kll(g.lat,g.lng), radius:r,   // 범위를 고르는 중이면 내 범위 원이 이미 그려져 있다 — 원은 하나만
+      strokeWeight:1.5, strokeColor:RANGE_COL, strokeOpacity:.75, strokeStyle:'solid', fillColor:RANGE_COL, fillOpacity:.10 }); homeMapCircle.setMap(homeMapObj); }
     const focusId=a.p?a.p.id:null;
     (g.posts||[]).slice(0,40).forEach(p=>{
       if(!_validLatLng(p.lat,p.lng)) return;
@@ -1066,8 +1067,9 @@ function _pulseHomeMapAt(lat,lng){
 function centerHomeMap(){
   if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요.'); return; }
   if(typeof _locRefine==='function') _locRefine();      // ◎ = 위치도 다시 다듬기
+  _meHold=true;                                          // 지도는 내 위치에 머문다(글 쪽을 만질 때까지)
   if(_homeSub){ _homeSub=null; history.back(); }       // 더보기 모드였으면 빠져나오고
-  if(_homeScope!=='near'){ setTimeout(()=>setHomeScope('near'),_homeSub?60:0); return; }
+  if(_homeScope!=='near'){ setTimeout(()=>{ _meHold=true; setHomeScope('near'); },_homeSub?60:0); return; }
   // 이미 내 주변: 기준 해제 + 내 위치로 재이동(스케일 선호 유지)
   if(typeof _clearHomeSearchMarker==='function') _clearHomeSearchMarker();
   _feedFocus=null;
@@ -1075,7 +1077,7 @@ function centerHomeMap(){
   const home=document.getElementById('s-home'); if(home) home.scrollTop=0;
   _homeActiveKey=null; _homeActive=null;
   renderFeed();
-  if(homeMapObj) homeMapObj.panTo(kll(LOC.lat,LOC.lng));
+  if(homeMapObj){ if(homeMapObj.getLevel()!==_focusLevel()) homeMapObj.setLevel(_focusLevel()); homeMapObj.panTo(kll(LOC.lat,LOC.lng)); }
 }
 
 // ── 체크인 ──
@@ -1204,6 +1206,7 @@ function _ckLoadNearby(){
   const take=(data,st)=>{
     if(seq!==_ckLoadSeq) return;                                           // 더 새 위치로 다시 찾는 중
     if(st===kakao.maps.services.Status.OK && data) data.forEach(p=>{ if(seen[p.id]) return; seen[p.id]=1;
+      if(_CK_SKIP.test(p.category_name||'') || _CK_SKIP_NM.test((p.place_name||'').trim())) return;   // 우체통·화장실 같은 시설물은 근처 목록에서 뺀다(이름으로 찾으면 나온다)
       p._d=dist(g.lat,g.lng,Number(p.y),Number(p.x)); if(p._d<=g.r) all.push(p); });
     _checkinNearby=all.slice().sort((a,b)=>a._d-b._d).slice(0,10);
     if(typing()) return;
@@ -1213,6 +1216,9 @@ function _ckLoadNearby(){
   jobs.forEach(j=>j((d,st)=>{ left--; take(d,st); }));
 }
 let _ckNearTake=null;
+// 근처 목록(10곳뿐)에 끼면 자리만 차지하는 길가 시설물(12-27 밤 점검 — 동·길 이름으로도 찾게 하면서 '우체통'이 목록에 올라왔다)
+const _CK_SKIP=/우체통|공중전화|현금인출기|ATM|무인민원|무인택배|택배함|자전거보관|공기주입|충전소|흡연|화장실|주차장|정류장|수거함|제설함|소화전/;   // 카카오 분류 이름에 대해
+const _CK_SKIP_NM=/^(우체통|공중전화|공중화장실|화장실|흡연구역|흡연부스|버스정류장)$/;                                                           // 장소 이름이 딱 이것일 때
 // 맨 아래 버튼 = 지금 자리 주소(12-27 사용자 — '이름 없이' 대신 주소를 보여 주고 그 주소로 체크인)
 function _ckShortAddr(s){ return String(s||'').trim(); }   // 시·도까지 그대로('인천 부평구 마장로 334', 12-27 사용자)
 function _ckLoadAddr(){
@@ -1401,7 +1407,7 @@ function setHomeScope(s){
     // 내 주변: 검색/탐색 기준 해제 → 내 GPS 기준. 지도는 먼저 내 위치로(그 다음 피드 첫 카드로 따라감)
     if(typeof _clearHomeSearchMarker==='function') _clearHomeSearchMarker();
     _feedFocus=null; FEED_LOC=null;
-    if(homeMapObj && LOC){ homeMapObj.setLevel(_mapScalePref); homeMapObj.setCenter(kll(LOC.lat,LOC.lng)); }
+    if(homeMapObj && LOC){ homeMapObj.setLevel(_focusLevel()); homeMapObj.setCenter(kll(LOC.lat,LOC.lng)); }   // 글을 따라갈 때와 같은 넓이(동네가 보일 만큼)
   }
   _renderHomeModeLabel();
   renderFeed();
@@ -1711,7 +1717,7 @@ function writeAtActivePlace(){
   const p=_activePlace; if(!p) return;
   const ll=_placeLatLng(p), ctx=_activePlaceCtx, nm=p.place_name||null;
   closePlaceInfo();
-  if(ctx==='lp' && typeof closeLocPick==='function') closeLocPick();
+  if(ctx==='lp' && typeof _lpDone==='function') _lpDone();
   goTab('post'); postScope='spot';
   postLoc={lat:ll.lat, lng:ll.lng, name:nm, placeId:p.id||null};   // 검색으로 고른 장소 → place_id 저장
   updateLocTxt();
@@ -1994,8 +2000,16 @@ function _gripRelayout(k){
 //  아래 글(청라)로 지도가 넘어갔다 — 지도가 커지며 보던 글이 지도 밑으로 들어가 '지금 보는 글'이 바뀌었던 것).
 //  다음에 지도 밖(글 쪽)을 손으로 만지면 다시 보는 글을 따라간다.
 let _gripHold=null;
-document.addEventListener('touchstart',e=>{ if(_gripHold && !(e.target.closest&&e.target.closest('.map-grip,[id$="MapWrap"],.home-map-wrap'))) _gripHold=null; },{capture:true,passive:true});
-document.addEventListener('wheel',e=>{ if(_gripHold && !(e.target.closest&&e.target.closest('[id$="MapWrap"],.home-map-wrap'))) _gripHold=null; },{capture:true,passive:true});
+// ◎(내 위치로)를 누른 뒤엔 홈 지도가 내 위치에 머문다(12-27 밤 점검 — 처음 누르면 지도가 내 위치가 아니라 내 주변 첫 글 자리로 가서
+//  내 파란 점이 화면에 없었고, 한 번 더 눌러야 내 위치였다). 지도 밖(글 쪽)을 손으로 만지면 그때부터 다시 보는 글을 따라간다(손잡이와 같은 방식).
+let _meHold=false;
+function _meHoldOff(){ if(!_meHold) return; _meHold=false; try{ _homeActiveKey=null; }catch(_){ } }   // 다음에 글을 밀면 보던 글 자리로 다시 맞춘다
+document.addEventListener('touchstart',e=>{ const t=e.target, c=s=>!!(t.closest&&t.closest(s));
+  if(_gripHold && !c('.map-grip,[id$="MapWrap"],.home-map-wrap')) _gripHold=null;
+  if(_meHold && !c('[id$="MapWrap"],.home-map-wrap,#mapOptPanel,.ui-ask')) _meHoldOff(); },{capture:true,passive:true});
+document.addEventListener('wheel',e=>{ const t=e.target, c=s=>!!(t.closest&&t.closest(s));
+  if(_gripHold && !c('[id$="MapWrap"],.home-map-wrap')) _gripHold=null;
+  if(_meHold && !c('[id$="MapWrap"],.home-map-wrap,#mapOptPanel')) _meHoldOff(); },{capture:true,passive:true});
 function _gripInit(k){
   k=(typeof k==='string'&&_GRIPS[k])?k:'home';
   const G=_GRIPS[k], wrap=document.getElementById(G.wrap); if(!wrap || wrap.querySelector('.map-grip')) return;

@@ -37,9 +37,11 @@ function openAvatarViewer(el){
   if(img && img.getAttribute('src')){ openImgViewer(img.getAttribute('src')); return; }
   const av=document.getElementById('ivAvatar');
   const colCls=Array.from(el.classList).find(c=>/^c\d$/.test(c))||'c0';
-  av.className=colCls;                 // 배경색(c0~c7)만 적용
-  av.textContent=el.textContent||'?';  // 이모지 또는 이니셜
+  av.className=colCls;
+  av.textContent=el.textContent||'?';  // 이름 첫 글자
   av.style.display='flex';
+  // 크게 볼 때도 작은 프로필 사진과 같은 모양(옅은 회색 바탕 + 검은 글자 — 12-27 밤 점검: 누르면 쨍한 보라 바탕으로 떠서 다른 사진처럼 보였다)
+  av.style.background='#ECECEF'; av.style.color='#3A3A42'; av.style.fontWeight='700';
   const im=document.getElementById('ivImg'); im.style.display='none'; im.removeAttribute('src');
   document.getElementById('imgViewer').classList.add('on');
   _pushHistory({type:'imgViewer'});

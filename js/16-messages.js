@@ -18,17 +18,29 @@ const DMS={
   save:(id,d)=>{ const a=DMS.all(); a[id]=d; DMS.set(a); }
 };
 
+// 메시지 목록 = 대화를 나눈 사람 전부(최근 대화가 위) + 아직 대화가 없는 추천 상대.
+//  (12-27 밤 점검 — 예전엔 정해 둔 다섯 사람만 그려서, 다른 사람 프로필에서 [메시지]로 보낸 대화가 목록에 안 나왔다)
+function _dmPeople(){
+  const all=DMS.all(), seen=new Set(), out=[];
+  const who=id=>{ const c=DEMO_CONTACTS.find(x=>x.id===id); if(c) return c;
+    const p=S.posts().find(x=>x.uid===id); if(p) return {id, name:p.uname, col:p.col};
+    const d=all[id]||{}; return {id, name:d.name||'알 수 없는 사용자', col:d.col||'c0'}; };
+  Object.keys(all).filter(id=>(all[id].msgs||[]).length).sort((a,b)=>{ const la=all[a].msgs, lb=all[b].msgs; return (lb[lb.length-1].ts||0)-(la[la.length-1].ts||0); })
+    .forEach(id=>{ seen.add(id); out.push(who(id)); });
+  DEMO_CONTACTS.forEach(c=>{ if(!seen.has(c.id)) out.push(c); });
+  return out;
+}
 function renderMessages(){
   const wrap=document.getElementById('dmListWrap');
   const all=DMS.all();
-  wrap.innerHTML=DEMO_CONTACTS.map(c=>{
+  wrap.innerHTML=_dmPeople().map(c=>{
     const dm=all[c.id]||{msgs:[],unread:0};
     const last=(dm.msgs||[])[dm.msgs?dm.msgs.length-1:-1];
-    return `<div class="dm-item" onclick="openDM('${c.id}','${c.name}','${c.col}')">
+    return `<div class="dm-item" onclick="openDM('${c.id}','${esc(c.name).replace(/'/g,'')}','${c.col}')">
       ${avHtml(c.id,c.name,c.col,'m')}
       <div class="dm-meta">
         <div class="dm-name">${esc(c.name)}</div>
-        <div class="dm-preview">${last?esc(last.txt.slice(0,40)):'대화를 시작해 보세요'}</div>
+        <div class="dm-preview">${last?esc((last.uid===ME.id?'나: ':'')+last.txt.slice(0,40)):'대화를 시작해 보세요'}</div>
       </div>
       ${last?`<div class="dm-time">${fmtTime(last.ts)}</div>`:''}
       ${(dm.unread||0)>0?'<div class="dm-unread"></div>':''}
@@ -59,20 +71,24 @@ function openDM(id,name,col){
 function closeDM(){
   document.getElementById('chatView').classList.remove('open');
   dmPartner=null;
+  try{ _chatOverProf(false); }catch(e){}
   renderMessages();
 }
 
-// 채팅 헤더의 상대방 이름/아바타 탭 → 그 사람 프로필로 이동.
-// 채팅 상대는 데모 컨택트라 게시물이 없을 수 있으므로 이름·색상을 fallback 으로 넘겨
-// openUserProf 가 "게시물 없음" 이유로 튕겨나지 않게 한다.
-// userProf 는 chatView 위에 슬라이드-인으로 겹쳐 열리고,
-// 뒤로가기(‹)로 닫으면 원래 채팅창이 그대로 남아 있다.
+// 채팅 머리의 상대 이름·사진을 누르면 그 사람 프로필.
+//  · 그 사람 프로필에서 [메시지]로 온 채팅이면: 채팅만 닫아 밑에 있던 프로필이 다시 보이게.
+//  · 메시지 목록에서 연 채팅이면: 채팅 위에 프로필을 띄운다 → 뒤로 = 보던 채팅 그대로
+//    (12-27 밤 점검 — 예전엔 채팅을 닫고 프로필을 열어서, 프로필에서 뒤로 가면 채팅이 아니라 메시지 목록이었다).
+//  채팅 상대는 글이 없을 수 있어 이름·색을 같이 넘긴다(openUserProf가 '게시물 없음'으로 튕기지 않게).
 function openChatPartnerProf(){
   if(!dmPartner) return;
-  // 채팅창(z:830)이 프로필(z:820)보다 위라 그냥 열면 뒤에 가려진다.
-  // 채팅을 먼저 닫고(뒤로가기) → popstate에서 프로필을 연다.
-  _pendingProf={uid:dmPartner.id, uname:dmPartner.name, col:dmPartner.col};
-  history.back();
+  const up=document.getElementById('userProf');
+  if(up && up.classList.contains('open')){
+    if(_curUserProf && _curUserProf.uid===dmPartner.id){ history.back(); return; }
+    _pendingProf={uid:dmPartner.id, uname:dmPartner.name, col:dmPartner.col}; history.back(); return;   // 다른 사람 프로필이 밑에 있으면 예전처럼
+  }
+  try{ _profOverChat(true); }catch(e){}
+  openUserProf(dmPartner.id,{uname:dmPartner.name,col:dmPartner.col});
 }
 
 function renderChat(){
@@ -94,9 +110,8 @@ function renderChat(){
   setTimeout(()=>{ wrap.scrollTop=wrap.scrollHeight; },50);
 }
 
-const _DM_REPLIES=['네, 맞아요! 😊','오 그렇군요!','저도 그랬어요 ㅎㅎ','정말요? 대박!',
-  '좋아요 👍','언제 한번 거기 가봐야겠어요!','진짜요? 재밌겠다!','맞아요, 완전 공감해요 ㅎㅎ',
-  '다음에 같이 가요!','오늘 날씨도 좋은데 ㅎ','헐 진짜요??','너무 부러워요 😊'];
+// 견본 답장 — 무슨 말을 보내도 어색하지 않은 말만(12-27 밤 점검: '몇 시까지 해요?'에 '네, 맞아요!'가 돌아왔다). 서버가 생기면 없앤다.
+const _DM_REPLIES=['메시지 고마워요! 조금 이따 답장할게요','앗 지금 밖이라 이따 자세히 답할게요','확인했어요, 조금만 기다려 주세요','오 반가워요! 이따 답장 드릴게요'];
 
 function sendDM(){
   const inp=document.getElementById('chatInp');
@@ -105,6 +120,7 @@ function sendDM(){
   const dm=DMS.get(dmPartner.id);
   if(!dm.msgs) dm.msgs=[];
   dm.msgs.push({uid:ME.id,txt,ts:Date.now()});
+  dm.name=dmPartner.name; dm.col=dmPartner.col;   // 목록에 그릴 이름·색
   DMS.save(dmPartner.id,dm);
   inp.value='';
   renderChat();

@@ -68,11 +68,25 @@ function toggleFollow(){
   if(_newsInited && typeof renderNewsFeed==='function'){ renderNewsFeed(); if(newsMapReady) refreshNewsMapPins(); }
 }
 
+// 프로필의 [메시지] = 그 프로필 위에 채팅을 연다 → 뒤로 = 보던 프로필 그대로
+//  (12-27 밤 점검 — 예전엔 프로필을 닫고 메시지 탭으로 옮겨 가서, 채팅에서 뒤로 가면 메시지 목록 → 홈이었다. 보던 프로필이 사라짐)
 function openDMFromProf(){
   if(!_curUserProf) return;
-  // 프로필을 닫고(뒤로가기) 메시지 탭 위에 채팅을 연다 → 채팅에서 뒤로가기 시 채팅 목록으로 이동
-  _pendingDM={uid:_curUserProf.uid, name:_curUserProf.uname, col:_curUserProf.col};
-  history.back();
+  const u={uid:_curUserProf.uid, name:_curUserProf.uname, col:_curUserProf.col};
+  const chat=document.getElementById('chatView');
+  if(chat && chat.classList.contains('open')){
+    // 채팅 위에 뜬 프로필(채팅 머리의 이름을 눌러 온 곳)에서 누른 것: 같은 사람이면 프로필만 닫아 그 채팅이 다시 보이게
+    if(dmPartner && dmPartner.id===u.uid){ history.back(); return; }
+    _pendingDM=u; history.back(); return;   // 다른 사람이면 예전처럼: 쌓인 것을 다 닫고 메시지 탭에서 새 채팅
+  }
+  _chatOverProf(true);
+  openDM(u.uid,u.name,u.col);
+}
+// 채팅과 다른 사람 프로필은 나중에 연 것이 위에 온다(둘은 화면 위에 따로 뜨는 판이라 순서를 직접 정해 준다)
+function _chatOverProf(on){ const c=document.getElementById('chatView'); if(c) c.style.zIndex=on?'840':''; }
+function _profOverChat(on){
+  const u=document.getElementById('userProf'), t=document.getElementById('tbar');
+  if(u) u.style.zIndex=on?'850':''; if(t) t.style.zIndex=on?'860':'';
 }
 
 async function delPost(id){

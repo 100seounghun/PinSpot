@@ -493,7 +493,7 @@ function _mkHotSection(g, type){
   const pCov = covPs;
   if(pCov.length){
     _festHeroCss();
-    const bar=`<div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'인기 명소')}</b><span class="hf-info"><span class="hf-row"><b>게시물</b>${fmtCount(g.count||posts.length)}개</span></span></span></div>`;
+    const bar=`<div class="hfh-bar"><span class="hf-wrap"><b class="hf-title">${esc(g.name||'인기 명소')}</b><span class="hf-info"><span class="hf-row"><b>게시물</b>${fmtCount(_popAllPosts(g).length||g.count||posts.length)}개</span></span></span></div>`;   // 들어간 화면과 같은 수(_popAllPosts)
     emptyRow=`<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)">`
       +pCov.map((p,k)=>`<div class="hfh-sl${k?' x':''}" onclick="openDetail('${p.id}')"><img src="${esc(_postImgs(p)[0])}" alt="" loading="lazy">${k?'':bar}</div>`).join('')
       +`</div></div>${_bunActs('popular',g)}`;
@@ -1109,6 +1109,14 @@ function popPinmark(btn,key){ const g=_hotPlaceCache[key]; if(!g) return; const 
 function popShare(key){ const g=_hotPlaceCache[key]; if(g) _sharePlace(g.name,g.lat,g.lng); }
 function popWrite(key){ const g=_hotPlaceCache[key]; if(!g) return;
   goTab('post'); setPostKind('pin'); postScope='spot'; postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:_hotPlaceId(g),fixed:true}; updateLocTxt(); _mkFixedStart(); }
+// 인기 명소의 글 = 묶음의 글 + 그 장소 화면에 보이는 글(이름 없이 그 자리에 올린 글 포함). 묶음 앞 칸의 '게시물 n개'와
+//  [게시물 더보기]로 들어간 화면의 수가 같아야 한다(12-27 밤 점검 — 묶음엔 6개, 들어가면 7개였다).
+function _popAllPosts(g){
+  const now=Date.now(), seen=new Set(), all=[];
+  let at=[]; try{ at=_postsAtPlace({name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g)}); }catch(e){}
+  (g.posts||[]).concat(at).forEach(p=>{ if(!seen.has(p.id) && !(p.kind==='moment'&&(now-p.ts)>DAY)){ seen.add(p.id); all.push(p); } });
+  return all;
+}
 function _renderSubModeFeed(wrap){
   const sub=_homeSub, g=sub.g;
   wrap.innerHTML='';
@@ -1121,8 +1129,7 @@ function _renderSubModeFeed(wrap){
   }
   const head=document.createElement('div');
   if(sub.type==='popular'){
-    { const seen=new Set(), all=[]; (g.posts||[]).concat(_postsAtPlace({name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g)})).forEach(p=>{ if(!seen.has(p.id)){ seen.add(p.id); all.push(p); } });   // 묶음의 글 + 그 장소의 글
-      posts=all.filter(p=>!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts); }
+    posts=_popAllPosts(g).sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);   // 묶음의 글 + 그 장소의 글
     head.innerHTML=_popHead(g, posts); wrap.appendChild(head);
     if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">${IC_EI_PIN}</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="popWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
     posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
@@ -1464,20 +1471,19 @@ function _mapPostBubble(mapRef, p, old){
 //  그보다 넓으면(10km·30km 등) 원 전체를 보는 지도는 너무 멀어서 핀이 바뀌어도 알아볼 수 없다 → 보는 글로 간다(12-21 사용자: '30km로 넓히니 글을 넘겨도 지도가 안 움직인다').
 const CIRCLE_HOLD_MAX_M=3000;
 function _circleHolds(R){ return (R||0)<=CIRCLE_HOLD_MAX_M; }
-function _homeNearCircleOn(){ return _homeScope==='near' && !_homeSub && RADIUS<99999 && !!(FEED_LOC||LOC); }
+function _homeNearCircleOn(){ return !_homeSub && RADIUS<99999 && !!(FEED_LOC||LOC); }   // ◎를 눌렀는지와 상관없이(12-27)
 function _homeFocusActive(a, instant){
   if(!homeMapObj || !a) return;
   const lat=a.p?a.p.lat:a.g.lat, lng=a.p?a.p.lng:a.g.lng;
   if(!_validLatLng(lat,lng)) return;
-  if(a.type==='hot'){
+  if(typeof _meHold!=='undefined' && _meHold && !_homeSub){   // ◎를 누른 뒤: 지도는 내 위치 그대로, 표시만 다시 그린다(글 쪽을 만지면 풀림)
+    refreshHomeMapPins(); if(_homeBubble){ try{ _homeBubble.setMap(null); }catch(e){} _homeBubble=null; } return; }
+  if(_mapOptEditing('home') && _homeNearCircleOn()){   // 범위를 고르는 중(창이 열림): 내 범위 원이 다 보이게 그대로(보던 것이 핫플 묶음이어도)
+    const c0=FEED_LOC||LOC; homeMapObj.setLevel(_rangeLevel(RADIUS)); homeMapObj.setCenter(kll(c0.lat,c0.lng));
+  } else if(a.type==='hot'){
     const lv=_rangeLevel(a.g.radius||HOT_RANGE_M);
     if(homeMapObj.getLevel()!==lv) homeMapObj.setLevel(lv);
     const c=kll(a.g.lat,a.g.lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
-  } else if(_mapOptEditing('home') && _homeNearCircleOn()){   // 범위를 고르는 중(창이 열림): 원이 다 보이게 그대로
-    // 내 주변 보기(반경 원이 있을 때): 지도는 원이 다 보이게 그대로 두고, 핀만 바뀐다(12-21 사용자: 원이 화면 가운데에 있어야 함).
-    //  원 밖 글(멀리 있는 ⭐·🎪 묶음 등)일 때만 아래처럼 그 글로 간다.
-    //  12-21 사용자('게시물에 따라 지도가 움직여야'): 원이 보이는 넓이는 그대로, 가운데는 보는 글로 옮긴다.
-    const c0=FEED_LOC||LOC; homeMapObj.setLevel(_rangeLevel(RADIUS)); homeMapObj.setCenter(kll(c0.lat,c0.lng));
   } else {
     if(homeMapObj.getLevel()!==_focusLevel()) homeMapObj.setLevel(_focusLevel());
     const c=kll(lat,lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);

@@ -89,8 +89,8 @@ window.addEventListener('error', function(ev){
 <!-- ═══════════ LOCATION PROMPT ═══════════ -->
 <div id="locPrompt">
   <div class="loc-logo" role="img" aria-label="PinSpot"><svg class="lp-pin" aria-hidden="true" viewBox="-16 -4 32 40"><defs><linearGradient id="locPinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C359E5"/><stop offset="1" stop-color="#8E2FC9"/></linearGradient></defs><path d="M0 31C-4.37 24-11.5 18-11.5 10A11.5 10 0 0 1 0 0A11.5 10 0 0 1 11.5 10C11.5 18 4.37 24 0 31Z" fill="url(#locPinG)" stroke="url(#locPinG)" stroke-width="3" stroke-linejoin="round"/><circle cx="-4.8" cy="10.5" r="1.8" fill="#fff"/><circle cx="0" cy="10.5" r="1.8" fill="#fff"/><circle cx="4.8" cy="10.5" r="1.8" fill="#fff"/></svg><svg class="lp-wm" aria-hidden="true" viewBox="-20 -787 3670 992"><g transform="scale(1 -1)"><g fill="#17171A"><path transform="translate(0.0 0)" d="M54 -185H187V52C237 7 289 -13 357 -13C517 -13 634 111 634 279C634 446 518 567 358 567C283 567 219 539 176 489V554H54ZM179 278C179 373 249 445 341 445C431 445 500 372 500 276C500 182 431 109 343 109C249 109 179 181 179 278Z"/><path transform="translate(665.0 0)" d="M54 0H187V554H54Z"/><path transform="translate(910.0 0)" d="M54 0H187V261C187 335 192 367 209 394C230 427 265 445 307 445C373 445 413 419 413 271V0H546V297C546 396 536 444 506 487C470 539 410 567 333 567C270 567 226 548 177 501V554H54Z"/><path transform="translate(1515.0 0)" d="M19 176C33 47 112 -13 222 -13C333 -13 420 70 420 176C420 258 382 302 266 338C175 367 172 369 172 398C172 425 194 445 223 445C251 445 269 430 275 401H405C400 505 317 567 223 567C120 567 39 493 39 398C39 317 83 271 193 234C282 204 287 195 287 163C287 132 261 109 227 109C188 109 166 129 153 176Z"/><path transform="translate(1960.0 0)" d="M54 -185H187V52C237 7 289 -13 357 -13C517 -13 634 111 634 279C634 446 518 567 358 567C283 567 219 539 176 489V554H54ZM179 278C179 373 249 445 341 445C431 445 500 372 500 276C500 182 431 109 343 109C249 109 179 181 179 278Z"/><path transform="translate(2625.0 0)" d="M30 277C30 117 162 -13 324 -13C485 -13 619 117 619 273C619 438 490 567 323 567C162 567 30 436 30 277ZM164 279C164 370 237 445 324 445C413 445 485 369 485 277C485 184 413 109 325 109C235 109 164 184 164 279Z"/><g transform="translate(3270.0 0)"><path d="M150 700V190Q150 60 300 60H340" fill="none" stroke="#17171A" stroke-width="133"/><path d="M10 434H320V554H10Z"/></g></g><circle cx="609.9" cy="703.2" r="63.8" fill="#8E2FC9"/><circle cx="785.5" cy="703.2" r="63.8" fill="#8E2FC9"/><circle cx="961.1" cy="703.2" r="63.8" fill="#8E2FC9"/></g></svg></div>
-  <h2>내 주변 이야기를<br>지금 바로 확인해보세요</h2>
-  <p>PinSpot은 현재 위치를 기반으로<br>반경 내 게시물을 실시간으로 보여줍니다.<br>위치 정보는 이 기기에만 저장됩니다.</p>
+  <h2>지금 내 주변에서<br>무슨 일이 있는지 보여 드려요</h2>
+  <p>내 위치 가까이에 올라온 글부터 보여 줘요.<br>위치 정보는 이 기기에만 저장돼요.</p>
   <button class="btn-pri" onclick="reqLoc()">위치 허용하고 시작하기</button>
   <button class="btn-sec" onclick="openManualLoc()">위치 직접 고르기</button>
   <button class="btn-sec" onclick="demoLoc()">데모 모드로 시작 (서울 강남)</button>
@@ -1095,9 +1095,9 @@ window.addEventListener('error', function(ev){
           </div>
         </div>
         <div class="field-label">이름</div>
-        <input type="text" class="field-inp" id="epName" placeholder="이름을 입력하세요" maxlength="20">
+        <input type="text" class="field-inp" id="epName" placeholder="이름을 적어 주세요" maxlength="20">
         <div class="field-label" style="margin-top:14px">소개</div>
-        <textarea class="field-inp" id="epBio" placeholder="자기소개를 입력하세요" maxlength="80" rows="3" style="resize:none;font-family:inherit;line-height:1.5"></textarea>
+        <textarea class="field-inp" id="epBio" placeholder="나를 소개하는 말을 적어 주세요" maxlength="80" rows="3" style="resize:none;font-family:inherit;line-height:1.5"></textarea>
         <button class="btn-pri" style="margin-top:16px" onclick="saveProf()">저장하기</button>
       </div>
     </div>

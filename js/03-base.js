@@ -430,11 +430,24 @@ function savedPlaces(){ return S.g('savedPlaces',[]); }
 function savedPosts(){ return S.g('savedPosts',[]); }
 // 장소 동일성 키: place_id가 있으면 place_id, 없으면 좌표(≈1m)+이름으로 판단.
 function _placeSaveKey(o){ return o.placeId ? ('id:'+o.placeId) : ('xy:'+(+o.lat).toFixed(5)+','+(+o.lng).toFixed(5)); }   // 이름은 표시용이라 키에서 뺌(동네명으로 바뀌어도 같은 장소)
-function isPlaceSaved(o){ if(!o) return false; const k=_placeSaveKey(o); return savedPlaces().some(s=>_placeSaveKey(s)===k); }
+// 저장한 곳과 같은 장소인지(12-27 밤 점검 — 예전엔 자리를 1m 단위로만 견줘서, 같은 곳인데 홈 묶음(글 자리의 평균)과
+//  장소 화면(카카오 자리)이 몇 m 달라 한쪽은 '핀마크함'·다른 쪽은 '안 함'으로 보이고 숫자도 달랐다):
+//  카카오 장소 번호가 같거나 · 자리가 거의 같거나(1.5m) · 이름이 같고 150m 안이거나 · 한쪽 이름을 모르면 12m 안.
+function _nmKey(n){ n=(n||'').replace(/\s+/g,'').toLowerCase(); return (n==='저장한장소'||n==='선택한장소')?'':n; }
+function _samePlaceSave(a,b){
+  if(!a||!b) return false;
+  if(a.placeId && b.placeId) return String(a.placeId)===String(b.placeId);
+  if(!_validLatLng(a.lat,a.lng) || !_validLatLng(b.lat,b.lng)) return false;
+  const d=dist(+a.lat,+a.lng,+b.lat,+b.lng); if(d<=1.5) return true;
+  const na=_nmKey(a.name), nb=_nmKey(b.name);
+  if(na && nb) return na===nb && d<=150;
+  return d<=12;
+}
+function isPlaceSaved(o){ if(!o) return false; return savedPlaces().some(s=>_samePlaceSave(s,o)); }
 // 장소 저장 토글. 저장되면 true, 해제되면 false 반환.
 function togglePlaceSave(o){
   if(!o || !_validLatLng(o.lat,o.lng)){ toast('위치 정보가 없어 저장할 수 없어요'); return false; }
-  const list=savedPlaces(), k=_placeSaveKey(o), i=list.findIndex(s=>_placeSaveKey(s)===k);
+  const list=savedPlaces(), i=list.findIndex(s=>_samePlaceSave(s,o));
   let saved;
   if(i>=0){ list.splice(i,1); saved=false; }
   else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, ts:Date.now()}); saved=true; }
@@ -545,7 +558,7 @@ function _renderBmkSheet(){
   const lists=savedLists();
   const inList=(lid)=>{
     if(_bmkKind==='post') return savedPosts().some(s=>s.pid===id && (s.list||'default')===lid);
-    const k=_placeSaveKey(_postPlaceObj(p)); return savedPlaces().some(s=>_placeSaveKey(s)===k && (s.list||'default')===lid);
+    const po=_postPlaceObj(p); return savedPlaces().some(s=>_samePlaceSave(s,po) && (s.list||'default')===lid);
   };
   const cnt=(lid)=> _bmkKind==='post' ? savedPosts().filter(s=>(s.list||'default')===lid).length : savedPlaces().filter(s=>(s.list||'default')===lid).length;
   document.getElementById('bmkLists').innerHTML=lists.map(l=>`
@@ -566,7 +579,7 @@ function bmkToggleIn(lid){
   } else {
     const o=_postPlaceObj(p);
     if(!_validLatLng(o.lat,o.lng)){ toast('위치 정보가 없어 장소로 저장할 수 없어요'); return; }
-    const list=savedPlaces(), k=_placeSaveKey(o), i=list.findIndex(s=>_placeSaveKey(s)===k && (s.list||'default')===lid);
+    const list=savedPlaces(), i=list.findIndex(s=>_samePlaceSave(s,o) && (s.list||'default')===lid);
     if(i>=0){ list.splice(i,1); toast(`'${_bmkListName(lid)}'에서 뺐어요`); }
     else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 장소를 저장했어요`); }
     S.s('savedPlaces',list);
