@@ -493,6 +493,7 @@ function _postBookmarkOn(p){
   if(p.kind==='moment') return isPlaceSaved(_postPlaceObj(p));   // (모먼트엔 저장 버튼이 없다 — 옛 길)
   return isPostSaved(p.id);
 }
+// 화면에 떠 있는 같은 게시물의 모든 북마크 버튼 상태를 갱신(피드·상세 등 여러 곳 동기화).
 function _refreshBookmarkBtns(id){
   const p=S.posts().find(x=>x.id===id); if(!p) return;
   const on=_postBookmarkOn(p);
