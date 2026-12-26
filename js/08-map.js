@@ -1441,7 +1441,8 @@ function homeExitSubMode(fromHistory){
     _renderHomeModeLabel();
     if(_prevSub && _prevSub.type==='region' && _prevSub.g.fromTab && _prevSub.g.fromTab!=='home'){ renderFeed(); goTab(_prevSub.g.fromTab,false); return; }   // 검색에서 왔으면 검색으로
     const fw=document.getElementById('feedWrap'), keep=_homeFeedKeep; _homeFeedKeep=null;
-    if(fw && keep && keep.firstChild){ fw.innerHTML=''; while(keep.firstChild) fw.appendChild(keep.firstChild); }
+    if(fw && keep && keep.firstChild){ fw.innerHTML=''; while(keep.firstChild) fw.appendChild(keep.firstChild);
+      if(_prevSub.g && _prevSub.g.key && typeof _bunRefresh==='function') _bunRefresh(_prevSub.g.key); }   // 그 묶음의 버튼 줄은 지금 상태로
     else renderFeed();
     // 더보기 들어가기 전에 보던 자리로 복원(사진이 늦게 로드돼 높이가 변할 수 있어 두 번 맞춘다)
     const y=_homeScrollBeforeSub, home=document.getElementById('s-home');

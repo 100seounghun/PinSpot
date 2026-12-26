@@ -1049,14 +1049,26 @@ function _popCoverPosts(g,all){
 }
 function _popCoverImgs(g,posts){ return _popCoverPosts(g,posts).map(p=>_postImgs(p)[0]); }
 function _bunActs(type,g){
-  const ps=g.posts||[], nC=ps.reduce((n,p)=>n+_visCmts(p).length,0);
+  // 인기 명소는 들어간 화면과 같은 글 묶음으로 센다(_popAllPosts — 묶음과 들어간 화면의 핀마크·하트 수가 1씩 달랐다, 12-27 밤 점검)
+  const ps=(type==='popular'?_popAllPosts(g):(g.posts||[])), nC=ps.reduce((n,p)=>n+_visCmts(p).length,0);
   const liked=(S.g('bunLikes',[])||[]).includes(g.key), nL=ps.reduce((n,p)=>n+(p.likes||0),0);
-  const saved=_festIsSaved(g), base=(_groupStats(g).saves||0);
+  const saved=_festIsSaved(g), base=(_groupStats(type==='popular'?Object.assign({},g,{posts:ps}):g).saves||0);
   // 말풍선은 뺐다(12-24 사용자: '묶음 댓글을 누르니 게시물이 뜬다, 여기 댓글 버튼은 필요 없다') — 하트·공유·핀마크만
   return `<div class="pc-acts hp-bacts">`
    +`<button class="act-btn${liked?' liked':''}" data-n="${nL}" onclick="_bunLike(this,'${g.key}',event)" aria-label="좋아요">${IC_HEART}<span class="act-n">${_cntTxt(nL+(liked?1:0))}</span></button>`
    +`<button class="act-btn act-share" onclick="event.stopPropagation();${type==='fest'?'festShare':'popShare'}('${g.key}')" aria-label="공유">${IC_SHARE}</button>`
    +`<button class="act-btn bm-btn${saved?' saved on':''}" data-n="${base}" onclick="event.stopPropagation();${type==='fest'?'festPinmark':'popPinmark'}(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(base+(saved?1:0))}</span></button></div>`;
+}
+// 더보기에서 돌아왔을 때: 맡겨 둔 홈 피드를 그대로 다시 붙이므로, 그 묶음의 버튼 줄(하트·핀마크 켜짐·숫자)만 지금 상태로 다시 그린다
+//  (12-27 밤 점검 — 들어간 화면에서 핀마크를 끄고 돌아와도 묶음엔 켜진 채로 남아 있었다)
+function _bunRefresh(key){
+  try{
+    const g=_hotPlaceCache[key]; if(!g) return;
+    const sec=[...document.querySelectorAll('#feedWrap .hp-sec')].find(x=>x.dataset.popular===key); if(!sec) return;
+    const type=String(key).startsWith('fest:')?'fest':'popular';
+    const row=sec.querySelector('.hp-bacts'); if(row){ const t=document.createElement('div'); t.innerHTML=_bunActs(type,g); if(t.firstChild) row.replaceWith(t.firstChild); }
+    const hb=sec.querySelector('.hp-hacts .bm-btn'); if(hb){ const on=_festIsSaved(g); hb.classList.toggle('on',on); hb.classList.toggle('saved',on); const sp=hb.querySelector('.act-n'); if(sp) sp.textContent=_cntTxt((+hb.dataset.n||0)+(on?1:0)); }
+  }catch(e){}
 }
 function _bunLike(btn,key,ev){
   if(ev) ev.stopPropagation();
