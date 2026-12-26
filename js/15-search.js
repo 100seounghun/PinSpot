@@ -151,7 +151,9 @@ function _fetchKakaoPlaces(q, cb){
         const done=(list)=>{ _srchKakaoCache[q]=list; cb(list); more(list); };
         if(cat || /역$/.test(base)){ _markRegion(q,d,/역$/.test(base)?d.filter(p=>p.category_group_code==='SW8'):null); if(LOC) d._lk=_locKey(); done(d); return; }
         // 지역명만 쳤을 때: 'OO역'도 찾아 지하철역을 맨 앞에(네이버·카카오처럼 '강남 → 강남역')
-        ps.keywordSearch(base+'역',(d2,st2)=>{ const st=((st2===OK&&d2)?d2:[]).filter(p=>p.category_group_code==='SW8').slice(0,2);
+        ps.keywordSearch(base+'역',(d2,st2)=>{ const bn=base.replace(/\s+/g,'');
+          // 그 이름으로 시작하는 역만(12-27 밤 점검 — '원적산공원'·'청천동'을 치면 이름이 다른 근처 역(산곡역·갈산역)이 맨 위에 떴다)
+          const st=((st2===OK&&d2)?d2:[]).filter(p=>p.category_group_code==='SW8' && (p.place_name||'').replace(/\s+/g,'').startsWith(bn)).slice(0,2);
           const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _markRegion(q,d,st); if(LOC) all._lk=_locKey();
           done(all);
         },{size:5});

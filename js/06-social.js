@@ -1325,7 +1325,7 @@ function newsFollowUser(id,name){
   if(btn){ btn.textContent=was?'팔로우':'팔로잉'; btn.classList.toggle('following',!was); }
   const stFg=document.getElementById('stFg');
   if(stFg){ stFg.textContent=fmtCount(followingOf(ME.id).length); }
-  toast(was?`${name} 님 팔로우를 취소했어요`:`${name} 님을 팔로우했어요`);
+  toast(was?`${name}님 팔로우를 취소했어요`:`${name}님을 팔로우했어요`);
 }
 
 function newsCenterMe(){
@@ -1625,5 +1625,5 @@ function renderMyActivity(){
     </div>`;
   }).join('');
 }
-function openFavEvent(sid){ if(!_openEventBySid(sid)) toast('축제 정보를 불러오는 중이에요. 잠시 후 다시 시도해주세요.'); }
+function openFavEvent(sid){ if(!_openEventBySid(sid)) toast('축제 정보를 불러오는 중이에요. 잠시 후 다시 시도해주세요'); }
 

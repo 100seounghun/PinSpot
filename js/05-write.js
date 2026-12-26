@@ -182,16 +182,16 @@ function onFileIn(e){
   e.target.value='';                                  // 같은 파일 다시 선택 가능하게
   if(!files.length) return;
   const room=MAX_IMGS-selImgs.length;
-  if(room<=0){ toast(`사진은 최대 ${MAX_IMGS}장까지 첨부할 수 있어요.`); return; }
+  if(room<=0){ toast(`사진은 최대 ${MAX_IMGS}장까지 첨부할 수 있어요`); return; }
   files=files.filter(f=>/^image\//.test(f.type||'') && f.size<=15*1024*1024);
-  if(!files.length){ toast('이미지 파일(15MB 이하)만 첨부할 수 있어요.'); return; }
-  if(files.length>room){ toast(`최대 ${MAX_IMGS}장까지라 ${room}장만 추가했어요.`); files=files.slice(0,room); }
+  if(!files.length){ toast('이미지 파일(15MB 이하)만 첨부할 수 있어요'); return; }
+  if(files.length>room){ toast(`최대 ${MAX_IMGS}장까지라 ${room}장만 추가했어요`); files=files.slice(0,room); }
   // 각 원본을 작업용 해상도(최대 1600px)로 줄여 크롭 에디터 대기열에 담는다.
   // 선택 순서를 유지하려고 인덱스 슬롯에 담고, 모두 준비되면 1:1 크롭 에디터를 연다.
   const results=new Array(files.length); let pending=files.length;
   const done=()=>{ if(--pending===0){
     const list=results.filter(Boolean);
-    if(!list.length){ toast('사진을 불러오지 못했어요.'); return; }
+    if(!list.length){ toast('사진을 불러오지 못했어요'); return; }
     // 여러 장을 한 번에 고르면 편집 창을 한 장씩 열지 않고 바로 사진 칸에 넣는다(12-23 사용자, 인스타처럼) — 이 글 비율 가운데로 자르고, 고칠 사진만 [편집]
     if(list.length>1){
       const base=selImgs.length;
@@ -333,7 +333,7 @@ function _loadCropImage(src, st){
     const stImg=new Image();
     stImg.onload=()=>{
       const iw=stImg.naturalWidth||stImg.width, ih=stImg.naturalHeight||stImg.height;
-      if(!iw||!ih){ toast('사진을 불러오지 못했어요.'); _cropSkip(); return; }
+      if(!iw||!ih){ toast('사진을 불러오지 못했어요'); _cropSkip(); return; }
       const rk=st.rk || (_cropHasOthers() ? _rkOfRatio(_postRatio||1) : (_cropLastRk||'1'));   // 다른 사진이 있으면 지금 글 비율로 시작
       const r = rk==='lock' ? (_postRatio||1) : rk==='45' ? 0.8 : rk==='orig' ? Math.max(0.8,Math.min(1.91,iw/ih)) : 1;
       _cropLayoutFrame(r,(fw,fh)=>{
@@ -353,7 +353,7 @@ function _loadCropImage(src, st){
         _ovEdit=false; _ovSpec=false; _updateCropLabel(); _cropRenderTools(); _cropOvTools(); _cropOvPaint();
       });
     };
-    stImg.onerror=()=>{ toast('사진을 불러오지 못했어요.'); _cropSkip(); };
+    stImg.onerror=()=>{ toast('사진을 불러오지 못했어요'); _cropSkip(); };
     stImg.src=disp;
   });
 }
@@ -547,7 +547,7 @@ function _cropRecutOthers(skip){
 function cropConfirm(){
   const s=_cropState; if(!s) return;
   const out=_renderCropCanvas();
-  if(!out){ toast('사진 편집에 실패했어요. 다시 시도해주세요.'); return; }
+  if(!out){ toast('사진 편집에 실패했어요. 다시 시도해주세요'); return; }
   const meta={src:s.orig, st:{rot:s.rot, fx:Object.assign({},s.fx), rk:s.rk==='lock'?undefined:s.rk, f:s.f, tx:s.tx/s.fw, ty:s.ty/s.fh, ov:(s.ov&&(s.ov.t||'').trim())?Object.assign({},s.ov):undefined}};
   { const ch=Math.abs((_postRatio||1)-s.r)>0.001; _postRatio=s.r; if(ch){ if(typeof _tcReflow==='function') _tcReflow(); _cropRecutOthers(_cropEditIndex); } }   // 고른 비율이 이 글의 비율(다른 사진·카드도 따라감)
   if(_cropEditIndex>=0){                 // 재편집
@@ -555,7 +555,7 @@ function cropConfirm(){
     _renderImgPreview(); _updateSubBtn();
     history.back(); return;
   }
-  if(selImgs.length>=MAX_IMGS){ toast(`사진은 최대 ${MAX_IMGS}장까지예요.`); _finishCrop(); return; }
+  if(selImgs.length>=MAX_IMGS){ toast(`사진은 최대 ${MAX_IMGS}장까지예요`); _finishCrop(); return; }
   selImgs.push(out); selEdit[selImgs.length-1]=meta; _cropDone++;
   if(_cropQueue.length) _loadCropImage(_cropQueue.shift());   // 다음 사진
   else _finishCrop();

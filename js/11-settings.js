@@ -111,7 +111,7 @@ async function deleteAccount(){
   if(!await uiAsk('정말 계정을 삭제할까요?\n내 글·체크인·저장 기록이 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
   if(!await uiAsk('마지막 확인이에요. 계정을 삭제할게요.',{ok:'계정 삭제',danger:true})) return;
   localStorage.clear();
-  toast('계정이 삭제됐어요.');
+  toast('계정이 삭제됐어요');
   setTimeout(()=>location.reload(),600);
 }
 
@@ -208,7 +208,7 @@ function submitReport(reason){
   S.s('reports',list);
   _rpCtx=null;
   history.back();
-  setTimeout(()=>toast('신고가 접수됐어요. 검토 후 조치할게요.'),80);
+  setTimeout(()=>toast('신고가 접수됐어요. 검토 후 조치할게요'),80);
 }
 // 차단 / 해제
 async function blockUser(uid_, name){

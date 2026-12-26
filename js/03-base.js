@@ -62,7 +62,7 @@ function _lsSet(k,v){
   catch(e){
     ['ps_festCache','ps_tourFind','ps_tour100b','ps_seenPosts','ps_festIntro','ps_festImgs'].forEach(x=>{ if(x!==k) try{ localStorage.removeItem(x); }catch(_){} });
     try{ localStorage.setItem(k,v); return true; }
-    catch(e2){ try{ toast('휴대폰 저장 공간이 꽉 차서 저장하지 못했어요. 사진이 많은 예전 글을 지우면 다시 돼요.'); }catch(_){} return false; }
+    catch(e2){ try{ toast('휴대폰 저장 공간이 꽉 차서 저장하지 못했어요. 사진이 많은 예전 글을 지우면 다시 돼요'); }catch(_){} return false; }
   }
 }
 

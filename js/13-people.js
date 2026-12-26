@@ -52,7 +52,7 @@ function toggleFollow(){
   _saveFollowing();   // 팔로우 변경 저장(팔로잉 피드에 반영)
   _pvFillHead(_PV.other);                        // 버튼·팔로워 수·목록 열기 가능 여부
   if(_PV.me.uid) _pvFillHead(_PV.me);            // 내 팔로잉 수
-  toast(wasFollowing?'팔로우를 취소했어요.':`${_curUserProf.uname} 님을 팔로우했어요`);
+  toast(wasFollowing?'팔로우를 취소했어요':`${_curUserProf.uname}님을 팔로우했어요`);
   if(_newsInited && typeof renderNewsFeed==='function'){ renderNewsFeed(); if(newsMapReady) refreshNewsMapPins(); }
 }
 
@@ -84,6 +84,6 @@ async function delPost(id){
   try{ const mo=document.getElementById('mo-detail'); if(mo && mo.classList.contains('on') && activeDetailPid===id) history.back(); }catch(e){}
   renderFeed(); renderProfile();
   if(mapReady) refreshMapPins();
-  toast('게시물이 삭제됐어요.');
+  toast('게시물이 삭제됐어요');
 }
 

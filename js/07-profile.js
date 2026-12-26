@@ -132,7 +132,7 @@ function _pvCounts(c){
 }
 function pvFollowList(k,type){
   const c=_pvC(k);
-  if(!_pvMine(c) && !_uprofFollowed.has(c.uid)){ toast('팔로우하면 이 사람의 팔로워·팔로잉 목록을 볼 수 있어요.'); return; }
+  if(!_pvMine(c) && !_uprofFollowed.has(c.uid)){ toast('팔로우하면 이 사람의 팔로워·팔로잉 목록을 볼 수 있어요'); return; }
   openFollowList(c.uid,type);
 }
 
@@ -244,7 +244,7 @@ function pvInitMap(k){
 }
 function pvCenter(k){
   const m=_pvMap(_pvC(k));
-  if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요.'); return; }
+  if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요'); return; }
   if(m){ m.setLevel(_profMapLevel); m.panTo(kll(LOC.lat,LOC.lng)); }
 }
 // 글 하나를 '보는 중'으로: 지도 핀 강조 + 지도 이동 + 격자 칸 강조
@@ -301,7 +301,7 @@ function openUserProf(uid, fallback){
   if(open && _PV.other.feedOn){ _PV.other.feedOn=false; const t=_backStack[_backStack.length-1]; if(t && t.type==='screen'){ _backStack.pop(); _histDrop(1, ()=>openUserProf(uid,fallback)); return; } }
   // 프로필에서 다른 사람 프로필로 넘어갈 때: 돌아올 자리(보던 높이·칸)를 적어 둔다 — 뒤로 = 보던 프로필 그대로(12-25 점검: 예전엔 한 번에 홈으로 가고 뒤로가기가 두 번 헛돌았다)
   if(open){ const top=_backStack[_backStack.length-1]; if(top && top.type==='userProf'){ top.y=el.scrollTop; top.mode=_PV.other.mode; } }
-  if(!_uprofShow(uid,fallback)){ toast('이 사용자의 게시물이 없어요.'); return; }
+  if(!_uprofShow(uid,fallback)){ toast('이 사용자의 게시물이 없어요'); return; }
   _pushHistory({type:'userProf', uid, fb:fallback||null});
 }
 // 다른 사람 프로필 판을 그 사람 것으로 그린다(뒤로가기 기록은 건드리지 않음). 그릴 수 없으면 false
@@ -594,14 +594,14 @@ function _resizeImg(file, size, cb){
       ctx.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, size, size);
       try{ cb(c.toDataURL('image/jpeg',0.8)); }catch(err){ cb(e.target.result); }
     };
-    img.onerror=()=>toast('이미지를 불러오지 못했어요.');
+    img.onerror=()=>toast('이미지를 불러오지 못했어요');
     img.src=e.target.result;
   };
   r.readAsDataURL(file);
 }
 function onEpPic(e){
   const f=e.target.files&&e.target.files[0]; if(!f) return;
-  if(!/^image\//.test(f.type)){ toast('이미지 파일만 가능해요.'); e.target.value=''; return; }
+  if(!/^image\//.test(f.type)){ toast('이미지 파일만 가능해요'); e.target.value=''; return; }
   _resizeImg(f, 200, url=>{ _epPic=url; _renderEpAv(); });
   e.target.value='';
 }
@@ -621,10 +621,10 @@ function openEditProf(){
 }
 function saveProf(){
   const n=document.getElementById('epName').value.trim();
-  if(!n){toast('이름을 입력해주세요.');return;}
+  if(!n){toast('이름을 입력해주세요');return;}
   ME.name=n; ME.bio=document.getElementById('epBio').value.trim(); ME.pic=_epPic||null;
   try{ S.s('me',ME); }
-  catch(err){ toast('저장 공간이 부족해요. 사진을 제거해 주세요.'); return; }
+  catch(err){ toast('저장 공간이 부족해요. 사진을 제거해 주세요'); return; }
   // 이름을 바꾸면 내가 쓴 글·댓글의 이름도 같이 바꾼다
   try{ const ps=S.posts(); let ch=false; ps.forEach(p=>{ if(p.uid===ME.id&&p.uname!==n){ p.uname=n; ch=true; } (p.cmts||[]).forEach(c=>{ if(c.uid===ME.id&&c.uname!==n){ c.uname=n; ch=true; } }); }); if(ch) S.setPosts(ps); }catch(e){}
   if(document.getElementById('mo-editprof').classList.contains('on')) history.back(); else closeM('editprof');   // 뒤로가기 기록도 같이 정리
@@ -633,6 +633,6 @@ function saveProf(){
   const pfn=document.getElementById('pfName'); if(pfn) pfn.textContent=ME.name;
   const sub=document.getElementById('setProfSub'); if(sub) sub.textContent=ME.name+(ME.bio?' · '+ME.bio:'');
   renderFeed();   // 내 게시물 아바타도 새 사진으로 갱신
-  toast('프로필이 저장됐어요.');
+  toast('프로필이 저장됐어요');
 }
 

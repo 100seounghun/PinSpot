@@ -93,7 +93,7 @@ function setRadius(r){
   if(homeMapExpanded) collapseHomeMap();
   // 반경을 고르면 지도가 그 원이 다 보이게(12-21)
   setTimeout(()=>{ const c=FEED_LOC||LOC; if(homeMapObj&&c){ homeMapObj.setLevel(_rangeLevel(r)); homeMapObj.setCenter(kll(c.lat,c.lng)); try{ refreshHomeMapPins(true); }catch(e){} } }, 250);
-  toast(`반경 ${fmtR(r)}로 설정됐어요.`);
+  toast(`반경 ${fmtR(r)}로 설정됐어요`);
 }
 function updateRadiusDisplay(){
   const settREl=document.getElementById('settR');
@@ -343,7 +343,7 @@ function refreshMapPins(){
 function openPostFromMap(id){ if(!mapPinMode) openDetail(id); }
 function openEvtFromMap(id){ if(!mapPinMode) openEvtDetail(id, true); }
 function centerMap(){
-  if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요.'); return; }
+  if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요'); return; }
   if(!mapObj) return;
   mapObj.setLevel(3);
   mapObj.panTo(kll(LOC.lat,LOC.lng));
@@ -1066,7 +1066,7 @@ function _pulseHomeMapAt(lat,lng){
 // 내 위치로 이동(네이버 지도처럼 파란점을 중앙으로)
 // ◎ (SVG 스펙): "누르면 지도가 내가 지금 있는 곳으로 이동, 이동 후 피드도 자연스럽게 내 주변에서 볼만한 피드 등으로 바뀜"
 function centerHomeMap(){
-  if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요.'); return; }
+  if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요'); return; }
   if(typeof _locRefine==='function') _locRefine();      // ◎ = 위치도 다시 다듬기
   _meHold=true;                                          // 지도는 내 위치에 머문다(글 쪽을 만질 때까지)
   if(_homeSub){ _homeSub=null; history.back(); }       // 더보기 모드였으면 빠져나오고
@@ -1120,13 +1120,13 @@ function doCheckin(cb){
     return false;
   };
   if(!navigator.geolocation){
-    if(!demoFallback()) toast('이 기기에서는 GPS를 쓸 수 없어 체크인할 수 없어요.');
+    if(!demoFallback()) toast('이 기기에서는 GPS를 쓸 수 없어 체크인할 수 없어요');
     return;
   }
   _checkinInFlight=true;
   navigator.geolocation.getCurrentPosition(
     p=>_geocodeSaveCheckin(p.coords.latitude, p.coords.longitude, cb),   // 항상 실제 현재 위치
-    ()=>{ _checkinInFlight=false; if(!demoFallback()) toast('실제 위치를 확인할 수 없어 체크인할 수 없어요. 위치 권한을 허용해 주세요.'); },
+    ()=>{ _checkinInFlight=false; if(!demoFallback()) toast('실제 위치를 확인할 수 없어 체크인할 수 없어요. 위치 권한을 허용해 주세요'); },
     {enableHighAccuracy:true, timeout:10000, maximumAge:0}
   );
 }
@@ -1180,7 +1180,7 @@ function startCheckin(mode){
     _checkinGps={lat,lng,r}; _ckLoadAddr(); _ckLoadNearby();
   };
   const demo=()=>{ if(!_gpsReal && LOC){ got(LOC.lat,LOC.lng,0); return true; } return false; };
-  if(!navigator.geolocation){ if(!demo()){ history.back(); toast('이 기기에서는 GPS를 쓸 수 없어 체크인할 수 없어요.'); } return; }
+  if(!navigator.geolocation){ if(!demo()){ history.back(); toast('이 기기에서는 GPS를 쓸 수 없어 체크인할 수 없어요'); } return; }
   _ckWatchStop();
   let first=true;
   // 앱이 이미 알고 있는 내 위치(_locRefine이 다듬는 중)로 바로 찾기 시작 — GPS를 새로 기다리면 몇 초씩 비어 있었다(12-27)
@@ -1188,7 +1188,7 @@ function startCheckin(mode){
   try{ navigator.geolocation.getCurrentPosition(p=>{ first=false; got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },()=>{},{enableHighAccuracy:true,timeout:10000,maximumAge:0}); }catch(e){}
   try{
     _ckWatch=navigator.geolocation.watchPosition(p=>{ first=false; got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },
-      ()=>{ if(first){ _ckWatchStop(); if(!demo()){ history.back(); toast('실제 위치를 확인할 수 없어 체크인할 수 없어요. 위치 권한을 허용해 주세요.'); } } },
+      ()=>{ if(first){ _ckWatchStop(); if(!demo()){ history.back(); toast('실제 위치를 확인할 수 없어 체크인할 수 없어요. 위치 권한을 허용해 주세요'); } } },
       {enableHighAccuracy:true, timeout:10000, maximumAge:0});
     setTimeout(_ckWatchStop, 9000);                                        // 처음 몇 초만 위치를 다듬는다
   }catch(e){ if(!demo()) history.back(); }
@@ -1306,7 +1306,7 @@ function confirmCheckinPlace(i){
   const p=_checkinCand[i]; if(!p) return;
   const g=_checkinGps; if(g && p._d!=null && p._d>g.r){ toast('여기서 너무 멀어서 체크인할 수 없어요'); return; }
   const lat=Number(p.y), lng=Number(p.x);
-  if(!_validLatLng(lat,lng)){ toast('이 장소의 위치 정보를 읽을 수 없어요.'); return; }
+  if(!_validLatLng(lat,lng)){ toast('이 장소의 위치 정보를 읽을 수 없어요'); return; }
   const mode=_checkinMode; _ckWatchStop();
   history.back();                                  // 모달 닫기(뒤로가기 스택 정리)
   _saveCheckin(lat, lng, p.place_name||null, p.id||null, (la,lo,pl,pid)=>_afterCheckin(mode,la,lo,pl,pid));

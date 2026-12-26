@@ -97,7 +97,7 @@ const _DNP={
 function _demoPlace(key){ const d=_DNP[key]; return Object.assign({name:d[0]}, _dAt(LOC.lat,LOC.lng,d[1],d[2])); }
 
 function addDemo(silent){
-  if(!LOC){ if(!silent) toast('위치 정보가 없어요. 위치를 설정한 후 다시 시도해주세요.'); return; }
+  if(!LOC){ if(!silent) toast('위치 정보가 없어요. 위치를 설정한 후 다시 시도해주세요'); return; }
   _demoSeed=20261227;
   const now=Date.now(), H=3600000;
   try{ _demoNearFest(); }catch(e){}

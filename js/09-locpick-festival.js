@@ -444,7 +444,7 @@ function _fallbackCopy(text,msg){
     document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,text.length);
     document.execCommand('copy'); document.body.removeChild(ta);
     toast(msg||'복사했어요');
-  }catch(e){ toast('이 브라우저에서는 공유를 지원하지 않아요.'); }
+  }catch(e){ toast('이 브라우저에서는 공유를 지원하지 않아요'); }
 }
 // 앱 기본 주소(쿼리/해시 제외) — 공유 딥링크의 베이스
 function _appBaseUrl(){
@@ -471,7 +471,7 @@ function sharePost(id, ev){
   if(ev && ev.stopPropagation) ev.stopPropagation();
   if(ev && ev.currentTarget){ const b=ev.currentTarget; b.classList.add('share-anim'); setTimeout(()=>b.classList.remove('share-anim'),520); }
   const posts=S.posts(), p=posts.find(x=>x.id===id);
-  if(!p){ toast('게시물을 찾을 수 없어요.'); return; }
+  if(!p){ toast('게시물을 찾을 수 없어요'); return; }
   const link=_appBaseUrl()+'?post='+encodeURIComponent(id);
   const snippet=(p.txt||'').replace(/\s+/g,' ').trim();
   const quote=snippet?`\n"${snippet.slice(0,40)}${snippet.length>40?'…':''}"`:'';
