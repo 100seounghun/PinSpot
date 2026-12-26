@@ -73,19 +73,34 @@ function _stImg(m, cb){
 // 기울여도 틀에 빈 곳이 안 생기게 그만큼 키우고, 움직일 수 있는 범위도 기울어진 축에서 잰다
 function _stGeo(m, im, W, H){
   const st=m.st||{}, iw=im.naturalWidth, ih=im.naturalHeight, th=(+st.ang||0)*Math.PI/180, c=Math.cos(th), s=Math.sin(th), ac=Math.abs(c), as=Math.abs(s);
-  const base=Math.max((W*ac+H*as)/iw, (W*as+H*ac)/ih), f=Math.max(1,Math.min(4,st.f||1)), dW=iw*base*f, dH=ih*base*f;
+  const base=Math.max((W*ac+H*as)/iw, (W*as+H*ac)/ih);
+  // 전체 넣기(12-27 사용자 — 가로 사진을 잘리지 않게 다 넣고 싶다, 쇼츠에 가로 영상을 넣을 때처럼 남는 곳은 검정): 사진이 틀 안에 다 들어오는 가장 작은 크기 fmin(<1)까지 줄일 수 있다
+  const fmin=Math.min(1, Math.min(W/(iw*ac+ih*as), H/(iw*as+ih*ac))/base);
+  const f=st.fit?fmin:Math.max(fmin,Math.min(4,st.f||1)), dW=iw*base*f, dH=ih*base*f;
   const mx=Math.max(0,(dW-(W*ac+H*as))/2), my=Math.max(0,(dH-(W*as+H*ac))/2);
   let tx=(st.tx||0)*W, ty=(st.ty||0)*H, u=tx*c+ty*s, v=-tx*s+ty*c;
   u=Math.max(-mx,Math.min(mx,u)); v=Math.max(-my,Math.min(my,v));
-  return {dW, dH, tx:u*c-v*s, ty:u*s+v*c, th, flip:!!st.flip};
+  return {dW, dH, tx:u*c-v*s, ty:u*s+v*c, th, flip:!!st.flip, f, fmin, bars:f<0.999};
 }
+// 사진이 틀을 다 못 채울 때 남는 곳을 검정으로(사진 자리만 비우고 칠한다 — 필터를 입힌 뒤에도 검정 그대로)
+const ST_BAR='#000';
+function _stBars(c, g, W, H){ c.save(); c.beginPath(); c.rect(0,0,W,H); c.translate(W/2+g.tx, H/2+g.ty); if(g.th) c.rotate(g.th); c.rect(-g.dW/2,-g.dH/2,g.dW,g.dH); c.fillStyle=ST_BAR; c.fill('evenodd'); c.restore(); }
+function _stFmin(m){ return (m&&m._im)?_stGeo(m,m._im,_st.W,_st.H).fmin:1; }
+// 손가락·휠로 바꾼 확대값을 적는다: 다 보이는 크기 가까이면 '전체 넣기'로, 딱 채우는 크기(1) 가까이면 1로 붙는다
+function _stSetF(m, f){ const lo=_stFmin(m); f=Math.max(lo,Math.min(4,f)); if(lo<0.999 && f<=lo*1.04){ m.st.fit=true; m.st.f=lo; } else { m.st.fit=false; m.st.f=Math.abs(f-1)<0.035?1:f; } }
+// [전체] 버튼: 사진 전체가 보이게 ↔ 틀을 꽉 채우게
+function stFit(){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; const lo=_stFmin(m);
+  if(lo>=0.999){ toast('이 사진은 지금 비율에서 이미 다 보여요'); return; }
+  if(m.st.fit){ m.st.fit=false; m.st.f=1; } else { m.st.fit=true; m.st.f=lo; }
+  m.st.tx=0; m.st.ty=0; _stRedraw(); _stThumbSoon(m); _stPanel(); }
 function _stDrawIm(c, im, g, W, H){ c.save(); c.translate(W/2+g.tx, H/2+g.ty); if(g.th) c.rotate(g.th); if(g.flip) c.scale(-1,1); c.drawImage(im, -g.dW/2, -g.dH/2, g.dW, g.dH); c.restore(); }
 // 사진을 틀(W×H)에 맞춰 그린다. css=true면 화면용(빠른 ctx.filter)
 function _stPaintPhoto(c, W, H, m, im, css){
   const g=_stGeo(m,im,W,H), fx=_stFx((m.st||{}).fx);
   c.imageSmoothingQuality='high';
+  if(g.bars){ c.fillStyle=ST_BAR; c.fillRect(0,0,W,H); }
   if(css && ('filter' in c) && !_fxIsNone(fx)){ c.filter=_fxCss(fx); _stDrawIm(c,im,g,W,H); c.filter='none'; }
-  else { _stDrawIm(c,im,g,W,H); if(!_fxIsNone(fx)) _fxApply(c,W,H,fx); }
+  else { _stDrawIm(c,im,g,W,H); if(!_fxIsNone(fx)){ _fxApply(c,W,H,fx); if(g.bars) _stBars(c,g,W,H); } }
 }
 function _stCardOpt(m, editY){ const c=_stTxtObj(m,0); return {x:c.x, y:editY!=null?editY:c.y, k:c.k, al:c.al, ink:c.ink||undefined}; }
 // 한 장을 캔버스에 그린다(화면·작은 사진·올릴 그림 모두 같은 함수)
@@ -338,7 +353,7 @@ function _stPanel(){
       <div class="st-sl"><small>${a.n}</small><input type="range" min="-100" max="100" value="${u}" oninput="stAdj(this.value)"><b>${u>0?'+':''}${u}</b></div>`;
   } else if(t==='ratio'){
     const r=_postRatio||1, on=k=>Math.abs(r-k)<0.01?'on':'', st=m.st||{}, ang=Math.round(+st.ang||0);
-    el.innerHTML=`<div class="st-rt st-rt5"><button class="${on(1)}" onclick="stRatio(1)">1:1</button><button class="${(on(0.8)||!on(1))?'on':''}" onclick="stRatio(0.8)">4:5</button><button onclick="stRotate()">${_stIc('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',16)}돌리기</button><button class="${st.flip?'on':''}" onclick="stFlip()">${_stIc('<path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5"/>',16)}반전</button></div>
+    el.innerHTML=`<div class="st-rt st-rt5"><button class="${on(1)}" onclick="stRatio(1)">1:1</button><button class="${(on(0.8)||!on(1))?'on':''}" onclick="stRatio(0.8)">4:5</button><button onclick="stRotate()">${_stIc('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',16)}돌리기</button><button class="${st.flip?'on':''}" onclick="stFlip()">${_stIc('<path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5"/>',16)}반전</button><button class="${st.fit?'on':''}" onclick="stFit()">${_stIc('<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="3" y="8" width="18" height="8"/>',16)}전체</button></div>
       <div class="st-sl"><small>기울기</small><input type="range" min="-30" max="30" value="${ang}" oninput="stAng(this.value)" onchange="stSnapOff()"><b>${ang}°</b></div>`;
   } else if(t==='text'){
     const o=_stTxtObj(m)||{}, sub=_st.sub==='rot'?'rot':'ink';
@@ -620,15 +635,15 @@ function _stPanInit(p){
   const pts=new Map(); let st=null;
   p.addEventListener('pointerdown',e=>{ e.stopPropagation(); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); try{ p.setPointerCapture(e.pointerId); }catch(_){}
     const s=_stCur().st; if(pts.size===1) st={m:'mv', x0:e.clientX, y0:e.clientY, tx:s.tx||0, ty:s.ty||0};
-    else { const a=[...pts.values()]; st={m:'zm', d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, f0:s.f||1}; } });
+    else { const a=[...pts.values()]; st={m:'zm', d0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, f0:s.fit?_stFmin(_stCur()):(s.f||1)}; } });
   p.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)||!st) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); e.preventDefault();
     const m=_stCur(), s=m.st;
-    if(st.m==='zm' && pts.size>=2){ const a=[...pts.values()]; s.f=Math.max(1,Math.min(4, st.f0*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/st.d0)); }
+    if(st.m==='zm' && pts.size>=2){ const a=[...pts.values()]; _stSetF(m, st.f0*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/st.d0); }
     else if(st.m==='mv'){ s.tx=st.tx+(e.clientX-st.x0)/_st.W; s.ty=st.ty+(e.clientY-st.y0)/_st.H; }
     _stClampPan(m); _stRedraw(); });
-  const up=e=>{ pts.delete(e.pointerId); if(!pts.size) st=null; };
+  const up=e=>{ const was=st&&st.m; pts.delete(e.pointerId); if(!pts.size){ st=null; if(was==='zm' && _st.tool==='ratio') _stPanel(); } };   // 두 손가락으로 줄였다 키운 뒤엔 [전체] 버튼 켜짐 표시를 맞춘다
   p.addEventListener('pointerup',up); p.addEventListener('pointercancel',up);
-  p.addEventListener('wheel',e=>{ e.preventDefault(); const m=_stCur(); m.st.f=Math.max(1,Math.min(4,(m.st.f||1)*(e.deltaY<0?1.08:1/1.08))); _stClampPan(m); _stRedraw(); },{passive:false});
+  p.addEventListener('wheel',e=>{ e.preventDefault(); const m=_stCur(); _stSetF(m, (m.st.fit?_stFmin(m):(m.st.f||1))*(e.deltaY<0?1.08:1/1.08)); _stClampPan(m); _stRedraw(); clearTimeout(p._wt); p._wt=setTimeout(()=>{ if(_st.tool==='ratio') _stPanel(); },200); },{passive:false});
 }
 function _stClampPan(m){ const im=m._im; if(!im) return; const g=_stGeo(m,im,_st.W,_st.H); m.st.tx=g.tx/_st.W; m.st.ty=g.ty/_st.H; }
 
