@@ -129,8 +129,9 @@ function sendDM(){
     const dm2=DMS.get(pid);
     dm2.msgs.push({uid:pid,txt:_DM_REPLIES[Math.floor(Math.random()*_DM_REPLIES.length)],ts:Date.now()});
     const isOpen=document.getElementById('chatView').classList.contains('open')&&dmPartner&&dmPartner.id===pid;
-    if(!isOpen){ dm2.unread=(dm2.unread||0)+1; updateMsgBadge(); }
+    if(!isOpen) dm2.unread=(dm2.unread||0)+1;
     DMS.save(pid,dm2);
+    if(!isOpen){ updateMsgBadge(); if(CURTAB==='messages') renderMessages(); }   // 저장한 뒤에 센다(12-27 밤 점검 — 저장 전에 세어서 답장이 와도 메시지 탭에 숫자가 안 떴다). 목록을 보고 있으면 목록도 바로
     if(isOpen) renderChat();
   },800+Math.random()*1200);
 }

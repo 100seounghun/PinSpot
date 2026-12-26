@@ -82,8 +82,26 @@ async function delPost(id){
   S.setPosts(S.posts().filter(p=>p.id!==id));
   // 상세 창에서 지웠으면 그 창도 닫는다(지운 글이 창에 남아 있지 않게)
   try{ const mo=document.getElementById('mo-detail'); if(mo && mo.classList.contains('on') && activeDetailPid===id) history.back(); }catch(e){}
-  renderFeed(); renderProfile();
-  if(mapReady) refreshMapPins();
+  _postGone(id);
   toast('게시물이 삭제됐어요');
+}
+// 지운 글을 '그 자리에서만' 치운다(12-27 밤 점검). 예전엔 홈 피드를 통째로 다시 그려서 글 하나를 지우면 보던 글들의 순서가 바뀌었고,
+//  장소 화면·검색 지역 피드에서는 지운 글과 `게시물 n개`가 그대로 남아 있었다.
+function _postGone(id){
+  try{ if(typeof _myNewPost!=='undefined' && _myNewPost && (_myNewPost===id || _myNewPost.id===id)) _myNewPost=null; }catch(e){}
+  // 화면에 있는 카드 + 더보기로 들어가 있는 동안 떼어 맡겨 둔 홈 피드(_homeFeedKeep) 안의 카드까지
+  const cards=[...document.querySelectorAll('[id="pc-'+id+'"]')];
+  try{ if(typeof _homeFeedKeep!=='undefined' && _homeFeedKeep) cards.push(..._homeFeedKeep.querySelectorAll('[id="pc-'+id+'"]')); }catch(e){}
+  cards.forEach(c=>{
+    if(c.closest('#mo-detail')) return;
+    const slide=c.closest('.hp-slide'), sec=c.closest('.hp-sec');
+    if(slide){ slide.remove(); try{ if(sec && typeof _hpFitH==='function') _hpFitH(sec); }catch(e){} }   // 묶음 안의 글이면 그 칸만
+    else c.remove();
+  });
+  // 장소 화면을 보고 있으면 머리의 글 수·빈 화면까지 맞게(보던 높이는 그대로)
+  try{ if(typeof _placeOpen!=='undefined' && _placeOpen && _placeCur){ const sc=document.getElementById('s-place'), y=sc?sc.scrollTop:0; _placeRender(); if(sc) sc.scrollTop=y; } }catch(e){}
+  // 내 프로필: 숫자·목록·지도(보던 높이는 그대로)
+  try{ const sp=document.getElementById('s-profile'), y=sp?sp.scrollTop:0; renderProfile(); if(sp) sp.scrollTop=y; }catch(e){}
+  try{ if(typeof refreshHomeMapPins==='function') refreshHomeMapPins(true); }catch(e){}
 }
 

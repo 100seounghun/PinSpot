@@ -48,7 +48,8 @@ function _updateSubBtn(){
   const hasContent=!!v.trim()||selImgs.length>0;
   const btn=document.getElementById('subBtn');
   const lock=_momentLocked();
-  if(btn) btn.disabled=!hasContent||lock;
+  // 흐린 [게시]도 눌리게 둔다 — 누르면 왜 안 되는지 알려 준다(글이나 사진을 넣어 주세요 / 먼저 체크인). 예전엔 꺼진 버튼이라 눌러도 아무 일이 없었다(12-27 밤 점검)
+  if(btn){ btn.disabled=false; btn.classList.toggle('dim', !hasContent||lock); }
   // 잠금 상태 표시 — 글·사진 영역을 흐리게, 안내는 글 칸 placeholder 한 줄로
   const ta=document.getElementById('pta'), ph=document.getElementById('mkPhoto'), mw=document.getElementById('mkMapWrap');
   if(ta){ ta.readOnly=lock; ta.placeholder=lock?'먼저 위에서 체크인해 주세요':(postKind==='moment'?'지금 여기 어때요?':'이곳을 소개해 주세요'); ta.style.opacity=lock?.55:1; }
