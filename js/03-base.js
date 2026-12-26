@@ -227,6 +227,7 @@ function boot(){
   _setupKeyboardInset();   // 키보드 높이만큼 하단 시트를 위로 올리는 뷰포트 추적
   history.replaceState({depth:0},'');
   try{ const ps=S.posts(); if(ps.some(p=>p.area)) S.s('posts', ps.filter(p=>!(p.area&&(p._demo||p._meDemo))).map(p=>{ if(p.area) delete p.area; return p; })); }catch(e){}   // 없앤 '동네 글' 정리: 데모는 지우고, 직접 쓴 글은 보통 글로
+  try{ const ns=S.notifs(), keep=ns.filter(n=>n._demo||n.fromId||n.type); if(keep.length!==ns.length){ S.setNotifs(keep); updateBellBadge(); } }catch(e){}   // 옛 코드가 내 알림에 넣어 둔 '나님이 내 게시물에 댓글'(남의 글에 내가 단 댓글) 치우기(12-27 밤 점검)
   _lineIconsWatch();
   _runDeepLink();          // 공유 링크(?post=… / ?festival=…)로 열렸으면 해당 상세 표시
 }
@@ -258,14 +259,16 @@ function _showUnavailable(kind){
   const ico=document.getElementById('unavailIco');
   const ttl=document.getElementById('unavailTitle');
   const msg=document.getElementById('unavailMsg');
+  // 큰 그림은 이모지가 아니라 빈 화면과 같은 선 그림(12-27 밤 점검 — 원숭이·천막 이모지가 크게 떴다)
+  const pic=(d)=>`<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto;color:var(--text3)">${d}</svg>`;
   if(kind==='festival'){
-    ico.textContent='🎪';
-    ttl.textContent='이곳을 찾을 수 없어요';
-    msg.innerHTML='이미 종료되었거나<br>지금은 제공되지 않는 곳이에요.';
+    ico.innerHTML=pic('<path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/>');
+    ttl.textContent='이 축제를 볼 수 없어요';
+    msg.innerHTML='이미 끝났거나<br>지금은 목록에 없는 축제예요.';
   } else {
-    ico.textContent='🙈';
+    ico.innerHTML=pic('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 4l16 16"/>');
     ttl.textContent='이 게시물을 볼 수 없어요';
-    msg.innerHTML='공유한 사람의 기기에만 저장된 내용이라<br>다른 기기에서는 열 수 없어요.';
+    msg.innerHTML='공유한 사람의 기기에만 저장된 글이라<br>다른 기기에서는 열 수 없어요.';
   }
   openM('unavail');
 }

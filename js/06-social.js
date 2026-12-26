@@ -121,18 +121,16 @@ function sendCmt(){
   if(!p.cmts) p.cmts=[];
   p.cmts.push({id:uid(),uid:ME.id,uname:ME.name,col:ME.col,txt,here:_isHere(p.lat,p.lng),ts:Date.now()});
   S.setPosts(posts);
-  if(p.uid!==ME.id){
-    const ns=S.notifs();
-    ns.unshift({id:uid(),pid:activePid,from:ME.name,txt,ts:Date.now(),read:false});
-    S.setNotifs(ns.slice(0,100));
-    updateNtfBadge();
-  }
+  // (12-27 밤 점검) 남의 글에 댓글을 달면 '내' 알림에 `나님이 내 게시물에 댓글`이 생기고 종 숫자가 올라갔다 — 글쓴이에게 갈 알림을 내 기기에 넣던 옛 코드.
+  //  글쓴이 알림은 서버가 생기면 그쪽에서 보낸다. 내가 한 일은 [내 활동]이 글에서 바로 찾아 보여 준다.
   inp.value='';
   renderCmts(activePid);
-  document.querySelectorAll('[id="pc-'+activePid+'"] .act-btn .ic-cmt').forEach(ic=>{
-    const b=ic.closest('.act-btn');
-    b.innerHTML=`${b.classList.contains('dt-cmt')?IC_CMT_ROUND:IC_CMT}<span class="act-n">${_cntTxt(p.cmts.length)}</span>`;
-  });
+  _cardActsRefresh(activePid);
+}
+// 댓글 수·미리보기가 바뀌면 그 글 카드(피드·묶음·프로필·상세 어디에 있든)의 버튼 줄만 다시 그린다 — 피드 전체를 다시 그리지 않는다
+function _cardActsRefresh(pid){
+  const p=S.posts().find(x=>x.id===pid); if(!p) return;
+  document.querySelectorAll('[id="pc-'+pid+'"] .pc-acts').forEach(el=>{ el.innerHTML=_postActionsHtml(p,true); });
 }
 
 // ═══════════════════════════════════════════════

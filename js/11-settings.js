@@ -189,8 +189,8 @@ function delCmt(pid,cid){
   toast('댓글을 삭제했어요');
   // 열려 있는 댓글/상세 화면 갱신
   if(document.getElementById('mo-comment')?.classList.contains('on')) renderCmts(pid);
-  if(document.getElementById('mo-detail')?.classList.contains('on')) openDetail(pid);
-  renderFeed();
+  if(document.getElementById('mo-detail')?.classList.contains('on')) openDetail(pid,true);   // 다시 그리기만(창을 또 열면 뒤로가기가 한 번 헛돈다 — 12-27 밤 점검)
+  _cardActsRefresh(pid);   // 그 글 카드의 댓글 수·미리보기만 고친다(피드 전체를 다시 그리지 않음)
 }
 // 신고 사유 선택 → 저장
 let _rpCtx=null;
