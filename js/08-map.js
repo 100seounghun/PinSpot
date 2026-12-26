@@ -1206,10 +1206,13 @@ function _ckLoadAddr(){
     const r=res[0], a=(r.road_address&&r.road_address.address_name)||(r.address&&r.address.address_name)||r.address_name||'';
     _checkinAddr=_ckShortAddr(a); _ckHereBtn();
     // 지금 서 있는 건물 이름(예: 부평금호타운아파트)으로도 찾아 목록에 더한다 — 아파트·건물은 업종 분류가 없어 위에서 빠질 수 있다
-    const bn=r.road_address&&r.road_address.building_name;
-    if(bn && _ckNearTake){ const take=_ckNearTake;
-      new kakao.maps.services.Places().keywordSearch(bn,(d,st)=>{ if(g===_checkinGps && st===kakao.maps.services.Status.OK && d) take(d); },
-        {location:new kakao.maps.LatLng(g.lat,g.lng), radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE}); }
+    //  + 동 이름·길 이름으로도 찾는다: 카카오 낱말 찾기는 주소 글자도 맞춰 보므로, 업종 분류가 없는 곳(미용실·헬스장·교회·회사·옷가게 등)도
+    //    그 동·그 길 주소를 가진 곳이면 50m 안에서 거리순으로 다 나온다(12-27 사용자 — '내가 모르는 다른 분류도 빠질 수 있잖아')
+    const qs=[r.road_address&&r.road_address.building_name, r.address&&r.address.region_3depth_name, r.road_address&&r.road_address.road_name]
+      .filter((q,i,a)=>q && a.indexOf(q)===i);
+    if(_ckNearTake){ const take=_ckNearTake, ps=new kakao.maps.services.Places();
+      qs.forEach(q=>ps.keywordSearch(q,(d,st)=>{ if(g===_checkinGps && st===kakao.maps.services.Status.OK && d) take(d); },
+        {location:new kakao.maps.LatLng(g.lat,g.lng), radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE})); }
   });
 }
 function _ckHereBtn(){ const b=document.querySelector('#mo-checkin .ck-here span'); if(b) b.textContent=_checkinAddr?`${_checkinAddr}에 체크인`:'지금 이 자리에 체크인'; }

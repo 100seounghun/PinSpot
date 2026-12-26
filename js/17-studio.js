@@ -166,8 +166,8 @@ function _stRoot(){
 function _stSize(){
   const vw=document.documentElement.clientWidth, vh=window.innerHeight, r=_postRatio||1;
   const view=document.getElementById('stView'), vH=view?view.clientHeight:0;
-  const k=_stCropping()?0.72:1;   // 자르기 칸에선 틀을 작게 — 틀 밖으로 나간 사진이 보이게
-  let w=Math.min(vw-24, 560)*k, h=w/r; const mh=Math.max(150, ((vH>120?vH:vh-330)-22)*k);
+  // 자르기 칸도 다른 칸과 같은 크기·자리(12-27 사용자 — 예전엔 0.72배로 줄였다), 틀은 화면 폭 가득(양옆 빈 곳 없이), 아래 점 줄만 비운다
+  let w=Math.min(vw, 560), h=w/r; const mh=Math.max(150, vH>120?vH:vh-330);
   if(h>mh){ h=mh; w=h*r; }
   _st.W=Math.round(w); _st.H=Math.round(h); return [_st.W,_st.H];
 }
@@ -182,7 +182,7 @@ function _stRender(){
   document.getElementById('stEmpty').style.display=n?'none':'';
   document.getElementById('stEmpty').style.height=H+'px'; document.getElementById('stEmpty').style.width=W+'px';
   tr.style.height=n?(H+'px'):'0px';
-  { const vH=document.getElementById('stView').clientHeight; tr.style.marginTop=_stCropping()?Math.max(0,Math.round((vH-H)/2-14))+'px':''; }
+  tr.style.marginTop='';
   tr.innerHTML=selEdit.map((m,i)=>`<div class="st-slide" data-i="${i}"><div class="st-box" style="width:${W}px;height:${H}px"><canvas class="st-cv"></canvas>${i===_st.i?'<button class="st-rm" onclick="stRemove()" aria-label="이 장 빼기">'+_stIc('<path d="M6 6l12 12M18 6 6 18"/>',16)+'</button>':''}</div></div>`).join('');
   tr.querySelectorAll('.st-slide').forEach(el=>{ const i=+el.dataset.i; _stDrawSlide(i); });
   tr.scrollLeft=_st.i*tr.clientWidth;
@@ -205,7 +205,10 @@ function _stHead(){
   nx.textContent = mo ? '다음' : (real?'다음':'건너뛰기');
   document.getElementById('stPvBtn').style.display = 'none';   // 미리 보기는 마지막 화면에 하나만
 }
-function _stDots(){ const n=selEdit.length, el=document.getElementById('stDots'); el.innerHTML=n>1?selEdit.map((_,i)=>`<i class="${i===_st.i?'on':''}"></i>`).join(''):''; }
+// 넘김 점은 사진 안 아래쪽에 흰 점으로(12-27 — 점 줄만큼 사진을 더 크게, 관광공사 사진 점과 같은 방식)
+function _stDots(){ const n=selEdit.length, el=document.getElementById('stDots');
+  Object.assign(el.style,{position:'absolute',left:'0',right:'0',top:Math.max(0,(_st.H||0)-20)+'px',zIndex:'5',pointerEvents:'none'});
+  el.innerHTML=n>1?selEdit.map((_,i)=>`<i style="background:${i===_st.i?'#fff':'rgba(255,255,255,.5)'};box-shadow:0 0 2px rgba(0,0,0,.45)"></i>`).join(''):''; }
 // 지금 장 위의 덧붙임: 글 손잡이(끌기용)·안내선·스티커
 function _stDecor(){
   const sl=document.querySelector(`#stTrack .st-slide[data-i="${_st.i}"] .st-box`); if(!sl) return;
