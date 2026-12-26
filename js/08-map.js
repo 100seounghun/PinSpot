@@ -2011,6 +2011,7 @@ document.addEventListener('touchstart',e=>{ const t=e.target, c=s=>!!(t.closest&
 document.addEventListener('wheel',e=>{ const t=e.target, c=s=>!!(t.closest&&t.closest(s));
   if(_gripHold && !c('[id$="MapWrap"],.home-map-wrap')) _gripHold=null;
   if(_meHold && !c('[id$="MapWrap"],.home-map-wrap,#mapOptPanel')) _meHoldOff(); },{capture:true,passive:true});
+document.addEventListener('mousedown',e=>{ const t=e.target; if(_meHold && !(t.closest&&t.closest('[id$="MapWrap"],.home-map-wrap,#mapOptPanel,.ui-ask'))) _meHoldOff(); },{capture:true,passive:true});   // 마우스로 쓰는 화면에서도
 function _gripInit(k){
   k=(typeof k==='string'&&_GRIPS[k])?k:'home';
   const G=_GRIPS[k], wrap=document.getElementById(G.wrap); if(!wrap || wrap.querySelector('.map-grip')) return;

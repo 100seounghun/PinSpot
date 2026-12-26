@@ -32,7 +32,7 @@ function renderFlList(q){
     <div class="fl-item" onclick="${u.isMe?`history.back();setTimeout(()=>goTab('profile'),50)`:`openUserProf('${u.id}')`}">
       ${avHtml(u.isMe?ME.id:u.id, u.name, u.col, 'm')}
       <div class="fl-info">
-        <div class="fl-name">${esc(u.name)}${u.isMe?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''}</div>
+        <div class="fl-name">${esc(u.name)}${(u.isMe&&u.name!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''}</div>
         <div class="fl-id">@${esc(_handleOf(u.id))}</div>
       </div>
     </div>`).join('');

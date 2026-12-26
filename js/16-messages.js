@@ -146,6 +146,14 @@ function _dedupeMyCheckins(){
 }
 // 직접 고른 위치가 저장돼 있으면 시작 화면 없이 그 위치로 바로 시작
 window.addEventListener('load',()=>{ const m=S.g('manualLoc',null); if(m && _validLatLng(m.lat,m.lng) && !LOC){ LOC={lat:m.lat,lng:m.lng}; _gpsReal=false; boot(); } });
+// 다시 연 사람은 처음 화면([위치 허용하고 시작하기])을 건너뛴다(12-27 밤 점검 — 앱을 열 때마다 그 버튼을 또 눌러야 했다):
+//  전에 시작한 적이 있고(내 정보가 저장돼 있음) 브라우저가 위치를 이미 허락한 상태일 때만 저절로 위치를 받아 시작한다.
+//  허락을 다시 물어야 하는 상태(처음·거부)면 처음 화면 그대로 — 물어보는 창은 사람이 버튼을 눌렀을 때만 뜨게.
+window.addEventListener('load',()=>{ try{
+  if(LOC || !S.g('me',null) || S.g('manualLoc',null)) return;
+  if(!(navigator.permissions && navigator.permissions.query)) return;
+  navigator.permissions.query({name:'geolocation'}).then(r=>{ if(r && r.state==='granted' && !LOC && typeof reqLoc==='function') reqLoc(); }).catch(()=>{});
+}catch(e){} });
 // ESC / back button — routes through history so the stack stays in sync
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && _backStack.length>0) history.back();
