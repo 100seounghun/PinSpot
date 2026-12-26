@@ -1135,44 +1135,72 @@ function _renderCheckinState(html){ const b=document.getElementById('ckBody'); i
 //   mode==='write' → 선택/체크인 후 이어서 핀 글쓰기로 연결. 그 외(홈 버튼 등) → 체크인만.
 // 모달을 먼저 '위치 확인 중' 상태로 열고, 실제 GPS를 잡은 뒤 근처 장소를 조회한다.
 function startCheckin(mode){
-  // 체크인 = 장소 고르기 창(12-25 사용자 결정): 지금 위치에서 가장 가까운 장소를 크게 + 다른 후보 몇 곳 + 검색창 + '이름 없이 이 자리에'.
+  // 체크인 = 장소 고르기 창(12-25 사용자 결정): 지금 위치에서 가장 가까운 장소를 크게 + 다른 후보 몇 곳 + 검색창 + 맨 아래 '(지금 자리 주소)에 체크인'.
   //  고를 수 있는 곳은 지금 위치에서 CK_PICK_M(50m) 안만 — 휴대폰이 위치가 더 틀릴 수 있다고 알려 주면 그만큼, 많아야 CK_PICK_MAX(100m)까지.
+  //  창을 열자마자 둘레 장소를 찾아 받는 대로 바로 보여 주고(12-27 사용자 — '검색을 눌러야 뜬다'), 위치가 더 정확히 잡히면 다시 찾는다.
   if(_checkinInFlight) return;
   _checkinMode=(mode==='write')?'write':'checkin';
-  _checkinGps=null; _checkinNearby=[]; _checkinCand=[];
+  _checkinGps=null; _checkinNearby=[]; _checkinCand=[]; _checkinAddr=''; _ckLoadSeq++;
   const si=document.getElementById('ckSearchInp'); if(si) si.value='';
   const clr=document.getElementById('ckSearchClr'); if(clr) clr.style.display='none';
-  const sub=document.getElementById('ckSub'); if(sub) sub.textContent='지금 위치를 확인하고 있어요…';
-  _renderCheckinState('<div class="ck-empty">지금 위치를 확인하고 있어요…</div>');
+  const sub=document.getElementById('ckSub'); if(sub) sub.textContent='';
+  _ckHereBtn();
+  _renderCheckinState('<div class="ck-empty">주변 장소를 찾고 있어요…</div>');
   openM('checkin');
-  const got=(lat,lng,acc)=>{ _checkinGps={lat,lng,r:Math.min(CK_PICK_MAX,Math.max(CK_PICK_M,Math.round(acc||0)))}; _ckLoadNearby(); };
+  const got=(lat,lng,acc)=>{
+    const g0=_checkinGps, r=Math.min(CK_PICK_MAX,Math.max(CK_PICK_M,Math.round(acc||0)));
+    if(g0 && dist(g0.lat,g0.lng,lat,lng)<12 && r>=g0.r) return;          // 거의 같은 자리면 다시 찾지 않음
+    _checkinGps={lat,lng,r}; _ckLoadNearby(); _ckLoadAddr();
+  };
   const demo=()=>{ if(!_gpsReal && LOC){ got(LOC.lat,LOC.lng,0); return true; } return false; };
   if(!navigator.geolocation){ if(!demo()){ history.back(); toast('이 기기에서는 GPS를 쓸 수 없어 체크인할 수 없어요.'); } return; }
-  navigator.geolocation.getCurrentPosition(p=>got(p.coords.latitude,p.coords.longitude,p.coords.accuracy),
-    ()=>{ if(!demo()){ history.back(); toast('실제 위치를 확인할 수 없어 체크인할 수 없어요. 위치 권한을 허용해 주세요.'); } },
-    {enableHighAccuracy:true, timeout:10000, maximumAge:0});
+  _ckWatchStop();
+  let first=true;
+  try{
+    _ckWatch=navigator.geolocation.watchPosition(p=>{ first=false; got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },
+      ()=>{ if(first){ _ckWatchStop(); if(!demo()){ history.back(); toast('실제 위치를 확인할 수 없어 체크인할 수 없어요. 위치 권한을 허용해 주세요.'); } } },
+      {enableHighAccuracy:true, timeout:10000, maximumAge:0});
+    setTimeout(_ckWatchStop, 9000);                                        // 처음 몇 초만 위치를 다듬는다
+  }catch(e){ if(!demo()) history.back(); }
 }
+let _ckWatch=null, _ckLoadSeq=0, _checkinAddr='';
+function _ckWatchStop(){ if(_ckWatch!=null){ try{ navigator.geolocation.clearWatch(_ckWatch); }catch(e){} _ckWatch=null; } }
 const CK_PICK_M=50, CK_PICK_MAX=100;
-// 지금 위치 둘레(고를 수 있는 거리 안) 장소를 종류별로 모아 가까운 순으로
+// 지금 위치 둘레(고를 수 있는 거리 안) 장소를 종류별로 모아, 받는 대로 가까운 순으로 바로 보여 준다
 function _ckLoadNearby(){
   const g=_checkinGps; if(!g) return;
-  const done=list=>{ _checkinNearby=list; if(!((document.getElementById('ckSearchInp')||{}).value||'').trim()) _renderCheckinPlaces(list); };
-  if(!(window.kakao && kakao.maps && kakao.maps.services)){ done([]); return; }
+  const seq=++_ckLoadSeq, typing=()=>((document.getElementById('ckSearchInp')||{}).value||'').trim();
+  if(!(window.kakao && kakao.maps && kakao.maps.services)){ _checkinNearby=[]; if(!typing()) _renderCheckinPlaces([]); return; }
   const ps=new kakao.maps.services.Places(), loc=new kakao.maps.LatLng(g.lat,g.lng), seen={}, all=[];
   let left=CHECKIN_CATS.length;
   CHECKIN_CATS.forEach(cat=>ps.categorySearch(cat,(data,st)=>{
+    if(seq!==_ckLoadSeq) return;                                           // 더 새 위치로 다시 찾는 중
     if(st===kakao.maps.services.Status.OK && data) data.forEach(p=>{ if(seen[p.id]) return; seen[p.id]=1;
       p._d=dist(g.lat,g.lng,Number(p.y),Number(p.x)); if(p._d<=g.r) all.push(p); });
-    if(--left===0) done(all.sort((a,b)=>a._d-b._d).slice(0,12));
+    left--;
+    _checkinNearby=all.slice().sort((a,b)=>a._d-b._d).slice(0,12);
+    if(typing()) return;
+    if(_checkinNearby.length || left===0) _renderCheckinPlaces(_checkinNearby);   // 찾는 도중엔 '없어요'를 띄우지 않는다
   },{location:loc, radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE}));
 }
+// 맨 아래 버튼 = 지금 자리 주소(12-27 사용자 — '이름 없이' 대신 주소를 보여 주고 그 주소로 체크인)
+function _ckShortAddr(s){ return String(s||'').trim().replace(/^\S+\s+/,''); }   // 맨 앞 시·도는 뺀다('인천 부평구 …' → '부평구 …')
+function _ckLoadAddr(){
+  const g=_checkinGps; if(!g || !(window.kakao&&kakao.maps&&kakao.maps.services)) return;
+  new kakao.maps.services.Geocoder().coord2Address(g.lng,g.lat,(res,st)=>{
+    if(g!==_checkinGps || st!==kakao.maps.services.Status.OK || !res || !res[0]) return;
+    const r=res[0], a=(r.road_address&&r.road_address.address_name)||(r.address&&r.address.address_name)||r.address_name||'';
+    _checkinAddr=_ckShortAddr(a); _ckHereBtn();
+  });
+}
+function _ckHereBtn(){ const b=document.querySelector('#mo-checkin .ck-here span'); if(b) b.textContent=_checkinAddr?`${_checkinAddr}에 체크인`:'지금 이 자리에 체크인'; }
 function _renderCheckinPlaces(list, subOverride, isSearch){
   _checkinCand=list||[];
   const sub=document.getElementById('ckSub'), g=_checkinGps, R=g?g.r:CK_PICK_M;
   if(!_checkinCand.length){
     if(sub) sub.textContent = (subOverride!=null) ? subOverride : '';
     _renderCheckinState(isSearch ? `<div class="ck-empty">검색 결과가 없어요.</div>`
-      : `<div class="ck-empty">지금 위치 ${R}m 안에 등록된 장소가 없어요.<br>위 검색창으로 찾거나 아래 <b>이름 없이 이 자리에 체크인</b>을 눌러 주세요.</div>`);
+      : `<div class="ck-empty">지금 위치 ${R}m 안에 등록된 장소가 없어요.<br>위 검색창으로 찾거나 아래 주소로 체크인해 주세요.</div>`);
     return;
   }
   if(sub) sub.textContent = (subOverride!=null) ? subOverride : `지금 위치에서 가까운 순이에요 (${R}m 안)`;
@@ -1232,7 +1260,7 @@ function confirmCheckinPlace(i){
   const g=_checkinGps; if(g && p._d!=null && p._d>g.r){ toast('여기서 너무 멀어서 체크인할 수 없어요'); return; }
   const lat=Number(p.y), lng=Number(p.x);
   if(!_validLatLng(lat,lng)){ toast('이 장소의 위치 정보를 읽을 수 없어요.'); return; }
-  const mode=_checkinMode;
+  const mode=_checkinMode; _ckWatchStop();
   history.back();                                  // 모달 닫기(뒤로가기 스택 정리)
   _saveCheckin(lat, lng, p.place_name||null, p.id||null, (la,lo,pl,pid)=>_afterCheckin(mode,la,lo,pl,pid));
 }
@@ -1241,8 +1269,9 @@ function checkinHere(){
   if(_checkinInFlight) return;
   const g=_checkinGps, mode=_checkinMode;
   const cont=(la,lo,pl,pid)=>_afterCheckin(mode,la,lo,pl,pid);
+  _ckWatchStop();
   history.back();                                  // 모달 닫기
-  if(g){ _checkinInFlight=true; _geocodeSaveCheckin(g.lat, g.lng, cont); }
+  if(g) _saveCheckin(g.lat, g.lng, _checkinAddr||null, null, cont);   // 지금 자리 주소를 이름으로(12-27 사용자)
   else doCheckin(cont);                            // GPS 좌표가 아직 없으면 실측부터
 }
 // 체크인 완료 후처리 — 핀 작성 모드면 그 위치를 글 위치로 고정하고 작성 시작
