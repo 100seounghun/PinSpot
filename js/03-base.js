@@ -96,9 +96,10 @@ function reqLoc(){
       p=>{
         if(!_locReqInFlight) return;     // already fell back
         _finishLocReq();
-        LOC={lat:p.coords.latitude, lng:p.coords.longitude};
+        LOC={lat:p.coords.latitude, lng:p.coords.longitude}; _locAcc=p.coords.accuracy||999;
         _gpsReal=true;
         boot();
+        _locRefine();
       },
       err=>{
         if(!_locReqInFlight) return;
@@ -118,6 +119,28 @@ function reqLoc(){
     demoLoc();
   }
 }
+
+// 처음 받은 위치는 와이파이·기지국으로 잡은 대략값일 때가 많다(12-27 사용자 — '내 위치가 조금 다르다').
+//  앱을 연 뒤·다시 돌아왔을 때·◎를 눌렀을 때 2분 동안 GPS로 계속 다듬어, 더 정확한 값이 오면 지도 위 파란 점만 옮긴다(피드는 그대로).
+let _locAcc=999, _locWatchId=null, _locWatchT=null;
+function _locRefine(){
+  if(!_gpsReal || !navigator.geolocation) return;
+  try{ if(_locWatchId!=null) navigator.geolocation.clearWatch(_locWatchId); }catch(e){}
+  clearTimeout(_locWatchT);
+  try{
+    _locWatchId=navigator.geolocation.watchPosition(p=>{
+      const c=p.coords, acc=c.accuracy||999; if(!LOC) return;
+      const d=dist(LOC.lat,LOC.lng,c.latitude,c.longitude);
+      // 더 정확해졌거나, 비슷하게 정확한데 실제로 움직였을 때만
+      if(acc < _locAcc-3 || (acc<=60 && d>Math.max(15,acc))){
+        LOC={lat:c.latitude,lng:c.longitude}; _locAcc=acc;
+        try{ _myDotsMove(); }catch(e){}
+      }
+    },()=>{},{enableHighAccuracy:true, maximumAge:0, timeout:20000});
+  }catch(e){}
+  _locWatchT=setTimeout(()=>{ try{ navigator.geolocation.clearWatch(_locWatchId); }catch(e){} _locWatchId=null; }, 120000);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && _gpsReal){ _locAcc=999; _locRefine(); } });
 
 function _finishLocReq(){
   _locReqInFlight = false;

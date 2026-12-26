@@ -149,8 +149,12 @@ function kov(lat,lng,html,mapRef,xA,yA,z){
     xAnchor:xA??0.5, yAnchor:yA??0.5, zIndex:z??3
   });
   if(mapRef) ov.setMap(mapRef);
+  if(typeof html==='string' && html.indexOf('my-loc-marker')>=0){ _MY_DOTS.push(ov); if(_MY_DOTS.length>40) _MY_DOTS.splice(0,_MY_DOTS.length-40); }
   return ov;
 }
+// 지도 위 파란 내 위치 점들 — 위치가 더 정확해지면 다시 그리지 않고 자리만 옮긴다(_locRefine)
+const _MY_DOTS=[];
+function _myDotsMove(){ if(!LOC) return; const ll=kll(LOC.lat,LOC.lng); _MY_DOTS.forEach(o=>{ try{ o.setPosition(ll); }catch(e){} }); }
 // ══ 장소 지도는 한 장(12-16) — 홈·검색·장소 화면이 같은 카카오 지도 하나를 같이 쓴다 ══
 //  · 화면마다 '손잡이'(homeMapObj·srchMapObj·placeMapObj)를 갖고, 지금 보이는 화면의 손잡이만 실제 지도를 움직인다.
 //  · 안 보이는 화면이 지도를 움직이거나 핀을 그리면: 자리(가운데·확대)는 적어만 두고, 핀은 등록만 해 둔다 → 그 화면이 다시 보일 때 그대로 나타난다.
@@ -1061,6 +1065,7 @@ function _pulseHomeMapAt(lat,lng){
 // ◎ (SVG 스펙): "누르면 지도가 내가 지금 있는 곳으로 이동, 이동 후 피드도 자연스럽게 내 주변에서 볼만한 피드 등으로 바뀜"
 function centerHomeMap(){
   if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요.'); return; }
+  if(typeof _locRefine==='function') _locRefine();      // ◎ = 위치도 다시 다듬기
   if(_homeSub){ _homeSub=null; history.back(); }       // 더보기 모드였으면 빠져나오고
   if(_homeScope!=='near'){ setTimeout(()=>setHomeScope('near'),_homeSub?60:0); return; }
   // 이미 내 주변: 기준 해제 + 내 위치로 재이동(스케일 선호 유지)

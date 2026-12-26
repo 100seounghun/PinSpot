@@ -586,6 +586,7 @@ function writeAtSearchPlace(){
 // 검색 첫 화면 지도의 ◎ = 내 위치로(12-24 사용자 — 홈처럼)
 function srchCenterMe(){
   if(!LOC){ try{ reqLoc(); }catch(e){} toast('내 위치를 찾고 있어요'); return; }
+  if(typeof _locRefine==='function') _locRefine();
   if(!srchMapObj) return;
   try{ if(srchMapObj.getLevel()>5) srchMapObj.setLevel(4); srchMapObj.setCenter(kll(LOC.lat,LOC.lng)); }catch(e){}
 }
