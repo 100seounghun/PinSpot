@@ -2197,11 +2197,16 @@ img.img-white{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
 #s-post .mk-opt-note{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--text3)}
 /* 모먼트 마지막 화면: 올릴 사진·글 카드를 크게 한 줄로(옆으로 넘김). 작은 사진 줄은 감춘다 */
 #s-post .mk-big{display:none}
-#s-post[data-kind="moment"] .mk-sum-ph{display:none}
-#s-post[data-kind="moment"] .mk-big{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--mkbig-pad,16px);margin:14px calc(-1 * var(--mkbig-pad,16px)) 0;padding:1px var(--mkbig-pad,16px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#s-post[data-kind="moment"] .mk-sum-ph,#s-post.mk-bigon .mk-sum-ph{display:none}
+#s-post[data-kind="moment"] .mk-big,#s-post.mk-bigon .mk-big{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--mkbig-pad,16px);margin:14px calc(-1 * var(--mkbig-pad,16px)) 0;padding:1px var(--mkbig-pad,16px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #s-post .mk-big::-webkit-scrollbar{display:none}
 #s-post .mk-big button{flex:0 0 auto;border:none;background:none;padding:0;scroll-snap-align:start;scroll-snap-stop:always;line-height:0;cursor:pointer}
 #s-post .mk-big img{height:min(62vw,250px);aspect-ratio:var(--r,1);object-fit:cover;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.08);display:block}
+/* 핀도 올릴 사진을 크게 한 줄로(12-27 사용자 '핀도 모먼트처럼'). 아래에 글 칸이 있어 모먼트보다 조금 작게, 글을 쓰는 동안(키보드)엔 작은 줄로 줄여 글 칸이 키보드 위에 보이게 */
+#s-post[data-kind="pin"] .mk-big img{height:min(46vw,176px);transition:height .15s ease-out}
+:root.kb-open #s-post[data-kind="pin"] .mk-big{margin-top:8px}
+:root.kb-open #s-post[data-kind="pin"] .mk-big img{height:56px;border-radius:8px}
+:root.kb-open #s-post.mk-bigon[data-kind="pin"] .mk-step[data-s="3"] .mk-compose textarea.pta{min-height:max(72px,min(180px,calc(var(--apph,100dvh) - 222px)))}
 /* 글 카드 이름 옆 '+n명과 함께': 색 딱지 없이 작은 회색 글자, 누르면 누구인지 */
 .pc-name .pc-with{border:none;background:none;padding:2px 0 2px 2px;margin-left:6px;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--text2);white-space:nowrap;cursor:pointer}
 .mk-pick .go{flex:0 0 auto;color:var(--text3)}

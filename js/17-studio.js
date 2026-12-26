@@ -832,7 +832,9 @@ function _mkBigRender(){
   const sum=document.getElementById('mkSum'); if(!sum) return;
   let el=document.getElementById('mkBig'); if(!el){ el=document.createElement('div'); el.id='mkBig'; el.className='mk-big'; sum.insertAdjacentElement('afterend', el); }
   el.style.setProperty('--r', _postRatio||1);
-  el.innerHTML=(postKind==='moment')?selImgs.map((src,i)=>`<button onclick="history.back()" aria-label="${i+1}번째 사진 고치기"><img src="${src}" alt=""></button>`).join(''):'';
+  // 핀도 모먼트처럼 올릴 사진을 크게 한 줄로(12-27 사용자). 사진이 없는 핀(글만)은 줄이 없다
+  el.innerHTML=selImgs.map((src,i)=>`<button onclick="history.back()" aria-label="${i+1}번째 사진 고치기"><img src="${src}" alt=""></button>`).join('');
+  const sp=document.getElementById('s-post'); if(sp) sp.classList.toggle('mk-bigon', selImgs.length>0);
   el.scrollLeft=0;
 }
 // ── 글 카드의 '+n명과 함께'(12-25 사용자 — 이름 옆에 적고, 누르면 누구인지 알려 주기) ──
