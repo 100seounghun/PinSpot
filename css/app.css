@@ -2242,3 +2242,11 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 #mo-checkin .ck-item.ck-top .ck-go{background:#111;color:#fff;border-radius:999px;padding:8px 14px;font-size:13px}
 #mo-checkin .ck-item.ck-far{opacity:.45;cursor:default}
 #mo-checkin .ck-item.ck-far .ck-go{color:var(--text3);font-weight:700}
+
+/* 꾸미기: 아래 고르는 칸·버튼 줄을 사진 위에 겹쳐 띄움(12-27 사용자 결정 '나' — 사진은 화면 폭 가득, 버튼은 그 아래쪽에 반투명으로) */
+#stRoot .st-panel,#stRoot .st-tools{position:relative;z-index:6}
+#stRoot .st-panel{pointer-events:none}#stRoot .st-panel>*{pointer-events:auto}
+#stRoot .st-panel:not(:empty){background:linear-gradient(to bottom,rgba(12,12,14,0),rgba(12,12,14,.62) 38%,rgba(12,12,14,.62))}
+#stRoot .st-tools{background:rgba(12,12,14,.62)}
+#stRoot .st-strip{position:relative;z-index:6;background:#0c0c0e}
+#stRoot .st-track{flex-shrink:0}

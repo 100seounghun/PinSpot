@@ -127,27 +127,31 @@ function _hl(name, q){
 }
 const _locKey=()=>LOC?(LOC.lat.toFixed(2)+','+LOC.lng.toFixed(2)):'';
 function _fetchKakaoPlaces(q, cb){
-  const _c=_srchKakaoCache[q]; if(_c && (!_c._lk || _c._lk===_locKey())){ cb(_c); return; }   // 내 근처 지점 순서가 든 결과는 위치가 바뀌면 다시 찾는다
+  const _c=_srchKakaoCache[q]; if(_c && (!_c._lk || _c._lk===_locKey())){ cb(_c); return; }   // 내 근처 결과는 위치가 바뀌면 다시 찾는다
   const catM=q.match(/(카페|맛집)\s*$/), cat=catM?catM[1]:null;
   _whenKakao(()=>{
     try{
       if(!(kakao.maps&&kakao.maps.services)){ cb([]); return; }
       const ps=new kakao.maps.services.Places();
-      // 카페·맛집 검색만 내 위치 근처 우선, 나머지는 위치 제한 없이(강남 → 서울 강남역이 먼저)
-      const opts=cat&&LOC?{location:kll(LOC.lat,LOC.lng), size:15}:{size:15};
+      // 네이버·카카오 지도처럼 늘 내 위치를 기준으로 '정확도순'(12-27 사용자 — '편의점'을 치면 전국 아무 데나 나왔다).
+      //  지역 이름(강남·부평)은 그래도 그 지역 장소가 나오고, 가게·업종 이름은 내 근처가 먼저 나온다.
+      const opts=LOC?{location:kll(LOC.lat,LOC.lng), size:15}:{size:15};
       const OK=kakao.maps.services.Status.OK, base=q.replace(/(카페|맛집)\s*$/,'').trim();
-      ps.keywordSearch(q,(data,status)=>{
+      ps.keywordSearch(q,(data,status,pg)=>{
         const d=(status===OK&&data)?data:[];
-        if(cat || /역$/.test(base)){ _markRegion(q,d,/역$/.test(base)?d.filter(p=>p.category_group_code==='SW8'):null); _srchKakaoCache[q]=d; cb(d); return; }
+        // 한 번에 15개뿐 — 첫 쪽으로 먼저 보여 주고, 다음 쪽(최대 3쪽 = 45개)을 이어 받아 뒤에 붙여 한 번 더 넘긴다(12-27 사용자 — '다 나타나야지')
+        const more=(head)=>{ if(!(pg && pg.hasNextPage)){ return; } let n=1, extra=[];
+          const go=()=>{ ps.keywordSearch(q,(d2,st2,pg2)=>{ n++; if(st2===OK&&d2) extra=extra.concat(d2);
+              if(pg2 && pg2.hasNextPage && n<3) { pg=pg2; go(); return; }
+              const all=head.concat(extra.filter(p=>!head.some(x=>x.id===p.id))); if(head._lk) all._lk=head._lk; _srchKakaoCache[q]=all; cb(all); },
+            Object.assign({},opts,{page:n+1})); };
+          go(); };
+        const done=(list)=>{ _srchKakaoCache[q]=list; cb(list); more(list); };
+        if(cat || /역$/.test(base)){ _markRegion(q,d,/역$/.test(base)?d.filter(p=>p.category_group_code==='SW8'):null); if(LOC) d._lk=_locKey(); done(d); return; }
         // 지역명만 쳤을 때: 'OO역'도 찾아 지하철역을 맨 앞에(네이버·카카오처럼 '강남 → 강남역')
         ps.keywordSearch(base+'역',(d2,st2)=>{ const st=((st2===OK&&d2)?d2:[]).filter(p=>p.category_group_code==='SW8').slice(0,2);
-          const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _markRegion(q,d,st);
-          // 지점이 여러 개인 이름(스타벅스·올리브영처럼)은 네이버·카카오처럼 내 근처 지점을 먼저(12-21) — 지역 이름이면 하지 않음
-          const qn=_nz(q), same=all.filter(p=>_nz(p.place_name).includes(qn));
-          if(_regionPt[_regionOf(q)] || !LOC || qn.length<2 || same.length<2 || !kakao.maps.services.SortBy){ _srchKakaoCache[q]=all; cb(all); return; }
-          ps.keywordSearch(q,(d3,st3)=>{ const near=((st3===OK&&d3)?d3:[]).filter(p=>_nz(p.place_name).includes(qn)).slice(0,4);
-            const mix=near.concat(all.filter(p=>!near.some(x=>x.id===p.id))); mix._lk=_locKey(); _srchKakaoCache[q]=mix; cb(mix); },
-            {location:kll(LOC.lat,LOC.lng), radius:20000, sort:kakao.maps.services.SortBy.DISTANCE, size:15});
+          const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _markRegion(q,d,st); if(LOC) all._lk=_locKey();
+          done(all);
         },{size:5});
       }, opts);
     }catch(e){ cb([]); }
@@ -171,7 +175,7 @@ function _placeRows(q, data){
 }
 // 위치를 정하는 화면용(핀 글쓰기·지도에서 변경·내 위치 고르기) — 검색 탭과 같은 장소 줄을 돌려준다
 function _findPlaces(q, cb){
-  let done=false, byTimer=false; const fin=(d,qq,timer)=>{ if(done && !(byTimer && !timer)) return; byTimer=!!timer && !done; done=true; const rows=_placeRows(qq||q,d).slice(0,10); rows.forEach(r=>r.hlq=qq||q); cb(rows); if(!timer) byTimer=false; };   // 4초 안에 못 받아 앱 안 장소만 보였으면, 늦게 온 카카오 결과로 한 번 더 그린다
+  let done=false, byTimer=false, shownN=-1; const fin=(d,qq,timer)=>{ if(done && !(byTimer && !timer) && !(d && d.length>shownN && !timer)) return; byTimer=!!timer && !done; done=true; const rows=_placeRows(qq||q,d).slice(0,45); shownN=(d||[]).length; rows.forEach(r=>r.hlq=qq||q); cb(rows); if(!timer) byTimer=false; };   // 다음 쪽이 오면 늘어난 목록으로 한 번 더   // 4초 안에 못 받아 앱 안 장소만 보였으면, 늦게 온 카카오 결과로 한 번 더 그린다
   _fetchKakaoPlaces(q, d=>{
     if(_placeRows(q,d).length) return fin(d);
     const alt=_looseQ(q); if(!alt) return fin(d);   // 없으면 한 번 더: 띄어쓰기 빼고 / 덜 친 마지막 글자 떼고
@@ -190,9 +194,9 @@ function _looseQ(q){
 function _kakaoAc(q){
   const render=(data)=>{ if(_srchQ!==q) return; const submit=(_srchSubmitQ===q); if(_srchPicked && !submit) return;   // 이미 골랐으면 늦게 온 결과로 목록을 다시 띄우지 않음(엔터 대기 중이면 예외)
     const regions=_localAcItems(q).filter(i=>i.type==='region'||i.type==='fests');
-    let list=regions.concat(_placeRows(q,data)).slice(0,10);
+    let list=regions.concat(_placeRows(q,data)).slice(0,50);   // 10줄만 보이던 것을 받은 만큼 다(목록은 아래로 밀어 봄)
     // 결과가 없으면 한 번 더: 치는 중인 마지막 글자(낱자 'ㅅ'이나 덜 끝난 글자)를 떼고 찾아본다 — '왕게ㅅ' → '왕게'
-    if(!list.length){ const q2=_looseQ(q); if(q2){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,10); l2.forEach(r=>r.hlq=q2); if(submit){ _srchSubmitQ=null; _srchAcItems=l2; _pickFirstOrNone(); return; } _renderSrchAc(l2); }); return; } }
+    if(!list.length){ const q2=_looseQ(q); if(q2){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,50); l2.forEach(r=>r.hlq=q2); if(submit){ _srchSubmitQ=null; _srchAcItems=l2; _pickFirstOrNone(); return; } _renderSrchAc(l2); }); return; } }
     if(submit){ _srchSubmitQ=null; _srchAcItems=list; _pickFirstOrNone(); return; }
     _renderSrchAc(list); };
   _fetchKakaoPlaces(q, render);

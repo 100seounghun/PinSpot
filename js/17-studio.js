@@ -182,7 +182,10 @@ function _stSize(){
   const vw=document.documentElement.clientWidth, vh=window.innerHeight, r=_postRatio||1;
   const view=document.getElementById('stView'), vH=view?view.clientHeight:0;
   // 자르기 칸도 다른 칸과 같은 크기·자리(12-27 사용자 — 예전엔 0.72배로 줄였다), 틀은 화면 폭 가득(양옆 빈 곳 없이), 아래 점 줄만 비운다
-  let w=Math.min(vw, 560), h=w/r; const mh=Math.max(150, vH>120?vH:vh-330);
+  // 아래 고르는 칸·버튼 줄은 사진 위에 겹쳐 띄운다(12-27 사용자 결정 '나' — 4:5도 양옆 꽉 차게, 사진은 다 보이게): 사진이 쓸 수 있는 높이 = 사진 칸 + 그 둘
+  const pn=document.querySelector('#stRoot .st-panel'), tl=document.querySelector('#stRoot .st-tools'), ov=(pn?pn.offsetHeight:0)+(tl?tl.offsetHeight:0);
+  _st.vH=vH;
+  let w=Math.min(vw, 560), h=w/r; const mh=Math.max(150, (vH>120?vH:vh-330)+ov);
   if(h>mh){ h=mh; w=h*r; }
   _st.W=Math.round(w); _st.H=Math.round(h); return [_st.W,_st.H];
 }
@@ -222,7 +225,7 @@ function _stHead(){
 }
 // 넘김 점은 사진 안 아래쪽에 흰 점으로(12-27 — 점 줄만큼 사진을 더 크게, 관광공사 사진 점과 같은 방식)
 function _stDots(){ const n=selEdit.length, el=document.getElementById('stDots');
-  Object.assign(el.style,{position:'absolute',left:'0',right:'0',top:Math.max(0,(_st.H||0)-20)+'px',zIndex:'5',pointerEvents:'none'});
+  Object.assign(el.style,{position:'absolute',left:'0',right:'0',top:Math.max(0,Math.min(_st.H||0,_st.vH||1e9)-20)+'px',zIndex:'5',pointerEvents:'none'});   // 버튼이 덮는 곳 위에
   el.innerHTML=n>1?selEdit.map((_,i)=>`<i style="background:${i===_st.i?'#fff':'rgba(255,255,255,.5)'};box-shadow:0 0 2px rgba(0,0,0,.45)"></i>`).join(''):''; }
 // 지금 장 위의 덧붙임: 글 손잡이(끌기용)·안내선·스티커
 function _stDecor(){

@@ -1130,6 +1130,22 @@ function doCheckin(cb){
 // 검색(장소 기반)과 통일해, 좌표에 바로 찍는 대신 근처 장소 목록에서 고르게 한다.
 //   • 목록은 반드시 실제 현재 GPS 위치 기준으로만 조회한다(지도 중심/세션 위치 아님).
 //   • 장소를 고르면 place_name + place_id 저장, 마땅한 곳이 없으면 '현재 위치에 체크인'으로 좌표+역지오코딩.
+// 카카오 장소 찾기는 한 번에 15개뿐 — 다음 쪽까지(최대 3쪽 = 45개) 이어 받아 한 목록으로(12-27 사용자 — '네이버·카카오 지도처럼 다 나타나야지').
+//  kind = 'keywordSearch' | 'categorySearch'. 첫 쪽은 바로 넘기고(onPage), 다 받으면 cb(전부).
+function _kkAll(ps, kind, q, opts, cb, pages, onPage){
+  pages=pages||3; let all=[], n=0, done=false;
+  const fin=()=>{ if(done) return; done=true; cb(all, all.length?kakao.maps.services.Status.OK:kakao.maps.services.Status.ZERO_RESULT); };
+  try{
+    ps[kind](q,(d,st,pg)=>{
+      if(done) return;
+      if(st===kakao.maps.services.Status.OK && d) all=all.concat(d);
+      n++; if(onPage && st===kakao.maps.services.Status.OK) onPage(all.slice());
+      if(pg && pg.hasNextPage && n<pages && st===kakao.maps.services.Status.OK){ try{ pg.nextPage(); }catch(e){ fin(); } }
+      else fin();
+    }, opts);
+  }catch(e){ fin(); }
+  setTimeout(fin, 6000);
+}
 const CHECKIN_CATS=['FD6','CE7','CS2','MT1','SW8','CT1','AT4','PS3','SC4','HP8','PM9','AD5']; // 음식점/카페/편의점/마트/지하철역/문화/관광/어린이집/학교/병원/약국/숙박 — 하나씩 따로 묻는 거라 많을수록 늦다
 // 업종 분류가 없는 곳(아파트·건물·공원 등)은 낱말로 한 번 더 찾는다(12-27 사용자 — 아파트에 있는데 아무것도 안 떴다)
 const CHECKIN_KWS=['아파트','공원'];
@@ -1183,7 +1199,7 @@ function _ckLoadNearby(){
   if(!(window.kakao && kakao.maps && kakao.maps.services)){ _checkinNearby=[]; if(!typing()) _renderCheckinPlaces([]); return; }
   const ps=new kakao.maps.services.Places(), loc=new kakao.maps.LatLng(g.lat,g.lng), seen={}, all=[];
   const opt={location:loc, radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE};
-  const jobs=[...CHECKIN_KWS.map(k=>cb=>ps.keywordSearch(k,cb,opt)), ...CHECKIN_CATS.map(c=>cb=>ps.categorySearch(c,cb,opt))];   // 아파트 먼저(집에서 체크인이 가장 흔함)
+  const jobs=[...CHECKIN_KWS.map(k=>cb=>_kkAll(ps,'keywordSearch',k,opt,cb,2)), ...CHECKIN_CATS.map(c=>cb=>_kkAll(ps,'categorySearch',c,opt,cb,2))];   // 50m 안에 15곳 넘는 붐비는 곳도 빠지지 않게 다음 쪽까지   // 아파트 먼저(집에서 체크인이 가장 흔함)
   let left=jobs.length;
   const take=(data,st)=>{
     if(seq!==_ckLoadSeq) return;                                           // 더 새 위치로 다시 찾는 중
@@ -1211,8 +1227,8 @@ function _ckLoadAddr(){
     const qs=[r.road_address&&r.road_address.building_name, r.address&&r.address.region_3depth_name, r.road_address&&r.road_address.road_name]
       .filter((q,i,a)=>q && a.indexOf(q)===i);
     if(_ckNearTake){ const take=_ckNearTake, ps=new kakao.maps.services.Places();
-      qs.forEach(q=>ps.keywordSearch(q,(d,st)=>{ if(g===_checkinGps && st===kakao.maps.services.Status.OK && d) take(d); },
-        {location:new kakao.maps.LatLng(g.lat,g.lng), radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE})); }
+      qs.forEach(q=>_kkAll(ps,'keywordSearch',q,{location:new kakao.maps.LatLng(g.lat,g.lng), radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE},
+        (d,st)=>{ if(g===_checkinGps && st===kakao.maps.services.Status.OK && d) take(d); }, 3)); }
   });
 }
 function _ckHereBtn(){ const b=document.querySelector('#mo-checkin .ck-here span'); if(b) b.textContent=_checkinAddr?`${_checkinAddr}에 체크인`:'지금 이 자리에 체크인'; }
@@ -1266,7 +1282,7 @@ function _ckRunSearch(q){
   } else {
     opts.sort=kakao.maps.services.SortBy.ACCURACY;      // GPS 없으면 정확도순(전국)
   }
-  ps.keywordSearch(q,(data,status)=>{
+  _kkAll(ps,'keywordSearch',q,opts,(data,status)=>{
     if(((document.getElementById('ckSearchInp')||{}).value||'').trim()!==q) return;   // 그 사이 더 친 글자가 있으면 옛 결과는 버림(12-27 — 결과가 바뀌며 깜빡였다)
     if(status===kakao.maps.services.Status.OK && data && data.length){
       if(g) data.forEach(p=>{ p._d=dist(g.lat,g.lng,Number(p.y),Number(p.x)); });
@@ -1275,7 +1291,7 @@ function _ckRunSearch(q){
     } else {
       _renderCheckinPlaces([], `"${q}" 검색 결과가 없어요`, true);
     }
-  }, opts);
+  }, 3);
 }
 // 목록/검색에서 장소 선택 → 그 장소의 좌표·이름·place_id로 체크인(핀 작성 모드면 이어서 글쓰기)
 function confirmCheckinPlace(i){
