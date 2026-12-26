@@ -1184,7 +1184,7 @@ function _ckLoadNearby(){
   },{location:loc, radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE}));
 }
 // 맨 아래 버튼 = 지금 자리 주소(12-27 사용자 — '이름 없이' 대신 주소를 보여 주고 그 주소로 체크인)
-function _ckShortAddr(s){ return String(s||'').trim().replace(/^\S+\s+/,''); }   // 맨 앞 시·도는 뺀다('인천 부평구 …' → '부평구 …')
+function _ckShortAddr(s){ return String(s||'').trim(); }   // 시·도까지 그대로('인천 부평구 마장로 334', 12-27 사용자)
 function _ckLoadAddr(){
   const g=_checkinGps; if(!g || !(window.kakao&&kakao.maps&&kakao.maps.services)) return;
   new kakao.maps.services.Geocoder().coord2Address(g.lng,g.lat,(res,st)=>{
