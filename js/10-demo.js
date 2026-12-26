@@ -287,7 +287,7 @@ function _demoAddrFill(tryN){
     const ck=S.g('checkins',[]); let m=0; ck.forEach(c=>{ const pid=String(c.id||'').replace(/^cid_/,''); if(c._needAddr && got[pid]){ c.place=got[pid]; c.pick=1; delete c._needAddr; m++; } });
     if(m) S.s('checkins',ck); };
   need.forEach(p=>{ try{ geo.coord2Address(p.lng,p.lat,(res,st)=>{ try{
-      if(st===kakao.maps.services.Status.OK && res && res[0]){ const r=res[0], a=(r.road_address&&r.road_address.address_name)||(r.address&&r.address.address_name)||r.address_name||''; if(a) got[p.id]=String(a).trim(); }
+      if(st===kakao.maps.services.Status.OK && res && res[0]){ const r=res[0], a=(r.road_address&&r.road_address.address_name)||(r.address&&r.address.address_name)||r.address_name||''; if(a) got[p.id]=(typeof _ckShortAddr==='function')?_ckShortAddr(a):String(a).trim(); }
     }catch(e){} done(); }); }catch(e){ done(); } });
 }
 

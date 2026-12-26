@@ -805,7 +805,7 @@ function _placeBasicData(g, cb){
     try{
       new kakao.maps.services.Geocoder().coord2Address(g.lng,g.lat,(res,status)=>{
         const a=(status===kakao.maps.services.Status.OK&&res&&res[0])?(res[0].road_address?res[0].road_address.address_name:res[0].address.address_name):null;
-        render({addr:a});
+        render({addr:(a && typeof _ckShortAddr==='function')?_ckShortAddr(a):a});   // 시·도는 짧은 이름으로(다른 주소 줄과 같게)
       });
     }catch(e){ render({}); }
   }
