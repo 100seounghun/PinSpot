@@ -228,6 +228,10 @@ function _rerenderAfterBlock(){
   try{ renderFeed(); }catch(e){}
   try{ if(typeof renderNewsFeed==='function') renderNewsFeed(); }catch(e){}
   try{ if(homeMapReady) refreshHomeMapPins(); }catch(e){}
+  // 홈이 아닌 곳에 떠 있는 그 사람 글도 바로 치운다(12-27 밤 점검 — 장소 화면·검색 지역 피드에서 차단하면 그 화면엔 글이 그대로 남아 있었다)
+  try{ if(typeof _placeOpen!=='undefined' && _placeOpen && _placeCur){ const sc=document.getElementById('s-place'), y=sc?sc.scrollTop:0; _placeRender(); if(sc) sc.scrollTop=y; } }catch(e){}
+  try{ const bl=new Set(S.g('blocked',[])), by={}; S.posts().forEach(p=>{ by[p.id]=p; });
+    document.querySelectorAll('#s-search [id^="pc-"]').forEach(c=>{ const p=by[c.id.slice(3)]; if(p && bl.has(p.uid)){ (c.closest('.hp-slide')||c).remove(); } }); }catch(e){}
 }
 // 설정 > 차단한 사용자 목록
 function openBlockedList(reuse){
