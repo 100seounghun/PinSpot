@@ -72,7 +72,7 @@ function renderFeed(){
   if(_homeSub && _homeSub.type==='region'){
     renderNewsFeed(wrap,{region:_homeSub.g});
     if(homeMapReady && homeMapObj){
-      const g=_homeSub.g; homeMapObj.setLevel(Math.min(9,_radiusToLevel(g.radius)+1)); homeMapObj.setCenter(kll(g.lat,g.lng));
+      const g=_homeSub.g; homeMapObj.setLevel(_rangeLevel(g.radius)); homeMapObj.setCenter(kll(g.lat,g.lng));
       _homeSyncFirst();
     }
     return;

@@ -407,12 +407,12 @@ function _mapOptEditing(w){ return _mapOptEditingW()===w; }
 function _rangeEdit(w,on){
   try{
     if(w==='home' && homeMapObj){
-      if(on && _homeScope==='near' && !_homeSub && RADIUS<99999 && (FEED_LOC||LOC)){ const c=FEED_LOC||LOC; homeMapObj.setLevel(Math.min(9,_radiusToLevel(RADIUS)+1)); homeMapObj.setCenter(kll(c.lat,c.lng)); }
+      if(on && _homeScope==='near' && !_homeSub && RADIUS<99999 && (FEED_LOC||LOC)){ const c=FEED_LOC||LOC; homeMapObj.setLevel(_rangeLevel(RADIUS)); homeMapObj.setCenter(kll(c.lat,c.lng)); }
       refreshHomeMapPins(true);
       if(!on && _homeActive){ _homeActiveKey=null; const a=_homeActive; _homeActive=null; _setHomeActive(a,true); }
     } else if(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && srchMapObj){
       const rg=_srchRegion;
-      if(on && !_srchSubG){ srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchDrawRegionCircle(rg); }
+      if(on && !_srchSubG){ srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchDrawRegionCircle(rg); }
       else { _srchDrawRegionCircle(null); _srchRegionPin=''; _srchRegionFollow(); }
     }
   }catch(e){}
@@ -448,7 +448,8 @@ function _renderMapOpt(){
   const w=el.dataset.w, lv=Math.max(1,Math.min(9,_mapOptLevel(w)));
   // 검색 탭 지역 피드: '이 지역 범위'(홈의 '내 주변 반경'과 같은 자리·모양, 12-21 사용자 결정)
   const rg=(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && !_srchRegion.one && _srchRegion.mode!=='fest') ? _srchRegion : null;
-  el.innerHTML=(w==='home'?`<div class="mo-lbl">내 주변 반경</div><div class="pms-row">${RADIUS_OPTS.map(o=>`<button class="pms-tog${RADIUS===o.v?' on':''}" onclick="setRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}</div>`:'')
+  const ownH=!RADIUS_OPTS.some(o=>o.v===RADIUS);   // 홈도 검색과 같은 다섯 칸(100m·1km·10km·30km·직접, 12-27 사용자)
+  el.innerHTML=(w==='home'?`<div class="mo-lbl">내 주변 반경</div><div class="pms-row">${RADIUS_OPTS.map(o=>`<button class="pms-tog${RADIUS===o.v?' on':''}" onclick="setRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}<button class="pms-tog${ownH?' on':''}" onclick="askHomeRadius()">${ownH?fmtR(RADIUS):'직접'}</button></div>`:'')
     +(rg?(()=>{ const r=rg.radius||1000, own=!REGION_R_OPTS.some(o=>o.v===r);   // 넷째 칸 '직접'(12-21 사용자 결정): 숫자를 넣어 범위를 정함. 정한 뒤엔 그 값이 칸에 보임
       return `<div class="mo-lbl">이 지역 범위</div><div class="pms-row">${REGION_R_OPTS.map(o=>`<button class="pms-tog${r===o.v?' on':''}" onclick="setRegionRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}<button class="pms-tog${own?' on':''}" onclick="askRegionRadius()">${own?fmtR(r):'직접'}</button></div>`; })():'')
     +`<div class="pms-scale"><span>스케일</span><input type="range" min="1" max="9" step="1" value="${lv}" oninput="setMapOptLevel(+this.value)"><span id="moLvl">${lv<=3?'가깝게':lv<=6?'보통':'멀리'}</span></div>`;
@@ -472,7 +473,7 @@ function setMapOptLevel(v){
   const l=document.getElementById('moLvl'); if(l) l.textContent=v<=3?'가깝게':v<=6?'보통':'멀리';
 }
 window.addEventListener('resize',()=>{ try{ _placeMapOptPanel(); }catch(e){} });
-document.addEventListener('pointerdown', e=>{ if(document.getElementById('mapOptRow') && !e.target.closest('#mapOptPanel,#mapOptRow,.map-opt-btn')){
+document.addEventListener('pointerdown', e=>{ if(document.getElementById('mapOptRow') && !e.target.closest('#mapOptPanel,#mapOptRow,.map-opt-btn,.ui-ask')){   // 숫자 넣는 창(.ui-ask)은 이 창에서 띄운 것 — 그 안을 눌러도 닫지 않는다
   const hadPanel=!!document.getElementById('mapOptPanel'); _closeMapOpt();
   if(hadPanel) _popShut(e);   // [지도 설정] 창이 떠 있었으면 이 누름은 창 닫기로만(밑의 글이 열리지 않게). 버튼 줄만 떠 있을 땐 그대로 눌린다
 } }, {capture:true});

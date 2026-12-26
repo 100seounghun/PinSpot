@@ -178,7 +178,7 @@ function boot(){
   ME = S.g('me', null);
   setTimeout(()=>{ try{ _dedupeMyCheckins(); }catch(e){} },800);
   RADIUS = S.g('radius', 1000);
-  if(!RADIUS_OPTS.some(o=>o.v===RADIUS)) RADIUS=1000;   // 옵션에서 빠진 값(예: 예전 5km)이 저장돼 있으면 기본값으로
+  if(!(RADIUS>=RADIUS_MIN && RADIUS<=RADIUS_MAX)) RADIUS=1000;   // 터무니없는 값이면 기본값으로('직접'으로 넣은 값은 그대로 둔다, 12-27)
   if(!ME){
     ME = {id:'u_'+uid(), name:'나', col:COLORS[Math.floor(Math.random()*COLORS.length)]};
     S.s('me', ME);
@@ -247,6 +247,16 @@ function _showUnavailable(kind){
   openM('unavail');
 }
 
+// 키보드가 올라온 뒤 쓰는 칸이 창 안에서 가려져 있으면 그 창의 글 부분(.m-body)만 굴려서 보이게 한다(12-27 — 프로필 편집의 '소개' 칸이 키보드 밑에 있었다).
+//  화면 전체를 굴리는 scrollIntoView는 쓰지 않는다(앱 틀이 통째로 밀려 올라가 버린다). 메시지 화면은 맨 아래 메시지가 보이게.
+function _kbReveal(){
+  const a=document.activeElement; if(!a || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
+  if(a.id==='chatInp'){ const cm=document.getElementById('chatMsgs'); if(cm) cm.scrollTop=cm.scrollHeight; return; }
+  const sc=a.closest('.m-body'); if(!sc || sc.scrollHeight<=sc.clientHeight+1) return;
+  const r=a.getBoundingClientRect(), s=sc.getBoundingClientRect();
+  if(r.bottom>s.bottom-14) sc.scrollTop+=Math.round(r.bottom-s.bottom+14);
+  else if(r.top<s.top+8) sc.scrollTop-=Math.round(s.top+8-r.top);
+}
 // 소프트 키보드가 열리면 그 높이를 --kb 에 반영 → .overlay 가 키보드 위로 올라온다.
 // visualViewport 로 실제 가려지는 높이를 계산하므로 iOS/안드로이드 모두 대응.
 let _kbInsetSetup=false;
@@ -257,13 +267,17 @@ function _setupKeyboardInset(){
   const apply=()=>{
     const kb=Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
     document.documentElement.style.setProperty('--kb', kb+'px');
+    document.documentElement.style.setProperty('--vvt', Math.max(0,Math.round(vv.offsetTop))+'px');   // 보이는 곳의 위 끝(키보드 때문에 화면이 밀려 올라간 만큼)
     // 키보드가 올라오면 앱 프레임을 실제 보이는 영역(visualViewport)만큼 줄인다.
     // → 게시글 입력창/게시 버튼/탭바가 키보드에 가려지지 않고 위로 올라온다.
     if(kb>40){ document.documentElement.style.setProperty('--apph', vv.height+'px'); }
     else{ document.documentElement.style.removeProperty('--apph'); }
     // 키보드가 열리면 :root.kb-open → 모달 높이를 보이는 영역으로 제한(상단 검색창이 안 가려지게)
+    const was=document.documentElement.classList.contains('kb-open');
     document.documentElement.classList.toggle('kb-open', kb>40);
+    if(kb>40 && !was) setTimeout(_kbReveal, 230);   // 키보드가 막 올라왔으면 쓰는 칸이 보이는 곳 안에 오게(창이 줄어든 뒤에 잰다)
   };
+  document.addEventListener('focusin', ()=>{ if(document.documentElement.classList.contains('kb-open')) setTimeout(_kbReveal, 80); });   // 키보드가 뜬 채로 다른 칸으로 옮길 때도
   vv.addEventListener('resize', apply);
   vv.addEventListener('scroll', apply);
   apply();

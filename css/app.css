@@ -1071,7 +1071,7 @@ div:has(> .map-pulse-ring){pointer-events:none}
 .dm-unread{width:8px;height:8px;background:var(--primary);border-radius:50%;flex-shrink:0}
 
 /* ── CHAT VIEW ── */
-#chatView{position:fixed;top:0;bottom:0;left:max(0px,calc(50vw - 215px));right:max(0px,calc(50vw - 215px));z-index:830;background:#F1F5F9;display:flex;flex-direction:column;transform:translateX(100vw);transition:transform .32s cubic-bezier(.4,0,.2,1)}
+#chatView{position:fixed;top:var(--vvt,0px);bottom:var(--kb,0px);left:max(0px,calc(50vw - 215px));right:max(0px,calc(50vw - 215px));z-index:830;background:#F1F5F9;display:flex;flex-direction:column;transform:translateX(100vw);transition:transform .32s cubic-bezier(.4,0,.2,1)}
 #chatView.open{transform:translateX(0)}
 .chat-hdr{height:var(--hh);display:flex;align-items:center;padding:0 14px;gap:10px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);flex-shrink:0}
 .chat-back{width:36px;height:36px;border:none;background:var(--bg);border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s}
@@ -1385,8 +1385,8 @@ button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;
 #s-post .mk-photo-empty{width:72px;height:72px;border-radius:12px;background:#F1F1F4;justify-content:center;gap:0;color:var(--text2)}
 #s-post .mk-photo-empty .mk-photo-ico{font-size:24px;line-height:1}
 #s-post .mk-photo-empty small{font-size:11px;font-weight:700;color:var(--text2)}
-.ui-ask{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}
-.ui-ask .ua-box{background:#fff;border-radius:18px;padding:20px 18px 14px;width:100%;max-width:320px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.ui-ask{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:var(--kb,0px);z-index:5000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.ui-ask .ua-box{background:#fff;border-radius:18px;padding:20px 18px 14px;width:100%;max-width:320px;max-height:100%;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .ui-ask .ua-msg{font-size:15px;line-height:1.5;color:var(--text);white-space:pre-line;font-weight:600}
 .ui-ask .ua-inp{width:100%;margin-top:12px;font-size:16px;padding:11px 12px;border:1.5px solid var(--border);border-radius:12px;font-family:inherit;outline:none}
 .ui-ask .ua-inp:focus{border-color:var(--brand-strong)}
@@ -1645,6 +1645,8 @@ body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
 #s-post .mk-sum-more{font-size:12px;color:var(--text2);font-weight:700;margin-left:2px}
 #s-post .mk-step[data-s="3"] .mk-compose{border-top:none;margin-top:10px;padding-top:6px}
 #s-post .mk-step[data-s="3"] .mk-compose textarea.pta{min-height:180px}
+/* 키보드가 떠서 보이는 곳이 낮으면(나눠 쓰는 화면 등) 글 칸도 그만큼만 — 아래쪽이 키보드 밑으로 들어가지 않게(12-27) */
+:root.kb-open #s-post .mk-step[data-s="3"] .mk-compose textarea.pta{min-height:max(72px,min(180px,calc(var(--apph,100dvh) - 150px)))}
 
 /* 누르는 칸이 너무 작던 것(전체 점검 12-21): 보이는 모양은 그대로 두고 누르는 자리만 넓힌다(위아래 안쪽 여백 + 같은 만큼 바깥 여백을 빼서 줄 높이 유지) */
 .prof-cnt,.pstat.clickable{display:inline-block;padding:8px 0;margin:-8px 0}

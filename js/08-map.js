@@ -17,7 +17,12 @@ function renderROpts(){
       <span class="r-opt-ico">${rIco(o.v)}</span>
       <div class="r-opt-txt"><div class="n">${o.l}</div></div>
       ${RADIUS===o.v?'<span class="r-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>':''}
-    </div>`).join('');
+    </div>`).join('') + (()=>{ const own=!RADIUS_OPTS.some(o=>o.v===RADIUS);   // 맨 아래 '직접'(12-27 — 지도 설정 창과 같은 다섯 가지)
+      return `<div class="r-opt ${own?'sel':''}" onclick="askHomeRadius()">
+      <span class="r-opt-ico">${rIco(own?RADIUS:5000)}</span>
+      <div class="r-opt-txt"><div class="n">${own?fmtR(RADIUS):'직접'}</div>${own?'<div class="d">직접 넣은 범위 · 누르면 다시 정해요</div>':'<div class="d">숫자로 넣기 (100m ~ 50km)</div>'}</div>
+      ${own?'<span class="r-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>':''}
+    </div>`; })();
 }
 
 function initRadiusMap(){
@@ -87,7 +92,7 @@ function setRadius(r){
   if(mapReady) refreshMapPins();
   if(homeMapExpanded) collapseHomeMap();
   // 반경을 고르면 지도가 그 원이 다 보이게(12-21)
-  setTimeout(()=>{ const c=FEED_LOC||LOC; if(homeMapObj&&c){ homeMapObj.setLevel(Math.min(9,_radiusToLevel(r)+1)); homeMapObj.setCenter(kll(c.lat,c.lng)); try{ refreshHomeMapPins(true); }catch(e){} } }, 250);
+  setTimeout(()=>{ const c=FEED_LOC||LOC; if(homeMapObj&&c){ homeMapObj.setLevel(_rangeLevel(r)); homeMapObj.setCenter(kll(c.lat,c.lng)); try{ refreshHomeMapPins(true); }catch(e){} } }, 250);
   toast(`반경 ${fmtR(r)}로 설정됐어요.`);
 }
 function updateRadiusDisplay(){
@@ -341,6 +346,8 @@ function centerMap(){
 
 // ─── HOME 상단 지도 ───────────────────────────────
 // 반경(RADIUS)에 어울리는 기본 줌 레벨
+// 반경 r인 원이 지도에 다 보이는 넓이(카카오 단계). 10km까지는 예전 그대로(가장 멀리 9), 그보다 넓으면 더 물러난다(12-27: 30km·직접 50km)
+function _rangeLevel(r){ r=+r||1000; return r<=10000 ? Math.min(9,_radiusToLevel(r)+1) : r<=19000 ? 10 : r<=38000 ? 11 : 12; }
 function _radiusToLevel(r){
   if(r<=100) return 2;
   if(r<=500) return 4;

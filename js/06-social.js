@@ -1470,14 +1470,14 @@ function _homeFocusActive(a, instant){
   const lat=a.p?a.p.lat:a.g.lat, lng=a.p?a.p.lng:a.g.lng;
   if(!_validLatLng(lat,lng)) return;
   if(a.type==='hot'){
-    const lv=Math.min(9,_radiusToLevel(a.g.radius||HOT_RANGE_M)+1);
+    const lv=_rangeLevel(a.g.radius||HOT_RANGE_M);
     if(homeMapObj.getLevel()!==lv) homeMapObj.setLevel(lv);
     const c=kll(a.g.lat,a.g.lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);
   } else if(_mapOptEditing('home') && _homeNearCircleOn()){   // 범위를 고르는 중(창이 열림): 원이 다 보이게 그대로
     // 내 주변 보기(반경 원이 있을 때): 지도는 원이 다 보이게 그대로 두고, 핀만 바뀐다(12-21 사용자: 원이 화면 가운데에 있어야 함).
     //  원 밖 글(멀리 있는 ⭐·🎪 묶음 등)일 때만 아래처럼 그 글로 간다.
     //  12-21 사용자('게시물에 따라 지도가 움직여야'): 원이 보이는 넓이는 그대로, 가운데는 보는 글로 옮긴다.
-    const c0=FEED_LOC||LOC; homeMapObj.setLevel(Math.min(9,_radiusToLevel(RADIUS)+1)); homeMapObj.setCenter(kll(c0.lat,c0.lng));
+    const c0=FEED_LOC||LOC; homeMapObj.setLevel(_rangeLevel(RADIUS)); homeMapObj.setCenter(kll(c0.lat,c0.lng));
   } else {
     if(homeMapObj.getLevel()!==_focusLevel()) homeMapObj.setLevel(_focusLevel());
     const c=kll(lat,lng); instant?homeMapObj.setCenter(c):homeMapObj.panTo(c);

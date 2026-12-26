@@ -274,7 +274,7 @@ let _srchRCircle=null, _srchOvOn=false;
 //  글로 내려가면 홈처럼 보는 글을 따라가고 원은 사라진다.
 // 범위 원이 검색창에 가리지 않고 다 보이게 맞춘다(위 여백 = 검색창 아래까지)
 function _srchFitRange(rg, again){
-  const base=Math.min(9,_radiusToLevel(rg.radius||1000)+1);
+  const base=_rangeLevel(rg.radius||1000);
   srchMapObj.setLevel(base); srchMapObj.setCenter(kll(rg.lat,rg.lng));
   try{
     const M=_SM&&_SM.map, el=_SM&&_SM.el; if(!M||!_srchRCircle||!_srchRCircle.getBounds) return;
@@ -314,16 +314,25 @@ function _parseRadius(t){
   v = (u==='m'||u==='미터') ? v : v*1000;
   return Math.round(v);
 }
+// 숫자 넣는 창 하나 — 홈 '내 주변 반경'·검색 '이 지역 범위'·설정 '위치 반경'의 [직접]이 같이 쓴다(12-27). 정한 값(m)이나 null(취소·잘못 넣음)
+async function _askRadius(cur){
+  cur=cur||1000;
+  const t=await uiAsk('범위를 숫자로 넣어 주세요\n(예: 3 → 3km, 500m → 500m)',{input:String(cur>=1000?cur/1000:cur+'m'), placeholder:'예: 3', ok:'적용', inputmode:'decimal'});
+  if(t===null) return null;
+  const v=_parseRadius(t);
+  if(v===null) return null;
+  if(!(v>0)){ toast('숫자로 넣어 주세요 (예: 3 또는 500m)'); return null; }
+  if(v<RADIUS_MIN||v>RADIUS_MAX){ toast('100m에서 50km 사이로 넣어 주세요'); return null; }
+  return v;
+}
 async function askRegionRadius(){
   const rg=_srchRegion; if(!rg) return;
-  const cur=rg.radius||1000;
-  const t=await uiAsk('범위를 숫자로 넣어 주세요\n(예: 3 → 3km, 500m → 500m)',{input:String(cur>=1000?cur/1000:cur+'m'), placeholder:'예: 3', ok:'적용', inputmode:'decimal'});
-  if(t===null) return;
-  const v=_parseRadius(t);
-  if(v===null) return;
-  if(!(v>0)){ toast('숫자로 넣어 주세요 (예: 3 또는 500m)'); return; }
-  if(v<100||v>50000){ toast('100m에서 50km 사이로 넣어 주세요'); return; }
+  const v=await _askRadius(rg.radius); if(v===null) return;
   setRegionRadius(v); _renderMapOpt();
+}
+async function askHomeRadius(){
+  const v=await _askRadius(RADIUS); if(v===null) return;
+  setRadius(v); _renderMapOpt();
 }
 function _renderSearchRegion(rg){
   _srchEnsureHist();
@@ -339,7 +348,7 @@ function _renderSearchRegion(rg){
     // 지역도 장소처럼 핀마크·공유(12-22 사용자: '지역에서도 그 버튼은 있어야')
     saved:isPlaceSaved(_rgSaveObj(rg)), onSave:'toggleSaveRegion(this)', onShare:'shareRegion()'})+`<div id="srchRegionFeed"></div>`;
   _renderSearchRegionBody(rg, true);
-  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); }; setTimeout(fit,150); setTimeout(fit,330); }
+  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); }; setTimeout(fit,150); setTimeout(fit,330); }
   _bindSrchRegionScroll();
 }
 // 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
@@ -355,7 +364,7 @@ function _srchEnterSub(type,key){
   const g=_hotPlaceCache[key]; if(!g||!_srchRegion) return;
   const rg=_srchRegion;
   pushScreen(()=>{ _srchSubG=null; _srchSubUI(null); const h=document.getElementById('rgHead'); if(h) h.style.display='';
-    if(_srchRegion===rg){ _renderSearchRegionBody(rg); if(srchMapObj){ srchMapObj.setLevel(Math.min(9,_radiusToLevel(rg.radius||1000)+1)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); } } });
+    if(_srchRegion===rg){ _renderSearchRegionBody(rg); if(srchMapObj){ srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); } } });
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
   // 뒤로(12-21 고장 수정: 검색 지역 피드에서 축제 [더보기]로 들어가면 돌아갈 버튼이 없었다).
   //  홈의 더보기와 똑같이 — 지도 위 왼쪽 라벨(🎪 축제 · 이름) + 오른쪽 둥근 ‹ (12-22 사용자: '다른 뒤로가기와 동일하게'). 검색창 바로 아래.
