@@ -567,12 +567,12 @@ function _hpFitH(sc, i){
       if((c.style.getPropertyValue('--hp-pad')||'')!==v){ if(v) c.style.setProperty('--hp-pad',v); else c.style.removeProperty('--hp-pad'); } });
   }
   // 맨 앞 사진 칸(관광공사·앱 사진)의 아래 끝도 글 칸과 맞춘다(12-27 사용자 — 앞 칸은 이름 줄·글 줄이 없어 사진과 버튼 줄이 글 칸보다 위에서 끝났다):
-  //  앞 칸 사진을 그만큼 아래로 늘려, 옆으로 넘겨도 버튼 줄이 같은 높이에 있게. 펼친 글은 셈에서 빼고, 차이가 터무니없으면(140 넘게) 그대로 둔다.
+  //  앞 칸 사진을 그만큼 아래로 늘려, 옆으로 넘겨도 버튼 줄이 같은 높이에 있게. 펼친 글은 셈에서 뺀다.
   { const hs=sc.querySelector(':scope > .hp-hero-slide'), hero=hs&&hs.querySelector('.hp-fest-hero');
     if(hero){
       const cards=[...sc.children].map(sl=>sl.classList.contains('hp-hero-slide')?null:sl.firstElementChild).filter(c=>c && c.classList.contains('post-card') && !c.querySelector('.pc-less'));
       const target=Math.max(0,...cards.map(c=>c.offsetHeight)), rest=[...hs.children].reduce((n,c)=>n+(c===hero?0:c.offsetHeight),0), nat=hs.clientWidth||0;
-      const d=target-rest-nat, v=(nat>0 && d>0.5 && d<=140)?Math.round(nat+d)+'px':'';
+      const d=target-rest-nat, v=(nat>0 && d>0.5 && d<=nat*0.75)?Math.round(nat+d)+'px':'';   // 4:5로 올린 글이 섞인 묶음도 맞춘다(그 글이 가장 길다) — 터무니없는 값만 거른다
       if((hero.style.height||'')!==v) hero.style.height=v;
     } }
   // 묶음 높이는 가장 키 큰 칸에 맞춰 고정(12-24 사용자: 짧은 글로 넘기면 아래 글이 확 당겨 왔다 — 사진 없는 글은 뒤에 모여 있어 빈 곳은 끝에만)
