@@ -1159,7 +1159,7 @@ function _renderCheckinState(html){ const b=document.getElementById('ckBody'); i
 // 모달을 먼저 '위치 확인 중' 상태로 열고, 실제 GPS를 잡은 뒤 근처 장소를 조회한다.
 function startCheckin(mode){
   // 체크인 = 장소 고르기 창(12-25 사용자 결정): 지금 위치에서 가장 가까운 장소를 크게 + 다른 후보 몇 곳 + 검색창 + 맨 아래 '(지금 자리 주소)에 체크인'.
-  //  고를 수 있는 곳은 지금 위치에서 CK_PICK_M(50m) 안만 — 휴대폰이 위치가 더 틀릴 수 있다고 알려 주면 그만큼, 많아야 CK_PICK_MAX(100m)까지.
+  //  고를 수 있는 곳은 지금 위치에서 CK_PICK_M(100m) 안만.
   //  창을 열자마자 둘레 장소를 찾아 받는 대로 바로 보여 주고(12-27 사용자 — '검색을 눌러야 뜬다'), 위치가 더 정확히 잡히면 다시 찾는다.
   if(_checkinInFlight) return;
   _checkinMode=(mode==='write')?'write':'checkin';
@@ -1191,7 +1191,7 @@ function startCheckin(mode){
 }
 let _ckWatch=null, _ckLoadSeq=0, _checkinAddr='';
 function _ckWatchStop(){ if(_ckWatch!=null){ try{ navigator.geolocation.clearWatch(_ckWatch); }catch(e){} _ckWatch=null; } }
-const CK_PICK_M=50, CK_PICK_MAX=100;
+const CK_PICK_M=100, CK_PICK_MAX=100;   // 12-27 사용자 결정 '가' — 50m는 GPS가 조금만 어긋나도 내가 있는 곳이 빠져서 100m로
 // 지금 위치 둘레(고를 수 있는 거리 안) 장소를 종류별로 모아, 받는 대로 가까운 순으로 바로 보여 준다
 function _ckLoadNearby(){
   const g=_checkinGps; if(!g) return;
@@ -1199,7 +1199,7 @@ function _ckLoadNearby(){
   if(!(window.kakao && kakao.maps && kakao.maps.services)){ _checkinNearby=[]; if(!typing()) _renderCheckinPlaces([]); return; }
   const ps=new kakao.maps.services.Places(), loc=new kakao.maps.LatLng(g.lat,g.lng), seen={}, all=[];
   const opt={location:loc, radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE};
-  const jobs=[...CHECKIN_KWS.map(k=>cb=>_kkAll(ps,'keywordSearch',k,opt,cb,2)), ...CHECKIN_CATS.map(c=>cb=>_kkAll(ps,'categorySearch',c,opt,cb,2))];   // 50m 안에 15곳 넘는 붐비는 곳도 빠지지 않게 다음 쪽까지   // 아파트 먼저(집에서 체크인이 가장 흔함)
+  const jobs=[...CHECKIN_KWS.map(k=>cb=>_kkAll(ps,'keywordSearch',k,opt,cb,3)), ...CHECKIN_CATS.map(c=>cb=>_kkAll(ps,'categorySearch',c,opt,cb,3))];   // 100m 안에 15곳 넘는 붐비는 곳도 빠지지 않게 다음 쪽까지   // 아파트 먼저(집에서 체크인이 가장 흔함)
   let left=jobs.length;
   const take=(data,st)=>{
     if(seq!==_ckLoadSeq) return;                                           // 더 새 위치로 다시 찾는 중
@@ -1223,7 +1223,7 @@ function _ckLoadAddr(){
     _checkinAddr=_ckShortAddr(a); _ckHereBtn();
     // 지금 서 있는 건물 이름(예: 부평금호타운아파트)으로도 찾아 목록에 더한다 — 아파트·건물은 업종 분류가 없어 위에서 빠질 수 있다
     //  + 동 이름·길 이름으로도 찾는다: 카카오 낱말 찾기는 주소 글자도 맞춰 보므로, 업종 분류가 없는 곳(미용실·헬스장·교회·회사·옷가게 등)도
-    //    그 동·그 길 주소를 가진 곳이면 50m 안에서 거리순으로 다 나온다(12-27 사용자 — '내가 모르는 다른 분류도 빠질 수 있잖아')
+    //    그 동·그 길 주소를 가진 곳이면 100m 안에서 거리순으로 다 나온다(12-27 사용자 — '내가 모르는 다른 분류도 빠질 수 있잖아')
     const qs=[r.road_address&&r.road_address.building_name, r.address&&r.address.region_3depth_name, r.road_address&&r.road_address.road_name]
       .filter((q,i,a)=>q && a.indexOf(q)===i);
     if(_ckNearTake){ const take=_ckNearTake, ps=new kakao.maps.services.Places();
