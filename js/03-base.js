@@ -163,6 +163,7 @@ function openManualLoc(){
   const m=S.g('manualLoc',null);
   document.getElementById('mlocList').innerHTML=m?`<div class="mloc-cur">지금: <b>${esc(m.name||'직접 고른 위치')}</b></div>`:'';
   document.getElementById('mlocGps').style.display=m?'block':'none';
+  try{ _bootKakao(); }catch(e){}   // 처음 화면에서 열면 카카오 찾기가 아직 꺼져 있다
   openM('mloc');   // 키보드는 검색칸을 누를 때만(12-22 사용자)
 }
 function _mlocSearch(v){

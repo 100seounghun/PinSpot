@@ -708,7 +708,8 @@ function refreshHomeMapPins(force){
   if(!force && _homeMapState.sig===sig && homeMapMarkers.length) return;
   _homeMapState.sig=sig;
   homeMapMarkers.forEach(m=>{ try{ m.setMap(null); }catch(e){} }); homeMapMarkers.length=0;
-  _clearCheckinPop();
+  // 체크인 말풍선은 그 체크인 핀이 아직 지도에 보이는 동안엔 남긴다(12-27 밤 점검 — 지도가 조금만 움직여도 핀을 다시 그리며 방금 띄운 말풍선이 사라졌다)
+  if(!(_checkinPopOv && _checkinPopMap===homeMapObj && myCk.some(c=>c.id===_checkinPopId))) _clearCheckinPop();
   if(homeMapCircle){ homeMapCircle.setMap(null); homeMapCircle=null; }
   _drawMyLoc(homeMapObj, homeMapMarkers);
   // 내 주변 보기: 반경(100m/1km/10km)을 핫플레이스 범위처럼 원으로(12-21 사용자 결정). 핫플 묶음을 보고 있으면 그 범위 원이 대신 그려진다.
@@ -1100,7 +1101,8 @@ function _saveCheckin(lat,lng,place,placeId,cb){
   if(typeof cb==='function') cb(lat,lng,place,placeId||null);
 }
 // 체크인 정보 말풍선 닫기(지도 이동/다른 탭 시)
-function _clearCheckinPop(){ if(_checkinPopOv){ _checkinPopOv.setMap(null); _checkinPopOv=null; } }
+let _checkinPopId=null, _checkinPopMap=null;
+function _clearCheckinPop(){ if(_checkinPopOv){ _checkinPopOv.setMap(null); _checkinPopOv=null; } _checkinPopId=null; _checkinPopMap=null; }
 // 역지오코딩 후 저장(장소명 실패해도 좌표로 저장). 호출 시 _checkinInFlight=true 상태 가정.
 function _geocodeSaveCheckin(lat,lng,cb){
   // 체크인은 장소에 묶지 않고 내 자리(좌표)에 꽂는다(12-24 사용자) — 건물·가게 이름을 붙이지 않는다. 보일 때는 '○○동 근처'
@@ -1344,7 +1346,14 @@ function _showCheckinPop(c, mapObj){
   if(!c || !mapObj) return;
   _clearCheckinPop();
   const html=`<div class="checkin-pop">${c.place?`<div class="cp-place">${esc(c.place)}</div>`:''}<div class="cp-meta"><span class="cp-ck">✓ 체크인</span> · ${fmtTime(c.ts)}</div></div>`;
-  _checkinPopOv=kov(c.lat,c.lng,html,mapObj,0.5,0,11);
+  _checkinPopOv=kov(c.lat,c.lng,html,mapObj,0.5,0,11); _checkinPopId=c.id; _checkinPopMap=mapObj;
+  // 말풍선이 지도 아래 끝에 잘리면 그만큼 지도를 올려 다 보이게 한다(12-27 밤 점검 — 지도 아래쪽 체크인 핀을 누르면 장소 이름만 반쯤 보였다)
+  setTimeout(()=>{ try{
+    const pop=document.querySelector('.checkin-pop'); if(!pop) return;
+    const wrap=pop.closest('[id$="MapWrap"]')||pop.closest('.home-map-wrap'); if(!wrap) return;
+    const d=Math.round(pop.getBoundingClientRect().bottom - wrap.getBoundingClientRect().bottom + 12);
+    if(d>0 && typeof mapObj.panBy==='function') mapObj.panBy(0,d);
+  }catch(e){} },60);
 }
 function checkinTap(id){
   _markHomePinTap();

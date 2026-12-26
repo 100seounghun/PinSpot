@@ -33,11 +33,13 @@ let mapPinMode = false, mapFeedPin = null, mapFeedPinSelected = null;
 let profMapObj = null, profMapMarkers = [], _profActivePid = null, _profScrollSpyHandler = null, _profFitPts = [];
 
 // ── Kakao Maps async ready system ──
-let _kakaoReady = false;
+let _kakaoReady = false, _kakaoBooting = false;
 const _kakaoQ = [];
 function _whenKakao(fn){ if(_kakaoReady) fn(); else _kakaoQ.push(fn); }
 
+// 한 번만 켠다. 처음 화면의 [위치 직접 고르기]에서도 부른다(12-27 밤 점검 — 앱을 시작하기 전엔 카카오 찾기가 꺼져 있어 아무리 쳐도 '찾는 곳이 없어요'만 떴다).
 function _bootKakao(){
+  if(_kakaoReady || _kakaoBooting) return;
   if(typeof kakao === 'undefined' || window._kakaoErr){
     const reason = window._kakaoErr || 'window.kakao 객체가 없음 (SDK 미로드)';
     _showKakaoErr(['map','radiusMapEl','locPickMap','evtMapEl'], reason);
@@ -45,13 +47,15 @@ function _bootKakao(){
     return;
   }
   try {
+    _kakaoBooting = true;
     kakao.maps.load(function(){
-      _kakaoReady = true;
+      _kakaoReady = true; _kakaoBooting = false;
       console.log('[PinSpot] Kakao Maps 준비 완료');
       _kakaoQ.forEach(fn=>{ try{fn();}catch(e){console.error('[PinSpot] kakaoQ 콜백 오류:',e);} });
       _kakaoQ.length = 0;
     });
   } catch(e){
+    _kakaoBooting = false;
     _showKakaoErr(['map','radiusMapEl','locPickMap','evtMapEl'],
       'kakao.maps.load() 실패: '+e.message+'\n\n앱키 또는 등록 도메인을 확인하세요.\n현재 URL: '+location.href);
     console.error('[PinSpot] kakao.maps.load 오류:', e);
