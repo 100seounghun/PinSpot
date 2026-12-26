@@ -116,7 +116,8 @@ const _DM_REPLIES=['메시지 고마워요! 조금 이따 답장할게요','앗 
 function sendDM(){
   const inp=document.getElementById('chatInp');
   const txt=inp.value.trim();
-  if(!txt||!dmPartner) return;
+  if(!txt){ try{ inp.focus({preventScroll:true}); }catch(e){} return; }   // 빈 채로 보내기 = 쓰는 칸에 커서
+  if(!dmPartner) return;
   const dm=DMS.get(dmPartner.id);
   if(!dm.msgs) dm.msgs=[];
   dm.msgs.push({uid:ME.id,txt,ts:Date.now()});

@@ -992,7 +992,7 @@ function _infoHead(o){
   return `<div class="ih" id="${o.id}">
     <div class="ih-top">
       <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
-      ${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
+      ${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM.replace('class="pm-h"','class="pm-h" style="stroke:currentColor"')}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}</button>`}
     </div>
     ${o.plain?'':`<div class="ih-sub">${esc(sub)}</div>`}

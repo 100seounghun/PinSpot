@@ -4,7 +4,9 @@
 let activeDetailPid=null;
 // 상세 화면 아래 입력칸에서 바로 댓글 달기(창을 하나 더 띄우지 않음)
 function sendDetailCmt(){
-  const i=document.getElementById('dtCmtInp'), t=i.value.trim(); if(!t||!activeDetailPid) return;
+  const i=document.getElementById('dtCmtInp'), t=i.value.trim();
+  if(!t){ try{ i.focus({preventScroll:true}); }catch(e){} return; }   // 빈 채로 보내기를 누르면 쓰는 칸에 커서(아무 일도 없는 버튼이 되지 않게 — 12-27 밤 점검)
+  if(!activeDetailPid) return;
   const prev=activePid; activePid=activeDetailPid; document.getElementById('cmtInp').value=t; sendCmt(); activePid=prev;
   i.value=''; openDetail(activeDetailPid,true);
   const b=document.getElementById('detailBody'); if(b) b.scrollTop=b.scrollHeight;
