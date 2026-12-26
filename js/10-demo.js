@@ -257,7 +257,7 @@ function addDemo(silent){
   _demoAddrFill();
   renderFeed(); renderProfile();
   if(mapReady) refreshMapPins();
-  if(!silent) toast(`견본 글 ${add.length}개를 새로 만들었어요`);
+  if(!silent) toast(`데모 글 ${add.length}개를 다시 만들었어요`);
 }
 
 // 체크인 — 체크인하고 쓴 글(here)마다 그 장소 체크인 하나(사람이 고른 장소 = pick, 이름 있음). 이름 없는 체크인은 만들지 않는다(12-25 규칙).
