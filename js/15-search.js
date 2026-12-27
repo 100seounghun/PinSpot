@@ -44,6 +44,7 @@ function onSearchInput(v){
 }
 document.addEventListener('pointerdown', e=>{ const ac=document.getElementById('srchAc'), sc=document.getElementById('s-search');
   if(!sc || !sc.classList.contains('active')) return;   // 검색 화면이 보일 때만 — 그 위에 뜬 장소 화면을 만졌다고 밑의 목록을 지우면, 뒤로 왔을 때 목록이 사라져 있다(12-25 점검: '뒤로 = 치던 검색어와 목록 그대로')
+  if(e.target.closest && e.target.closest('#userProf,#chatView')) return;   // 목록에서 연 사람 프로필(검색 위에 뜬 판)을 만질 때도 그대로 — 뒤로 = 치던 목록
   if(ac && ac.style.display!=='none' && !e.target.closest('#srchAc,#srchBar')){ _hideSrchAc(); const i=document.getElementById('srchInp'); if(i) i.blur(); } }, {capture:true});   // 검색창·목록 바깥을 누르면 목록(최근 검색 등)을 닫는다
 function _hideSrchAc(){ const ac=document.getElementById('srchAc'); if(ac){ ac.style.display='none'; ac.innerHTML=''; } }
 // ① 공간 층위 + 앱 안 장소(글이 쌓인 곳·핫플·명소)
@@ -62,17 +63,39 @@ function _markRegion(q, data, stations){
     || (data||[]).find(p=>nz(p.place_name)===bn && (_AC_KEEP_CODES.has(p.category_group_code)||_AC_KEEP_NAME.test(p.category_name||'')));
   _regionPt[base]=hit?{lat:+hit.y,lng:+hit.x}:false;
 }
+// ── 사람 찾기(12-27 사용자 결정): 이름이나 아이디(@…)로 ──
+//  앱이 아는 사람 = 글을 올린 사람들(차단한 사람·나는 뺌). 서버가 생기면 여기서 서버에 묻는다.
+//  보통 검색어: 지역 줄 다음·장소 줄 앞에 3명까지. '@'로 시작하면 사람만(8명까지, 장소는 찾지 않는다).
+function _peopleAll(){
+  const me=ME&&ME.id, seen=new Set(), out=[];
+  S.visiblePosts().forEach(p=>{ if(!p.uid || p.uid===me || seen.has(p.uid)) return; seen.add(p.uid); out.push({id:p.uid, name:p.uname||'', col:p.col||'c0', h:(typeof _handleOf==='function'?_handleOf(p.uid):'')}); });
+  return out;
+}
+function _peopleAcItems(q){
+  const at=/^@/.test(q), qn=q.replace(/^@+/,'').replace(/\s+/g,'').toLowerCase();
+  if(qn.length<(at?1:2)) return [];
+  const rank=u=>{ const n=(u.name||'').replace(/\s+/g,'').toLowerCase(), h=(u.h||'').toLowerCase();
+    if(!at && n===qn) return 0; if(h===qn) return 0;
+    if(!at && n.startsWith(qn)) return 1; if(h.startsWith(qn)) return 1;
+    if(!at && n.includes(qn)) return 2; if(h.includes(qn)) return 2;
+    return -1; };
+  return _peopleAll().map(u=>({u, r:rank(u)})).filter(x=>x.r>=0).sort((a,b)=>a.r-b.r || a.u.name.localeCompare(b.u.name,'ko')).slice(0, at?8:3)
+    .map(x=>({type:'user', uid:x.u.id, name:x.u.name, col:x.u.col, label:x.u.name, sub:x.u.h?('@'+x.u.h):'', em:'👤', act:0}));
+}
 function _localAcItems(q){
   const qn=q.replace(/\s+/g,'').toLowerCase();
   const items=[];
+  if(/^@/.test(q)) return _peopleAcItems(q);   // '@아이디' = 사람만
   // ① 지역 층위 — 지역명 → 그 지역 피드, 종류(카페·맛집)까지 치면 그 종류 글만. 종류를 안 쳤으면 카페·맛집 줄을 제안.
   const catM=q.match(/(카페|맛집)\s*$/);
   const region=q.replace(/(카페|맛집|축제|행사|가볼만한곳|가볼만한 곳|핫플레이스|핫플|명소)\s*$/,'').trim();
   // 지역 줄은 카카오가 '실제 있는 지역'으로 확인해 준 뒤에만 보여준다(_regionPt) — 'ㅁㄴㅇㄹ 지역 피드' 같은 줄 방지
   if(region.length>=2 && _regionPt[region]){
+    // 지역 줄은 두 줄로 고정(12-27 낮 사용자 결정): `○○ 지역 피드` + `○○ 축제·행사·명소·핫플`.
+    //  카페·맛집 줄은 기본으로는 없고, '춘천 카페'처럼 종류까지 쳤을 때만 그 줄이 맨 위에 뜬다.
+    if(catM) items.push({type:'region', region, cat:catM[1], label:`${region} ${catM[1]}`, sub:`${catM[1]} 게시물`, em:catM[1]==='카페'?'☕':'🍽️'});
     items.push({type:'region', region, cat:null, label:`${region} 지역 피드`, sub:'게시물 · 인기 · 축제', em:'🗺️'});
-    (catM?[catM[1]]:['카페','맛집']).forEach(c=>items.push({type:'region', region, cat:c, label:`${region} ${c}`, sub:`${c} 게시물`, em:c==='카페'?'☕':'🍽️'}));
-    items.push({type:'fests', region, label:`${region} 축제·행사`, sub:'축제별 게시물', em:'🎪'});
+    items.push({type:'fests', region, label:`${region} 축제·행사·명소·핫플`, sub:'축제 · 명소 · 요새 뜨는 곳', em:'🎪'});
   }
   // 이름이 맞는 축제(예: '장미' → 서울 장미축제) — 누르면 그 축제 섹션으로
   if(qn.length>=2){
@@ -80,6 +103,7 @@ function _localAcItems(q){
     (src||[]).filter(ev=>(ev.dday!=null||ev.typeId==='15') && (ev.title||'').replace(/\s+/g,'').toLowerCase().includes(qn)).slice(0,2)
       .forEach(ev=>items.push({type:'fests', region:ev.title, one:ev.id, label:ev.title, sub:[ev.date, ev.place].filter(Boolean).join(' · '), em:'🎪'}));
   }
+  _peopleAcItems(q).forEach(u=>items.push(u));   // 사람(이름·아이디가 맞는 사람, 3명까지) — 지역 줄 다음·장소 줄 앞
   // ② 앱 안 장소(글이 쌓인 곳) — 주소처럼 생긴 이름은 제외
   const names={};
   S.visiblePosts().forEach(p=>{ const nm=(p.place||'').trim(); if(!nm||_isAddrName(nm)) return; const key=nm.replace(/\s+/g,'').toLowerCase(); if(!key.includes(qn)) return; (names[key]=names[key]||{name:nm,lat:0,lng:0,n:0,placeId:p.placeId||null}); names[key].n++; names[key].lat+=p.lat; names[key].lng+=p.lng; });
@@ -196,8 +220,12 @@ function _looseQ(q){
 }
 // ③ 검색 탭 자동완성 — 지역 줄(지역 피드·카페·맛집·축제) + 위의 장소 줄, 전체 10줄.
 function _kakaoAc(q){
+  if(/^@/.test(q)){   // '@아이디' = 사람만(장소는 찾지 않는다)
+    if(_srchQ!==q) return; const l=_peopleAcItems(q), submit=(_srchSubmitQ===q);
+    if(submit){ _srchSubmitQ=null; _srchAcItems=l; _pickFirstOrNone(); return; }
+    if(!_srchPicked) _renderSrchAc(l); return; }
   const render=(data)=>{ if(_srchQ!==q) return; const submit=(_srchSubmitQ===q); if(_srchPicked && !submit) return;   // 이미 골랐으면 늦게 온 결과로 목록을 다시 띄우지 않음(엔터 대기 중이면 예외)
-    const regions=_localAcItems(q).filter(i=>i.type==='region'||i.type==='fests');
+    const regions=_localAcItems(q).filter(i=>i.type==='region'||i.type==='fests'||i.type==='user');
     let list=regions.concat(_placeRows(q,data)).slice(0,50);   // 10줄만 보이던 것을 받은 만큼 다(목록은 아래로 밀어 봄)
     // 결과가 없으면 한 번 더: 치는 중인 마지막 글자(낱자 'ㅅ'이나 덜 끝난 글자)를 떼고 찾아본다 — '왕게ㅅ' → '왕게'
     if(!list.length){ const q2=_looseQ(q); if(q2){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,50); l2.forEach(r=>r.hlq=q2); if(submit){ _srchSubmitQ=null; _srchAcItems=l2; _pickFirstOrNone(); return; } _renderSrchAc(l2); }); return; } }
@@ -214,9 +242,9 @@ function _renderSrchAc(items){
   const ac=document.getElementById('srchAc'); if(!ac) return;
   if(!items.length){ ac.style.display='block'; ac.innerHTML=`<div class="sac-empty">검색 결과가 없어요</div>`; return; }
   ac.style.display='block';
-  ac.innerHTML=items.map((it,i)=>`<div class="sac-item${(it.type==='space'||it.type==='region')?' space':''}" onclick="pickSrchAc(${i})">
-      <span class="sac-em">${it.em}</span>
-      <span class="sac-txt"><b>${it._recent?esc(it.label||it.name):_hl(it.label||it.name,it.hlq||_srchQ)}</b><small>${esc(it.sub||'')}</small></span>
+  ac.innerHTML=items.map((it,i)=>`<div class="sac-item${(it.type==='space'||it.type==='region'||(it.type==='fests'&&!it.one))?' space':''}" onclick="pickSrchAc(${i})">
+      ${it.type==='user'?`<span class="sac-av" style="width:30px;height:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center">${avHtml(it.uid,it.name,it.col,'s')}</span>`:`<span class="sac-em">${it.em}</span>`}
+      <span class="sac-txt"><b>${it._recent?esc(it.label||it.name):_hl(it.label||it.name,(it.hlq||_srchQ).replace(/^@+/,''))}</b><small>${esc(it.sub||'')}</small></span>
       ${it._recent?`<button class="sac-del" onclick="event.stopPropagation();delRecentSearch(${i})" aria-label="이 검색 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`:`${it.act?`<span class="sac-act${it.hot?' hot':''}">+${it.act}</span>`:''}${it.type==='place'&&it.dist?`<span class="sac-dist">${it.dist}</span>`:'<span class="sac-arr">›</span>'}`}</div>`).join('');
 }
 // 최근 검색 한 줄만 지우기(12-21 사용자 결정, 네이버·카카오처럼 줄마다 ✕)
@@ -230,7 +258,7 @@ function delRecentSearch(i){
 function _saveRecentSearch(it){
   if(!it || it.type==='space') return;
   const pt=(it.type==='region'||it.type==='fests')?(_regionPt[it.region]||{}):{lat:it.lat,lng:it.lng};
-  const rec={type:it.type, label:it.label||it.name, name:it.name||null, region:it.region||null, cat:it.cat||null, one:it.one||null, placeId:it.placeId||null, lat:pt.lat, lng:pt.lng, em:it.em||'📍'};
+  const rec={type:it.type, label:it.label||it.name, name:it.name||null, region:it.region||null, cat:it.cat||null, one:it.one||null, placeId:it.placeId||null, lat:pt.lat, lng:pt.lng, em:it.em||'📍', uid:it.uid||null, col:it.col||null};
   const list=S.g('recentSearch',[]).filter(r=>r.label!==rec.label); list.unshift(rec); S.s('recentSearch',list.slice(0,8));
 }
 function _recentAcItems(){
@@ -244,6 +272,7 @@ function pickSrchAc(i){
   _saveRecentSearch(it);
   _srchPicked=true;
   try{ document.getElementById('srchInp').blur(); }catch(e){}
+  if(it.type==='user'){ openUserProf(it.uid,{uname:it.name||it.label,col:it.col||'c0'}); return; }   /* 사람: 목록은 그대로 두고 그 사람 프로필을 위에 연다(뒤로 = 이 목록) */
   if(!['space','region','fests'].includes(it.type)){ openSearchPlace(it); return; }   /* 장소: 목록은 그대로 두고 장소 화면을 위에 연다(뒤로 = 이 목록) */
   try{ _srchBackList={q:document.getElementById('srchInp').value||'', items:_srchAcItems.slice()}; }catch(e){ _srchBackList=null; }   // 뒤로 오면 이 목록 그대로
   _hideSrchAc();
@@ -364,7 +393,7 @@ function _renderSearchRegion(rg){
   const scr=document.getElementById('s-search'); scr.classList.add('has-place'); scr.scrollTop=0;
   const body=document.getElementById('srchBody');
   const _rgPosts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(Date.now()-p.ts)>DAY)&&dist(rg.lat,rg.lng,p.lat,p.lng)<=(rg.radius||1000));
-  body.innerHTML=_infoHead({id:'rgHead', plain:true, name:rg.name+(rg.cat?' '+rg.cat:'')+(rg.mode==='fest'&&!rg.one?' 축제·행사':''), sub:`지역 · 주변 ${fmtR(rg.radius||1000)}`,
+  body.innerHTML=_infoHead({id:'rgHead', plain:true, name:rg.name+(rg.cat?' '+rg.cat:'')+(rg.mode==='fest'&&!rg.one?' 축제·행사·명소·핫플':''), sub:`지역 · 주변 ${fmtR(rg.radius||1000)}`,
     stats:{saves:0,shares:0,likes:_rgPosts.reduce((n,p)=>n+((p.likedBy||[]).length||p.likes||0),0)}, count:_rgPosts.length, ...(_placeMeta(_rgPosts)),
     // 지역도 장소처럼 핀마크·공유(12-22 사용자: '지역에서도 그 버튼은 있어야')
     saved:isPlaceSaved(_rgSaveObj(rg)), onSave:'toggleSaveRegion(this)', onShare:'shareRegion()'})+`<div id="srchRegionFeed"></div>`;
@@ -408,7 +437,7 @@ function _srchEnterSub(type,key){
 //  같은 목록 안에 바로 붙인다(지도가 보는 글을 따라가려면 #srchRegionFeed 바로 아래여야 함).
 function _srchRegionContinue(feed, rg, o){
   const tmp=document.createElement('div');
-  renderNewsFeed(tmp,{region:Object.assign({},rg,{cat:null,mode:null,one:null}), noEmpty:true, noFest:!!(o&&o.noFest), exclude:(o&&o.exclude)||null});
+  renderNewsFeed(tmp,{region:Object.assign({},rg,{cat:null,mode:null,one:null}), noEmpty:true, noFest:!!(o&&o.noFest), noSecs:!!(o&&o.noSecs), exclude:(o&&o.exclude)||null});
   if(!tmp.children.length) return;
   const h=document.createElement('div'); h.className='rg-more-h'; h.textContent=(o&&o.none)?`${rg.name} ${rg.cat} 글은 아직 없어요 · ${rg.name} 지역 피드`:`${rg.name} 지역 피드`;
   feed.appendChild(h);
@@ -422,9 +451,21 @@ function _renderSearchRegionBody(rg, first){
     if(rg.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===rg.one);
       list=_computeFestivals(null, 0, {name:ev?ev.title:rg.name, limit:1}); }
     feed.innerHTML='';
-    if(!list.length){ feed.innerHTML=`<div class="empty"><div class="ei">🎪</div><h4>${esc(rg.name)} 근처에 다가오는 축제가 없어요</h4><p>다른 지역 이름으로 찾아보세요</p><div class="eacts"><button class="ebtn" onclick="clearSearch()">‹ 돌아가기</button></div></div>`; }
+    // `○○ 축제·행사·명소·핫플` 줄(12-27 낮 사용자 결정): 그 지역의 🎪 축제 → ⭐ 명소 → 🔥 요새 뜨는 곳 묶음만 모아 보여 주고, 다 보면 그 지역 피드(묶음 없이 글만)가 이어진다.
+    //  축제 하나만 보는 화면(rg.one)은 예전 그대로 그 축제 묶음 + 지역 피드.
+    let pops=[], hots=[];
+    if(!rg.one){
+      const R=rg.radius||10000, inR=g=>dist(rg.lat,rg.lng,g.lat,g.lng)<=R, nearF=g=>list.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=300);
+      try{ pops=_computeHotPlaces().filter(g=>inR(g)&&!nearF(g)).slice(0,3); }catch(e){}
+      try{ pops=pops.concat(_t100Groups({lat:rg.lat,lng:rg.lng}, 4, R*1.5, g=>nearF(g)||pops.some(o=>dist(o.lat,o.lng,g.lat,g.lng)<=Math.max(g.r||0,300)), 0)); }catch(e){}
+      try{ hots=_computeTrending().filter(g=>inR(g)&&!nearF(g)); }catch(e){}
+      pops.concat(hots).forEach(g=>{ try{ g.posts=_feedArrange(g.posts||[], g.key, true); }catch(e){} });
+    }
+    if(!list.length && !pops.length && !hots.length){ feed.innerHTML=`<div class="empty"><div class="ei">🎪</div><h4>${esc(rg.name)} 근처에 ${rg.one?'다가오는 축제가':'축제·명소·핫플이 아직'} 없어요</h4><p>다른 지역 이름으로 찾아보세요</p><div class="eacts"><button class="ebtn" onclick="clearSearch()">‹ 돌아가기</button></div></div>`; }
     list.forEach(g=>feed.appendChild(_mkHotSection(g,'fest')));
-    if(list.length) _srchRegionContinue(feed, rg, {noFest:true});
+    pops.forEach(g=>feed.appendChild(_mkHotSection(g,'popular')));
+    hots.forEach(g=>feed.appendChild(_mkHotSection(g,'hot')));
+    if(list.length||pops.length||hots.length) _srchRegionContinue(feed, rg, rg.one?{noFest:true}:{noFest:true, noSecs:true});
   } else if(rg.cat){
     // 카페·맛집(12-21 사용자 결정): 그 종류 글을 먼저 보여주고, 다 보면 그 지역 피드로 자연스럽게 이어진다
     const shown=renderNewsFeed(feed,{region:rg, noEmpty:true, noMore:true});   // 끝없이 내리기는 이어 붙는 지역 피드가 맡는다

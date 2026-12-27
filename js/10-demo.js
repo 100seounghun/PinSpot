@@ -33,6 +33,9 @@ const DEMO_FOLLOWS={
   d9:['d5','d8','d11','me'],     d10:['d2','d6','d12'],           d11:['d7','d9'],          d12:['d4','d6','d8','d10','me']
 };
 function _handleOf(uid){ if(ME && uid===ME.id) return ME.id.replace('u_','user'); const d=DEMO_PEOPLE[uid]; return (d&&d.h)||String(uid||''); }
+// 화면에 쓰는 '@아이디' 글자. 내 아이디는 로그인이 생기기 전엔 기기가 저절로 만든 값(@user…)이라 보여 주지 않는다(12-27 사용자 결정) → 빈 글자.
+//  로그인이 생겨 사람이 아이디를 정하면 여기서 그 값을 돌려주면 된다. 화면에 '@'를 직접 붙여 쓰지 말고 이 함수를 쓴다.
+function _handleTxt(uid){ if(ME && uid===ME.id) return ''; const h=_handleOf(uid); return h?('@'+h):''; }
 // uid를 팔로우하는 사람들 / uid가 팔로우하는 사람들(번호 목록)
 function followersOf(uid){
   const me=ME&&ME.id, out=[];
@@ -354,6 +357,8 @@ function addFestivalStoryDemos(){
     (o.cmts||[]).filter(c=>c.uid===ME.id).forEach(c=>p.cmts.push(c));
     if(o.imgs && o.imgs[0] && String(o.imgs[0]).startsWith('idb:') && p._needCard){ p.imgs=o.imgs; delete p._needCard; } });   // 이미 그린 글 카드는 다시 그리지 않음
   S.setPosts(keep.concat(out));
+  // 축제 견본 글은 체크인 기록을 따로 만들지 않는다(앱을 열 때마다 통째로 다시 만들어지고, 체크인 기록은 '요새 뜨는 곳' 셈에도 들어가서).
+  //  그 사람 체크인 목록에는 글에서 찾아낸 체크인(_ckFromPost — 글의 장소 이름)으로 나온다.
   setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 300);
 }
 

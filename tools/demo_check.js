@@ -17,6 +17,8 @@
   ok('체크인하고 쓴 글 자리에는 그 사람의 체크인 기록이 있음', !bad.length, ids(bad));
   ok('주소로 체크인한 글이 있음(장소 대신 그 자리 주소)', demo.some(p => p.here && _isAddrName(p.place || '')), demo.filter(p => p.here && _isAddrName(p.place || '')).map(p => p.id + ':' + p.place).slice(0, 3));
   ok('글 없이 체크인만 한 곳이 있음(지도엔 체크인 핀으로만)', cks.some(c => c._demo && !posts.some(p => p.uid === (c.uid || me) && D(p, c) <= 80)));
+  const noNm = []; [...new Set(demo.map(p => p.uid))].filter(u => u !== me).forEach(u => checkinsOf(u).forEach(c => { if (!c.place) noNm.push(u + ':' + c.id); }));
+  ok("다른 사람 체크인 목록에 이름 없는 줄('○○동 근처')이 없음", !noNm.length, noNm.length + '줄 · ' + noNm.slice(0, 4).join(' '));
   const myCk = checkinsOf(me);
   ok('내 체크인은 모두 이름이 보임', myCk.length >= 5 && myCk.every(c => c.place), myCk.filter(c => !c.place).length + '곳 이름 없음 / ' + myCk.length + '곳');
 

@@ -83,13 +83,12 @@ function reqLoc(){
   if(_locReqInFlight) return;            // ignore rapid double-taps
   _locReqInFlight = true;
   _setLocBtnPending(true);
-  if(!navigator.geolocation){ _finishLocReq(); demoLoc(); return; }
-  // Safety net: fire demo mode after 10s if no callback came back.
+  if(!navigator.geolocation){ _finishLocReq(); _locFail(false); return; }
+  // Safety net: 15초 안에 답이 없으면 못 받은 것으로 친다.
   _locFallbackTimer = setTimeout(()=>{
     if(!_locReqInFlight) return;
     _finishLocReq();
-    toast('위치를 받지 못해 데모 모드로 시작해요');
-    demoLoc();
+    _locFail(false);
   }, 15000);  // 고정밀 GPS는 시간이 더 걸릴 수 있어 넉넉히
   try{
     navigator.geolocation.getCurrentPosition(
@@ -105,19 +104,24 @@ function reqLoc(){
         if(!_locReqInFlight) return;
         _finishLocReq();
         const denied = err && err.code === 1;  // PERMISSION_DENIED
-        const ml=S.g('manualLoc',null);
-        if(ml){ LOC={lat:ml.lat,lng:ml.lng}; _gpsReal=false; boot(); toast(`직접 고른 위치(${ml.name})로 시작해요`); return; }
-        toast(denied ? '위치 권한이 꺼져 있어 데모 모드로 시작해요'
-                     : '위치를 받지 못해 데모 모드로 시작해요');
-        demoLoc();
+        _locFail(denied);
       },
       {timeout:12000, maximumAge:0, enableHighAccuracy:true}
     );
   } catch(e){
     _finishLocReq();
-    toast('위치를 받지 못해 데모 모드로 시작해요');
-    demoLoc();
+    _locFail(false);
   }
+}
+// 위치를 못 받았을 때(거부·시간 초과·위치 기능 없음) — 12-27 사용자 결정: '서울 강남' 데모로 시작하지 않고 [위치 직접 고르기] 창을 띄운다.
+//  전에 직접 고른 위치가 있으면 그 위치로 시작. 창을 그냥 닫으면 처음 화면 그대로(데모는 [데모 모드로 시작]을 눌렀을 때만).
+function _locFail(denied){
+  const ml=S.g('manualLoc',null);
+  if(ml && _validLatLng(ml.lat,ml.lng)){ LOC={lat:ml.lat,lng:ml.lng}; _gpsReal=false; boot(); toast(`직접 고른 위치(${ml.name})로 시작해요`); return; }
+  const why=denied?'위치 권한이 꺼져 있어요':'위치를 받지 못했어요';
+  toast(why+'. 내 동네를 직접 골라 주세요');
+  const mo=document.getElementById('mo-mloc');
+  if(!(mo && mo.classList.contains('on'))) openManualLoc(why+'. 동네·역·아파트 이름으로 내 위치를 골라 주세요');
 }
 
 // 처음 받은 위치는 와이파이·기지국으로 잡은 대략값일 때가 많다(12-27 사용자 — '내 위치가 조금 다르다').
@@ -158,10 +162,10 @@ function _setLocBtnPending(pending){
 function demoLoc(){ LOC={lat:37.5172,lng:127.0473}; _gpsReal=false; boot(); }
 // ── 내 위치 직접 고르기 ── GPS가 막힌 환경(PC 브라우저·권한 거부)용. 고른 위치는 기억해 두고 다음에 열 때 바로 그 위치로 시작.
 let _mlocT=null, _mlocRes=[];
-function openManualLoc(){
+function openManualLoc(hint){   // hint: 창을 저절로 띄울 때(위치를 못 받음) 검색칸 아래에 보여 줄 안내 한 줄
   const inp=document.getElementById('mlocInp'); if(inp) inp.value='';
   const m=S.g('manualLoc',null);
-  document.getElementById('mlocList').innerHTML=m?`<div class="mloc-cur">지금: <b>${esc(m.name||'직접 고른 위치')}</b></div>`:'';
+  document.getElementById('mlocList').innerHTML=m?`<div class="mloc-cur">지금: <b>${esc(m.name||'직접 고른 위치')}</b></div>`:(typeof hint==='string'&&hint?`<div class="mloc-cur">${esc(hint)}</div>`:'');
   document.getElementById('mlocGps').style.display=m?'block':'none';
   try{ _bootKakao(); }catch(e){}   // 처음 화면에서 열면 카카오 찾기가 아직 꺼져 있다
   openM('mloc');   // 키보드는 검색칸을 누를 때만(12-22 사용자)
@@ -353,13 +357,19 @@ function _isVerifiedVisit(lat,lng){ return _isHere(lat,lng) || hasRecentCheckinN
 // 체크인 기록(12-20 고장 수정): 저장된 체크인 + 그 사람이 '체크인한 글'(체크인 표시가 붙은 글·모먼트)의 자리.
 //  다른 사람은 체크인 기록이 따로 저장되지 않아(서버 전) 글에는 체크인 표시가 있는데 '체크인 0'·'기록이 없어요'가 나왔다.
 //  같은 곳(80m 안)은 하나로 — 가장 최근 시각만 남긴다(같은 곳 체크인은 1개 규칙).
-// 체크인은 장소에 묶지 않는다(12-24 사용자) — 예전에 이름이 붙은 체크인·체크인한 글의 장소 이름도 체크인으로 보일 땐 빼고 '○○동 근처'로
-function _ckFromPost(p){ return {id:'ckp_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:'', ts:p.ts, _post:p.id}; }
+// 체크인 = 고른 장소(12-25 사용자 결정). 저장된 체크인은 사람이 고른 것(pick)만 이름을 보여 주고(12-24 전에 저절로 붙은 이름은 숨김),
+//  체크인 기록이 따로 없어 '체크인한 글'에서 찾아낸 체크인은 그 글의 장소 이름(또는 주소)을 그대로 쓴다 — 글의 장소는 사람이 고른 것이라서.
+//  (12-27 사용자 화면: 다른 사람 체크인 목록이 전부 '○○동 근처'로 나왔다 — 12-24의 '이름 없이' 규칙이 여기만 남아 있었다.) 글에 이름이 없을 때만 '○○동 근처'.
+function _ckFromPost(p){
+  const nm=(p.place||'').trim();
+  const ok=!!nm && nm!=='저장한 장소' && nm!=='선택한 장소' && !/근처$/.test(nm);
+  return {id:'ckp_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:ok?nm:'', placeId:ok?(p.placeId||null):null, ts:p.ts, _post:p.id};
+}
 function checkinsOf(userId){
   const myId=ME&&ME.id;
   const out=S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)).map(c=>c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null}));
   const near=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng)<80;
-  S.posts().filter(p=>p.uid===userId && (p.here||p.kind==='moment') && _validLatLng(p.lat,p.lng))
+  S.posts().filter(p=>p.uid===userId && (p.here||p.kind==='moment') && !p.ckOff && _validLatLng(p.lat,p.lng))   // ckOff = 그 글의 체크인을 내가 지웠다(delCheckin)
     .sort((a,b)=>b.ts-a.ts).forEach(p=>{
       const c=_ckFromPost(p), same=out.find(o=>near(o,c));
       if(!same) out.push(c);
@@ -408,8 +418,50 @@ function _renderCheckinList(tl, userId, mapKey){
         <div class="ck-place"><span class="ck-nm" data-lat="${c.lat}" data-lng="${c.lng}">${esc(c.place||'이 근처')}</span><span class="ck-suffix">에서 체크인</span></div>
         <div class="ck-time">${fmtTime(c.ts)}</div>
       </div>
+      ${mine?`<button class="more-btn" onclick="event.stopPropagation();openCkMenu('${c.id}')" aria-label="더보기">⋯</button>`:''}
     </div>`).join('');   // 줄 오른쪽 [게시물 더보기]는 없앴다(12-23 사용자) — 줄을 누르면 지도가 그곳으로
   list.filter(c=>!c.place).forEach(c=>{ if(typeof _dongName==='function') _dongName(c.lat,c.lng,nm=>{ if(!nm) return; const el=document.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-nm'); if(el) el.textContent=nm+' 근처'; }); });   // 체크인은 장소 이름 없이 '○○동 근처'(12-24)
+}
+// ── 체크인 지우기(12-27 사용자 결정 — 잘못한 체크인을 지울 방법이 없었다) ──
+//  내 프로필 [체크인] 칸의 줄 오른쪽 ⋯ → [체크인 삭제]. 댓글 줄의 ⋯와 같은 창(#mo-postmenu)을 쓴다.
+function openCkMenu(id){
+  const c=_ckById(id); if(!c) return;
+  document.getElementById('pmTitle').textContent='체크인';
+  document.getElementById('pmBody').innerHTML=`<div class="s-row" onclick="history.back();setTimeout(()=>delCheckin('${id}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">체크인 삭제</div></div><span class="s-arr">›</span></div>`;
+  openM('postmenu');
+}
+// 지우는 것: 그 체크인 기록 + (있으면) 그 체크인에 기대어 붙은 내 글의 체크인 표시. 글은 지우지 않는다.
+//  '그 체크인에 기대는 글' = 그 자리(80m — 체크인 목록이 같은 곳으로 묶는 거리) 안의 내 체크인 글·모먼트 중, 남아 있는 다른 체크인 자리(80m) 안이 아닌 것.
+//  그런 글은 p.here를 끄고 p.ckOff를 적어 둔다 — 안 그러면 checkinsOf가 그 글에서 체크인을 다시 만들어 내 지운 줄이 되살아난다.
+async function delCheckin(id){
+  const c=_ckById(id), me=ME&&ME.id; if(!c || !me || (c.uid && c.uid!==me)) return;
+  const near=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng)<80;
+  const stored=S.g('checkins',[]);
+  const rest=stored.filter(x=>x.id!==id && (x.uid||me)===me && _validLatLng(x.lat,x.lng));
+  const posts=S.posts();
+  const dep=posts.filter(p=>p.uid===me && (p.here||p.kind==='moment') && !p.ckOff && _validLatLng(p.lat,p.lng) && near(p,c) && !rest.some(o=>near(o,p)));
+  const msg='이 체크인을 지울까요?'+(dep.length?`\n여기서 체크인하고 쓴 글 ${dep.length}개의 체크인 표시도 같이 사라져요. 글은 그대로 남아요.`:'');
+  if(!await uiAsk(msg,{ok:'삭제',danger:true})) return;
+  S.s('checkins', stored.filter(x=>x.id!==id));
+  if(dep.length){ dep.forEach(p=>{ p.here=false; p.ckOff=1; }); S.setPosts(posts); }
+  try{ if(typeof _checkinPopId!=='undefined' && _checkinPopId===id && typeof _clearCheckinPop==='function') _clearCheckinPop(); }catch(e){}
+  // 숫자·목록·지도 표시를 지금 상태로(보던 높이는 그대로). 글의 체크인 표시가 바뀌었으면 화면에 있는 그 글 카드도 다시 그린다
+  try{ const sp=document.getElementById('s-profile'), y=sp?sp.scrollTop:0; renderProfile(); if(sp) sp.scrollTop=y; }catch(e){}
+  try{ if(typeof refreshHomeMapPins==='function') refreshHomeMapPins(true); }catch(e){}
+  try{ if(typeof _srchDrawMyMarks==='function') _srchDrawMyMarks(); }catch(e){}
+  try{ if(typeof _placeDrawMyMarks==='function') _placeDrawMyMarks(); }catch(e){}
+  if(dep.length){ try{ dep.forEach(p=>_cardHereRefresh(p.id)); }catch(e){} }
+  toast('체크인을 지웠어요');
+}
+// 글의 체크인 표시가 바뀌었을 때: 화면에 있는 그 글 카드(홈·묶음·장소 화면)의 이름 옆 체크인 그림을 맞춘다
+function _cardHereRefresh(pid){
+  const p=S.posts().find(x=>x.id===pid); if(!p) return;
+  const cards=[...document.querySelectorAll('[id="pc-'+pid+'"]')];
+  try{ if(typeof _homeFeedKeep!=='undefined' && _homeFeedKeep) cards.push(..._homeFeedKeep.querySelectorAll('[id="pc-'+pid+'"]')); }catch(e){}
+  cards.forEach(card=>{ const nm=card.querySelector('.pc-name'); if(!nm) return;
+    const b=nm.querySelector(':scope > .here-badge');
+    if(p.here && !b){ const s=document.createElement('span'); s.className='here-badge sm'; s.textContent='체크인'; const w=nm.querySelector('.with-badge'); if(w) nm.insertBefore(s,w); else nm.appendChild(s); }
+    else if(!p.here && b) b.remove(); });
 }
 function ckRowTap(id, mapKey){
   document.querySelectorAll('.ck-row.active').forEach(r=>r.classList.remove('active'));

@@ -11,6 +11,19 @@ function sendDetailCmt(){
   i.value=''; openDetail(activeDetailPid,true);
   const b=document.getElementById('detailBody'); if(b) b.scrollTop=b.scrollHeight;
 }
+function _dtNavCss(){
+  if(document.getElementById('dtNavCss')) return;
+  const st=document.createElement('style'); st.id='dtNavCss';
+  st.textContent='.dt-nav{flex:0 0 auto;height:30px;padding:0 12px;border:none;border-radius:15px;background:var(--soft,#F1F1F4);color:#17171A;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}.dt-nav:active{opacity:.6}';
+  document.head.appendChild(st);
+}
+// 글 자리로 길찾기(카카오맵). 이름 있는 곳은 그 이름, 없으면 상세 창 위치 줄에 보이는 동네 이름으로.
+function _postNav(id){
+  const p=S.posts().find(x=>x.id===id); if(!p || !_validLatLng(p.lat,p.lng)) return;
+  let nm=(typeof _realPlaceName==='function' && _realPlaceName(p.place)) ? p.place : '';
+  if(!nm){ const l=document.querySelector('#detailBody .pc-loc'); nm=l?(l.textContent||'').replace(/\s*·\s*글\s*\d+$/,'').trim():''; }
+  _navTo(nm||'목적지', p.lat, p.lng);
+}
 function openDetail(id, rerender){
   const posts=S.posts(), p=posts.find(x=>x.id===id); if(!p){ if(!rerender) toast('삭제됐거나 지금은 볼 수 없는 게시물이에요'); return; }
   if(p.kind==='moment' && (Date.now()-p.ts)>DAY && !(ME&&p.uid===ME.id)){ toast('24시간이 지나 사라진 모먼트예요'); document.querySelectorAll('[id="pc-'+id+'"]').forEach(c=>{ if(!c.closest('#mo-detail')) c.remove(); }); return; }
@@ -23,6 +36,13 @@ function openDetail(id, rerender){
   // 상세 창도 피드 카드와 같은 버튼 줄(사진 아래 좋아요·댓글·공유 … 저장, 12-22). 사진 아래 댓글 한 줄 미리보기는 아래 댓글 목록과 겹쳐 없앤다.
   const foot=card.querySelector('.pc-foot');
   if(foot) foot.remove();
+  // 상세 창에서 바로 길찾기(12-27 사용자 결정 — 예전엔 위치 글자 → 장소 화면 → 정보 더보기 → 길찾기로 네 번 눌러야 했다).
+  //  이름 줄 오른쪽 끝의 작은 버튼. 피드 카드에는 없다(카드의 위치는 위 지도가 맡는다).
+  if(_validLatLng(p.lat,p.lng)){
+    const head=card.querySelector('.pc-head');
+    if(head){ _dtNavCss(); const b=document.createElement('button'); b.type='button'; b.className='dt-nav'; b.textContent='길찾기';
+      b.onclick=e=>{ e.stopPropagation(); _postNav(id); }; head.appendChild(b); }
+  }
   body.appendChild(card);
   const ch=document.createElement('div');
   ch.style.cssText='padding:12px 14px 6px;border-top:1px solid var(--border);font-size:13px;font-weight:700;color:var(--text2)';
@@ -114,7 +134,7 @@ function _pvFillHead(c){
   const u = mine ? ME : {id:uid, name:c.user.uname, col:c.user.col};
   setAvatar(_pvEl(c,'Av'), u, 'm');
   const nm=document.getElementById('profName'); if(mine && nm) nm.textContent=ME.name;
-  const idEl=_pvEl(c,'Id'); if(idEl) idEl.textContent='@'+_handleOf(mine?ME.id:uid);
+  const idEl=_pvEl(c,'Id'); if(idEl){ const h=_handleTxt(mine?ME.id:uid); idEl.textContent=h; idEl.style.display=h?'':'none'; }   // 내 것은 로그인 전이라 숨김(_handleTxt)
   const bio=_pvEl(c,'Bio'); if(bio){ const b=mine?ME.bio:''; bio.textContent=b||''; bio.style.display=b?'block':'none'; }
   const {followers,following}=fakeFollowStats(uid);
   const fr=document.getElementById(s+'Fr'), fg=document.getElementById(s+'Fg');

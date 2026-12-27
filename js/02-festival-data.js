@@ -1027,7 +1027,7 @@ function _t100Resolve(e){
     _t100Redraw=setTimeout(()=>{ try{ const sc=document.getElementById('s-home'); if(CURTAB==='home' && !_homeSub && (!sc || sc.scrollTop<120)) renderFeed(); }catch(err){} },700);
   });
 }
-// base 근처 100선 중 k개를 묶음(g)으로. 가까운 6곳 안에서 새로고침마다 바뀌게 고른다(_feedMixSeed).
+// 명소 k개를 묶음(g)으로. 지역 피드는 base 근처 가까운 6곳 안에서, 홈(homeR)은 전국에서 — 새로고침마다 바뀌게 고른다(_feedMixSeed).
 //  maxM: 이 거리 안만(지역 피드). skip(g): 이미 다른 묶음(인기 명소·축제)이 있는 곳 빼기.
 function _t100Groups(base, k, maxM, skip, homeR){
   if(!base || !_validLatLng(base.lat,base.lng) || k<=0) return [];
@@ -1036,10 +1036,9 @@ function _t100Groups(base, k, maxM, skip, homeR){
   let all=TOUR100.map(e=>({e, d:dist(base.lat,base.lng,pos(e).lat,pos(e).lng)}));
   let near;
   if(homeR){
-    // 홈(12-22 사용자 결정): 내가 정한 반경 안 100선 먼저, 없으면 전국에서 무작위.
-    const inR=all.filter(o=>o.d<=homeR+o.e.r);
-    near = inR.length ? inR.sort((a,b)=>a.d-b.d) : all.map(o=>({o,k:rnd()})).sort((a,b)=>a.k-b.k).map(z=>z.o);
-    near=near.slice(0,6);
+    // 홈(12-27 사용자 결정으로 바뀜): 전국에서 무작위 — 내 주변 명소는 검색의 지역 피드가 맡는다(예전 12-22 '반경 안 먼저'는 없앰).
+    near = all.map(o=>({o,k:rnd()})).sort((a,b)=>a.k-b.k).map(z=>z.o);
+    near=near.slice(0,Math.max(6,k));
   } else {
     near=all.filter(o=>!maxM||o.d<=maxM).sort((a,b)=>a.d-b.d).slice(0,6);
     near=near.map(o=>({o, k:rnd()*(1+o.d/50000)})).sort((a,b)=>a.k-b.k).map(z=>z.o);   // 가까울수록 앞에 올 확률이 높게

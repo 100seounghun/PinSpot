@@ -12,7 +12,7 @@ function openSettingsModal(){
   _tg('setNtfNearby','ntfNearby'); _tg('setNtfSavedNear','ntfSavedNear');
   // SVG 설정 항목들 초기 표시
   const an=document.getElementById('setAcctName'); if(an&&ME) an.textContent=ME.name;
-  const ai=document.getElementById('setAcctId'); if(ai&&ME) ai.textContent='@'+ME.id.replace('u_','user');
+  const ai=document.getElementById('setAcctId'); if(ai&&ME){ const h=_handleTxt(ME.id); ai.textContent=h; ai.style.display=h?'':'none'; }   // 로그인 전엔 아이디가 없어 이름만(12-27)
   const av=document.getElementById('setAcctAv'); if(av&&ME){ av.innerHTML=''; av.className='s-ico grad'; setAvatar(av,ME,'s'); }
   const cn=document.getElementById('setCloseN'); if(cn) cn.textContent=closeFriends().length?closeFriends().length+'명':'';
   const sv=document.getElementById('setSavedSub'); if(sv) sv.textContent=`핀마크(장소) ${savedPlaces().length} · 북마크(게시물) ${savedPosts().length}`;
@@ -60,7 +60,7 @@ function openCloseFriends(reuse){
   (_DEMO_USERS||[]).forEach(u=>{ if(!names[u.id]) names[u.id]={name:u.name,col:u.col}; });
   const cands=[..._uprofFollowed].filter(id=>id!==ME.id);
   if(!cands.length){ body.innerHTML=`<div class="empty" style="padding:28px 12px"><div class="ei">💚</div><h4>아직 팔로우한 사람이 없어요</h4><p>친한 친구는 팔로우 중인 사람 중에서 골라요</p></div>`; }
-  else body.innerHTML=`<div class="s-card">`+cands.map(id=>{ const u=names[id]||{name:id,col:'c0'}; const on=isCloseFriend(id); return `<div class="s-row" onclick="toggleCloseFriend('${id}')"><div class="s-ico" style="background:transparent;padding:0">${avHtml(id,u.name,u.col,'s')}</div><div class="s-txt"><div class="t">${esc(u.name)}</div><div class="sub">@${esc(_handleOf(id))}</div></div><span class="bmk-chk" style="opacity:${on?1:.15}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>`; }).join('')+`</div>`;
+  else body.innerHTML=`<div class="s-card">`+cands.map(id=>{ const u=names[id]||{name:id,col:'c0'}; const on=isCloseFriend(id); return `<div class="s-row" onclick="toggleCloseFriend('${id}')"><div class="s-ico" style="background:transparent;padding:0">${avHtml(id,u.name,u.col,'s')}</div><div class="s-txt"><div class="t">${esc(u.name)}</div><div class="sub">${esc(_handleTxt(id))}</div></div><span class="bmk-chk" style="opacity:${on?1:.15}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>`; }).join('')+`</div>`;
   if(!reuse) openM('closefriends');
 }
 // 저장 목록 관리(이름 바꾸기·삭제)
@@ -140,6 +140,8 @@ function openPostMenu(pid){
   document.getElementById('pmTitle').textContent=own?'내 게시물':esc(p.uname)+'님의 게시물';
   const rows=[];
   if(own){
+    // 수정(12-27 사용자 결정): 핀의 글만 고친다. 모먼트는 글이 카드 그림 안에 있고 24시간 뒤 사라지므로 수정 줄이 없다
+    if(p.kind!=='moment') rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openPostEdit('${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">✏️</div><div class="s-txt"><div class="t">수정</div><div class="sub">글만 고칠 수 있어요</div></div><span class="s-arr">›</span></div>`);
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>delPost('${pid}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">삭제</div></div><span class="s-arr">›</span></div>`);
   } else {
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openReport('post','${pid}','${p.uid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">신고하기</div><div class="sub">스팸·비방·허위 위치 등</div></div><span class="s-arr">›</span></div>`);

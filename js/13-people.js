@@ -26,14 +26,14 @@ function renderFlList(q){
   const el=document.getElementById('flList'); if(!el) return;
   const query=(q||'').trim().toLowerCase();
   const items=_flAllUsers.filter(u=>
-    !query || (u.name||'').toLowerCase().includes(query) || ('@'+_handleOf(u.id)).toLowerCase().includes(query));
+    !query || (u.name||'').toLowerCase().includes(query) || _handleTxt(u.id).toLowerCase().includes(query));
   if(!items.length){ el.innerHTML=`<div class="fl-empty">${(!query && !_flAllUsers.length)?_flEmptyTxt:'검색 결과가 없어요'}</div>`; return; }
   el.innerHTML=items.map(u=>`
     <div class="fl-item" onclick="${u.isMe?`history.back();setTimeout(()=>goTab('profile'),50)`:`openUserProf('${u.id}')`}">
       ${avHtml(u.isMe?ME.id:u.id, u.name, u.col, 'm')}
       <div class="fl-info">
         <div class="fl-name">${esc(u.name)}${(u.isMe&&u.name!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''}</div>
-        <div class="fl-id">@${esc(_handleOf(u.id))}</div>
+        ${_handleTxt(u.id)?`<div class="fl-id">${esc(_handleTxt(u.id))}</div>`:''}
       </div>
     </div>`).join('');
 }
@@ -84,6 +84,43 @@ async function delPost(id){
   try{ const mo=document.getElementById('mo-detail'); if(mo && mo.classList.contains('on') && activeDetailPid===id) history.back(); }catch(e){}
   _postGone(id);
   toast('게시물이 삭제됐어요');
+}
+// ── 내 글 고치기(12-27 사용자 결정) ── 핀의 글만. 사진·위치는 그대로(바꾸려면 지우고 다시 올린다).
+//  저장하면 그 글이 보이는 화면마다(홈·묶음·장소 화면·프로필·상세 창) 글 줄만 바로 바뀐다 — 피드를 다시 그리지 않는다(순서·보던 자리 그대로).
+let _editPid=null;
+function openPostEdit(id){
+  const p=S.posts().find(x=>x.id===id); if(!p || !ME || p.uid!==ME.id) return;
+  _editPid=id;
+  const ta=document.getElementById('epostTa'); if(ta) ta.value=p.txt||'';
+  openM('editpost');   // 키보드는 글 칸을 누를 때만(12-22 규칙)
+}
+function savePostEdit(){
+  const posts=S.posts(), p=posts.find(x=>x.id===_editPid), ta=document.getElementById('epostTa');
+  const shut=()=>{ if(document.getElementById('mo-editpost').classList.contains('on')) history.back(); };
+  if(!p || !ta){ shut(); return; }
+  const t=(ta.value||'').trim();
+  if(!t && !_postImgs(p).length){ toast('글을 적어 주세요'); try{ ta.focus({preventScroll:true}); }catch(e){} return; }   // 사진 없는 글은 글이 있어야 한다
+  if(t===(p.txt||'').trim()){ shut(); return; }   // 바뀐 게 없으면 닫기만
+  p.txt=t; p.editedAt=Date.now();
+  if(S.setPosts(posts)===false) return;   // 저장 공간이 꽉 찼으면 안내가 이미 떴다 — 쓴 글은 창에 그대로 둔다
+  shut();
+  _postTextRefresh(p.id);
+  toast('글을 고쳤어요');
+}
+// 고친 글을 화면에 있는 그 글 카드마다 반영(글 줄만 바꾼다)
+function _postTextRefresh(id){
+  const p=S.posts().find(x=>x.id===id); if(!p) return;
+  const cards=[...document.querySelectorAll('[id="pc-'+id+'"]')];
+  try{ if(typeof _homeFeedKeep!=='undefined' && _homeFeedKeep) cards.push(..._homeFeedKeep.querySelectorAll('[id="pc-'+id+'"]')); }catch(e){}
+  cards.forEach(c=>{
+    if(c.closest('#mo-detail')) return;   // 상세 창은 아래에서 통째로 다시 그린다
+    const old=c.querySelector(':scope > .pc-body'), head=c.querySelector(':scope > .pc-head');
+    const tmp=document.createElement('div'); tmp.innerHTML=_postBodyHtml(p); const nb=tmp.firstElementChild;
+    if(old){ if(nb) old.replaceWith(nb); else old.remove(); } else if(nb && head) head.after(nb);
+    requestAnimationFrame(()=>{ try{ if(nb) _postBodyFit(nb); _hpRefit(c); }catch(e){} });   // 넘치는지 다시 재고, 묶음 안이면 묶음 높이도
+  });
+  document.querySelectorAll('.pgrid-item[data-pid="'+id+'"] .pg-txt').forEach(e=>{ e.textContent=p.txt||''; });   // 프로필 격자의 글 칸
+  try{ const mo=document.getElementById('mo-detail'); if(mo && mo.classList.contains('on') && activeDetailPid===id) openDetail(id,true); }catch(e){}
 }
 // 지운 글을 '그 자리에서만' 치운다(12-27 밤 점검). 예전엔 홈 피드를 통째로 다시 그려서 글 하나를 지우면 보던 글들의 순서가 바뀌었고,
 //  장소 화면·검색 지역 피드에서는 지운 글과 `게시물 n개`가 그대로 남아 있었다.
