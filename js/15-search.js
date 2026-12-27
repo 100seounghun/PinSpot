@@ -532,9 +532,33 @@ function _srchRegionContinue(feed, rg, o){
   feed.appendChild(h);
   while(tmp.firstChild) feed.appendChild(tmp.firstChild);
 }
+// 검색 첫 화면 '내 주변'(12-27 저녁 사용자 결정): 내 주변 🔥 핫스팟 → 🎪 축제 → ⭐ 명소 묶음만 모아 보여 주고 끝난다. 글을 끝없이 이어 붙이지 않는다('무한 스크롤은 하지 말고').
+//  내 주변 글은 묶음 안에서 본다. 묶음은 핫스팟 3 · 축제 5 · 명소 8곳까지(지도 핀은 범위 안 전부).
+function _renderNearBody(feed, rg){
+  const R=rg.radius||10000, C={lat:rg.lat,lng:rg.lng}, inR=g=>dist(C.lat,C.lng,g.lat,g.lng)<=R;
+  let fests=[], hots=[], pops=[];
+  try{ fests=_computeFestivals(C,R,{limit:5}).filter(inR); fests.forEach(g=>{ g.near=true; }); }catch(e){}
+  const nearF=g=>fests.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=300);
+  try{ hots=_computeTrending().filter(g=>inR(g)&&!nearF(g)).slice(0,3); }catch(e){}
+  try{ pops=_computeHotPlaces().filter(g=>inR(g)&&!nearF(g)).slice(0,4); }catch(e){}
+  try{ pops=pops.concat(_t100Groups(C, 40, R, g=>nearF(g)||pops.some(o=>dist(o.lat,o.lng,g.lat,g.lng)<=Math.max(g.r||0,300)), 0).filter(inR)); }catch(e){}
+  pops=pops.sort((a,b)=>dist(C.lat,C.lng,a.lat,a.lng)-dist(C.lat,C.lng,b.lat,b.lng)).slice(0,8);   // 명소는 가까운 순
+  feed.innerHTML='';
+  if(!hots.length && !fests.length && !pops.length){
+    const nr=RADIUS_OPTS.find(o=>o.v>R);
+    feed.innerHTML=`<div class="empty"><div class="ei">${IC_EI_PIN}</div><h4>내 주변 ${fmtR(R)} 안에 핫스팟·축제·명소가 아직 없어요</h4><p>범위를 넓히거나<br>첫 글을 올려 보세요</p><div class="eacts">${nr?`<button class="ebtn" onclick="setRegionRadius(${nr.v})">${fmtR(nr.v)}로 넓히기</button>`:''}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div></div>`;
+    return;
+  }
+  [[hots,'hot'],[fests,'fest'],[pops,'popular']].forEach(([l,t])=>l.forEach(g=>{ try{ g.posts=_feedArrange(g.posts||[], g.key, true); }catch(e){} feed.appendChild(_mkHotSection(g,t)); }));
+  const end=document.createElement('div'); end.className='feed-end empty';
+  end.innerHTML='<p>내 주변은 여기까지예요</p><div class="eacts"><button class="ebtn" onclick="_feedToTop(this)">맨 위로</button></div>';
+  feed.appendChild(end);
+  try{ _seenWatch(feed); }catch(e){}
+}
 function _renderSearchRegionBody(rg, first){
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
-  if(rg.mode==='fest'){
+  if(rg.me){ _renderNearBody(feed, rg); }
+  else if(rg.mode==='fest'){
     // 축제 모드(네이버 '강남역 맛집'처럼): 축제마다 🎪 섹션(헤더·기본정보·게시물 가로 넘기기)을 세로로 나열
     let list=_computeFestivals({lat:rg.lat,lng:rg.lng}, (rg.radius||10000)*1.5, {name:rg.one?'':rg.name, limit:12});   // 지역 피드와 같은 기준: 범위 근처(1.5배) + 주소가 그 지역인 축제(_festByName)
     if(rg.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===rg.one);
