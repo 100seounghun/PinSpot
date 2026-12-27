@@ -693,7 +693,8 @@ function _heroGoAdd(sec, cid, name, mode){
     if(sc.classList.contains('hfh-sc')) _festHeroDots(sc); else _heroGoMark(sc);
   };
   if(mode==='more'){ put('more','게시물<br>더보기'); return; }   // 명소: 넘겨 본 뒤 그 장소 글 전체로(12-24 사용자 — '명소는 게시물 더보기, 축제는 홈페이지')
-  const search=()=>{ if(name) put('https://search.naver.com/search.naver?query='+encodeURIComponent(name),'검색해<br>보기'); };
+  // 글자는 늘 '홈페이지 열기'(12-27 사용자 — 축제마다 [홈페이지 열기]·[검색해 보기]로 달라 헷갈렸다). 관광공사 자료에 홈페이지가 없으면 '이름 홈페이지'로 네이버 검색을 연다.
+  const search=()=>{ if(name) put('https://search.naver.com/search.naver?query='+encodeURIComponent(name+' 홈페이지'),'홈페이지<br>열기'); };
   if(!cid || typeof fetchEventLinks!=='function'){ search(); return; }
   fetchEventLinks(cid).then(urls=>{
     const u=(urls||[]).find(x=>/^https?:\/\//.test(x));
@@ -713,10 +714,10 @@ function _heroGoOpen(sc){
 function _heroGoCss(){
   if(document.getElementById('heroGoCss')) return;
   const st=document.createElement('style'); st.id='heroGoCss';
-  st.textContent='.hfh-go{flex:0 0 22%;min-width:0;height:100%;scroll-snap-align:end;display:flex;align-items:center;justify-content:center;background:#111;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:1.35}'
+  st.textContent='.hfh-go{flex:0 0 22%;min-width:0;height:100%;scroll-snap-align:end;display:flex;align-items:center;justify-content:center;background:#fff;color:#111;font-size:13px;font-weight:700;text-align:center;line-height:1.35}'
     +'.hp-cards>.hfh-go{flex:0 0 22%;align-self:stretch;height:auto}.hp-slide{position:relative}'
     +'.hp-hero-slide .hp-fest-hero{position:relative}.hp-hero-slide .hp-dots.fh{position:absolute;left:0;right:0;bottom:10px;margin:0;z-index:2;pointer-events:none}.hp-hero-slide .hp-dots.fh .hpd{background:rgba(255,255,255,.5)}.hp-hero-slide .hp-dots.fh .hpd.on{background:#fff}.hp-cards .hfh-sc{overscroll-behavior-x:contain}'
-    +'.hfh-go-btn{border:1.5px solid rgba(255,255,255,.85);background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:700;line-height:1.35;border-radius:12px;padding:8px 8px;cursor:pointer}'
+    +'.hfh-go-btn{border:1.5px solid #111;background:#fff;color:#111;font:inherit;font-size:13px;font-weight:700;line-height:1.35;border-radius:12px;padding:8px 8px;cursor:pointer}'
     +'.hfh-next{position:absolute;right:8px;top:42%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:26px;text-align:center;font-weight:700;pointer-events:none;z-index:2}';
   document.head.appendChild(st);
 }
@@ -1037,7 +1038,7 @@ function _infoHead(o){
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유"${o.plain?'':` data-n0="${st.shares||0}" data-sh="${esc(_shKey(o.name))}"`}>${IC_SHARE}${o.plain?'':`<span>${_cntTxt((st.shares||0)+_myShares(o.name))}</span>`}</button>`}
     </div>
     ${o.plain?'':`<div class="ih-sub">${esc(sub)}</div>`}
-    ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button>${o.showUrl?`<a class="sp-btn ih-url" target="_blank" rel="noopener" href="https://search.naver.com/search.naver?query=${encodeURIComponent(o.name||'')}">검색해 보기</a>`:''}<button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
+    ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button>${o.showUrl?`<a class="sp-btn ih-url" target="_blank" rel="noopener" href="https://search.naver.com/search.naver?query=${encodeURIComponent((o.name||'')+' 홈페이지')}">홈페이지</a>`:''}<button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
     <div class="hp-info ih-box" style="display:none"></div>`}
   </div>`;
 }
