@@ -7,7 +7,8 @@ const S = {
   posts: ()=>S.g('posts',[]),
   setPosts: p=>{ _imgMoveOut(p); return S.s('posts',p); },
   // 표시용 게시물 — 차단한 사용자 글 제외. 피드·소식·핫플 집계는 이걸 쓰고, 좋아요/댓글 등 변경은 posts() 그대로.
-  visiblePosts: ()=>{ const b=new Set(S.g('blocked',[])); return b.size ? S.g('posts',[]).filter(p=>!b.has(p.uid)) : S.g('posts',[]); },
+  // 차단한 사람의 글 + '관심 없음'으로 숨긴 글(12-27, `hidePosts`)은 어디서도 안 보인다
+  visiblePosts: ()=>{ const b=new Set(S.g('blocked',[])), h=new Set(S.g('hidePosts',[])); return (b.size||h.size) ? S.g('posts',[]).filter(p=>!b.has(p.uid) && !h.has(p.id)) : S.g('posts',[]); },
   notifs: ()=>S.g('notifs',[]),
   setNotifs: n=>S.s('notifs',n),
 };

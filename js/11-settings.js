@@ -144,6 +144,7 @@ function openPostMenu(pid){
     if(p.kind!=='moment') rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openPostEdit('${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">✏️</div><div class="s-txt"><div class="t">수정</div><div class="sub">글만 고칠 수 있어요</div></div><span class="s-arr">›</span></div>`);
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>delPost('${pid}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">삭제</div></div><span class="s-arr">›</span></div>`);
   } else {
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>hidePost('${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🙈</div><div class="s-txt"><div class="t">관심 없음</div><div class="sub">이 글만 숨겨요</div></div><span class="s-arr">›</span></div>`);
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openReport('post','${pid}','${p.uid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">신고하기</div><div class="sub">스팸·비방·허위 위치 등</div></div><span class="s-arr">›</span></div>`);
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>blockUser('${p.uid}','${esc(p.uname)}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div><div class="sub">이 사람의 글이 더 이상 보이지 않아요</div></div><span class="s-arr">›</span></div>`);
   }
@@ -214,6 +215,14 @@ function submitReport(reason){
   setTimeout(()=>toast('신고가 접수됐어요. 검토 후 조치할게요'),80);
 }
 // 차단 / 해제
+// 관심 없음(12-27 사용자 — 당근·인스타 글 메뉴 참고): 신고·차단까지는 아닌 글을 이 기기에서만 숨긴다. 묻지 않고 바로, 되돌리기는 설정 › 차단 목록 맨 아래
+function hidePost(pid){
+  const h=S.g('hidePosts',[]); if(!h.includes(pid)) h.push(pid); S.s('hidePosts',h);
+  try{ const mo=document.getElementById('mo-detail'); if(mo && mo.classList.contains('on') && activeDetailPid===pid) history.back(); }catch(e){}
+  if(typeof _postGone==='function') _postGone(pid); else _rerenderAfterBlock();
+  toast('이 글을 숨겼어요');
+}
+function unhidePosts(){ S.s('hidePosts',[]); toast('숨긴 글을 다시 보여요'); openBlockedList(true); _rerenderAfterBlock(); }
 async function blockUser(uid_, name){
   if(uid_===ME.id) return;
   if(!await uiAsk(`${name||'이 사용자'}님을 차단할까요?\n이 사람의 글과 댓글이 더 이상 보이지 않아요. 설정에서 언제든 해제할 수 있어요.`,{ok:'차단',danger:true})) return;
@@ -244,6 +253,7 @@ function openBlockedList(reuse){
   body.innerHTML = b.length
     ? b.map(u=>`<div class="s-row" style="cursor:default"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t">${esc(names[u]||u)}</div></div><button class="seg-opt" style="padding:6px 12px;font-size:12px" onclick="unblockUser('${u}')">해제</button></div>`).join('')
     : `<div class="empty" style="padding:28px 12px"><h4>차단한 사용자가 없어요</h4></div>`;
+  { const n=S.g('hidePosts',[]).length; if(n) body.innerHTML+=`<div class="s-row" style="cursor:default"><div class="s-ico" style="background:var(--primary-l)">🙈</div><div class="s-txt"><div class="t">관심 없음으로 숨긴 글 ${n}개</div></div><button class="seg-opt" style="padding:6px 12px;font-size:12px" onclick="unhidePosts()">다시 보기</button></div>`; }
   if(!reuse) openM('blocked');
 }
 
