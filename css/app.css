@@ -2255,3 +2255,5 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 #stRoot .st-tools{background:rgba(12,12,14,.62)}
 #stRoot .st-strip{position:relative;z-index:6;background:#0c0c0e}
 #stRoot .st-track{flex-shrink:0}
+/* 화면은 옆으로 움직이지 않는다(12-27) — 버튼의 누르는 자리를 넓힌 부분이 6px 밖으로 나가, 홈이 옆으로 조금 밀리고 PC에선 아래에 가로 막대가 떴다 */
+.scr{overflow-x:hidden}

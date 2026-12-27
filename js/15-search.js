@@ -227,7 +227,9 @@ function _placeRows(q, data){
   const places=loc.concat(kk).filter(it=>{ const k=it.name.replace(/\s+/g,'').toLowerCase(); if(dd.has(k)) return false; dd.add(k); return true; });
   places.forEach((it,i)=>{ const a=_acActivity(it); it.act=a.n; it.hot=a.hot; it._i=i; it.dist=_distTxt(it.lat,it.lng); });
   const isSt=it=>/지하철|전철/.test(it.cat||'')?1:0;
-  places.sort((x,y)=>(isSt(y)-isSt(x)) || ((y.act>0)-(x.act>0)) || (x._i-y._i));
+  // '카페'·'맛집'만 쳤으면 멀리(10km 밖) 있는 앱 안 장소는 내 근처 가게들 뒤로(12-27 — 19.9km 떨어진 카페가 300m 앞 카페들보다 위에 떴다)
+  const bareCat=!!cat && !_regionOf(q) && !!LOC, far=it=>(bareCat && it.inApp && dist(LOC.lat,LOC.lng,it.lat,it.lng)>10000)?1:0;
+  places.sort((x,y)=>(far(x)-far(y)) || (isSt(y)-isSt(x)) || ((y.act>0)-(x.act>0)) || (x._i-y._i));
   return places;
 }
 // 위치를 정하는 화면용(핀 글쓰기·지도에서 변경·내 위치 고르기) — 검색 탭과 같은 장소 줄을 돌려준다
@@ -323,6 +325,8 @@ function _openRegionFeed(it){
 let _srchPicked=false, _srchSubmitQ=null;
 function _pickFirstOrNone(){
   const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0];
+  // 엔터로 바로 들어간 장소·사람도 뒤로 = 치던 목록 그대로(12-27 — 목록을 누르면 남는데 엔터로 들어가면 돌아왔을 때 목록이 비어 있었다)
+  if(first && (first.type==='place'||first.type==='user')){ _srchPicked=false; _renderSrchAc(_srchAcItems); }
   if(first) pickSrchAc(_srchAcItems.indexOf(first)); else toast('찾는 곳이 없어요. 다른 이름으로 검색해 보세요');
 }
 function searchSubmit(){
