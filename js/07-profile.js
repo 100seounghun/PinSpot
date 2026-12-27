@@ -418,7 +418,7 @@ function _rangeEdit(w,on){
       else if(!on && _homeActive){ _homeActiveKey=null; const a=_homeActive; _homeActive=null; _setHomeActive(a,true); }
     } else if(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && srchMapObj){
       const rg=_srchRegion;
-      if(on && !_srchSubG && _srchOvOn) _srchDrawRegionCircle(rg);   // 맨 위에서는 이미 범위 전체 + 핀이 보인다 — 그대로 둔다
+      if(on && !_srchSubG && _srchOvOn){ _srchDrawRegionCircle(rg); if(rg.me) _srchFitRange(rg); }   // 맨 위에서는 이미 범위 전체 + 핀이 보인다 — 그대로 둔다
       else if(on && !_srchSubG){ srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchDrawRegionCircle(rg); }
       else { _srchDrawRegionCircle(null); _srchRegionPin=''; _srchRegionFollow(); }
     }

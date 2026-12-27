@@ -389,22 +389,39 @@ const REGION_R_OPTS=RADIUS_OPTS;   // 홈과 같은 100m/1km/10km(12-21 사용�
 let _srchRCircle=null, _srchOvOn=false;
 // 지역 피드 맨 위(지역 머리가 지도 아래에 보이는 동안)·글이 없을 때는 지도가 정한 범위 전체 + 범위 원(12-22 사용자: '지역 피드면 설정한 반경을 지도로 우선 보여주자').
 //  글로 내려가면 홈처럼 보는 글을 따라가고 원은 사라진다.
-// 범위 원이 검색창에 가리지 않고 다 보이게 맞춘다(위 여백 = 검색창 아래까지)
+// 지도 넓이를 직접 셈한다(12-27 고장 수정: 카카오의 setBounds에 맡겼더니 지도 칸이 낮을 때 10km 원이 손톱만 하게, 서해까지 보일 만큼 멀어졌다).
+//  카카오 지도는 단계마다 1px = 0.25×2^단계 m. 검색창에 가린 위쪽(top)은 빼고 셈하고, 가운데도 '보이는 곳'의 가운데로 맞춘다.
+const _lvMpp=l=>0.25*Math.pow(2,l);
+function _srchMapView(){
+  const el=_SM&&_SM.el, bar=document.getElementById('srchBar'), wrap=document.getElementById('srchMapWrap');
+  const w=el?el.offsetWidth:0, h=el?el.offsetHeight:0;
+  const top=bar&&wrap?Math.max(0,bar.getBoundingClientRect().bottom-wrap.getBoundingClientRect().top)+6:60;
+  return {w,h,top,bot:8};
+}
+function _srchLook(rg, lv, V){   // rg 자리가 검색창 아래 보이는 곳의 가운데에 오게
+  srchMapObj.setLevel(lv); srchMapObj.setCenter(kll(rg.lat+(V.top-V.bot)/2*_lvMpp(lv)/111320, rg.lng));
+}
+// 범위 원이 검색창에 가리지 않고 다 보이게 맞춘다(지역 피드 맨 위, 범위를 고르는 동안). '내 주변'은 범위를 고르는 동안에만 — 평소엔 가깝게(_srchFitNear).
 function _srchFitRange(rg, again){
-  const base=_rangeLevel(rg.radius||1000);
-  srchMapObj.setLevel(base); srchMapObj.setCenter(kll(rg.lat,rg.lng));
   try{
-    const M=_SM&&_SM.map, el=_SM&&_SM.el; if(!M||!_srchRCircle||!_srchRCircle.getBounds) return;
-    // 지도 칸이 아직 제 크기로 자리 잡기 전이면(화면이 막 바뀌는 중) 조금 뒤에 다시 맞춘다. 맞추기 전엔 지도에게 지금 크기를 알려 준다 —
-    // 예전 크기(0이거나 화면 가득)인 채로 맞추면 지도가 세계 지도만큼 멀어지거나 원이 잘린다(12-25 점검: 실제 주소에서 '성수 지역 피드'가 중국 지도로 떴다)
-    if(el && (!el.offsetWidth || !el.offsetHeight) && !again){ setTimeout(()=>{ if(_srchRegion===rg && _srchOvOn) _srchFitRange(rg,true); },150); return; }
-    try{ M.relayout(); }catch(_){ }
-    const bar=document.getElementById('srchBar'), wrap=document.getElementById('srchMapWrap');
-    const top=bar&&wrap?Math.max(0,bar.getBoundingClientRect().bottom-wrap.getBoundingClientRect().top)+6:60;
-    M.setBounds(_srchRCircle.getBounds(), top, 8, 8, 8);
-    if(M.getLevel()>base+3){ srchMapObj.setLevel(base); srchMapObj.setCenter(kll(rg.lat,rg.lng)); return; }   // 그래도 터무니없이 멀면 범위 크기로 정한 넓이로
-    const c=M.getCenter(); srchMapObj.setLevel(M.getLevel()); srchMapObj.setCenter(c);
+    const V=_srchMapView(), base=_rangeLevel(rg.radius||1000);
+    if((!V.w||!V.h) && !again){ srchMapObj.setLevel(base); srchMapObj.setCenter(kll(rg.lat,rg.lng)); setTimeout(()=>{ if(_srchRegion===rg && _srchOvOn) _srchFitRange(rg,true); },150); return; }   // 화면이 막 바뀌는 중이라 크기가 0이면 조금 뒤에 다시
+    try{ _SM.map.relayout(); }catch(_){ }
+    if(rg.me && !_mapOptEditing('srch')){ _srchFitNear(rg,V); return; }
+    const room=Math.min(V.w-16, V.h-V.top-V.bot); let lv=1;
+    while(lv<base+1 && 2*(rg.radius||1000)/_lvMpp(lv)>room) lv++;
+    _srchLook(rg, lv, V);
   }catch(e){}
+}
+// 검색 첫 화면 '내 주변'(12-27 사용자: '지도가 너무 광범위하게 표시된다'): 동네가 보이게 가깝게 시작하고(6단계 = 가로 6km쯤),
+//  명소·축제·뜨는 곳 핀이 3곳도 안 보일 때만 한 단계씩(8단계까지) 물러난다. 더 넓게는 손으로.
+function _srchFitNear(rg, V){
+  const base=_rangeLevel(rg.radius||1000), lo=Math.min(6,base), hi=Math.min(8,base);
+  const seen=lv=>{ const m=_lvMpp(lv), x=(V.w/2-20)*m, y=((V.h-V.top-V.bot)/2)*m, k=Math.cos(rg.lat*Math.PI/180)*111320;
+    return _srchRgPts.filter(g=>Math.abs(g.lng-rg.lng)*k<=x && Math.abs(g.lat-rg.lat)*111320<=y).length; };
+  let best=lo, n=-1;
+  for(let l=lo;l<=hi;l++){ const c=seen(l); if(c>n){ best=l; n=c; } if(c>=3) break; }
+  _srchLook(rg, best, V);
 }
 function _srchRgOverview(){
   const h=document.getElementById('rgHead'), wrap=document.getElementById('srchMapWrap');
@@ -414,6 +431,7 @@ function _srchRgOverview(){
 function _srchDrawRegionCircle(rg){
   if(_srchRCircle){ try{ _srchRCircle.setMap(null); }catch(e){} _srchRCircle=null; }
   if(rg && !_mapOptEditing('srch') && !_srchOvOn) return;   // 지역 피드 맨 위(_srchOvOn)도 · 12-22 사용자: 범위 원은 범위를 고르는 동안(지도 설정 창이 열림)에만
+  if(rg && rg.me && !_mapOptEditing('srch')) return;   // '내 주변'은 가깝게 보여 주므로 원은 범위를 고르는 동안에만
   if(!rg || !srchMapObj || rg.one || !(window.kakao&&kakao.maps&&kakao.maps.Circle)) return;
   _srchRCircle=new kakao.maps.Circle({ center:kll(rg.lat,rg.lng), radius:rg.radius||1000,
     strokeWeight:1.5, strokeColor:RANGE_COL, strokeOpacity:.75, strokeStyle:'solid', fillColor:RANGE_COL, fillOpacity:.10 });
@@ -548,10 +566,12 @@ function _renderSearchRegionBody(rg, first){
 }
 // 지역 피드 맨 위(범위 전체를 보여 주는 동안)에는 그 범위 안의 명소·축제·요새 뜨는 곳을 지도에 핀으로 다 보여 준다(12-27 사용자 '이거 좋다').
 //  누르면 그 묶음의 [더보기]와 같은 화면. 글로 내려가면 예전처럼 보는 글 핀 하나.
+let _srchRgPts=[];   // 지금 지도에 핀으로 보여 준 명소·축제·뜨는 곳
 function _srchRgPins(rg){
+  _srchRgPts=[];
   if(!rg || rg.one || !srchMapObj) return;
   const R=rg.radius||1000, C={lat:rg.lat,lng:rg.lng}, inR=g=>dist(C.lat,C.lng,g.lat,g.lng)<=R, used=[];
-  const put=(g,type,kind,o,z)=>{ if(!inR(g) || used.some(u=>dist(u.lat,u.lng,g.lat,g.lng)<60)) return; used.push(g); _hotPlaceCache[g.key]=g;
+  const put=(g,type,kind,o,z)=>{ if(!inR(g) || used.some(u=>dist(u.lat,u.lng,g.lat,g.lng)<60)) return; used.push(g); _srchRgPts.push(g); _hotPlaceCache[g.key]=g;
     srchMapMarkers.push(_placePin(srchMapObj,g.lat,g.lng,kind,Object.assign({onclick:`homeEnterSubMode('${type}','${g.key}')`,title:esc(g.name||'')},o),z)); };
   try{ _computeFestivals(C,R,{limit:30}).forEach(g=>put(g,'fest','festival',{},5)); }catch(e){}
   try{ _computeTrending().forEach(g=>put(g,'hot','pin',{hot:true},6)); }catch(e){}
