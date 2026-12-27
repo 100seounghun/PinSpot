@@ -1,3 +1,5 @@
+// 장소 하나가 아니라 넓은 거리 이름(먹자골목·카페거리·냉면 골목…)은 인기 명소(POPULAR)로 묶지 않는다(12-27 사용자)
+const _POP_AREA_RE=/(골목|거리)$/;
 // ═══════════════════════════════════════════════
 // LIKES
 // ═══════════════════════════════════════════════
@@ -337,6 +339,7 @@ function _hotPosts(excludeIds, keepFn){
 // 게시물이 많이 쌓인 장소(핫플레이스) — 장소명(p.place) 기준으로 묶어 N개 이상만
 function _computeHotPlaces(){
   const now=Date.now(), HOT_MIN=4, groups={};
+  // (_POP_AREA_RE: '○○ 골목'·'○○ 거리'처럼 장소 하나가 아닌 이름은 인기 명소로 묶지 않는다 — 12-27 사용자, 명소 고르기의 '먹자골목·카페거리 뺌'과 같은 기준)
   // place_id 기준으로 같은 장소를 하나로 묶는다(이름이 조금 달라도 동일 장소로 인식).
   //   • place_id가 있으면 place_id로 묶음, 없는 옛날 데이터는 이름으로 묶음(하위 호환).
   //   • 게시물·체크인에서 place_id→대표이름, 이름→place_id 매핑을 학습해:
@@ -369,7 +372,7 @@ function _computeHotPlaces(){
     const lat=ps.reduce((s,p)=>s+p.lat,0)/ps.length;
     const lng=ps.reduce((s,p)=>s+p.lng,0)/ps.length;
     return {key:k, name:groups[k].name, lat, lng, count:ps.length, posts:ps};
-  }).filter(g=>g.count>=HOT_MIN).sort((a,b)=>b.count-a.count);
+  }).filter(g=>g.count>=HOT_MIN && !_POP_AREA_RE.test(g.name||'')).sort((a,b)=>b.count-a.count);
   // 캐시 갱신 — 인기 명소(pid:/nm:) 항목만 교체. 핫플레이스(hot:) 항목은 _computeTrending이 관리.
   Object.keys(_hotPlaceCache).forEach(k=>{ if(!k.startsWith('hot:')&&!k.startsWith('fest:')&&!k.startsWith('t100:')) delete _hotPlaceCache[k]; });
   list.forEach(g=>_hotPlaceCache[g.key]=g);

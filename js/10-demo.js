@@ -183,7 +183,7 @@ function addDemo(silent){
       {a:'d8', k:'pin',   im:2,l:24,c:3,pl:['소금빵 연남',300,430],cat:'food', t:'소금빵 맛집 오전 11시 오픈런 성공 🥐 오후엔 거의 없어요'},
       {a:'d6', k:'pin',   im:3,l:29,c:5,pl:['경의선숲길 연남 구간',350,380],cat:'view', t:'경의선숲길 피크닉 최고. 돗자리는 입구 편의점에서 팔아요'},
       {a:'d11',k:'moment',im:1,l:7, c:1,pl:['홍대 걷고싶은거리',0,0],    t:'플리마켓 오늘 6시까지래요'}]},
-    {c:[37.5662,126.9915], place:'을지로 평양냉면 골목', cat:'food', list:[
+    {c:[37.5662,126.9915], place:'을지로 평양냉면집', cat:'food', list:[
       {a:'d3',k:'pin',im:2,l:41,c:6,t:'슴슴한데 자꾸 생각나는 맛. 편육도 꼭 시키세요'},
       {a:'d5',k:'pin',im:1,l:22,c:3,t:'11시 오픈 전에 줄이 20명… 그래도 회전이 빨라요'},
       {a:'d2',k:'pin',im:0,l:13,c:2,t:'처음엔 밍밍했는데 세 번째 가니까 이 맛을 알겠어요'},
@@ -199,11 +199,11 @@ function addDemo(silent){
       {a:'d11',k:'pin',im:2,l:28,c:3,t:'해변열차 창가 오른쪽 자리가 바다 쪽이에요'},
       {a:'d4',k:'pin',im:1,l:19,c:2,t:'청사포 다릿돌전망대까지 걸어가도 좋아요'},
       {a:'d8',k:'moment',im:2,l:14,c:2,t:'지금 바다 색 미쳤어요 🌊',cat:'live'}]},
-    {c:[35.8150,127.1530], place:'전주 한옥마을 비빔밥 골목', cat:'food', list:[
-      {a:'d9', k:'pin',im:0,l:21,c:3,t:'골목 안쪽 비빔밥집, 놋그릇에 나와요. 육회비빔밥이 제일 잘 나간대요'},
+    {c:[35.8150,127.1530], place:'전주 한옥마을 비빔밥집', cat:'food', list:[
+      {a:'d9', k:'pin',im:0,l:21,c:3,t:'놋그릇에 나와요. 육회비빔밥이 제일 잘 나간대요'},
       {a:'d12',k:'pin',im:0,l:15,c:2,t:'점심 12시 전에 가면 줄 안 서요. 콩나물국은 계속 더 주세요'},
       {a:'d4', k:'pin',im:0,l:9, c:1,t:'비빔밥 먹고 경기전까지 걸어서 5분이에요'},
-      {a:'d7', k:'pin',im:0,l:12,c:2,t:'골목 끝 집은 저녁 7시면 닫아요. 일찍 가세요'}]},
+      {a:'d7', k:'pin',im:0,l:12,c:2,t:'저녁 7시면 닫아요. 일찍 가세요'}]},
   ];
   CITY.forEach((g,gi)=>g.list.forEach((d,i)=>{
     const h=g.recent ? (i%2? 6+i*9 : 0.3+i*0.8) : 30+((gi*7+i)*53)%600;
@@ -212,7 +212,7 @@ function addDemo(silent){
     mk(Object.assign({id:'dc'+gi+'_'+i, h, cat:d.cat||g.cat, ck:k==='moment'||i%2===0}, d, {k}, pos));
   }));
   // 홍대는 '평소보다 늘어난 곳'이 되도록 2주 전 글 하나
-  mk({id:'dc0_old', a:'d7', k:'pin', h:24*11, im:1, l:5, c:1, cat:'view', t:'홍대 벽화골목 산책', place:'홍대 벽화골목', ..._dAt(37.5563,126.9236,200,420)});
+  mk({id:'dc0_old', a:'d7', k:'pin', h:24*11, im:1, l:5, c:1, cat:'view', t:'홍대 상상마당 앞 산책', place:'홍대 상상마당', ..._dAt(37.5563,126.9236,200,420)});
 
   // ④ 내 글 — 여러 동네·시간. 살아 있는 모먼트 2개 + 지난 모먼트 1개(내 프로필에만 남음), 핀 6개. 남들이 하트·댓글을 단다
   const myAddr=_dAt(LOC.lat,LOC.lng,15,25);
@@ -249,7 +249,7 @@ function addDemo(silent){
   S.s('savedPosts',sp);
   const spl=savedPlaces().filter(s=>!s._demo);
   spl.push({id:'spd1', name:pop.name, lat:pop.lat, lng:pop.lng, placeId:null, cat:'책방', ts:now-50*H, _demo:1});
-  spl.push({id:'spd2', name:'을지로 평양냉면 골목', lat:37.5662, lng:126.9915, placeId:null, cat:'음식점', ts:now-120*H, _demo:1});
+  spl.push({id:'spd2', name:'을지로 평양냉면집', lat:37.5662, lng:126.9915, placeId:null, cat:'음식점', ts:now-120*H, _demo:1});
   S.s('savedPlaces',spl);
 
   S.s('demoSeedAt',now);
@@ -401,7 +401,7 @@ function _addTour100Demos(){
   S.s('checkins',ck);
 }
 
-const DEMO_VER='v24';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v24: 12-27 밤 — 체크인은 고른 장소(이름)·주소로, 체크인한 글엔 장소 이름, 팔로우 표, 규칙을 하나씩 보여 주는 글들)
+const DEMO_VER='v25';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v25: 12-27 — 인기 명소 데모에서 '○○ 골목' 이름 뺌. v24: 12-27 밤 — 체크인은 고른 장소(이름)·주소로, 체크인한 글엔 장소 이름, 팔로우 표, 규칙을 하나씩 보여 주는 글들)
 const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
 
 function _demoMarkCard(p, i){
