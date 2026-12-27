@@ -119,8 +119,10 @@ function reqLoc(){
 function _locFail(denied){
   const ml=S.g('manualLoc',null);
   if(ml && _validLatLng(ml.lat,ml.lng)){ LOC={lat:ml.lat,lng:ml.lng}; _gpsReal=false; boot(); toast(`직접 고른 위치(${ml.name})로 시작해요`); return; }
+  // 미리보기(대화창 옆 화면)는 위치를 아예 받을 수 없어 데모 위치로 바로 보여 준다(12-27 사용자 '이건 뭐야' — 미리보기만 열면 고르기 창이 떴다). 실제 주소는 그대로.
+  if(window.kakao && window.kakao.__pv){ demoLoc(); toast('미리보기는 위치를 못 받아서 데모 위치(서울 강남)로 보여 줘요'); return; }
   const why=denied?'위치 권한이 꺼져 있어요':'위치를 받지 못했어요';
-  toast(why+'. 내 동네를 직접 골라 주세요');
+  // 알림 글은 띄우지 않는다 — 같은 말이 창 안 안내 줄에 있고, 알림 글이 검색칸을 가렸다(12-27)
   const mo=document.getElementById('mo-mloc');
   if(!(mo && mo.classList.contains('on'))) openManualLoc(why+'. 동네·역·아파트 이름으로 내 위치를 골라 주세요');
 }
