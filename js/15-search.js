@@ -128,11 +128,10 @@ function _localAcItems(q){
   const region=q.replace(/(카페|맛집|축제|행사|가볼만한곳|가볼만한 곳|핫플레이스|핫플|명소)\s*$/,'').trim();
   // 지역 줄은 카카오가 '실제 있는 지역'으로 확인해 준 뒤에만 보여준다(_regionPt) — 'ㅁㄴㅇㄹ 지역 피드' 같은 줄 방지
   if(region.length>=2 && _regionPt[region]){
-    // 지역 줄은 두 줄로 고정(12-27 낮 사용자 결정): `○○ 지역 피드` + `○○ 축제·행사·명소·핫플`.
     //  카페·맛집 줄은 기본으로는 없고, '춘천 카페'처럼 종류까지 쳤을 때만 그 줄이 맨 위에 뜬다.
     if(catM) items.push({type:'region', region, cat:catM[1], label:`${region} ${catM[1]}`, sub:`${catM[1]} 게시물`, em:catM[1]==='카페'?'☕':'🍽️'});
-    items.push({type:'region', region, cat:null, label:`${region} 지역 피드`, sub:'게시물 · 인기 · 축제', em:'🗺️'});
-    items.push({type:'fests', region, label:`${region} 축제·행사·명소·핫플`, sub:'축제 · 명소 · 요새 뜨는 곳', em:'🎪'});
+    // (12-27 밤 사용자 결정) 지역 줄은 하나 — `○○ 둘러보기`. 예전 `○○ 지역 피드`·`○○ 축제·행사·명소·핫플` 두 줄을 합쳤다.
+    items.push({type:'region', region, cat:null, label:`${region} 둘러보기`, sub:'축제 · 명소 · 요새 뜨는 곳 · 게시물', em:'🗺️'});
   }
   // 이름이 맞는 축제(예: '장미' → 서울 장미축제) — 누르면 그 축제 섹션으로
   if(qn.length>=2){
@@ -343,7 +342,7 @@ function pickSrchAc(i){
   _hideSrchAc();
   if(it.type==='space'){ _openSpaceResults(it); return; }
   if(it.type==='region'){ _openRegionFeed(it); return; }
-  if(it.type==='fests'){ _openRegionFeed(Object.assign({},it,{cat:null,mode:'fest'})); return; }
+  if(it.type==='fests'){ _openRegionFeed(Object.assign({},it,{cat:null,mode:it.one?'fest':null})); return; }   // 축제 하나는 그 축제만, 옛 '○○ 축제·행사·명소·핫플' 최근 검색은 둘러보기로
   openSearchPlace(it);
 }
 // 지역 검색 확정 → 지역 중심을 카카오로 찾아 홈 같은 지역 피드를 연다
@@ -487,7 +486,7 @@ function _renderSearchRegion(rg){
   const scr=document.getElementById('s-search'); scr.classList.add('has-place'); scr.classList.toggle('near',!!rg.me); scr.scrollTop=0;
   const body=document.getElementById('srchBody');
   const _rgPosts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(Date.now()-p.ts)>DAY)&&dist(rg.lat,rg.lng,p.lat,p.lng)<=(rg.radius||1000));
-  body.innerHTML=_infoHead({id:'rgHead', plain:true, name:rg.name+(rg.cat?' '+rg.cat:'')+(rg.mode==='fest'&&!rg.one?' 축제·행사·명소·핫플':''), sub:`지역 · 주변 ${fmtR(rg.radius||1000)}`,
+  body.innerHTML=_infoHead({id:'rgHead', plain:true, name:rg.name+(rg.cat?' '+rg.cat:''), sub:`지역 · 주변 ${fmtR(rg.radius||1000)}`,
     stats:{saves:0,shares:0,likes:_rgPosts.reduce((n,p)=>n+((p.likedBy||[]).length||p.likes||0),0)}, count:_rgPosts.length, ...(_placeMeta(_rgPosts)),
     // 지역도 장소처럼 핀마크·공유(12-22 사용자: '지역에서도 그 버튼은 있어야')
     ...(rg.me?{}:{saved:isPlaceSaved(_rgSaveObj(rg)), onSave:'toggleSaveRegion(this)', onShare:'shareRegion()'})})+`<div id="srchRegionFeed"></div>`;
@@ -538,32 +537,42 @@ function _srchRegionContinue(feed, rg, o){
   feed.appendChild(h);
   while(tmp.firstChild) feed.appendChild(tmp.firstChild);
 }
-// 검색 첫 화면 '내 주변'(12-27 저녁 사용자 결정): 내 주변 🔥 핫스팟 → 🎪 축제 → ⭐ 명소 묶음만 모아 보여 주고 끝난다. 글을 끝없이 이어 붙이지 않는다('무한 스크롤은 하지 말고').
-//  내 주변 글은 묶음 안에서 본다. 묶음은 핫스팟 3 · 축제 5 · 명소 8곳까지(지도 핀은 범위 안 전부).
-function _renderNearBody(feed, rg){
+// 검색 탭의 지역 화면은 모두 같은 규칙(12-27 밤 사용자 결정 — '내 주변'·'강남 둘러보기' 모두):
+//  맨 위에 그 범위의 🎪 축제 → ⭐ 명소 → 🔥 요새 뜨는 곳 묶음을 모아 보여 주고, 그 아래로 그 범위의 게시물이 끝없이 이어진다(묶음은 다시 끼우지 않음).
+//  묶음은 축제 5 · 명소 8(쌓인 인기 명소 + 직접 고른 명소, 가까운 순) · 뜨는 곳 3까지. 묶음 안에서 보여 준 글(묶음마다 앞 8개)은 아래 글에서 뺀다.
+//  축제는 범위 1.5배 안 + 이름으로 찾은 지역이면 주소가 그 지역인 축제(_festByName — 내 주변은 범위 안만).
+function _renderAreaBody(feed, rg){
   const R=rg.radius||10000, C={lat:rg.lat,lng:rg.lng}, inR=g=>dist(C.lat,C.lng,g.lat,g.lng)<=R;
   let fests=[], hots=[], pops=[];
-  try{ fests=_computeFestivals(C,R,{limit:5}).filter(inR); fests.forEach(g=>{ g.near=true; }); }catch(e){}
+  try{ fests=rg.me ? _computeFestivals(C,R,{limit:5}).filter(inR) : _computeFestivals(C,R*1.5,{name:rg.name, limit:5}); if(rg.me) fests.forEach(g=>{ g.near=true; }); }catch(e){}
   const nearF=g=>fests.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=300);
-  try{ hots=_computeTrending().filter(g=>inR(g)&&!nearF(g)).slice(0,3); }catch(e){}
   try{ pops=_computeHotPlaces().filter(g=>inR(g)&&!nearF(g)).slice(0,4); }catch(e){}
   try{ pops=pops.concat(_t100Groups(C, 40, R, g=>nearF(g)||pops.some(o=>dist(o.lat,o.lng,g.lat,g.lng)<=Math.max(g.r||0,300)), 0).filter(inR)); }catch(e){}
   pops=pops.sort((a,b)=>dist(C.lat,C.lng,a.lat,a.lng)-dist(C.lat,C.lng,b.lat,b.lng)).slice(0,8);   // 명소는 가까운 순
+  try{ hots=_computeTrending().filter(g=>inR(g)&&!nearF(g)).slice(0,3); }catch(e){}
   feed.innerHTML='';
-  if(!hots.length && !fests.length && !pops.length){
+  [[fests,'fest'],[pops,'popular'],[hots,'hot']].forEach(([l,t])=>l.forEach(g=>{ try{ g.posts=_feedArrange(g.posts||[], g.key, true); }catch(e){} feed.appendChild(_mkHotSection(g,t)); }));
+  const seen=new Set(); fests.concat(pops,hots).forEach(g=>(g.posts||[]).slice(0,8).forEach(p=>seen.add(p.id)));
+  const nSec=feed.children.length;
+  const tmp=document.createElement('div');
+  renderNewsFeed(tmp,{region:Object.assign({},rg,{cat:null,mode:null,one:null}), noEmpty:true, noFest:true, noSecs:true, exclude:seen});
+  if(tmp.querySelector('.post-card')){
+    if(nSec){ const h=document.createElement('div'); h.className='rg-more-h'; h.textContent=rg.me?'내 주변 게시물':`${rg.name} 게시물`; feed.appendChild(h); }
+    while(tmp.firstChild) feed.appendChild(tmp.firstChild);
+  } else if(!nSec){
     const nr=RADIUS_OPTS.find(o=>o.v>R);
-    feed.innerHTML=`<div class="empty"><div class="ei">${IC_EI_PIN}</div><h4>내 주변 ${fmtR(R)} 안에 핫스팟·축제·명소가 아직 없어요</h4><p>범위를 넓히거나<br>첫 글을 올려 보세요</p><div class="eacts">${nr?`<button class="ebtn" onclick="setRegionRadius(${nr.v})">${fmtR(nr.v)}로 넓히기</button>`:''}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div></div>`;
+    feed.innerHTML=`<div class="empty"><div class="ei">${IC_EI_PIN}</div><h4>${rg.me?'내 주변':esc(rg.name)} ${fmtR(R)} 안에 아직 글이 없어요</h4><p>범위를 넓히거나<br>첫 글을 올려 보세요</p><div class="eacts">${nr?`<button class="ebtn" onclick="setRegionRadius(${nr.v})">${fmtR(nr.v)}로 넓히기</button>`:''}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div></div>`;
     return;
+  } else {
+    const end=document.createElement('div'); end.className='feed-end empty';
+    end.innerHTML=`<p>${rg.me?'내 주변':esc(rg.name)}은 여기까지예요</p><div class="eacts"><button class="ebtn" onclick="_feedToTop(this)">맨 위로</button></div>`;
+    feed.appendChild(end);
   }
-  [[hots,'hot'],[fests,'fest'],[pops,'popular']].forEach(([l,t])=>l.forEach(g=>{ try{ g.posts=_feedArrange(g.posts||[], g.key, true); }catch(e){} feed.appendChild(_mkHotSection(g,t)); }));
-  const end=document.createElement('div'); end.className='feed-end empty';
-  end.innerHTML='<p>내 주변은 여기까지예요</p><div class="eacts"><button class="ebtn" onclick="_feedToTop(this)">맨 위로</button></div>';
-  feed.appendChild(end);
   try{ _seenWatch(feed); }catch(e){}
 }
 function _renderSearchRegionBody(rg, first){
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
-  if(rg.me){ _renderNearBody(feed, rg); }
+  if(rg.me || (!rg.cat && !rg.one)){ _renderAreaBody(feed, rg); }
   else if(rg.mode==='fest'){
     // 축제 모드(네이버 '강남역 맛집'처럼): 축제마다 🎪 섹션(헤더·기본정보·게시물 가로 넘기기)을 세로로 나열
     let list=_computeFestivals({lat:rg.lat,lng:rg.lng}, (rg.radius||10000)*1.5, {name:rg.one?'':rg.name, limit:12});   // 지역 피드와 같은 기준: 범위 근처(1.5배) + 주소가 그 지역인 축제(_festByName)
