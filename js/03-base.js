@@ -227,7 +227,8 @@ function boot(){
   initHomeMap();           // 홈 상단 지도
   _setupHomePullExpand();  // 당겨서 지도 전체화면 확장
   _setupFeedScrollUX();    // 스크롤 방향 바 숨김 + 새 게시물 버튼(홈·소식)
-  _startNewPostSim();      // 새 게시물 유입 시뮬레이션(세션 한정)
+  // 옛 '다른 사람 새 글이 올라오는 흉내'는 없앴다(12-27 사용자 — 글 카드 없는 모먼트가 같은 글로 몇 분마다 쌓였다). 그때 쌓인 글도 치운다.
+  try{ const ps=S.posts(); if(ps.some(p=>String(p.id).startsWith('sim_'))) S.setPosts(ps.filter(p=>!String(p.id).startsWith('sim_'))); }catch(e){}
   renderProfile();
   updateNtfBadge();
   updateRadiusDisplay();
