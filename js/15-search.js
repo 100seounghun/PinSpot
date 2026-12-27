@@ -470,6 +470,12 @@ async function askHomeRadius(){
   const v=await _askRadius(RADIUS); if(v===null) return;
   setRadius(v); _renderMapOpt();
 }
+// `○○ 축제·행사·명소·핫플` 끝의 [○○ 지역 피드] — 같은 지역·같은 범위의 지역 피드로 바꾼다
+function _srchOpenRegionFeed(){
+  const rg=_srchRegion; if(!rg) return;
+  _renderSearchRegion(Object.assign({},rg,{mode:null,one:null,cat:null}));
+  try{ const sc=document.getElementById('s-search'); if(sc) sc.scrollTop=0; }catch(e){}
+}
 function _renderSearchRegion(rg){
   // 묶음의 [더보기]로 들어간 채 다른 지역을 고르면 그 더보기 기록을 먼저 걷는다(안 그러면 뒤로가기가 한 번 헛돈다)
   if(_srchSubOpen() && _srchRegion!==rg && !rg.me && _backStack.length && _backStack[_backStack.length-1].srchSub){ _backStack.pop(); _srchSubUI(null); _histDrop(1,()=>_renderSearchRegion(rg)); return; }
@@ -580,7 +586,14 @@ function _renderSearchRegionBody(rg, first){
     hots.forEach(g=>feed.appendChild(_mkHotSection(g,'hot')));
     // 묶음 안에서 이미 보여 준 글(묶음마다 앞 8개)은 아래 지역 피드에 또 나오지 않게(12-27 낮 점검 — 대구: 축제 묶음의 글 5개가 바로 아래에 한 번 더 나왔다)
     const seen=new Set(); list.concat(pops,hots).forEach(g=>(g.posts||[]).slice(0,8).forEach(p=>seen.add(p.id)));
-    if(list.length||pops.length||hots.length) _srchRegionContinue(feed, rg, rg.one?{noFest:true, exclude:seen}:{noFest:true, noSecs:true, exclude:seen});
+    // (12-27 밤 사용자 결정 '가') `○○ 축제·행사·명소·핫플`은 묶음만 보여 주고 끝난다 — 검색 첫 화면 `내 주변`과 같은 방식. 그 지역 글은 `○○ 지역 피드` 줄에서.
+    //  축제 하나만 보는 화면(rg.one)만 예전처럼 아래에 그 지역 글이 이어진다.
+    if(rg.one){ if(list.length) _srchRegionContinue(feed, rg, {noFest:true, exclude:seen}); }
+    else if(list.length||pops.length||hots.length){
+      const end=document.createElement('div'); end.className='feed-end empty';
+      end.innerHTML=`<p>${esc(rg.name)} 축제·명소·핫플은 여기까지예요</p><div class="eacts"><button class="ebtn" onclick="_feedToTop(this)">맨 위로</button><button class="ebtn" onclick="_srchOpenRegionFeed()">${esc(rg.name)} 지역 피드</button></div>`;
+      feed.appendChild(end);
+    }
   } else if(rg.cat){
     // 카페·맛집(12-21 사용자 결정): 그 종류 글을 먼저 보여주고, 다 보면 그 지역 피드로 자연스럽게 이어진다
     const shown=renderNewsFeed(feed,{region:rg, noEmpty:true, noMore:true});   // 끝없이 내리기는 이어 붙는 지역 피드가 맡는다
