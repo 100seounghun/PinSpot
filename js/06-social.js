@@ -565,8 +565,8 @@ function _hpFitH(sc, i){
   if(i==null){ const w=sc.clientWidth||1; i=Math.max(0,Math.min(sc.children.length-1,Math.round(sc.scrollLeft/w))); }
   if(!sc.children[i]) return;
   // 묶음 안 사진 없는 글은 글 칸을 '사진 한 장 + 첫 줄' 높이만큼 잡아 버튼 줄이 사진 글과 같은 자리에 오게(12-25 사용자 — 버튼이 글 바로 밑에 붙고 아래가 텅 비어 이질적이었다)
-  [...sc.children].forEach(sl=>{ if(sl.classList.contains('hp-hero-slide')) return; const c=sl.firstElementChild; if(!c || c.querySelector('.pc-img')) return;
-    const b=c.querySelector('.pc-body.clampsq'); if(b){ const mh=Math.round((sl.clientWidth||c.clientWidth||0)+32)+'px'; if(b.style.minHeight!==mh) b.style.minHeight=mh; } });
+  //  (12-27 사용자: 묶음 높이가 지금 글을 따라가게 바뀌어 이 빈 칸은 없앴다)
+  [...sc.children].forEach(sl=>{ const b=sl.querySelector('.pc-body.clampsq'); if(b && b.style.minHeight) b.style.minHeight=''; });
   // 사진 글끼리도 사진·버튼 자리를 맞춘다(12-25 점검): 글 줄이 없는 사진 글(모먼트 등)은 글 한 줄만큼 사진이 위에 붙어 있어, 옆으로 넘길 때 사진·버튼 줄이 위아래로 움직였다.
   //  같은 묶음에 글 줄이 있는 사진 글이 있을 때만 그 한 줄만큼 이름 줄 아래를 비운다(모두 글 줄이 없으면 비우지 않는다). 펼친 글은 셈에서 뺀다.
   const ph=[...sc.children].map(sl=>sl.classList.contains('hp-hero-slide')?null:sl.firstElementChild).filter(c=>c && c.classList.contains('post-card') && c.querySelector('.pc-img'));
@@ -590,9 +590,16 @@ function _hpFitH(sc, i){
       if((hero.style.width||'')!==w) hero.style.width=w;
       if((hero.style.aspectRatio||'')!==ar) hero.style.aspectRatio=ar;
     } }
-  // 묶음 높이는 가장 키 큰 칸에 맞춰 고정(12-24 사용자: 짧은 글로 넘기면 아래 글이 확 당겨 왔다 — 사진 없는 글은 뒤에 모여 있어 빈 곳은 끝에만)
-  const h=Math.max(0,...[...sc.children].map(_hpSlideH));
-  if(h>0) sc.style.height=h+'px';
+  _hpLiveH(sc);
+}
+// 묶음 높이 = 지금 보이는 칸의 높이(12-27 사용자 — 가장 키 큰 칸에 맞춰 고정했더니 짧은 글 아래가 텅 비었다. '비우지 말고 밑의 글로 채우고, 다음 글이 길면 밑의 글을 밀면 된다').
+//  넘기는 동안엔 두 칸 높이 사이를 손가락 따라 부드럽게 바꿔, 아래 글이 한 번에 튀지 않고 따라 올라오거나 밀려 내려간다.
+function _hpLiveH(sc){
+  const kids=[...sc.children].filter(c=>!c.classList.contains('hfh-go')), n=kids.length; if(!n) return;   // 끝의 좁은 [더보기]·[홈페이지] 칸은 앞 칸 높이 그대로
+  const w=sc.clientWidth||1, f=Math.max(0,Math.min(n-1,sc.scrollLeft/w)), a=Math.floor(f), b=Math.min(n-1,a+1);
+  const ha=_hpSlideH(kids[a]), hb=_hpSlideH(kids[b]);
+  const h=Math.round(ha+(hb-ha)*(f-a));
+  if(h>0 && Math.abs(h-sc.offsetHeight)>0.5) sc.style.height=h+'px';
 }
 // 묶음 안 글의 키가 바뀌면(사진이 늦게 뜸·더보기로 펼침·접기) 묶음 높이를 저절로 다시 맞춘다
 //  (12-22 고장 수정: 펼치면 아래가 잘리고, 접으면 빈 칸이 남았다 — 처음 잰 높이에 묶여 있었음)
@@ -655,7 +662,7 @@ function _hpWatch(sc){
   let t=null;
   sc._ro=new ResizeObserver(()=>{ clearTimeout(t); t=setTimeout(()=>{ const w=sc.clientWidth||1;
     if(!sc.children.length) return;
-    const h=Math.max(0,...[...sc.children].map(_hpSlideH)); if(h>0 && Math.abs(h-sc.offsetHeight)>1) sc.style.height=h+'px'; },30); });
+    _hpLiveH(sc); },30); });
   [...sc.children].forEach(sl=>{ if(sl.classList.contains('hp-hero-slide')) [...sl.children].forEach(c=>sc._ro.observe(c)); else sc._ro.observe(sl.firstElementChild||sl); });
 }
 // 글 없는 축제 묶음의 사진 줄(12-19 사용자 결정): 첫 장 = 대표 사진 + 기간·장소·시간·요금, 뒤 장 = 관광공사 사진 최대 5장(포스터 먼저).
