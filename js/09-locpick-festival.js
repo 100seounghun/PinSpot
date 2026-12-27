@@ -496,6 +496,7 @@ function openShareSheet(ctx){
 }
 function _shareVia(k){
   const c=_shareCtx; if(!c) return;
+  if(c.done) try{ c.done(); }catch(e){}   // 장소 공유 수
   history.back();
   setTimeout(()=>{
     if(k==='more' && navigator.share){ navigator.share({title:c.title,text:c.text,url:c.url}).catch(()=>{}); return; }

@@ -712,7 +712,7 @@ function toggleKindPick(force){
 //  예전엔 장소 페이지(검색 탭 안)를 보고 있을 때 검색 탭을 눌러도 아무 일이 없었음.
 function tabTap(tab){
   if(tab==='search'){
-    const sc=document.getElementById('s-search'), deep=!!(_srchRegion||sc.classList.contains('has-place')), onRoot=CURTAB==='search' && !deep && !_placeOpen;
+    const sc=document.getElementById('s-search'), onRoot=CURTAB==='search' && !_srchDeep() && !_srchSubOpen() && !_placeOpen && sc.scrollTop<5;
     if(onRoot){ _hideSrchAc(); return; }   // 이미 검색 첫 화면이면 그대로(키보드 안 띄움, 12-22 사용자)
     _tabFresh(()=>{ _srchPlaceHist=false; _srchBackList=null; clearSearch(true); goTab('search'); sc.scrollTop=0; });
     return;

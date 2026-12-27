@@ -2257,3 +2257,7 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 #stRoot .st-track{flex-shrink:0}
 /* 화면은 옆으로 움직이지 않는다(12-27) — 버튼의 누르는 자리를 넓힌 부분이 6px 밖으로 나가, 홈이 옆으로 조금 밀리고 PC에선 아래에 가로 막대가 떴다 */
 .scr{overflow-x:hidden}
+/* 검색 첫 화면 = 내 주변(12-27 사용자): 지역 피드와 같은 모양 + ◎는 그대로, 점 세 개는 그 위 */
+#s-search.has-place.near .srch-loc-btn{display:flex}
+#s-search.near #srchMapWrap .map-opt-btn{bottom:70px}
+#s-search.near #srchMapWrap .map-opt-row{bottom:70px}

@@ -418,7 +418,8 @@ function _rangeEdit(w,on){
       else if(!on && _homeActive){ _homeActiveKey=null; const a=_homeActive; _homeActive=null; _setHomeActive(a,true); }
     } else if(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && srchMapObj){
       const rg=_srchRegion;
-      if(on && !_srchSubG){ srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchDrawRegionCircle(rg); }
+      if(on && !_srchSubG && _srchOvOn) _srchDrawRegionCircle(rg);   // 맨 위에서는 이미 범위 전체 + 핀이 보인다 — 그대로 둔다
+      else if(on && !_srchSubG){ srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchDrawRegionCircle(rg); }
       else { _srchDrawRegionCircle(null); _srchRegionPin=''; _srchRegionFollow(); }
     }
   }catch(e){}
@@ -453,11 +454,11 @@ function _renderMapOpt(){
   const el=document.getElementById('mapOptPanel'); if(!el) return;
   const w=el.dataset.w, lv=Math.max(1,Math.min(9,_mapOptLevel(w)));
   // 검색 탭 지역 피드: '이 지역 범위'(홈의 '내 주변 반경'과 같은 자리·모양, 12-21 사용자 결정)
-  const rg=(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && !_srchRegion.one && _srchRegion.mode!=='fest') ? _srchRegion : null;
+  const rg=(w==='srch' && typeof _srchRegion!=='undefined' && _srchRegion && !_srchRegion.one) ? _srchRegion : null;   // '축제·행사·명소·핫플' 화면에도(12-27 사용자 '여기는 왜 범위 설정이 안 보이지') — 축제 하나만 보는 화면에만 없다
   const ownH=!RADIUS_OPTS.some(o=>o.v===RADIUS);   // 홈도 검색과 같은 다섯 칸(100m·1km·10km·30km·직접, 12-27 사용자)
   el.innerHTML=(w==='home'?`<div class="mo-lbl">내 주변 반경</div><div class="pms-row">${RADIUS_OPTS.map(o=>`<button class="pms-tog${RADIUS===o.v?' on':''}" onclick="setRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}<button class="pms-tog${ownH?' on':''}" onclick="askHomeRadius()">${ownH?fmtR(RADIUS):'직접'}</button></div>`:'')
     +(rg?(()=>{ const r=rg.radius||1000, own=!REGION_R_OPTS.some(o=>o.v===r);   // 넷째 칸 '직접'(12-21 사용자 결정): 숫자를 넣어 범위를 정함. 정한 뒤엔 그 값이 칸에 보임
-      return `<div class="mo-lbl">이 지역 범위</div><div class="pms-row">${REGION_R_OPTS.map(o=>`<button class="pms-tog${r===o.v?' on':''}" onclick="setRegionRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}<button class="pms-tog${own?' on':''}" onclick="askRegionRadius()">${own?fmtR(r):'직접'}</button></div>`; })():'')
+      return `<div class="mo-lbl">${rg.me?'내 주변 범위':'이 지역 범위'}</div><div class="pms-row">${REGION_R_OPTS.map(o=>`<button class="pms-tog${r===o.v?' on':''}" onclick="setRegionRadius(${o.v});_renderMapOpt()">${o.l}</button>`).join('')}<button class="pms-tog${own?' on':''}" onclick="askRegionRadius()">${own?fmtR(r):'직접'}</button></div>`; })():'')
     +`<div class="pms-scale"><span>스케일</span><input type="range" min="1" max="9" step="1" value="${lv}" oninput="setMapOptLevel(+this.value)"><span id="moLvl">${lv<=3?'가깝게':lv<=6?'보통':'멀리'}</span></div>`;
 }
 function setMapShow(k){

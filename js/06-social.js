@@ -907,7 +907,10 @@ function renderNewsFeed(targetEl, opts){
     const nextR = RADIUS_OPTS.find(o=>o.v>RADIUS);
     const widen = nextR ? `<button class="ebtn" onclick="setRadius(${nextR.v})">${fmtR(nextR.v)}로 넓히기</button>` : '';
     if(RG){
-      e.innerHTML=`<div class="ei">${IC_EI_PIN}</div><h4>${esc(RG.name)}${RG.cat?' '+esc(RG.cat):''} 게시물이 아직 없어요</h4><p>다른 지역을 검색하거나<br>첫 글을 올려 보세요</p>
+      const nr=RG.me&&RADIUS_OPTS.find(o=>o.v>RG.radius);
+      e.innerHTML=RG.me?`<div class="ei">${IC_EI_PIN}</div><h4>내 주변 ${fmtR(RG.radius)} 안에 아직 글이 없어요</h4><p>범위를 넓히거나<br>첫 글을 올려 보세요</p>
+        <div class="eacts">${nr?`<button class="ebtn" onclick="setRegionRadius(${nr.v})">${fmtR(nr.v)}로 넓히기</button>`:''}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`
+      :`<div class="ei">${IC_EI_PIN}</div><h4>${esc(RG.name)}${RG.cat?' '+esc(RG.cat):''} 게시물이 아직 없어요</h4><p>다른 지역을 검색하거나<br>첫 글을 올려 보세요</p>
         <div class="eacts"><button class="ebtn" onclick="clearSearch()">‹ 돌아가기</button><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div>`;
     } else
     e.innerHTML=`<div class="ei">${IC_EI_PIN}</div><h4>내 주변 ${fmtR(RADIUS)} 안에 아직 글이 없어요</h4><p>반경을 넓히거나<br>첫 글을 올려 지도를 채워보세요</p>
@@ -1008,6 +1011,11 @@ function _feedToTop(btn){
 // 장소·축제 공용 정보 머리 — 장소 페이지와 축제 피드가 같은 모양을 쓴다.
 //  이름 / 한 줄 설명(분류·주소 또는 기간·장소) / 숫자(북마크·공유·좋아요·게시물) / [핀마크][글쓰기][전화][홈페이지] / 소개 두 줄(누르면 펼침)
 const _ihData={};   // 머리별 '정보 더보기' 내용(주소·전화·홈페이지·소개 등) — 늦게 오는 정보도 여기에 합쳐 다시 그림
+// 장소 공유 수(12-27 사용자 — '저장 몇 개, 공유 몇 번'): 글들의 공유 수 + 이 기기에서 이 장소를 공유한 횟수(S 'placeShares'). 0이면 핀마크처럼 비운다. 서버가 생기면 모두의 수로.
+const _shKey=n=>(n||'').replace(/\s+/g,'').toLowerCase();
+function _myShares(n){ return +(S.g('placeShares',{})[_shKey(n)]||0); }
+function _placeShared(n){ const k=_shKey(n), o=S.g('placeShares',{}); o[k]=(+o[k]||0)+1; S.s('placeShares',o);
+  document.querySelectorAll('.ih-st[data-sh]').forEach(b=>{ if(b.dataset.sh!==k) return; const sp=b.querySelector('span'); if(sp) sp.textContent=_cntTxt((+b.dataset.n0||0)+o[k]); }); }
 function _infoHead(o){
   const st=o.stats||{saves:0,shares:0,likes:0};
   _ihData[o.id]={showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
@@ -1019,7 +1027,7 @@ function _infoHead(o){
     <div class="ih-top">
       <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
       ${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM.replace('class="pm-h"','class="pm-h" style="stroke:currentColor"')}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
-      <button class="ih-st" onclick="${o.onShare}" aria-label="공유">${IC_SHARE}</button>`}
+      <button class="ih-st" onclick="${o.onShare}" aria-label="공유"${o.plain?'':` data-n0="${st.shares||0}" data-sh="${esc(_shKey(o.name))}"`}>${IC_SHARE}${o.plain?'':`<span>${_cntTxt((st.shares||0)+_myShares(o.name))}</span>`}</button>`}
     </div>
     ${o.plain?'':`<div class="ih-sub">${esc(sub)}</div>`}
     ${o.plain?'':`<div class="ih-acts"><button class="sp-btn" onclick="${o.onWrite}">+ 글쓰기</button>${o.showUrl?`<a class="sp-btn ih-url" target="_blank" rel="noopener" href="https://search.naver.com/search.naver?query=${encodeURIComponent(o.name||'')}">검색해 보기</a>`:''}<button class="sp-btn ih-more" onclick="_ihToggleMore('${o.id}',this)">정보 더보기 <span class="car">▾</span></button></div>
@@ -1053,7 +1061,7 @@ function _navTo(name,lat,lng){ window.open(`https://map.kakao.com/link/to/${enco
 function _placeMeta(posts){ const now=Date.now(); return {visit:new Set((posts||[]).filter(p=>p.here).map(p=>p.uid)).size, week:(posts||[]).filter(p=>now-p.ts<7*DAY).length}; }
 // 핀마크 버튼(숫자 줄 맨 앞) 상태 반영 — 켜지면 하트가 채워지고 숫자 +1
 function _ihPmPaint(btn,on){ if(!btn) return; btn.classList.toggle('on',on); const n=+btn.dataset.n||0; const sp=btn.querySelector('span'); if(sp) sp.textContent=_cntTxt(n+(on?1:0)); }
-function _sharePlace(name,lat,lng){ const link=_appBaseUrl()+'?place='+encodeURIComponent(name)+'&ll='+(+lat).toFixed(5)+','+(+lng).toFixed(5); openShareSheet({title:'PinSpot 장소', text:`📍 ${name} — PinSpot에서 이곳의 글 보기\n${link}`, url:link}); }
+function _sharePlace(name,lat,lng){ const link=_appBaseUrl()+'?place='+encodeURIComponent(name)+'&ll='+(+lat).toFixed(5)+','+(+lng).toFixed(5); openShareSheet({title:'PinSpot 장소', text:`📍 ${name} — PinSpot에서 이곳의 글 보기\n${link}`, url:link, done:()=>_placeShared(name)}); }
 // 늦게 오는 정보(주소·전화·홈페이지·소개)를 채운다
 function _infoHeadFill(id, d){
   const root=document.getElementById(id), cur=_ihData[id]; if(!root||!cur||!d) return;
@@ -1100,7 +1108,7 @@ function _bunActs(type,g){
 function _bunRefresh(key){
   try{
     const g=_hotPlaceCache[key]; if(!g) return;
-    const sec=[...document.querySelectorAll('#feedWrap .hp-sec')].find(x=>x.dataset.popular===key); if(!sec) return;
+    const sec=[...document.querySelectorAll('#feedWrap .hp-sec,#srchRegionFeed .hp-sec')].find(x=>x.dataset.popular===key); if(!sec) return;
     const type=String(key).startsWith('fest:')?'fest':'popular';
     const row=sec.querySelector('.hp-bacts'); if(row){ const t=document.createElement('div'); t.innerHTML=_bunActs(type,g); if(t.firstChild) row.replaceWith(t.firstChild); }
     const hb=sec.querySelector('.hp-hacts .bm-btn'); if(hb){ const on=_festIsSaved(g); hb.classList.toggle('on',on); hb.classList.toggle('saved',on); const sp=hb.querySelector('.act-n'); if(sp) sp.textContent=_cntTxt((+hb.dataset.n||0)+(on?1:0)); }

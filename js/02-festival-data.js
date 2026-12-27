@@ -1040,7 +1040,7 @@ function _t100Groups(base, k, maxM, skip, homeR){
     near = all.map(o=>({o,k:rnd()})).sort((a,b)=>a.k-b.k).map(z=>z.o);
     near=near.slice(0,Math.max(6,k));
   } else {
-    near=all.filter(o=>!maxM||o.d<=maxM).sort((a,b)=>a.d-b.d).slice(0,6);
+    near=all.filter(o=>!maxM||o.d<=maxM).sort((a,b)=>a.d-b.d).slice(0,Math.max(6,k));   // 검색 화면 지도 핀(_srchRgPins)은 범위 안을 다 달라고 한다
     near=near.map(o=>({o, k:rnd()*(1+o.d/50000)})).sort((a,b)=>a.k-b.k).map(z=>z.o);   // 가까울수록 앞에 올 확률이 높게
   }
   near.forEach(o=>{ if(!_t100Data(o.e)) _t100Resolve(o.e); });
