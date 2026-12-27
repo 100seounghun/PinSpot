@@ -575,7 +575,7 @@ function mkCard(p, opts){
         ${avHtml(p.uid,p.uname,p.col,'m')}
         <div class="pc-meta">
           <div class="pc-name"><span class="pc-nm">${esc(p.uname)}</span>${(own&&p.uname!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''} ${kindBadge}${areaBadge}${hereBadge}${typeof _withBadge==='function'?_withBadge(p):''}</div>
-          <div class="pc-sub"><span class="pc-time" data-ts="${p.ts}">${fmtTime(p.ts)}</span></div>
+          <div class="pc-sub${kind==='moment'?'':' no-time'}">${kind==='moment'?`<span class="pc-time" data-ts="${p.ts}">${fmtTime(p.ts)}</span>`:''}</div>
         </div>
       </div>
     </div>
@@ -606,7 +606,8 @@ function mkCard(p, opts){
     sub.insertBefore(s, sub.firstChild); };
   // 카드에는 위치를 쓰지 않는다(2026-12-15): 위치는 지도의 말풍선이 보여준다(지도 = 어디).
   //   지도가 없는 곳(글 상세)에서만 위치 줄을 보여준다.
-  if(opts && opts.showLoc){
+  // 12-27 사용자: 카드 이름 아래에 위치를 쓴다(예전 '카드엔 위치 없음'은 바꿈). 시간은 모먼트만(핀은 시간 없음).
+  if(!(opts && opts.noLoc)){
     if(p._locLabel) showLoc(p._locLabel,false);
     else if(p.place && !_isAddrName(p.place)) showLoc(p.place,true);
     else _dongName(p.lat, p.lng, nm=>showLoc(nm,false));

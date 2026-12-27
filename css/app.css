@@ -2261,3 +2261,8 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 #s-search.has-place.near .srch-loc-btn{display:flex}
 #s-search.near #srchMapWrap .map-opt-btn{bottom:70px}
 #s-search.near #srchMapWrap .map-opt-row{bottom:70px}
+/* 핀 카드는 시간 없이 위치만(12-27 사용자) — 위치 뒤 '·' 빼기 */
+.pc-sub.no-time .pc-loc::after{content:none}
+.pc-sub.no-time .pc-loc.tap::after{content:' ›';margin:0 0 0 2px}
+.pc-sub .pc-loc{max-width:220px}
+.pc-sub:not(.no-time) .pc-loc.tap::after{content:'·';margin:0 5px;opacity:1;color:var(--text3);font-weight:400}
