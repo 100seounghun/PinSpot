@@ -50,6 +50,34 @@ function _hideSrchAc(){ const ac=document.getElementById('srchAc'); if(ac){ ac.s
 // ① 공간 층위 + 앱 안 장소(글이 쌓인 곳·핫플·명소)
 const _regionPt={};   // 지역 이름 → {lat,lng}(확인됨) | false(없는 지역)
 const _regionOf=q=>q.replace(/(카페|맛집|축제|행사|가볼만한곳|가볼만한 곳|핫플레이스|핫플|명소)\s*$/,'').trim();
+// 장소 찾기 결과만으로는 지역인지 못 알아본 이름을 주소 찾기로 한 번 더 확인한다(12-27 낮 점검).
+//  내 근처 장소부터 나오다 보니 '고성'은 가평의 장소만, 인천에서 '중구'는 새 구 이름(제물포구) 주소만 나와 지역 줄이 안 떴다.
+//  카카오 주소 찾기가 그 이름의 행정구역(시·군·구·동)을 돌려주면 지역으로 치고, 같은 이름이 여럿이면 내게 가까운 곳으로 한다.
+function _regionByAddr(q, next){
+  const base=_regionOf(q), bn=base.replace(/\s+/g,'');
+  const cur=_regionPt[base];
+  // 이미 지역으로 알아봤어도, 주소 한 마디로 알아본 것(cur.by==='addr')은 가운데 자리만 다시 잡는다 — 그 군 안의 아무 장소 자리를 가운데로 써서 '횡성'의 가운데가 횡성읍에서 28km 떨어져 있었다
+  if((cur!==false && !(cur && cur.by==='addr')) || bn.length<2 || bn.length>8 || !/^[가-힣]+$/.test(bn)){ next(); return; }
+  let fired=false; const go=()=>{ if(fired) return; fired=true; next(); };
+  try{
+    const G=kakao.maps.services.Geocoder; if(!G){ go(); return; }
+    const tok=new RegExp('^'+bn+'(특별자치도|특별자치시|특별시|광역시|시|도|구|군|동|읍|면)?$');
+    setTimeout(go, 1200);   // 답이 늦으면 기다리지 않는다
+    new G().addressSearch(base,(res,st)=>{
+      try{
+        if(st===kakao.maps.services.Status.OK && res && res.length){
+          const hits=res.filter(r=>r.address_type==='REGION' && String(r.address_name||'').split(/\s+/).slice(-1).some(t=>tok.test(t)) && _validLatLng(+r.y,+r.x));
+          // 같은 이름이 여럿이면 큰 단위 먼저(시·도 > 시·군·구 > 읍·면·동), 그다음 가까운 곳. 이미 알아본 지역이면 그 근처(60km) 것만 받아 가운데 자리로 쓴다
+          const lv=r=>{ const t=String(r.address_name||'').split(/\s+/).slice(-1)[0]||''; return /(동|읍|면)$/.test(t)?3:/(시|군|구)$/.test(t)&&!/(특별시|광역시|특별자치시)$/.test(t)?2:1; };
+          const ref=cur||LOC, d=r=>ref?dist(ref.lat,ref.lng,+r.y,+r.x):0;
+          const ok=cur?hits.filter(r=>d(r)<=60000):hits;
+          if(ok.length){ const h=ok.sort((a,b)=>cur?(d(a)-d(b)):(lv(a)-lv(b)||d(a)-d(b)))[0]; _regionPt[base]={lat:+h.y,lng:+h.x}; }
+        }
+      }catch(e){}
+      go();
+    },{size:10});
+  }catch(e){ go(); }
+}
 function _markRegion(q, data, stations){
   const base=_regionOf(q); if(base.length<2 || _regionPt[base]) return;
   const bn=base.replace(/\s+/g,''), nz=x=>(x||'').replace(/\s+/g,'');
@@ -61,7 +89,8 @@ function _markRegion(q, data, stations){
   const hit=(stations||[]).find(p=>nz(p.place_name).startsWith(bn.replace(/역$/,'')))
     || (data||[]).find(p=>(p.address_name||'').split(/\s+/).some(t=>tok.test(t)))
     || (data||[]).find(p=>nz(p.place_name)===bn && (_AC_KEEP_CODES.has(p.category_group_code)||_AC_KEEP_NAME.test(p.category_name||'')));
-  _regionPt[base]=hit?{lat:+hit.y,lng:+hit.x}:false;
+  const byAddr=!!hit && !(stations||[]).includes(hit) && (hit.address_name||'').split(/\s+/).some(t=>tok.test(t)) && nz(hit.place_name)!==bn;
+  _regionPt[base]=hit?{lat:+hit.y,lng:+hit.x, by:byAddr?'addr':''}:false;
 }
 // ── 사람 찾기(12-27 사용자 결정): 이름이나 아이디(@…)로 ──
 //  앱이 아는 사람 = 글을 올린 사람들(차단한 사람·나는 뺌). 서버가 생기면 여기서 서버에 묻는다.
@@ -75,9 +104,9 @@ function _peopleAcItems(q){
   const at=/^@/.test(q), qn=q.replace(/^@+/,'').replace(/\s+/g,'').toLowerCase();
   if(qn.length<(at?1:2)) return [];
   const rank=u=>{ const n=(u.name||'').replace(/\s+/g,'').toLowerCase(), h=(u.h||'').toLowerCase();
-    if(!at && n===qn) return 0; if(h===qn) return 0;
-    if(!at && n.startsWith(qn)) return 1; if(h.startsWith(qn)) return 1;
-    if(!at && n.includes(qn)) return 2; if(h.includes(qn)) return 2;
+    if(n===qn || h===qn) return 0;                       // '@' 뒤에도 이름·아이디 둘 다 맞춰 본다(12-27 사용자: '@정태양'이 안 나왔다)
+    if(n.startsWith(qn) || h.startsWith(qn)) return 1;
+    if(n.includes(qn) || h.includes(qn)) return 2;
     return -1; };
   return _peopleAll().map(u=>({u, r:rank(u)})).filter(x=>x.r>=0).sort((a,b)=>a.r-b.r || a.u.name.localeCompare(b.u.name,'ko')).slice(0, at?8:3)
     .map(x=>({type:'user', uid:x.u.id, name:x.u.name, col:x.u.col, label:x.u.name, sub:x.u.h?('@'+x.u.h):'', em:'👤', act:0}));
@@ -179,7 +208,7 @@ function _fetchKakaoPlaces(q, cb){
           // 그 이름으로 시작하는 역만(12-27 밤 점검 — '원적산공원'·'청천동'을 치면 이름이 다른 근처 역(산곡역·갈산역)이 맨 위에 떴다)
           const st=((st2===OK&&d2)?d2:[]).filter(p=>p.category_group_code==='SW8' && (p.place_name||'').replace(/\s+/g,'').startsWith(bn)).slice(0,2);
           const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _markRegion(q,d,st); if(LOC) all._lk=_locKey();
-          done(all);
+          _regionByAddr(q, ()=>done(all));   // 장소 결과로는 지역인지 못 알아봤을 때 한 번 더(주소 찾기)
         },{size:5});
       }, opts);
     }catch(e){ cb([]); }
@@ -447,7 +476,7 @@ function _renderSearchRegionBody(rg, first){
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
   if(rg.mode==='fest'){
     // 축제 모드(네이버 '강남역 맛집'처럼): 축제마다 🎪 섹션(헤더·기본정보·게시물 가로 넘기기)을 세로로 나열
-    let list=_computeFestivals({lat:rg.lat,lng:rg.lng}, 8000, {name:rg.one?'':rg.name, limit:12});
+    let list=_computeFestivals({lat:rg.lat,lng:rg.lng}, (rg.radius||10000)*1.5, {name:rg.one?'':rg.name, limit:12});   // 지역 피드와 같은 기준: 범위 근처(1.5배) + 주소가 그 지역인 축제(_festByName)
     if(rg.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===rg.one);
       list=_computeFestivals(null, 0, {name:ev?ev.title:rg.name, limit:1}); }
     feed.innerHTML='';
@@ -465,7 +494,9 @@ function _renderSearchRegionBody(rg, first){
     list.forEach(g=>feed.appendChild(_mkHotSection(g,'fest')));
     pops.forEach(g=>feed.appendChild(_mkHotSection(g,'popular')));
     hots.forEach(g=>feed.appendChild(_mkHotSection(g,'hot')));
-    if(list.length||pops.length||hots.length) _srchRegionContinue(feed, rg, rg.one?{noFest:true}:{noFest:true, noSecs:true});
+    // 묶음 안에서 이미 보여 준 글(묶음마다 앞 8개)은 아래 지역 피드에 또 나오지 않게(12-27 낮 점검 — 대구: 축제 묶음의 글 5개가 바로 아래에 한 번 더 나왔다)
+    const seen=new Set(); list.concat(pops,hots).forEach(g=>(g.posts||[]).slice(0,8).forEach(p=>seen.add(p.id)));
+    if(list.length||pops.length||hots.length) _srchRegionContinue(feed, rg, rg.one?{noFest:true, exclude:seen}:{noFest:true, noSecs:true, exclude:seen});
   } else if(rg.cat){
     // 카페·맛집(12-21 사용자 결정): 그 종류 글을 먼저 보여주고, 다 보면 그 지역 피드로 자연스럽게 이어진다
     const shown=renderNewsFeed(feed,{region:rg, noEmpty:true, noMore:true});   // 끝없이 내리기는 이어 붙는 지역 피드가 맡는다

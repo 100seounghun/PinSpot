@@ -425,7 +425,9 @@ function _groupStats(g){
   return {likes, saves, shares};
 }
 // 섹션 DOM — type:'hot'(🔥 범위) | 'popular'(⭐ 지점). 아래 캐러셀은 그 범위 안 게시물 카드(사진 바깥 스와이프 = 다른 게시물).
-function _mkHotSection(g, type){
+// 🔥 꼬리표(12-27 낮 사용자: '처음엔 이 동네 HOT, 그다음 전국 HOT — 위에 다르게 표시'): 내가 정한 반경 안이면 `내 주변 HOT`, 홈에서 그 밖이면 `전국 HOT`, 검색 지역 화면에서는 `HOT`.
+function _hotNearMe(g){ const b=(typeof FEED_LOC!=='undefined'&&FEED_LOC)||LOC; return !!(b && g && _validLatLng(g.lat,g.lng) && dist(b.lat,b.lng,g.lat,g.lng)<=RADIUS); }
+function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인가(🔥 꼬리표 '전국 HOT'에만 쓴다)
   const sec=document.createElement('div');
   sec.className='hp-sec';
   sec.dataset.lat=g.lat; sec.dataset.lng=g.lng;
@@ -447,7 +449,7 @@ function _mkHotSection(g, type){
   let head;
   if(type==='hot'){
     head=`<div class="hp-sec-head">
-      <span class="hp-tag hot">HOT</span>
+      <span class="hp-tag hot">${_hotNearMe(g)?'내 주변 HOT':(home?'전국 HOT':'HOT')}</span>
       <span class="hp-sec-name">요새 뜨는 곳<small>반경 ${fmtR(g.radius||HOT_RANGE_M)}</small></span>
       <span class="hp-act">활동 <b>+${fmtCount(g.act7||g.count||0)}</b></span>
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('hot','${g.key}')">${IC_MORE}</button>
@@ -531,7 +533,7 @@ function _mkHotSection(g, type){
     }).catch(()=>{}).finally(()=>_heroGoAdd(sec, g.ev.contentid, g.name));
   }
   if(tImg && g.tour.cid){
-    _tourIntro(g.tour.cid, g.tour.tid).then(d=>{
+    _spotIntro(g.tour.cid, g.tour.tid).then(d=>{
       const box=sec.querySelector('.hf-info'); if(!box || !d) return;
       const rows=[['위치',g.tour.addr?g.tour.addr.split(' ').slice(0,3).join(' '):''],['시간',d.hours],['쉬는 날',d.rest]].filter(r=>r[1]);
       if(rows.length) box.innerHTML=rows.map(r=>`<span class="hf-row"><b>${r[0]}</b>${esc(r[1].slice(0,60))}</span>`).join('');
@@ -731,6 +733,14 @@ function _festHeroScroll(sc){
 const _festImgMem={};
 let _spotImgsP=null;
 function _spotImgs(){ if(!_spotImgsP) _spotImgsP=fetch('data/spot-imgs.json?v=2').then(r=>r.ok?r.json():{}).catch(()=>({})); return _spotImgsP; }
+// 직접 고른 명소의 안내 글(시간·쉬는 날…)은 미리 받아 둔 파일에서 읽는다(12-27 낮 사용자 '응' — data/spot-intro.json, {관광공사 번호:{hours,rest,parking,tel,fee}}).
+//  홈의 명소 묶음이 전국 무작위가 된 뒤로 새 명소가 뜰 때마다 관광공사에 한 번씩 물어(하루 1,000번 제한을 모두가 같이 씀) 미리 받아 넣었다.
+//  파일에 없는 번호(뒤에 더한 명소)만 예전처럼 관광공사에 묻는다. 다시 받을 땐 tools/pickdata/spot_intro.py.
+let _spotIntroP=null;
+function _spotIntro(cid, tid){
+  if(!_spotIntroP) _spotIntroP=fetch('data/spot-intro.json?v=1').then(r=>r.ok?r.json():{}).catch(()=>({}));
+  return _spotIntroP.then(m=>{ const d=m && m[String(cid)]; return d ? d : _tourIntro(cid, tid); });
+}
 function _isSpotId(cid){ return typeof TOUR100!=='undefined' && TOUR100.some(e=>String(e.id)===String(cid)); }
 function _festImages(contentid){
   // 직접 고른 명소는 관광공사 창고 사진(화장실 같은 시설 사진이 섞임) 대신 구석구석 여행지 사진(12-24 사용자) — data/spot-imgs.json
@@ -842,7 +852,7 @@ function renderNewsFeed(targetEl, opts){
   //   홈: 전국에서 무작위(12-27 사용자 결정). 뽑힌 축제가 마침 내 반경 안이면 꼬리표만 '내 주변 축제'.
   //   지역 피드는 그 지역 안. 종류(카페·맛집) 필터 땐 생략.
   const fBase = RG ? {lat:RG.lat,lng:RG.lng} : (FEED_LOC||LOC);
-  let fests = (catKeep||(opts&&opts.noFest)) ? [] : (RG ? _computeFestivals(fBase, RG.radius*1.5) : randAll(_computeFestivals(fBase, Infinity, {limit:60}),'fest').slice(0,2));
+  let fests = (catKeep||(opts&&opts.noFest)) ? [] : (RG ? _computeFestivals(fBase, RG.radius*1.5, {name:RG.name}) : randAll(_computeFestivals(fBase, Infinity, {limit:60}),'fest').slice(0,2));
   if(!RG) fests.forEach(g=>{ g.near=inRad(g); });   // 꼬리표: 반경 안이면 '내 주변 축제'
   // ⭐ 한국관광 100선(12-21 사용자 결정): popular 묶음 2자리 중 1자리는 근처 100선 명소에(글이 쌓인 인기 명소가 없으면 2자리 다).
   //  묶음 하나 = 장소 하나. 인기 명소·축제가 이미 있는 곳은 겹치지 않게 뺀다.
@@ -915,7 +925,7 @@ function renderNewsFeed(targetEl, opts){
   const frag=document.createDocumentFragment();
   items.forEach(it=>{
     if(it.type==='reco'){ frag.appendChild(_newsRecoBlock(_uprofFollowed.size===0)); return; }
-    if(it.type==='hot'){ frag.appendChild(_mkHotSection(it.data,'hot')); return; }
+    if(it.type==='hot'){ frag.appendChild(_mkHotSection(it.data,'hot',!RG)); return; }
     if(it.type==='popular'){ frag.appendChild(_mkHotSection(it.data,'popular')); return; }
     if(it.type==='fest'){ frag.appendChild(_mkHotSection(it.data,'fest')); return; }
     frag.appendChild(mkCard(it.data));
@@ -951,7 +961,7 @@ function _feedMoreSetup(feed, st){
     try{ _computeHotPlaces().filter(ok).forEach(g=>secs.push({type:'popular', data:g})); }catch(e){}
     try{ _t100Groups(st.fBase, 6, st.RG?st.RG.radius*1.5:0, g=>!ok(g), st.RG?0:RADIUS).forEach(g=>secs.push({type:'popular', data:g})); }catch(e){}
     try{ _computeTrending().filter(ok).forEach(g=>secs.push({type:'hot', data:g})); }catch(e){}
-    if(!st.noFest) try{ let fl=_computeFestivals(st.fBase, st.RG?st.RG.radius*1.5:Infinity, {limit:st.RG?12:60}).filter(ok);
+    if(!st.noFest) try{ let fl=_computeFestivals(st.fBase, st.RG?st.RG.radius*1.5:Infinity, {limit:st.RG?12:60, name:st.RG?st.RG.name:''}).filter(ok);
       if(!st.RG) fl=_seedShuffle(fl,'morefest').slice(0,12);   // 홈: 전국에서 무작위로 12개까지(12-27 — 예전엔 가까운 12개)
       fl.forEach(g=>secs.push({type:'fest', data:g})); }catch(e){}
     const seenK=new Set(); secs=secs.filter(s=>!seenK.has(s.data.key) && seenK.add(s.data.key));
@@ -968,9 +978,9 @@ function _feedMoreSetup(feed, st){
     while(n<FEED_PAGE && rest.length){
       const p=rest.shift(); if(st.shown.has(p.id)) continue; st.shown.add(p.id);
       frag.appendChild(mkCard(p)); n++;
-      if(n===4 && secs.length){ const s=secs.shift(); frag.appendChild(_mkHotSection(s.data, s.type)); (s.data.posts||[]).slice(0,8).forEach(q=>st.shown.add(q.id)); }
+      if(n===4 && secs.length){ const s=secs.shift(); frag.appendChild(_mkHotSection(s.data, s.type, !st.RG)); (s.data.posts||[]).slice(0,8).forEach(q=>st.shown.add(q.id)); }
     }
-    if(n<4 && secs.length){ const s=secs.shift(); frag.appendChild(_mkHotSection(s.data, s.type)); (s.data.posts||[]).slice(0,8).forEach(q=>st.shown.add(q.id)); n++; }
+    if(n<4 && secs.length){ const s=secs.shift(); frag.appendChild(_mkHotSection(s.data, s.type, !st.RG)); (s.data.posts||[]).slice(0,8).forEach(q=>st.shown.add(q.id)); n++; }
     sent.parentNode.insertBefore(frag, sent);
     try{ _seenWatch(feed); }catch(e){}
     if(!rest.length && !secs.length){
@@ -1190,13 +1200,29 @@ function _renderSubModeFeed(wrap){
 //   • 핫플레이스: 0.22~1.0에 고르게 뿌려 중간~아래에 섞임
 // 🎪 축제 섹션 — 게시물이 없어도 플랫폼이 피드에 끼워 넣는다(핫·인기와 같은 섹션 모양).
 //   진행 중이거나 30일 안에 열리는 축제만, 기준 위치에서 가까운 순. 그 장소 주변(300m)·이름이 맞는 글이 캐러셀로 붙는다.
+// 지역 이름으로 축제를 고를 때(검색의 '○○ 축제·행사·명소·핫플'·축제 하나 보기).
+//  (12-27 사용자 화면: '대구'를 쳤는데 부산 '해운대 빛축제'가 나왔다 — 주소 '해운대구' 안에 '대구' 글자가 이어져 있어서. 글자가 이어지기만 하면 맞다고 치던 것을 없앴다.)
+//  맞는 경우: ① 주소의 한 마디가 그 이름이다(대구 → '대구'·'대구광역시' ○ / '해운대구' ✕, 해운대 → '해운대구' ○) ② 축제 이름이 그 이름으로 시작한다(춘천마임축제).
+//  이름이 같은 다른 지역(광주광역시·경기 광주시, 강원 고성·경남 고성, 여러 도시의 중구)이 섞이지 않게 거리도 본다 — 시·도 이름으로 맞았으면 150km, 그보다 작은 이름이면 30km 안.
+function _festByName(ev, nm, base){
+  if(!nm) return false;
+  const short=s=>{ try{ return _ckShortAddr(s); }catch(e){ return s; } };
+  const key=short(String(nm).trim()+' ').replace(/\s+/g,'').toLowerCase().replace(/(특별자치도|특별자치시|특별시|광역시)$/,''); if(!key) return false;
+  const tok=new RegExp('^'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(특별자치도|특별자치시|특별시|광역시|시|도|구|군|동|읍|면|리)?$');
+  const toks=short(ev.place||'').toLowerCase().split(/\s+/).filter(Boolean);
+  const i=toks.findIndex(t=>tok.test(t));
+  const byTitle=(ev.title||'').replace(/\s+/g,'').toLowerCase().startsWith(key);
+  if(i<0 && !byTitle) return false;
+  if(!base) return true;
+  return dist(base.lat,base.lng,ev.lat,ev.lng) <= (i===0 ? 150000 : 30000);
+}
 function _computeFestivals(base, radius, opt){
   opt=opt||{}; const nm=(opt.name||'').replace(/\s+/g,'').toLowerCase();
   const src=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS);
   const now=Date.now();
   const isFest=ev=> ev.dday!=null || ev.typeId==='15';
   return (src||[]).filter(ev=>_validLatLng(ev.lat,ev.lng) && isFest(ev) && (ev.dday==null || ev.dday<=30)
-      && ((!base || dist(base.lat,base.lng,ev.lat,ev.lng)<=radius) || (nm && ((ev.title||'')+(ev.place||'')).replace(/\s+/g,'').toLowerCase().includes(nm))))
+      && ((!base || dist(base.lat,base.lng,ev.lat,ev.lng)<=radius) || _festByName(ev, nm, base)))
     .sort((a,b)=>(base?dist(base.lat,base.lng,a.lat,a.lng)-dist(base.lat,base.lng,b.lat,b.lng):0)||((a.dday??99)-(b.dday??99)))
     .slice(0,opt.limit||2).map(ev=>{
       const tn=(ev.title||'').replace(/\s+/g,'').toLowerCase();
