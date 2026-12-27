@@ -35,7 +35,7 @@ h=rep(h,'<title>PinSpot — 내 주변 SNS</title>','<title>시험용 핀스팟<
 h=rep(h,'<meta charset="UTF-8">\n','<meta charset="UTF-8">\n'+ISO)
 h=re.sub(r'(<div id="appVer"[^>]*>[^<]*</div>)',r'\1\n        <div id="srvState" style="text-align:center;font-size:11px;color:var(--text3);padding:0 0 4px">시험용 핀스팟</div>',h,count=1); assert 'srvState' in h
 v=re.search(r'js/17-studio\.js\?v=(\d+)',h).group(1)
-h=rep(h,'</body>','<script src="js/18-server.js?v=%s"></script>\n</body>'%v)
+h=rep(h,'</body>',''.join('<script src="js/%s?v=%s"></script>\n'%(f,v) for f in sorted(os.listdir(os.path.join(R,'server'))) if f.endswith('.js'))+'</body>')
 wr('index.html',h); wr('css/app.css',rd('css/app.css'))
 for f in sorted(os.listdir(os.path.join(R,'js'))):
     s=rd('js/'+f)
