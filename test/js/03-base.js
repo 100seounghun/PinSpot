@@ -1,0 +1,729 @@
+// ═══════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════
+const S = {
+  g: (k,d)=>{ try{const v=localStorage.getItem('ps_'+k);return v?JSON.parse(v):d}catch{return d} },
+  s: (k,v)=>_lsSet('ps_'+k, JSON.stringify(v)),
+  posts: ()=>S.g('posts',[]),
+  setPosts: p=>{ _imgMoveOut(p); return S.s('posts',p); },
+  // 표시용 게시물 — 차단한 사용자 글 제외. 피드·소식·핫플 집계는 이걸 쓰고, 좋아요/댓글 등 변경은 posts() 그대로.
+  // 차단한 사람의 글 + '관심 없음'으로 숨긴 글(12-27, `hidePosts`)은 어디서도 안 보인다
+  visiblePosts: ()=>{ const b=new Set(S.g('blocked',[])), h=new Set(S.g('hidePosts',[])); return (b.size||h.size) ? S.g('posts',[]).filter(p=>!b.has(p.uid) && !h.has(p.id)) : S.g('posts',[]); },
+  notifs: ()=>S.g('notifs',[]),
+  setNotifs: n=>S.s('notifs',n),
+};
+
+// ── 사진 따로 넣어 두기(12-23 밤 점검) ──
+//  휴대폰 기본 저장소(localStorage)는 5MB 정도라 사진 글 20개 남짓이면 꽉 차서 글이 저장되지 않았다.
+//  사진(data:… 글자)은 브라우저의 큰 저장소(IndexedDB)에 따로 넣고, 글에는 'idb:번호'만 적는다.
+//  화면에 그릴 땐 _imgSrc가 기억해 둔 사진으로 바꿔 준다. 큰 저장소를 못 쓰는 브라우저면 예전처럼 글 안에 그대로 둔다.
+//  서버가 생기면 사진은 서버로 올라가고 이 부분은 없어진다.
+const _IMG={mem:new Map(), db:null, ok:null};
+function _imgSrc(s){ return (typeof s==='string' && s.startsWith('idb:')) ? (_IMG.mem.get(s.slice(4))||'') : s; }
+function _imgMoveOut(posts){
+  if(!_IMG.db || !Array.isArray(posts)) return;
+  posts.forEach(p=>{ if(!p) return;
+    ['imgs'].forEach(f=>{ if(!Array.isArray(p[f])) return;
+      p[f]=p[f].map(x=>{ if(typeof x!=='string' || !x.startsWith('data:') || x.length<3000) return x;
+        const k='i'+uid(); _IMG.mem.set(k,x);
+        try{ _IMG.db.transaction('i','readwrite').objectStore('i').put(x,k); }catch(e){ _IMG.mem.delete(k); return x; }
+        return 'idb:'+k; }); });
+    if(typeof p.img==='string' && p.img.startsWith('data:') && p.img.length>=3000){ const k='i'+uid(); _IMG.mem.set(k,p.img);
+      try{ _IMG.db.transaction('i','readwrite').objectStore('i').put(p.img,k); p.img='idb:'+k; }catch(e){ _IMG.mem.delete(k); } }
+  });
+}
+// 앱을 열 때 넣어 둔 사진을 모두 읽어 온다(읽기 전에 그린 화면은 읽은 뒤 다시 그린다). 어느 글도 쓰지 않는 사진은 지운다.
+const _imgReady=new Promise(res=>{
+  try{
+    if(!window.indexedDB){ _IMG.ok=false; return res(0); }
+    const r=indexedDB.open('TEST_ps_img',1);
+    r.onupgradeneeded=()=>{ try{ r.result.createObjectStore('i'); }catch(e){} };
+    r.onerror=()=>{ _IMG.ok=false; res(0); };
+    r.onsuccess=()=>{ const db=r.result;
+      try{ const st=db.transaction('i','readonly').objectStore('i'), rq=st.openCursor();
+        rq.onsuccess=()=>{ const c=rq.result; if(c){ _IMG.mem.set(c.key, c.value); c.continue(); return; }
+          _IMG.db=db; _IMG.ok=true;
+          try{ // 쓰이지 않는 사진 정리
+            const used=new Set(); S.posts().forEach(p=>{ (p.imgs||[]).concat(p.img?[p.img]:[]).forEach(x=>{ if(typeof x==='string'&&x.startsWith('idb:')) used.add(x.slice(4)); }); });
+            const gone=[..._IMG.mem.keys()].filter(k=>!used.has(k));
+            if(gone.length && S.posts().length){ const tx=db.transaction('i','readwrite').objectStore('i'); gone.forEach(k=>{ tx.delete(k); _IMG.mem.delete(k); }); }
+            // 예전 글 안에 그대로 들어 있던 사진도 옮겨 저장 공간을 비운다
+            const ps=S.posts(); if(ps.some(p=>(p.imgs||[]).some(x=>typeof x==='string'&&x.startsWith('data:')&&x.length>=3000))) S.setPosts(ps);
+          }catch(e){}
+          res(_IMG.mem.size); };
+        rq.onerror=()=>{ _IMG.db=db; _IMG.ok=true; res(0); };
+      }catch(e){ _IMG.ok=false; res(0); }
+    };
+  }catch(e){ _IMG.ok=false; res(0); }
+});
+_imgReady.then(n=>{ if(n && typeof ME!=='undefined' && ME && typeof renderFeed==='function'){ try{ renderFeed(); }catch(e){} try{ renderProfile(); }catch(e){} } });
+// 저장 공간이 꽉 찼을 때: 다시 받을 수 있는 것(축제·관광 자료 모음, 본 글 기록)을 비우고 한 번 더. 그래도 안 되면 알리고 false.
+function _lsSet(k,v){
+  try{ localStorage.setItem(k,v); return true; }
+  catch(e){
+    ['ps_festCache','ps_tourFind','ps_tour100b','ps_seenPosts','ps_festIntro','ps_festImgs'].forEach(x=>{ if(x!==k) try{ localStorage.removeItem(x); }catch(_){} });
+    try{ localStorage.setItem(k,v); return true; }
+    catch(e2){ try{ toast('휴대폰 저장 공간이 꽉 차서 저장하지 못했어요. 사진이 많은 예전 글을 지우면 다시 돼요'); }catch(_){} return false; }
+  }
+}
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7) }
+
+// ═══════════════════════════════════════════════
+// GEOLOCATION
+// ═══════════════════════════════════════════════
+// Mobile browsers can silently swallow getCurrentPosition (e.g. iOS with
+// Location Services off, Android WebView ignoring the `timeout` option),
+// leaving the button looking unresponsive. We add: a tap-state guard, a
+// manual fallback timer, and a visual "loading" state so the user always
+// gets feedback within ~10 seconds.
+let _locReqInFlight = false;
+let _locFallbackTimer = null;
+
+function reqLoc(){
+  if(_locReqInFlight) return;            // ignore rapid double-taps
+  _locReqInFlight = true;
+  _setLocBtnPending(true);
+  if(!navigator.geolocation){ _finishLocReq(); _locFail(false); return; }
+  // Safety net: 15초 안에 답이 없으면 못 받은 것으로 친다.
+  _locFallbackTimer = setTimeout(()=>{
+    if(!_locReqInFlight) return;
+    _finishLocReq();
+    _locFail(false);
+  }, 15000);  // 고정밀 GPS는 시간이 더 걸릴 수 있어 넉넉히
+  try{
+    navigator.geolocation.getCurrentPosition(
+      p=>{
+        if(!_locReqInFlight) return;     // already fell back
+        _finishLocReq();
+        LOC={lat:p.coords.latitude, lng:p.coords.longitude}; _locAcc=p.coords.accuracy||999;
+        _gpsReal=true;
+        boot();
+        _locRefine();
+      },
+      err=>{
+        if(!_locReqInFlight) return;
+        _finishLocReq();
+        const denied = err && err.code === 1;  // PERMISSION_DENIED
+        _locFail(denied);
+      },
+      {timeout:12000, maximumAge:0, enableHighAccuracy:true}
+    );
+  } catch(e){
+    _finishLocReq();
+    _locFail(false);
+  }
+}
+// 위치를 못 받았을 때(거부·시간 초과·위치 기능 없음) — 12-27 사용자 결정: '서울 강남' 데모로 시작하지 않고 [위치 직접 고르기] 창을 띄운다.
+//  전에 직접 고른 위치가 있으면 그 위치로 시작. 창을 그냥 닫으면 처음 화면 그대로(데모는 [데모 모드로 시작]을 눌렀을 때만).
+function _locFail(denied){
+  const ml=S.g('manualLoc',null);
+  if(ml && _validLatLng(ml.lat,ml.lng)){ LOC={lat:ml.lat,lng:ml.lng}; _gpsReal=false; boot(); toast(`직접 고른 위치(${ml.name})로 시작해요`); return; }
+  // 미리보기(대화창 옆 화면)는 위치를 아예 받을 수 없어 데모 위치로 바로 보여 준다(12-27 사용자 '이건 뭐야' — 미리보기만 열면 고르기 창이 떴다). 실제 주소는 그대로.
+  if(window.kakao && window.kakao.__pv){ demoLoc(); toast('미리보기는 위치를 못 받아서 데모 위치(서울 강남)로 보여 줘요'); return; }
+  const why=denied?'위치 권한이 꺼져 있어요':'위치를 받지 못했어요';
+  // 알림 글은 띄우지 않는다 — 같은 말이 창 안 안내 줄에 있고, 알림 글이 검색칸을 가렸다(12-27)
+  const mo=document.getElementById('mo-mloc');
+  if(!(mo && mo.classList.contains('on'))) openManualLoc(why+'. 동네·역·아파트 이름으로 내 위치를 골라 주세요');
+}
+
+// 처음 받은 위치는 와이파이·기지국으로 잡은 대략값일 때가 많다(12-27 사용자 — '내 위치가 조금 다르다').
+//  앱을 연 뒤·다시 돌아왔을 때·◎를 눌렀을 때 2분 동안 GPS로 계속 다듬어, 더 정확한 값이 오면 지도 위 파란 점만 옮긴다(피드는 그대로).
+let _locAcc=999, _locWatchId=null, _locWatchT=null;
+function _locRefine(){
+  if(!_gpsReal || !navigator.geolocation) return;
+  try{ if(_locWatchId!=null) navigator.geolocation.clearWatch(_locWatchId); }catch(e){}
+  clearTimeout(_locWatchT);
+  try{
+    _locWatchId=navigator.geolocation.watchPosition(p=>{
+      const c=p.coords, acc=c.accuracy||999; if(!LOC) return;
+      const d=dist(LOC.lat,LOC.lng,c.latitude,c.longitude);
+      // 더 정확해졌거나, 비슷하게 정확한데 실제로 움직였을 때만
+      if(acc < _locAcc-3 || (acc<=60 && d>Math.max(15,acc))){
+        LOC={lat:c.latitude,lng:c.longitude}; _locAcc=acc;
+        try{ _myDotsMove(); }catch(e){}
+      }
+    },()=>{},{enableHighAccuracy:true, maximumAge:0, timeout:20000});
+  }catch(e){}
+  _locWatchT=setTimeout(()=>{ try{ navigator.geolocation.clearWatch(_locWatchId); }catch(e){} _locWatchId=null; }, 120000);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && _gpsReal){ _locAcc=999; _locRefine(); } });
+
+function _finishLocReq(){
+  _locReqInFlight = false;
+  if(_locFallbackTimer){ clearTimeout(_locFallbackTimer); _locFallbackTimer = null; }
+  _setLocBtnPending(false);
+}
+
+function _setLocBtnPending(pending){
+  const btn = document.querySelector('#locPrompt .btn-pri');
+  if(!btn) return;
+  btn.disabled = pending;
+  btn.textContent = pending ? '위치 가져오는 중…' : '위치 허용하고 시작하기';
+}
+
+function demoLoc(){ LOC={lat:37.5172,lng:127.0473}; _gpsReal=false; boot(); }
+// ── 내 위치 직접 고르기 ── GPS가 막힌 환경(PC 브라우저·권한 거부)용. 고른 위치는 기억해 두고 다음에 열 때 바로 그 위치로 시작.
+let _mlocT=null, _mlocRes=[];
+function openManualLoc(hint){   // hint: 창을 저절로 띄울 때(위치를 못 받음) 검색칸 아래에 보여 줄 안내 한 줄
+  const inp=document.getElementById('mlocInp'); if(inp) inp.value='';
+  const m=S.g('manualLoc',null);
+  document.getElementById('mlocList').innerHTML=m?`<div class="mloc-cur">지금: <b>${esc(m.name||'직접 고른 위치')}</b></div>`:(typeof hint==='string'&&hint?`<div class="mloc-cur">${esc(hint)}</div>`:'');
+  document.getElementById('mlocGps').style.display=m?'block':'none';
+  try{ _bootKakao(); }catch(e){}   // 처음 화면에서 열면 카카오 찾기가 아직 꺼져 있다
+  openM('mloc');   // 키보드는 검색칸을 누를 때만(12-22 사용자)
+}
+function _mlocSearch(v){
+  clearTimeout(_mlocT); const q=(v||'').trim(); const box=document.getElementById('mlocList');
+  if(q.length<2){ box.innerHTML=''; return; }
+  _mlocT=setTimeout(()=>{
+    const done=(list)=>{ _mlocRes=list;
+      box.innerHTML=list.length?list.map((r,i)=>`<div class="mloc-item" onclick="pickManualLoc(${i})"><b>${_hl(r.name,r.hlq)}</b><small>${esc(r.addr||'')}</small></div>`).join('')
+        :'<div class="mloc-cur">찾는 곳이 없어요. 다른 이름으로 검색해 보세요.</div>'; };
+    _findPlaces(q, list=>{ if((document.getElementById('mlocInp').value||'').trim()!==q) return; done(list.map(x=>({name:x.name,addr:x.sub||x.address||'',lat:x.lat,lng:x.lng,hlq:x.hlq}))); });   // 검색 탭과 같은 결과
+  },250);
+}
+function pickManualLoc(i){
+  const r=_mlocRes[i]; if(!r) return;
+  S.s('manualLoc',{lat:r.lat,lng:r.lng,name:r.name});
+  history.back();
+  _applyManualLoc(r, true);
+  toast(`내 위치를 '${r.name}'${_josaP(r.name,'으로/로')} 정했어요`);
+}
+function clearManualLoc(){
+  S.s('manualLoc',null); history.back();
+  toast('다음부터 GPS 위치를 써요. 지금 위치를 다시 가져올게요');
+  if(typeof reqLoc==='function'){ const lp=document.getElementById('locPrompt'); if(lp && lp.style.display!=='none') return; }
+  if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p=>_applyManualLoc({lat:p.coords.latitude,lng:p.coords.longitude},false),()=>{},{timeout:10000});
+}
+function _applyManualLoc(r, manual){
+  const fresh=!ME || document.getElementById('locPrompt').style.display!=='none';
+  LOC={lat:r.lat,lng:r.lng}; _gpsReal=!manual; FEED_LOC=null; _feedFocus=null;
+  if(fresh){ boot(); return; }
+  if(homeMapObj){ homeMapObj.setCenter(kll(LOC.lat,LOC.lng)); }
+  goTab('home'); renderFeed(); if(typeof refreshHomeMapPins==='function') refreshHomeMapPins(true);
+  const el=document.getElementById('settMloc'); if(el) el.textContent=manual?('지금: '+r.name):'GPS가 안 될 때 동네를 직접 지정';
+}
+
+function boot(){
+  ME = S.g('me', null);
+  setTimeout(()=>{ try{ _dedupeMyCheckins(); }catch(e){} },800);
+  RADIUS = S.g('radius', 1000);
+  if(!(RADIUS>=RADIUS_MIN && RADIUS<=RADIUS_MAX)) RADIUS=1000;   // 터무니없는 값이면 기본값으로('직접'으로 넣은 값은 그대로 둔다, 12-27)
+  if(!ME){
+    ME = {id:'u_'+uid(), name:'나', col:COLORS[Math.floor(Math.random()*COLORS.length)]};
+    S.s('me', ME);
+  }
+  document.getElementById('locPrompt').style.display='none';
+  document.getElementById('hdr').style.display='flex';
+  document.getElementById('tbar').classList.add('on');
+  _loadFollowing();    // 팔로우 목록 복원(+최초 데모 팔로우 시드)
+  ensureDemoPosts();   // seed demo posts if storage was wiped
+  updateLocTxt();
+  renderHomeRTabs();       // 홈 지도 위 거리 필터(접힌 칩)
+  renderHomeFeedMode();    // 피드 ↔ 가볼 만한 곳 전환 세그먼트
+  _festLoadPromise = loadFestivals();   // 실제 축제 데이터 fetch 후 피드/지도 갱신(비동기)
+  renderFeed();
+  initHomeMap();           // 홈 상단 지도
+  _setupHomePullExpand();  // 당겨서 지도 전체화면 확장
+  _setupFeedScrollUX();    // 스크롤 방향 바 숨김 + 새 게시물 버튼(홈·소식)
+  // 옛 '다른 사람 새 글이 올라오는 흉내'는 없앴다(12-27 사용자 — 글 카드 없는 모먼트가 같은 글로 몇 분마다 쌓였다). 그때 쌓인 글도 치운다.
+  try{ const ps=S.posts(); if(ps.some(p=>String(p.id).startsWith('sim_'))) S.setPosts(ps.filter(p=>!String(p.id).startsWith('sim_'))); }catch(e){}
+  renderProfile();
+  updateNtfBadge();
+  updateRadiusDisplay();
+  _bootKakao();
+  _setupKeyboardInset();   // 키보드 높이만큼 하단 시트를 위로 올리는 뷰포트 추적
+  history.replaceState({depth:0},'');
+  try{ const ps=S.posts(); if(ps.some(p=>p.area)) S.s('posts', ps.filter(p=>!(p.area&&(p._demo||p._meDemo))).map(p=>{ if(p.area) delete p.area; return p; })); }catch(e){}   // 없앤 '동네 글' 정리: 데모는 지우고, 직접 쓴 글은 보통 글로
+  try{ const ns=S.notifs(), keep=ns.filter(n=>n._demo||n.fromId||n.type); if(keep.length!==ns.length){ S.setNotifs(keep); updateBellBadge(); } }catch(e){}   // 옛 코드가 내 알림에 넣어 둔 '나님이 내 게시물에 댓글'(남의 글에 내가 단 댓글) 치우기(12-27 밤 점검)
+  _lineIconsWatch();
+  _runDeepLink();          // 공유 링크(?post=… / ?festival=…)로 열렸으면 해당 상세 표시
+}
+
+// 공유 딥링크 처리 — 앱주소?post=ID / ?festival=SID
+let _festLoadPromise = null;
+function _runDeepLink(){
+  let params;
+  try{ params = new URLSearchParams(location.search); }catch(e){ return; }
+  const postId = params.get('post');
+  const festId = params.get('festival');
+  const placeNm = params.get('place'), ll=(params.get('ll')||'').split(',').map(Number);
+  if(placeNm && ll.length===2 && _validLatLng(ll[0],ll[1])){ setTimeout(()=>openPlacePage({name:placeNm, lat:ll[0], lng:ll[1]}),400); return; }   // 장소 공유 링크 → 장소 페이지
+  if(postId){
+    const p = S.posts().find(x=>x.id===postId);
+    if(p) openDetail(postId);
+    else _showUnavailable('post');
+  } else if(festId){
+    const tryOpen = ()=>_openEventBySid(festId);
+    if(!tryOpen()){
+      // 축제 데이터가 아직 로딩 중일 수 있으니 완료 후 재시도
+      Promise.resolve(_festLoadPromise).then(()=>{
+        if(!tryOpen()) _showUnavailable('festival');
+      }).catch(()=>{ if(!tryOpen()) _showUnavailable('festival'); });
+    }
+  }
+}
+function _showUnavailable(kind){
+  const ico=document.getElementById('unavailIco');
+  const ttl=document.getElementById('unavailTitle');
+  const msg=document.getElementById('unavailMsg');
+  // 큰 그림은 이모지가 아니라 빈 화면과 같은 선 그림(12-27 밤 점검 — 원숭이·천막 이모지가 크게 떴다)
+  const pic=(d)=>`<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto;color:var(--text3)">${d}</svg>`;
+  if(kind==='festival'){
+    ico.innerHTML=pic('<path d="M5 21V4"/><path d="M5 4h12l-2.5 4 2.5 4H5"/>');
+    ttl.textContent='이 축제를 볼 수 없어요';
+    msg.innerHTML='이미 끝났거나<br>지금은 목록에 없는 축제예요.';
+  } else {
+    ico.innerHTML=pic('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 4l16 16"/>');
+    ttl.textContent='이 게시물을 볼 수 없어요';
+    msg.innerHTML='공유한 사람의 기기에만 저장된 글이라<br>다른 기기에서는 열 수 없어요.';
+  }
+  openM('unavail');
+}
+
+// 키보드가 올라온 뒤 쓰는 칸이 창 안에서 가려져 있으면 그 창의 글 부분(.m-body)만 굴려서 보이게 한다(12-27 — 프로필 편집의 '소개' 칸이 키보드 밑에 있었다).
+//  화면 전체를 굴리는 scrollIntoView는 쓰지 않는다(앱 틀이 통째로 밀려 올라가 버린다). 메시지 화면은 맨 아래 메시지가 보이게.
+function _kbReveal(){
+  const a=document.activeElement; if(!a || !/^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
+  if(a.id==='chatInp'){ const cm=document.getElementById('chatMsgs'); if(cm) cm.scrollTop=cm.scrollHeight; return; }
+  const sc=a.closest('.m-body'); if(!sc || sc.scrollHeight<=sc.clientHeight+1) return;
+  const r=a.getBoundingClientRect(), s=sc.getBoundingClientRect();
+  if(r.bottom>s.bottom-14) sc.scrollTop+=Math.round(r.bottom-s.bottom+14);
+  else if(r.top<s.top+8) sc.scrollTop-=Math.round(s.top+8-r.top);
+}
+// 소프트 키보드가 열리면 그 높이를 --kb 에 반영 → .overlay 가 키보드 위로 올라온다.
+// visualViewport 로 실제 가려지는 높이를 계산하므로 iOS/안드로이드 모두 대응.
+let _kbInsetSetup=false;
+function _setupKeyboardInset(){
+  if(_kbInsetSetup) return; _kbInsetSetup=true;
+  const vv=window.visualViewport;
+  if(!vv) return;
+  const apply=()=>{
+    const kb=Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty('--kb', kb+'px');
+    document.documentElement.style.setProperty('--vvt', Math.max(0,Math.round(vv.offsetTop))+'px');   // 보이는 곳의 위 끝(키보드 때문에 화면이 밀려 올라간 만큼)
+    // 키보드가 올라오면 앱 프레임을 실제 보이는 영역(visualViewport)만큼 줄인다.
+    // → 게시글 입력창/게시 버튼/탭바가 키보드에 가려지지 않고 위로 올라온다.
+    if(kb>40){ document.documentElement.style.setProperty('--apph', vv.height+'px'); }
+    else{ document.documentElement.style.removeProperty('--apph'); }
+    // 키보드가 열리면 :root.kb-open → 모달 높이를 보이는 영역으로 제한(상단 검색창이 안 가려지게)
+    const was=document.documentElement.classList.contains('kb-open');
+    document.documentElement.classList.toggle('kb-open', kb>40);
+    if(kb>40 && !was) setTimeout(_kbReveal, 230);   // 키보드가 막 올라왔으면 쓰는 칸이 보이는 곳 안에 오게(창이 줄어든 뒤에 잰다)
+  };
+  document.addEventListener('focusin', ()=>{ if(document.documentElement.classList.contains('kb-open')) setTimeout(_kbReveal, 80); });   // 키보드가 뜬 채로 다른 칸으로 옮길 때도
+  vv.addEventListener('resize', apply);
+  vv.addEventListener('scroll', apply);
+  apply();
+}
+
+// ═══════════════════════════════════════════════
+// DISTANCE (Haversine)
+// ═══════════════════════════════════════════════
+function dist(la1,lo1,la2,lo2){
+  const R=6371000, dLa=(la2-la1)*Math.PI/180, dLo=(lo2-lo1)*Math.PI/180;
+  const a=Math.sin(dLa/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function fmtDist(m){ return m<1000?Math.round(m)+'m':(m/1000).toFixed(1)+'km' }
+function fmtR(r){ return r>=99999?'전체':r>=1000?(r/1000)+'km':r+'m' }
+
+// ═══════════════════════════════════════════════
+// here · 핀 자격 · 체크인
+// ═══════════════════════════════════════════════
+// (티어 시스템 — 뜨내기/단골/붙박이/터줏대감/사또 — 은 제거됨. 나중에 재도입 가능)
+
+// 'here' 판정: 사용자의 실제 GPS(LOC)가 대상 좌표 근처(≤150m)면 true.
+const HERE_RADIUS=150;
+function _isHere(lat,lng){ return !!(LOC && _validLatLng(lat,lng) && dist(LOC.lat,LOC.lng,lat,lng)<=HERE_RADIUS); }
+
+// 체크인 근접 판정 반경(m). 대상 좌표 300m 이내에 내 체크인 기록이 있으면 '그 장소에 가본 것'으로 본다.
+//  • hasCheckinNear       — 기간 무관. '내 체크인 장소' 목록 등 편의 기능용.
+//  • hasRecentCheckinNear — 최근 VERIFY_CHECKIN_HOURS 이내. 핀의 '방문 인증' 판정용.
+// ※ 핀 작성 자체는 더 이상 체크인을 요구하지 않는다(콘텐츠 확보 우선). 체크인은 작성 권한이 아니라
+//    '방문 인증' 배지의 근거로만 쓰인다 — 막지 않고 보상으로 유도.
+const PIN_CHECKIN_RADIUS=300;
+const VERIFY_CHECKIN_HOURS=48;
+function hasCheckinNear(lat,lng){
+  if(!_validLatLng(lat,lng)) return false;
+  const myId=ME&&ME.id;
+  return S.g('checkins',[]).some(c=> (c.uid||myId)===myId && _validLatLng(c.lat,c.lng) && dist(c.lat,c.lng,lat,lng)<=PIN_CHECKIN_RADIUS);
+}
+function hasRecentCheckinNear(lat,lng){
+  if(!_validLatLng(lat,lng)) return false;
+  const myId=ME&&ME.id, since=Date.now()-VERIFY_CHECKIN_HOURS*HOUR;
+  return S.g('checkins',[]).some(c=> (c.uid||myId)===myId && (c.ts||0)>=since && _validLatLng(c.lat,c.lng) && dist(c.lat,c.lng,lat,lng)<=PIN_CHECKIN_RADIUS);
+}
+// 방문 인증 여부: 지금 GPS 현장(HERE_RADIUS)에서 쓰거나, 48시간 내 그 근처에 체크인했으면 인증.
+function _isVerifiedVisit(lat,lng){ return _isHere(lat,lng) || hasRecentCheckinNear(lat,lng); }
+// 특정 사용자의 체크인 목록(uid 없는 옛 기록은 본인 것으로 간주)
+// 체크인 기록(12-20 고장 수정): 저장된 체크인 + 그 사람이 '체크인한 글'(체크인 표시가 붙은 글·모먼트)의 자리.
+//  다른 사람은 체크인 기록이 따로 저장되지 않아(서버 전) 글에는 체크인 표시가 있는데 '체크인 0'·'기록이 없어요'가 나왔다.
+//  같은 곳(80m 안)은 하나로 — 가장 최근 시각만 남긴다(같은 곳 체크인은 1개 규칙).
+// 체크인 = 고른 장소(12-25 사용자 결정). 저장된 체크인은 사람이 고른 것(pick)만 이름을 보여 주고(12-24 전에 저절로 붙은 이름은 숨김),
+//  체크인 기록이 따로 없어 '체크인한 글'에서 찾아낸 체크인은 그 글의 장소 이름(또는 주소)을 그대로 쓴다 — 글의 장소는 사람이 고른 것이라서.
+//  (12-27 사용자 화면: 다른 사람 체크인 목록이 전부 '○○동 근처'로 나왔다 — 12-24의 '이름 없이' 규칙이 여기만 남아 있었다.) 글에 이름이 없을 때만 '○○동 근처'.
+function _ckFromPost(p){
+  const nm=(p.place||'').trim();
+  const ok=!!nm && nm!=='저장한 장소' && nm!=='선택한 장소' && !/근처$/.test(nm);
+  return {id:'ckp_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:ok?nm:'', placeId:ok?(p.placeId||null):null, ts:p.ts, _post:p.id};
+}
+function checkinsOf(userId){
+  const myId=ME&&ME.id;
+  const out=S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)).map(c=>c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null}));
+  const near=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng)<80;
+  S.posts().filter(p=>p.uid===userId && (p.here||p.kind==='moment') && !p.ckOff && _validLatLng(p.lat,p.lng))   // ckOff = 그 글의 체크인을 내가 지웠다(delCheckin)
+    .sort((a,b)=>b.ts-a.ts).forEach(p=>{
+      const c=_ckFromPost(p), same=out.find(o=>near(o,c));
+      if(!same) out.push(c);
+      else{ if(c.ts>same.ts) same.ts=c.ts; if(!same.place && c.place) same.place=c.place; }
+    });
+  return out;
+}
+// 체크인 번호로 찾기(저장된 것 + 글에서 나온 것)
+function _ckById(id){
+  const c=S.g('checkins',[]).find(x=>x.id===id); if(c) return c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null});
+  if(String(id).startsWith('ckp_')){ const p=S.posts().find(x=>'ckp_'+x.id===id); if(p) return _ckFromPost(p); }
+  return null;
+}
+// 프로필 지도용 체크인 마커 — 홈 지도와 동일하게 탭하면 '체크인 · 시간' 말풍선이 뜬다.
+// 프로필 지도에 그 사용자의 체크인 마커 추가(mapKey: 'prof'=내 프로필 · 'uprof'=타인 프로필)
+// 내 프로필의 체크인만 '내 것'(민트 링), 타인 프로필은 링 없음.
+//  posts = 이 지도에 같이 그리는 글들 — 체크 배지가 붙은 글 핀 옆(CK_SAME_M)의 체크인 핀은 따로 안 그린다(12-25: 같은 자리에 둘이 겹쳐 아무렇게나 보였다)
+function _addCheckinOverlays(mapObj, markersArr, userId, mapKey, posts){
+  if(!mapObj) return;
+  const mine = userId===(ME&&ME.id);
+  checkinsOf(userId).forEach(c=>{
+    if(posts && _nearCkPost(c.lat,c.lng,posts)) return;
+    const ov=_placePin(mapObj,c.lat,c.lng,'checkin',
+      {onclick:`checkinTapProf('${c.id}','${mapKey}')`, title:`${esc(c.place||'여기')} 체크인`, ring:mine?'mine':null},4);
+    markersArr.push({ov,pid:null,lat:c.lat,lng:c.lng});
+  });
+}
+// 프로필 아래 영역에 체크인 기록을 시간순('○○ 체크인 · 시간') 목록으로 렌더
+// 체크인 목록 — 내 프로필·다른 사람 프로필이 같은 모양을 쓴다(12-20 통합): '(장소)에 체크인 · 시간 [게시물 더보기]'
+//  장소 이름이 없는 기록은 좌표로 동네 이름을 찾아 채운다(못 찾으면 '이 근처').
+function _renderCheckinList(tl, userId, mapKey){
+  if(!tl) return;
+  tl.style.display='block';
+  const mine = userId===(ME&&ME.id);
+  const list=checkinsOf(userId).slice().sort((a,b)=>b.ts-a.ts);   // 최신순
+  if(!list.length){
+    tl.innerHTML = mine
+      ? `<div class="empty"><div class="ei">✓</div><h4>체크인 기록이 없어요</h4><p>홈 지도 왼쪽 위 ✓ 체크인으로<br>지금 있는 곳을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="goTab('home');setTimeout(()=>startCheckin(),200)">✓ 지금 위치 체크인</button></div></div>`
+      : `<div class="empty"><div class="ei">✓</div><h4>아직 체크인 기록이 없어요</h4></div>`;
+    return;
+  }
+  tl.innerHTML=list.map(c=>`
+    <div class="ck-row" id="ckrow-${c.id}" onclick="ckRowTap('${c.id}','${mapKey}')">
+      <div class="ck-badge">✓</div>
+      <div class="ck-txt">
+        <div class="ck-place"><span class="ck-nm" data-lat="${c.lat}" data-lng="${c.lng}">${esc(c.place||'이 근처')}</span><span class="ck-suffix">에서 체크인</span></div>
+        <div class="ck-time">${fmtTime(c.ts)}</div>
+      </div>
+      ${mine?`<button class="more-btn" onclick="event.stopPropagation();openCkMenu('${c.id}')" aria-label="더보기">⋯</button>`:''}
+    </div>`).join('');   // 줄 오른쪽 [게시물 더보기]는 없앴다(12-23 사용자) — 줄을 누르면 지도가 그곳으로
+  list.filter(c=>!c.place).forEach(c=>{ if(typeof _dongName==='function') _dongName(c.lat,c.lng,nm=>{ if(!nm) return; const el=document.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-nm'); if(el) el.textContent=nm+' 근처'; }); });   // 체크인은 장소 이름 없이 '○○동 근처'(12-24)
+}
+// ── 체크인 지우기(12-27 사용자 결정 — 잘못한 체크인을 지울 방법이 없었다) ──
+//  내 프로필 [체크인] 칸의 줄 오른쪽 ⋯ → [체크인 삭제]. 댓글 줄의 ⋯와 같은 창(#mo-postmenu)을 쓴다.
+function openCkMenu(id){
+  const c=_ckById(id); if(!c) return;
+  document.getElementById('pmTitle').textContent='체크인';
+  document.getElementById('pmBody').innerHTML=`<div class="s-row" onclick="history.back();setTimeout(()=>delCheckin('${id}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">체크인 삭제</div></div><span class="s-arr">›</span></div>`;
+  openM('postmenu');
+}
+// 지우는 것: 그 체크인 기록 + (있으면) 그 체크인에 기대어 붙은 내 글의 체크인 표시. 글은 지우지 않는다.
+//  '그 체크인에 기대는 글' = 그 자리(80m — 체크인 목록이 같은 곳으로 묶는 거리) 안의 내 체크인 글·모먼트 중, 남아 있는 다른 체크인 자리(80m) 안이 아닌 것.
+//  그런 글은 p.here를 끄고 p.ckOff를 적어 둔다 — 안 그러면 checkinsOf가 그 글에서 체크인을 다시 만들어 내 지운 줄이 되살아난다.
+async function delCheckin(id){
+  const c=_ckById(id), me=ME&&ME.id; if(!c || !me || (c.uid && c.uid!==me)) return;
+  const near=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng)<80;
+  const stored=S.g('checkins',[]);
+  const rest=stored.filter(x=>x.id!==id && (x.uid||me)===me && _validLatLng(x.lat,x.lng));
+  const posts=S.posts();
+  const dep=posts.filter(p=>p.uid===me && (p.here||p.kind==='moment') && !p.ckOff && _validLatLng(p.lat,p.lng) && near(p,c) && !rest.some(o=>near(o,p)));
+  const msg='이 체크인을 지울까요?'+(dep.length?`\n여기서 체크인하고 쓴 글 ${dep.length}개의 체크인 표시도 같이 사라져요. 글은 그대로 남아요.`:'');
+  if(!await uiAsk(msg,{ok:'삭제',danger:true})) return;
+  S.s('checkins', stored.filter(x=>x.id!==id));
+  if(dep.length){ dep.forEach(p=>{ p.here=false; p.ckOff=1; }); S.setPosts(posts); }
+  try{ if(typeof _checkinPopId!=='undefined' && _checkinPopId===id && typeof _clearCheckinPop==='function') _clearCheckinPop(); }catch(e){}
+  // 숫자·목록·지도 표시를 지금 상태로(보던 높이는 그대로). 글의 체크인 표시가 바뀌었으면 화면에 있는 그 글 카드도 다시 그린다
+  try{ const sp=document.getElementById('s-profile'), y=sp?sp.scrollTop:0; renderProfile(); if(sp) sp.scrollTop=y; }catch(e){}
+  try{ if(typeof refreshHomeMapPins==='function') refreshHomeMapPins(true); }catch(e){}
+  try{ if(typeof _srchDrawMyMarks==='function') _srchDrawMyMarks(); }catch(e){}
+  try{ if(typeof _placeDrawMyMarks==='function') _placeDrawMyMarks(); }catch(e){}
+  if(dep.length){ try{ dep.forEach(p=>_cardHereRefresh(p.id)); }catch(e){} }
+  toast('체크인을 지웠어요');
+}
+// 글의 체크인 표시가 바뀌었을 때: 화면에 있는 그 글 카드(홈·묶음·장소 화면)의 이름 옆 체크인 그림을 맞춘다
+function _cardHereRefresh(pid){
+  const p=S.posts().find(x=>x.id===pid); if(!p) return;
+  const cards=[...document.querySelectorAll('[id="pc-'+pid+'"]')];
+  try{ if(typeof _homeFeedKeep!=='undefined' && _homeFeedKeep) cards.push(..._homeFeedKeep.querySelectorAll('[id="pc-'+pid+'"]')); }catch(e){}
+  cards.forEach(card=>{ const nm=card.querySelector('.pc-name'); if(!nm) return;
+    const b=nm.querySelector(':scope > .here-badge');
+    if(p.here && !b){ const s=document.createElement('span'); s.className='here-badge sm'; s.textContent='체크인'; const w=nm.querySelector('.with-badge'); if(w) nm.insertBefore(s,w); else nm.appendChild(s); }
+    else if(!p.here && b) b.remove(); });
+}
+function ckRowTap(id, mapKey){
+  document.querySelectorAll('.ck-row.active').forEach(r=>r.classList.remove('active'));
+  const row=document.getElementById('ckrow-'+id); if(row) row.classList.add('active');
+  focusCheckin(id, mapKey);
+}
+// 목록 항목 탭 → 위 프로필 지도를 그 체크인 위치로 이동 + 말풍선 표시
+function focusCheckin(id, mapKey){
+  const mapObj = mapKey==='uprof' ? uprofMapObj : profMapObj;
+  const c=_ckById(id);
+  if(!c || !mapObj) return;
+  mapObj.panTo(kll(c.lat,c.lng));
+  _showCheckinPop(c, mapObj);
+}
+// ═══════════════════════════════════════════════
+// BOOKMARK(저장) — 두 종류: 장소 저장(savedPlaces) · 게시물 저장(savedPosts)
+//   • 장소 저장: 프로필 지도에 마커로(체크인 발자취와 다른 스타일) + '저장 장소' 목록
+//   • 게시물 저장: 설정 › '저장된 게시물'에서 모아보기
+//   • 지금은 "내가 북마크하기"만. (남이 내 걸 북마크하는 것 등은 나중에)
+// ═══════════════════════════════════════════════
+function savedPlaces(){ return S.g('savedPlaces',[]); }
+function savedPosts(){ return S.g('savedPosts',[]); }
+// 장소 동일성 키: place_id가 있으면 place_id, 없으면 좌표(≈1m)+이름으로 판단.
+function _placeSaveKey(o){ return o.placeId ? ('id:'+o.placeId) : ('xy:'+(+o.lat).toFixed(5)+','+(+o.lng).toFixed(5)); }   // 이름은 표시용이라 키에서 뺌(동네명으로 바뀌어도 같은 장소)
+// 저장한 곳과 같은 장소인지(12-27 밤 점검 — 예전엔 자리를 1m 단위로만 견줘서, 같은 곳인데 홈 묶음(글 자리의 평균)과
+//  장소 화면(카카오 자리)이 몇 m 달라 한쪽은 '핀마크함'·다른 쪽은 '안 함'으로 보이고 숫자도 달랐다):
+//  카카오 장소 번호가 같거나 · 자리가 거의 같거나(1.5m) · 이름이 같고 150m 안이거나 · 한쪽 이름을 모르면 12m 안.
+function _nmKey(n){ n=(n||'').replace(/\s+/g,'').toLowerCase(); return (n==='저장한장소'||n==='선택한장소')?'':n; }
+function _samePlaceSave(a,b){
+  if(!a||!b) return false;
+  if(a.placeId && b.placeId) return String(a.placeId)===String(b.placeId);
+  if(!_validLatLng(a.lat,a.lng) || !_validLatLng(b.lat,b.lng)) return false;
+  const d=dist(+a.lat,+a.lng,+b.lat,+b.lng); if(d<=1.5) return true;
+  const na=_nmKey(a.name), nb=_nmKey(b.name);
+  if(na && nb) return na===nb && d<=150;
+  return d<=12;
+}
+function isPlaceSaved(o){ if(!o) return false; return savedPlaces().some(s=>_samePlaceSave(s,o)); }
+// 장소 저장 토글. 저장되면 true, 해제되면 false 반환.
+function togglePlaceSave(o){
+  if(!o || !_validLatLng(o.lat,o.lng)){ toast('위치 정보가 없어 저장할 수 없어요'); return false; }
+  const list=savedPlaces(), i=list.findIndex(s=>_samePlaceSave(s,o));
+  let saved;
+  if(i>=0){ list.splice(i,1); saved=false; }
+  else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, ts:Date.now()}); saved=true; }
+  S.s('savedPlaces',list);
+  if(saved && savedLists().length>1){ _bmkPlace=list[0]; _bmkPid=null; _renderBmkSheet(); openM('bmk'); }
+  else toast(saved?'핀마크했어요 · 프로필 저장 탭에 모여요':'핀마크를 해제했어요');
+  _profSavedSync();
+  return saved;
+}
+function isPostSaved(pid){ return savedPosts().some(s=>s.pid===pid); }
+// 게시물 저장 토글. 저장되면 true, 해제되면 false 반환.
+function togglePostSave(pid){
+  const list=savedPosts(), i=list.findIndex(s=>s.pid===pid);
+  let saved;
+  if(i>=0){ list.splice(i,1); saved=false; } else { list.unshift({pid, ts:Date.now()}); saved=true; }
+  S.s('savedPosts',list);
+  toast(saved?'북마크했어요':'북마크를 해제했어요');
+  _profSavedSync();   // 프로필 [저장] 칸에서 연 글을 북마크 해제했는데 격자·숫자가 그대로였다(12-27 밤 점검)
+  return saved;
+}
+// 저장(핀마크·북마크)이 바뀌면 내 프로필의 [저장] 칸을 맞춘다 — 프로필이 지금 보이면 바로, 다른 화면(장소 화면 등)에 가려 있으면 다시 보일 때(_syncScr)
+let _profSavedDirty=false;
+function _profSavedSync(){
+  try{
+    if(typeof _profMode==='undefined' || _profMode!=='saved') return;
+    if(document.getElementById('s-profile').classList.contains('active')){ _profSavedDirty=false; setProfMode('saved'); }
+    else _profSavedDirty=true;
+  }catch(e){}
+}
+// 게시물 → 그 장소의 정규 저장 객체. 저장·조회가 반드시 '같은 키'를 쓰도록 한 곳에서 만든다.
+// (예전엔 저장은 name:'저장한 장소' 폴백, 조회는 name:p.place 로 달라서 place_id 없는 모먼트의
+//  아이콘이 저장 후에도 안 채워졌음 — 이제 양쪽 모두 이 함수를 쓴다.)
+function _postPlaceObj(p){ return {placeId:p.placeId||null, lat:p.lat, lng:p.lng, name:p.place||'저장한 장소'}; }
+// 게시물 카드 북마크 버튼의 활성(채워짐) 상태 — 모먼트는 '장소 저장' 여부, 핀은 장소·게시물 중 하나라도 저장이면 활성.
+function _postBookmarkOn(p){
+  if(!p) return false;
+  // 글의 저장 버튼 = 그 '글'을 북마크했는지만 본다(12-27 밤 점검). 예전엔 그 글의 장소를 핀마크해도 채워져서,
+  //  핀마크한 곳의 글이 전부 북마크한 것처럼 보였고 눌러서 끄려 하면 '북마크했어요'가 떴다. 장소 저장은 장소 화면의 핀마크가 맡는다.
+  if(p.kind==='moment') return isPlaceSaved(_postPlaceObj(p));   // (모먼트엔 저장 버튼이 없다 — 옛 길)
+  return isPostSaved(p.id);
+}
+// 화면에 떠 있는 같은 게시물의 모든 북마크 버튼 상태를 갱신(피드·상세 등 여러 곳 동기화).
+function _refreshBookmarkBtns(id){
+  const p=S.posts().find(x=>x.id===id); if(!p) return;
+  const on=_postBookmarkOn(p);
+  const n=(typeof _postSaves==='function')?_postSaves(p):0;
+  document.querySelectorAll('.bm-btn[data-pid="'+id+'"]').forEach(b=>{ b.classList.toggle('saved',on); const c=b.querySelector('.bm-n'); if(c) c.textContent=_cntTxt(n); });
+}
+// 버튼에 짧은 팝 애니메이션 — 눌렀을 때 반응이 확실히 보이도록.
+function _pulseBookmarkBtns(id){
+  document.querySelectorAll('.bm-btn[data-pid="'+id+'"]').forEach(b=>{
+    b.classList.remove('bm-pop'); void b.offsetWidth; b.classList.add('bm-pop');
+    setTimeout(()=>b.classList.remove('bm-pop'),450);
+  });
+}
+// 카드 북마크 버튼 탭 — 핀은 '장소/게시물' 선택 시트, 모먼트는 장소 저장만(24h 뒤 사라지므로).
+let _bmkPid=null;
+function postBookmarkTap(id, e){
+  if(e){ e.stopPropagation(); }
+  const p=S.posts().find(x=>x.id===id); if(!p) return;
+  if((p.kind||'pin')==='moment'){
+    // 모먼트 = 그 '장소' 저장을 토글(핀과 동일). 누를 때마다 저장/해제가 번갈아.
+    const o=_postPlaceObj(p);
+    if(!_validLatLng(o.lat,o.lng)){ toast('이 모먼트는 위치 정보가 없어 저장할 수 없어요'); return; }
+    togglePlaceSave(o);            // 저장→해제, 해제→저장 (토스트도 여기서 처리)
+    _refreshBookmarkBtns(id);      // 아이콘 채움/비움 동기화
+    _pulseBookmarkBtns(id);        // + 팝 애니메이션
+  } else {
+    // 핀 글 = 탭 한 번에 게시물 바로 저장/해제(시트 없음). 장소 저장은 장소 페이지의 [저장] 버튼이 담당.
+    togglePostSave(id);
+    _refreshBookmarkBtns(id);
+    _pulseBookmarkBtns(id);
+  }
+}
+// ── 저장 목록(컬렉션) ── 기본 목록 'default'("저장됨") + 사용자가 이름 지은 목록들.
+//  savedPosts/savedPlaces 항목의 .list = 목록 id (없으면 default). 같은 글을 여러 목록에 넣을 수 있다.
+// 목록마다 색(12-21 사용자 결정 — 사람이 직접 고름). 지도의 저장한 곳 동그라미가 이 색. 노랑은 모먼트 색이라 뺌.
+const SV_COLS=[['보라','#C359E5','#8E2FC9'],['빨강','#FF6B6B','#E03131'],['주황','#FFA94D','#F76707'],['초록','#51CF66','#2B8A3E'],['파랑','#4DABF7','#1864AB'],['분홍','#F783AC','#C2255C'],['검정','#6B6B6B','#1F1F1F']];
+function savedLists(){ const l=S.g('savedLists',[]); return [{id:'default',name:'저장됨',col:S.g('savedDefCol',0)}].concat(l.filter(x=>x.id!=='default')); }
+function _svListCol(lid){ const l=savedLists().find(x=>x.id===(lid||'default')); const c=l&&l.col!=null?l.col:0; return SV_COLS[c]?c:0; }
+function setSavedListCol(lid, c){
+  if((lid||'default')==='default'){ S.s('savedDefCol',c); }
+  else { const l=S.g('savedLists',[]); const o=l.find(x=>x.id===lid); if(!o) return; o.col=c; S.s('savedLists',l); }
+  try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){}
+  _profSavedSync();
+}
+function _svColDot(c,sz){ const k=SV_COLS[c]||SV_COLS[0]; sz=sz||18; return `<span class="sv-dot" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"></span>`; }
+function _bmkListName(id){ const l=savedLists().find(x=>x.id===(id||'default')); return l?l.name:'저장됨'; }
+function createSavedList(name){
+  name=(name||'').trim(); if(!name) return null;
+  const l=S.g('savedLists',[]); const used=new Set(savedLists().map(x=>x.col||0)); let col=SV_COLS.findIndex((_,i)=>!used.has(i)); if(col<0) col=l.length%SV_COLS.length;
+  const o={id:'sl_'+uid(), name, col, ts:Date.now()}; l.push(o); S.s('savedLists',l); return o;
+}
+function deleteSavedList(id){
+  if(id==='default') return;
+  S.s('savedLists', S.g('savedLists',[]).filter(x=>x.id!==id));
+  // 그 목록의 저장 항목은 기본 목록으로 옮긴다(저장 자체는 유지)
+  S.s('savedPosts', savedPosts().map(s=>s.list===id?Object.assign({},s,{list:'default'}):s));
+  S.s('savedPlaces', savedPlaces().map(s=>s.list===id?Object.assign({},s,{list:'default'}):s));
+}
+let _bmkKind='post';
+function bmkSetKind(k){ _bmkKind=k; _renderBmkSheet(); }
+let _bmkPlace=null;   // 방금 저장한 장소 — 어느 목록(색)에 둘지 고르는 중
+function _renderBmkSheet(){
+  const seg=document.getElementById('bmkKindSeg');
+  if(_bmkPlace){
+    if(seg) seg.style.display='none';
+    const cur=(savedPlaces().find(s=>s.id===_bmkPlace.id)||{}).list||'default';
+    document.getElementById('bmkLists').innerHTML=savedLists().map(l=>`
+      <button class="bmk-opt${cur===l.id?' on':''}" onclick="bmkPlaceTo('${l.id}')">
+        <span class="bmk-ico">${_svColDot(l.col||0,22)}</span>
+        <span class="bmk-txt"><b>${esc(l.name)}</b><small>${savedPlaces().filter(s=>(s.list||'default')===l.id).length}곳</small></span>
+        <span class="bmk-chk">✓</span>
+      </button>`).join('');
+    return;
+  }
+  if(seg) seg.style.display='';
+  const id=_bmkPid, p=S.posts().find(x=>x.id===id); if(!p) return;
+  document.querySelectorAll('#bmkKindSeg .seg-opt').forEach(b=>b.classList.toggle('active',b.dataset.k===_bmkKind));
+  const lists=savedLists();
+  const inList=(lid)=>{
+    if(_bmkKind==='post') return savedPosts().some(s=>s.pid===id && (s.list||'default')===lid);
+    const po=_postPlaceObj(p); return savedPlaces().some(s=>_samePlaceSave(s,po) && (s.list||'default')===lid);
+  };
+  const cnt=(lid)=> _bmkKind==='post' ? savedPosts().filter(s=>(s.list||'default')===lid).length : savedPlaces().filter(s=>(s.list||'default')===lid).length;
+  document.getElementById('bmkLists').innerHTML=lists.map(l=>`
+    <button class="bmk-opt${inList(l.id)?' on':''}" onclick="bmkToggleIn('${l.id}')">
+      <span class="bmk-ico">${_bmkKind==='post'?'🔖':'📍'}</span>
+      <span class="bmk-txt"><b>${esc(l.name)}</b><small>${cnt(l.id)}개 저장됨${inList(l.id)?' · 눌러서 해제':''}</small></span>
+      ${l.id!=='default'?`<button class="bmk-del" onclick="event.stopPropagation();bmkDeleteList('${l.id}')" aria-label="목록 삭제">삭제</button>`:''}
+      <span class="bmk-chk">✓</span>
+    </button>`).join('');
+}
+function bmkToggleIn(lid){
+  const id=_bmkPid, p=S.posts().find(x=>x.id===id); if(!p) return;
+  if(_bmkKind==='post'){
+    const list=savedPosts(), i=list.findIndex(s=>s.pid===id && (s.list||'default')===lid);
+    if(i>=0){ list.splice(i,1); toast(`'${_bmkListName(lid)}'에서 뺐어요`); }
+    else { list.unshift({pid:id, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 저장했어요`); }
+    S.s('savedPosts',list);
+  } else {
+    const o=_postPlaceObj(p);
+    if(!_validLatLng(o.lat,o.lng)){ toast('위치 정보가 없어 장소로 저장할 수 없어요'); return; }
+    const list=savedPlaces(), i=list.findIndex(s=>_samePlaceSave(s,o) && (s.list||'default')===lid);
+    if(i>=0){ list.splice(i,1); toast(`'${_bmkListName(lid)}'에서 뺐어요`); }
+    else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 장소를 저장했어요`); }
+    S.s('savedPlaces',list);
+    _profSavedSync();
+  }
+  _renderBmkSheet();
+  _refreshBookmarkBtns(id);
+  _pulseBookmarkBtns(id);
+}
+function bmkPlaceTo(lid){
+  const list=savedPlaces(), o=list.find(s=>s.id===(_bmkPlace&&_bmkPlace.id)); if(!o) return;
+  o.list=lid; S.s('savedPlaces',list);
+  toast(`'${_bmkListName(lid)}'에 핀마크했어요`);
+  _bmkPlace=null; history.back();
+  try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){}
+  _profSavedSync();
+}
+async function bmkNewList(){
+  const name=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'});
+  if(name===null) return;
+  const o=createSavedList(name);
+  if(!o){ toast('목록 이름을 입력해주세요'); return; }
+  if(_bmkPlace){ bmkPlaceTo(o.id); return; }
+  _renderBmkSheet();
+  bmkToggleIn(o.id);   // 만들자마자 거기에 저장
+}
+async function bmkDeleteList(lid){
+  if(!await uiAsk(`'${_bmkListName(lid)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`,{ok:'삭제',danger:true})) return;
+  deleteSavedList(lid); _renderBmkSheet(); _refreshBookmarkBtns(_bmkPid);
+}
+
+// ── 저장된 게시물(설정 메뉴) — 핀터레스트풍 2열 그리드 ──
+// 사진 있으면 썸네일, 글만 있으면 색 배경 + 글 미리보기 텍스트 카드. 누르면 상세로.
+const _SP_TXT_BG=['#FEF3C7','#DBEAFE','#FCE7F3','#DCFCE7','#EDE9FE','#FEE2E2','#CCFBF1','#FFEDD5'];
+function _spTextBg(id){ let h=0; for(let i=0;i<id.length;i++) h=(Math.imul(h,31)+id.charCodeAt(i))>>>0; return _SP_TXT_BG[h%_SP_TXT_BG.length]; }
+
+// 실제 장소명이 없는(임의 지점) 저장의 기본 이름 — 보강 검색을 건너뛸 판별용
+const _GENERIC_PLACE_NAMES=['저장한 장소','선택한 장소'];
+function openPlaceCard(data){ openPlacePage(data); }   // 예전 장소 창은 장소 페이지로 대체
+// 저장한 장소 탭 → 공용 장소 상세로 통일
+function openSavedPlaceDetail(id){
+  const s=savedPlaces().find(x=>x.id===id);
+  if(!s) return;
+  openPlaceCard({name:s.name, lat:s.lat, lng:s.lng, placeId:s.placeId||null, cat:s.cat||null, savedId:s.id});
+}
+// 프로필 지도에 저장 장소 마커 추가(🔖 앰버 물방울 — 체크인 민트 티어와 시각적으로 구분)
+function _addSavedPlaceOverlays(mapObj, markersArr, mapKey){
+  if(!mapObj) return;
+  savedPlaces().forEach(s=>{
+    if(!_validLatLng(s.lat,s.lng)) return;
+    const ov=_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},6);
+    markersArr.push({ov,pid:null,lat:s.lat,lng:s.lng});
+  });
+}
+
+function fmtCount(n){ return n>=10000?(n/10000).toFixed(1).replace(/\.0$/,'')+'만':n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':String(n); }
+// 팔로워·팔로잉 수 — 목록(followersOf·followingOf, js/10-demo.js)의 길이 그대로. 이름만 예전 것(fakeFollowStats)을 남겨 둔다.
+function fakeFollowStats(uid){
+  try{ return {followers:followersOf(uid).length, following:followingOf(uid).length}; }catch(e){ return {followers:0, following:0}; }
+}
+function fmtTime(ts){
+  const d=Date.now()-ts, m=Math.floor(d/60000);
+  if(m<1)return '방금 전';
+  if(m<60)return m+'분 전';
+  const h=Math.floor(m/60);
+  if(h<24)return h+'시간 전';
+  const dy=Math.floor(h/24);
+  if(dy<7)return dy+'일 전';
+  // 일주일 지나면 날짜로 ("7월 20일", 해가 다르면 "2025년 7월 20일")
+  const dt=new Date(ts), now=new Date();
+  return (dt.getFullYear()!==now.getFullYear()?dt.getFullYear()+'년 ':'')+(dt.getMonth()+1)+'월 '+dt.getDate()+'일';
+}
+function esc(t){ const d=document.createElement('div');d.textContent=t;return d.innerHTML }
+function ini(n){ return (n||'?').charAt(0).toUpperCase() }
+

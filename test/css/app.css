@@ -1,0 +1,2268 @@
+@import url('https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  /* ═══ 브랜드 색상 시스템 — 색을 바꾸려면 여기 변수만 수정하면 된다 ═══ */
+  --brand-from:#C359E5; --brand-to:#8E2FC9;   /* 그라데이션(버튼·FAB·지도 마커·스플래시) */
+  --brand:#A843D7;                            /* 단색(파비콘·클러스터 등 그라데이션 불가한 곳) */
+  --brand-strong:#7A22A8;                     /* 흰 배경 위 텍스트·링크·활성 아이콘·얇은 테두리 (밝은 --brand는 작은 요소에서 대비 부족) */
+  --brand-tint:#F7EDFD;                        /* 활성 탭 배경·뱃지 배경 */
+  --text-primary:#1F1B24; --text-secondary:#6B6472;
+  --border:#E8E4EC;
+  --surface-0:#FAF8FC;  /* 페이지 배경 */  --surface-1:#FFFFFF;  /* 카드 배경 */
+
+  /* 브랜드 그라데이션: 180deg 세로(brand-from → brand-to) */
+  --grad:linear-gradient(180deg,var(--brand-from),var(--brand-to));
+  --grad-soft:linear-gradient(180deg,var(--brand-from),var(--brand-to));
+  --sunset-sh:rgba(142,47,201,.34);
+
+  /* 하위호환 별칭 → 새 브랜드/뉴트럴 변수로 매핑(기존 var() 사용처가 자동으로 새 색을 따른다) */
+  --primary:var(--brand-strong); --primary-d:var(--brand-strong); --primary-l:var(--brand-tint);
+  --text:var(--text-primary); --text2:var(--text-secondary); --text3:#A59DB0;
+  --bg:var(--surface-0); --white:var(--surface-1);
+
+  --red:#EF4444;--green:#22C55E;
+  --brand-mine:#FF3B30;   /* 소유 상태(내가 남긴 글) 표시용 빨강 — 콘텐츠 종류가 아니라 '내 것' 여부 */
+  --hh:56px;--th:50px;
+  --r8:8px;--r12:12px;--r16:16px;
+}
+html{height:100%}
+/* height 를 동적 뷰포트(dvh)로 고정 → 모바일 주소창 접힘/펼침에 흔들리지 않음.
+   overflow:hidden + overscroll-behavior:none → 페이지 자체 스크롤/당겨서 새로고침 차단. */
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif;background:#CBD5E1;display:flex;justify-content:center;height:100vh;height:100dvh;align-items:flex-start;overflow:hidden;overscroll-behavior:none}
+#app{width:100%;max-width:430px;height:100vh;height:100dvh;height:var(--apph,100dvh);background:var(--bg);position:relative;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.2)}
+/* ── KAKAO ERROR OVERLAY ── */
+.kmap-err{position:absolute;inset:0;background:#fff1f2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;z-index:50;gap:10px;pointer-events:none}
+.kmap-err .ke-ico{font-size:36px}
+.kmap-err .ke-title{font-size:14px;font-weight:700;color:#991b1b}
+.kmap-err .ke-msg{font-size:11px;color:#b91c1c;white-space:pre-wrap;line-height:1.6;max-width:320px;word-break:break-all}
+
+/* ── HEADER ── */
+.hdr{position:absolute;top:0;left:0;right:0;height:var(--hh);background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:200;transition:transform .28s cubic-bezier(.4,0,.2,1);will-change:transform}
+.hdr-logo{display:flex;align-items:center;gap:7px}
+.hdr-logo .logo-mark{width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hdr-logo b{font-size:19px;font-weight:800;letter-spacing:-.6px;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.hdr-logo small{font-size:11px;color:var(--text3);margin-left:2px}
+/* ── 지도 마커(SVG) ── 콘텐츠 타입별 형태·색은 SVG로 그리고, 래퍼는 탭·말풍선·강조만 담당 */
+.pinmk{position:relative;cursor:pointer;line-height:0}
+.pinmk svg{display:block;overflow:visible}
+/* 게시물 마커 우상단 조회수 배지 — 소식 탭 🔥 핫플 배지와 같은 웜 그라데이션 톤 */
+/* 조회수 배지 — 마커 우상단 코너에 밀착(카카오톡 알림 배지). 왼쪽 가장자리를 마커 안쪽 깊숙이(13px)
+   걸쳐 겹치고, 세로는 점 세 개보다 위(top:-6 → 아래끝 10px)라 점을 가리지 않는다. 폭 넓은 숫자는 오른쪽으로만 자란다. */
+.pinmk .mk-views{position:absolute;top:-6px;left:calc(100% - 13px);right:auto;z-index:4;display:inline-flex;align-items:center;justify-content:center;height:16px;min-width:16px;padding:0 5px;border-radius:8px;background:linear-gradient(135deg,#F97316,#EA580C);color:#fff;font-size:9.5px;font-weight:800;line-height:1;letter-spacing:.1px;white-space:nowrap;border:2px solid #fff;box-shadow:0 1px 2.5px rgba(0,0,0,.3);pointer-events:none}
+/* 핫플 배지(🔥) — 핀·가볼만한곳이 핫플일 때 마커 우상단에. .mk-views와 같은 위치/크기 규칙 */
+/* 핫 배지 — 흰 배경/테두리 없이 불(🔥)만. 지도 위에서 잘 보이도록 살짝 드롭섀도만. */
+.pinmk .mk-hot{position:absolute;top:-9px;left:calc(100% - 11px);z-index:4;font-size:14px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.4))}
+/* 인기 명소 배지(⭐ 노란 별) — 🔥(급증)와 섞지 않는다. 같은 위치 규칙. */
+.pinmk .mk-star{position:absolute;top:-9px;left:calc(100% - 11px);z-index:4;font-size:13px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.4))}
+/* 서브모드(핫플 더보기) 안에서 '지금 보는 카드'가 아닌 범위 안 다른 핀은 살짝 흐리게 → 지도=어디, 피드=뭐 */
+.pinmk.is-dim{opacity:.72}
+/* 체크인하고 쓴 글의 체크 배지(12-25 사용자 '가'): 핀 오른쪽 위에 살짝 걸친 보라 동그라미 + 흰 체크 */
+.pinmk .mk-ck{position:absolute;right:-5px;top:-4px;width:14px;height:14px;border-radius:50%;box-sizing:border-box;display:block;background:linear-gradient(#a97bde,#6a2fb0);color:#fff;border:1.5px solid #fff;z-index:4;pointer-events:none;line-height:0}
+.pinmk .mk-ck.rg{right:-2px;top:-1px}
+.pinmk .mk-ck svg{display:block;width:100%;height:100%;filter:none}
+.pinmk.is-active{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px rgba(0,0,0,.4));z-index:3}
+/* 가볼만한 곳 = 흰 바탕 아웃라인 핀 → 밝은 지도에서 묻히지 않게 옅은 그림자 */
+.pinmk.is-evt svg{filter:drop-shadow(0 1.5px 2px rgba(0,0,0,.3))}
+.pinmk.is-evt.is-active svg{filter:none}
+.pinmk .pinmk-hint{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:var(--brand-strong);color:#fff;font-size:11px;font-weight:800;padding:6px 11px;border-radius:13px;white-space:nowrap;box-shadow:0 4px 12px rgba(142,47,201,.4);animation:ciPop .18s ease;pointer-events:none}
+.pinmk .pinmk-hint::after{content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%) rotate(45deg);width:9px;height:9px;background:var(--brand-strong);border-radius:2px}
+/* 카드 스크롤 시 해당 마커 강조 — 물방울 머리 주위로 반짝이는 링(radar ping) */
+.pinmk .pinmk-blink{position:absolute;left:50%;top:40%;width:26px;height:26px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:-1;animation:pinBlink 1s ease-out infinite}
+@keyframes pinBlink{0%{box-shadow:0 0 0 0 rgba(249,115,22,.65)}70%{box-shadow:0 0 0 13px rgba(249,115,22,0)}100%{box-shadow:0 0 0 0 rgba(249,115,22,0)}}
+@media (prefers-reduced-motion:reduce){.pinmk .pinmk-blink{animation:none;box-shadow:0 0 0 4px rgba(249,115,22,.5)}}
+.hdr-right{display:flex;gap:6px}
+.icon-btn{width:36px;height:36px;border:none;background:var(--bg);border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;position:relative;transition:transform .15s;color:var(--text-secondary)}
+.icon-btn svg{width:20px;height:20px}
+.icon-btn:active{transform:scale(.88)}
+.badge{position:absolute;top:-1px;right:-1px;background:var(--red);color:#fff;font-size:9px;font-weight:800;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px;border:2px solid #fff}
+
+/* ── TAB BAR ── */
+.tbar{position:absolute;bottom:0;left:0;right:0;height:var(--th);background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border-top:1px solid var(--border);display:none;align-items:center;justify-content:space-around;z-index:200;padding-bottom:env(safe-area-inset-bottom,0);transition:transform .28s cubic-bezier(.4,0,.2,1);will-change:transform}
+/* ── 스크롤 방향에 따른 바 숨김(트위터/X 방식) ── */
+body.bars-hidden .hdr{transform:translateY(-100%)}
+body.bars-hidden .tbar{transform:translateY(100%)}
+/* 바가 숨으면 홈/소식 화면이 그 공간까지 차지(패딩 제거 — 트랜지션 없이 즉시, 스크롤 보정과 정확히 맞물리도록) */
+body.bars-hidden #s-home,
+body.bars-hidden #s-profile,
+body.bars-hidden #s-notifications,
+body.bars-hidden #s-search,
+body.bars-hidden #s-place{padding-top:0;padding-bottom:0}
+/* ── '새 게시물 보기' 플로팅 버튼 ── */
+.new-posts-btn{position:absolute;top:calc(var(--hh) + var(--npb-map,0px) + 10px);left:50%;transform:translateX(-50%) translateY(-8px) scale(.96);z-index:180;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:22px;background:var(--grad);color:#fff;font-size:13px;font-weight:800;border:none;box-shadow:0 6px 18px rgba(142,47,201,.42);cursor:pointer;font-family:inherit;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease,top .28s cubic-bezier(.4,0,.2,1)}
+.new-posts-btn.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0) scale(1)}
+body.bars-hidden .new-posts-btn{top:calc(var(--npb-map,0px) + 10px)}
+.new-posts-btn svg{width:14px;height:14px}
+.tbar.on{display:flex}
+.tb{flex:1;height:100%;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:all .2s}
+/* 탭 아이콘: 인라인 SVG(currentColor) → CSS 색만으로 활성/비활성 표현 */
+.tb .ti{display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary);transition:color .2s,transform .2s}
+.tb .ti svg{width:24px;height:24px;display:block}
+.tb .tl{display:none}   /* 탭 글자 숨김 — 아이콘만(바를 낮게) */
+.tb.active .ti{color:var(--brand-strong);transform:scale(1.08)}
+.tb.active .tl{color:var(--brand-strong)}
+/* 만들기(SVG 스펙): 보라색 두드러지지 않게 — 외곽선 보라, 안은 흰색, 플러스는 보라 */
+.tb.fab .fab-c{width:40px;height:40px;background:#fff;border:2.5px solid var(--brand-strong);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--brand-strong);box-shadow:0 3px 12px rgba(122,34,168,.18);transition:transform .2s}
+.tb.fab .fab-c svg{width:23px;height:23px;display:block}
+.tb.fab:active .fab-c{transform:scale(.88)}
+
+/* ── SCREENS ── */
+.scr{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding-top:var(--hh);padding-bottom:var(--th);display:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.scr.active{display:block}
+#s-map{overflow:hidden;padding:0}
+#map{position:absolute;top:var(--hh);left:0;right:0;bottom:var(--th)}
+
+/* ── LOCATION PROMPT ── */
+#locPrompt{position:absolute;inset:0;background:#fff;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center}
+.loc-icon{width:88px;height:88px;background:var(--primary-l);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;margin-bottom:24px}
+#locPrompt h2{font-size:22px;font-weight:800;line-height:1.4;margin-bottom:12px}
+#locPrompt p{font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:32px}
+.btn-pri{width:100%;padding:15px;background:var(--grad);color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;transition:transform .15s,opacity .15s;box-shadow:0 4px 14px var(--sunset-sh)}
+.btn-pri:active{transform:scale(.97)}
+.btn-pri:disabled{opacity:.65;cursor:not-allowed}
+.btn-sec{width:100%;padding:13px;background:transparent;color:var(--text2);border:2px solid var(--border);border-radius:14px;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px}
+
+/* ── HOME: 상단 고정 지도 + 위로 올라오는 피드 시트 ── */
+.home-map-wrap{position:sticky;top:0;z-index:3;height:240px;background:#e5e7eb;transition:height .28s ease;box-shadow:0 4px 14px rgba(0,0,0,.10)}  /* 지도는 항상 위(피드가 지도 밑으로 흘러 들어감) — 스펙: 피드 내리면 지도가 따라 움직여야 하므로 가려지면 안 됨 */
+#s-home.map-expanded .home-map-wrap{height:calc(100dvh - var(--hh) - var(--th))}
+#homeMap{width:100%;height:100%}
+/* ── 카카오 지도 기본 UI(왼쪽 아래 'kakao' 로고 · '100m' 축척 · 저작권) 전 지도 공통 숨김 ──
+   홈은 원래 아래 피드 패널이 이 자리를 덮어 안 보였을 뿐(별도 숨김 코드 없음). 여기서 전 지도에 명시적으로 숨긴다.
+   지도 마커/오버레이(kov)는 div·svg만 쓰므로 아래에서 걸리는 건 카카오가 넣는 로고 링크/축척/저작권뿐이다. */
+#sharedMap a, #srchMap a, #postMap a, #homeMap a, #newsMap a, #map a, #profMapEl a, #uprofMapEl a, #evtMapEl a, #evtFullMap a, #radiusMapEl a, #locPickMap a, #ckMapEl a,
+#sharedMap [class*="scale"], #srchMap [class*="scale"], #postMap [class*="scale"], #homeMap [class*="scale"], #newsMap [class*="scale"], #map [class*="scale"], #profMapEl [class*="scale"], #uprofMapEl [class*="scale"], #evtMapEl [class*="scale"], #evtFullMap [class*="scale"], #radiusMapEl [class*="scale"], #locPickMap [class*="scale"], #ckMapEl [class*="scale"]{
+  display:none !important;
+}
+.home-collapse-handle{display:none;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;background:rgba(255,255,255,.96);color:var(--text);font-size:12px;font-weight:800;padding:9px 16px;border-radius:20px;box-shadow:0 3px 12px rgba(0,0,0,.22);border:none;cursor:pointer}
+#s-home.map-expanded .home-collapse-handle{display:block}
+/* 접힌 상태에서만 보이는 '장소 검색' 펼치기 버튼 — 마우스로도 지도 확장/검색창 노출 가능하게 */
+.home-expand-handle{display:inline-flex;align-items:center;gap:6px;position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:6;background:rgba(255,255,255,.96);color:var(--text);font-size:12px;font-weight:800;padding:8px 15px;border-radius:20px;box-shadow:0 3px 12px rgba(0,0,0,.22);border:none;cursor:pointer;font-family:inherit;white-space:nowrap}
+.home-expand-handle svg{width:14px;height:14px;color:var(--brand-strong)}
+.home-expand-handle:active{transform:translateX(-50%) scale(.95)}
+#s-home.map-expanded .home-expand-handle{display:none}
+/* 확장 모드 장소 검색창 — 평소엔 숨김, 확장 시 부드럽게 등장 */
+.home-map-search{position:absolute;top:10px;left:10px;right:10px;z-index:7;display:flex;align-items:center;gap:8px;background:#fff;border-radius:24px;padding:10px 14px;box-shadow:0 3px 14px rgba(0,0,0,.18);opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .28s ease,transform .28s ease}
+#s-home.map-expanded .home-map-search{opacity:1;transform:none;pointer-events:auto}
+.hms-ico{display:inline-flex;align-items:center;color:var(--text-secondary)}.hms-ico svg{width:16px;height:16px}
+.hms-inp{flex:1;min-width:0;border:none;outline:none;font-size:14px;background:transparent;font-family:inherit;color:var(--text)}
+.hms-clear{border:none;background:var(--border);color:var(--text2);width:20px;height:20px;border-radius:50%;font-size:11px;cursor:pointer;align-items:center;justify-content:center;flex-shrink:0}
+.home-map-results{display:none;position:absolute;top:58px;left:10px;right:10px;z-index:8;background:#fff;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.22);max-height:calc(100% - 80px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.hmr-item{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--border)}
+.hmr-item:last-child{border-bottom:none}
+.hmr-item:active{background:var(--bg)}
+.hmr-ico{font-size:15px;flex-shrink:0}
+.hmr-name{font-size:13px;font-weight:700;color:var(--text)}
+.hmr-name .hmr-cat{font-size:10.5px;font-weight:700;color:var(--brand-strong);background:var(--brand-tint);padding:1px 6px;border-radius:10px;margin-left:5px;vertical-align:middle}
+.hmr-addr{font-size:11px;color:var(--text2);margin-top:1px}
+/* '동네' 대표 항목 — 브랜드 틴트 배경으로 일반 장소와 구분(선택 시 핀 없이 동네 둘러보기) */
+.hmr-item.hmr-region{background:var(--brand-tint);border-bottom:1px solid var(--border)}
+.hmr-item.hmr-region:active{background:var(--brand-tint2,var(--brand-tint))}
+.hmr-ico.region{color:var(--brand-strong);display:flex;align-items:center}
+.hmr-dong{font-size:10.5px;font-weight:800;color:#fff;background:var(--brand-strong);padding:1px 7px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.hmr-empty{padding:16px;text-align:center;color:var(--text2);font-size:13px}
+/* 최근 검색어 목록(검색창 포커스 시 표시) */
+.hmr-recent-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 6px;font-size:11px;font-weight:800;color:var(--text2)}
+.hmr-recent-clear{border:none;background:transparent;color:var(--text2);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;padding:2px 4px}
+.hmr-recent-clear:hover{color:var(--brand-strong)}
+.hmr-item .hmr-recent-ico{opacity:.65}
+.hmr-del{margin-left:auto;border:none;background:transparent;color:var(--text2);width:24px;height:24px;border-radius:50%;font-size:12px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.hmr-del:hover{background:var(--border);color:var(--text)}
+/* 접히는 거리 필터 — 우상단에 현재 반경 칩만, 탭하면 옵션 드롭다운 */
+.home-rtabs{position:absolute;top:10px;right:10px;z-index:6}
+#s-home.map-expanded .home-rtabs{top:62px}
+.hrt-chip{display:inline-flex;align-items:center;gap:3px;padding:6px 11px;border-radius:16px;font-size:11px;font-weight:800;color:var(--text);background:rgba(255,255,255,.94);border:none;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(6px);font-family:inherit;white-space:nowrap}
+.hrt-caret{font-size:8px;transition:transform .18s;opacity:.7}
+.home-rtabs.open .hrt-caret{transform:rotate(180deg)}
+.hrt-pop{position:absolute;top:calc(100% + 5px);right:0;display:none;flex-direction:column;gap:2px;background:#fff;border-radius:14px;padding:5px;box-shadow:0 6px 20px rgba(0,0,0,.24);min-width:82px}
+.home-rtabs.open .hrt-pop{display:flex}
+.hrt-opt{padding:8px 13px;border-radius:10px;font-size:12px;font-weight:800;color:var(--text2);border:none;background:transparent;cursor:pointer;text-align:right;font-family:inherit;white-space:nowrap}
+.hrt-opt.active{background:var(--primary);color:#fff}
+.hrt-opt:not(.active):active{background:var(--bg)}
+/* 피드 ↔ 가볼 만한 곳 전환 세그먼트(상단 중앙) */
+.home-feedmode{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:2px;background:rgba(255,255,255,.92);border-radius:20px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(6px)}
+#s-home.map-expanded .home-feedmode{display:none}
+.hfm-btn{padding:5px 11px;border-radius:16px;font-size:11px;font-weight:800;color:var(--text2);border:none;background:transparent;cursor:pointer;white-space:nowrap;font-family:inherit;display:inline-flex;align-items:center;gap:4px;transition:background .15s,color .15s}
+.hfm-btn .hfm-ic{width:13px;height:13px;flex-shrink:0}
+.hfm-btn.active{background:var(--primary);color:#fff}
+.home-loc-btn{position:absolute;right:12px;bottom:26px;z-index:5;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.24);border:none;font-size:18px;line-height:1;color:var(--primary);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s}
+.home-loc-btn:active{transform:scale(.92)}
+/* 점 세 개(지도 설정) — ◎ 바로 위. 누르면 왼쪽에 작은 창 */
+.map-opt-btn{position:absolute;right:12px;bottom:70px;z-index:5;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.24);border:none;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center}
+#srchMapWrap .map-opt-btn,#placeMapWrap .map-opt-btn{bottom:26px}
+.map-opt-row{position:absolute;right:56px;bottom:70px;z-index:1000;display:flex;gap:8px;animation:moIn .16s ease-out}
+#srchMapWrap .map-opt-row{bottom:26px}
+@keyframes moIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.mo-rb{width:36px;height:36px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.24);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#B4B4BE;padding:0}
+.mo-rb .ic-pm{width:19px;height:19px;vertical-align:0}
+.mo-rb .ic-pm .pm-h{fill:none;stroke:currentColor;stroke-width:1.3}
+.mo-rb .ic{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.mo-rb.on{color:var(--primary)}
+.mo-rb.on .ic-pm .pm-h{fill:currentColor}
+.mo-rb.on .ic{fill:currentColor}
+.mo-rb.set{color:var(--text)}
+.map-opt-panel{position:absolute;left:10px;right:12px;bottom:114px;z-index:1001;background:rgba(255,255,255,.98);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.mo-lbl{font-size:11px;font-weight:800;color:var(--text3)}
+#ckWriteBtn .ic-pm{margin-right:5px}
+#srchMapWrap .map-opt-panel{bottom:70px}
+.bm-marker{width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid var(--primary);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px rgba(0,0,0,.25);cursor:pointer;color:var(--primary)}
+.bm-marker .ic{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
+/* 체크인 버튼 — 거리 필터와 분리된 별도 위치(좌상단), 독립 그라데이션 알약 */
+/* 체크인(좌상단, SVG 스펙: 작은 흰 사각 버튼) — 보라 두드러지지 않게 흰 바탕·보라 글자 */
+.home-checkin-btn{position:absolute;top:10px;left:10px;z-index:5;display:inline-flex;align-items:center;gap:3px;padding:6px 12px;border-radius:10px;font-size:11.5px;font-weight:800;color:var(--brand-strong);background:rgba(255,255,255,.96);border:1.5px solid var(--brand-strong);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.14);font-family:inherit;white-space:nowrap;transition:transform .12s}
+/* 서브모드 라벨(좌상단, 체크인 자리) — "핫 플레이스 · 성수동", "내 주변 1km" 등 */
+.home-mode-label{position:absolute;top:10px;left:10px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:10px;font-size:11.5px;font-weight:800;color:var(--text);background:rgba(255,255,255,.96);box-shadow:0 2px 10px rgba(0,0,0,.14);max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-mode-label .hml-em{font-size:12px}
+/* 뒤로가기(우상단) — 더보기로 들어온 서브모드에서만 */
+.home-back-btn{position:absolute;top:10px;right:10px;z-index:5;width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.96);border:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,.14);font-size:20px;line-height:1;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.home-back-btn:active{transform:scale(.92)}
+/* ◎ 길게 눌렀을 때 — 반경 버튼(지도 하단 가로) + 스케일 슬라이더(우측 세로) */
+.home-radius-bar{position:absolute;left:10px;right:56px;bottom:14px;z-index:7;display:flex;gap:6px;background:rgba(255,255,255,.96);border-radius:12px;padding:5px;box-shadow:0 3px 14px rgba(0,0,0,.2)}
+.home-radius-bar .hrb-opt{flex:1;border:none;background:transparent;border-radius:8px;padding:8px 0;font-size:12px;font-weight:800;color:var(--text2);cursor:pointer;font-family:inherit}
+.home-radius-bar .hrb-opt.active{background:var(--primary);color:#fff}
+.home-scale-bar{position:absolute;right:10px;top:50px;bottom:72px;z-index:7;width:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 3px 14px rgba(0,0,0,.2);padding:8px 0}
+.home-scale-bar input[type=range]{-webkit-appearance:slider-vertical;appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:24px;flex:1;accent-color:var(--primary)}
+.home-scale-bar .hsb-lbl{font-size:9.5px;font-weight:800;color:var(--text3)}
+.home-checkin-btn:active{transform:scale(.94)}
+#s-home.map-expanded .home-checkin-btn{top:62px}
+/* '가볼 만한 곳' 모드 — 지도를 위에 고정하고 목록만 스크롤(전체보기처럼, 목록이 지도를 덮지 않음) */
+/* ★.active 스코프 필수: places-mode의 display:flex(특이도110)가 .scr{display:none}(10)/.scr.active{display:block}(20)을
+   이기기 때문에, .active 없이 두면 소식 등 다른 탭으로 가도 홈이 안 꺼지고 계속 떠서 소식 피드를 가림(=버그 원인). */
+#s-home.places-mode.active{overflow:hidden;display:flex;flex-direction:column}
+#s-home.places-mode .home-map-wrap{position:relative;top:auto;flex:0 0 240px;height:240px}
+#s-home.places-mode .feed-sheet{margin-top:0;flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:0;box-shadow:none;padding-top:0}
+#s-home.places-mode .home-expand-handle{display:none}
+/* (삭제됨) 옛 CSS 체크인 마커(.checkin-marker/.cm-*) — 현재 체크인 마커는 _placePin('checkin') SVG로 통일됨(미사용) */
+/* 체크인 마커 탭 → 마커 바로 아래 뜨는 정보 말풍선 */
+.checkin-pop{margin-top:7px;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.22);padding:8px 12px;white-space:nowrap;font-family:inherit;position:relative;animation:ciPop .18s ease}
+.checkin-pop::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(45deg);width:12px;height:12px;background:#fff;border-radius:2px}
+.checkin-pop .cp-place{font-size:13px;font-weight:800;color:var(--text)}
+.checkin-pop .cp-meta{font-size:11px;color:var(--text2);margin-top:2px;display:flex;align-items:center;gap:4px}
+.checkin-pop .cp-ck{color:var(--primary);font-weight:900}
+@keyframes ciPop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* 검색으로 찾은 장소 마커 — 축제/게시물 마커와 구분되는 남색 일반 핀 */
+.search-pin{position:relative;width:34px;height:44px;cursor:pointer;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}
+.search-pin .sp-body{position:absolute;left:50%;bottom:2px;transform:translateX(-50%) rotate(-45deg);width:30px;height:30px;background:var(--brand);border:3px solid #fff;border-radius:50% 50% 50% 0;display:flex;align-items:center;justify-content:center}
+.search-pin .sp-dot{transform:rotate(45deg);color:#fff;font-size:14px;line-height:1}
+.search-pin::after{content:'';position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:8px;height:4px;background:rgba(0,0,0,.18);border-radius:50%}
+/* 장소 정보 하단 시트(네이버/카카오풍) */
+.pis{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.22);padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(115%);transition:transform .26s cubic-bezier(.3,.9,.3,1);font-family:inherit;max-width:520px;margin:0 auto;max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pis.on{transform:translateY(0)}
+.pis-grip{width:38px;height:4px;border-radius:2px;background:var(--border);margin:2px auto 12px;position:sticky;top:0}
+.pis-x{position:absolute;top:12px;right:14px;width:28px;height:28px;border:none;border-radius:50%;background:#F1F5F9;color:var(--text2);font-size:14px;cursor:pointer;font-family:inherit;z-index:2}
+.pis-name{font-size:18px;font-weight:900;color:var(--text);padding-right:34px;line-height:1.3}
+.pis-cat{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:var(--brand-strong);background:var(--brand-tint);padding:3px 10px;border-radius:20px}
+.pis-addr,.pis-tel,.pis-dist{display:flex;align-items:flex-start;gap:7px;margin-top:11px;font-size:13.5px;color:var(--text2);line-height:1.45}
+.pis-addr .pis-ic,.pis-tel .pis-ic,.pis-dist .pis-ic{flex:0 0 auto;font-size:13px;margin-top:1px}
+.pis-acts{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.pis-acts>*{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;padding:12px 8px;border-radius:13px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;border:none;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+/* 주 버튼(여기에 글쓰기)은 첫 줄 전체 폭 → 좁아져서 글자가 깨지는 문제 방지, 아래 줄에 저장·카카오맵 */
+.pis-acts .pis-primary{flex-basis:100%}
+.pis-acts .pis-primary{background:var(--primary);color:#fff}
+.pis-acts .pis-ghost{background:#F1F5F9;color:var(--text)}
+/* 장소에 남겨진 게시물(핀스팟 리뷰) */
+.pis-posts{margin-top:18px;border-top:1px solid var(--border);padding-top:14px}
+.pis-posts-hdr{font-size:13px;font-weight:800;color:var(--text);margin-bottom:10px}
+.pis-posts-hdr .ppn{color:var(--primary)}
+.pis-post{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.pis-post:last-child{border-bottom:none}
+.pis-post-th{flex:0 0 auto;width:46px;height:46px;border-radius:10px;object-fit:cover;background:#F1F5F9}
+.pis-post-emo{flex:0 0 auto;width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;background:#F1F5F9}
+.pis-post-main{flex:1;min-width:0}
+.pis-post-top{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)}
+.pis-post-kind{font-weight:800;padding:1px 7px;border-radius:10px;font-size:10px}
+.pis-post-kind.mmt{background:#FEF3C7;color:#B45309}
+.pis-post-kind.pin{background:var(--brand-tint);color:var(--brand-strong)}
+.pis-post-txt{font-size:13px;color:var(--text);margin-top:3px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pis-posts-empty{text-align:center;padding:8px 0 4px;color:var(--text2)}
+.pis-posts-empty .pe-ico{font-size:30px}
+.pis-posts-empty h5{font-size:13.5px;font-weight:800;color:var(--text);margin:8px 0 4px}
+.pis-posts-empty p{font-size:12px;color:var(--text3);margin-bottom:12px}
+.pis-posts-empty .pe-write{display:inline-block;background:var(--primary);color:#fff;font-weight:800;font-size:13px;padding:10px 20px;border-radius:12px;border:none;cursor:pointer;font-family:inherit}
+/* 프로필 지도 '체크인 목록보기' 버튼 */
+.cklist-btn{position:absolute;left:12px;bottom:26px;z-index:5;display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:16px;font-size:12px;font-weight:800;color:var(--text);background:rgba(255,255,255,.94);border:none;box-shadow:0 2px 10px rgba(0,0,0,.18);backdrop-filter:blur(6px);cursor:pointer;font-family:inherit;white-space:nowrap;transition:transform .12s}
+.cklist-btn:active{transform:scale(.94)}
+.cklist-btn.active{background:var(--primary);color:#fff}
+/* 체크인 목록 항목 */
+.ck-item{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.ck-item:active{background:var(--bg)}
+.ck-badge{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900}
+.ck-info{flex:1;min-width:0}
+.ck-place{font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-place .ck-suffix{font-size:12px;font-weight:600;color:var(--text2)}
+.ck-time{font-size:11px;color:var(--text3);margin-top:2px}
+.feed-sheet{position:relative;z-index:2;background:var(--bg);border-radius:0;margin-top:0;min-height:78vh;padding-top:2px}
+.feed-sheet::before{content:none}
+
+/* ── FEED ── */
+.feed-top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 8px}
+.feed-top h3{font-size:13px;color:var(--text2);font-weight:500}
+.feed-top .r-now{font-size:12px;color:var(--primary);font-weight:700;background:var(--primary-l);padding:4px 10px;border-radius:20px}
+.r-chip{display:flex;align-items:center;gap:4px;background:var(--primary-l);color:var(--primary);padding:5px 11px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:none}
+/* 피드 사이에 끼어드는 축제 캐러셀 */
+.evt-carousel-sec{padding:6px 0 10px;background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.evt-carousel-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 8px}
+.evt-carousel-hdr b{font-size:14px;font-weight:800;color:var(--text)}
+.evt-carousel-more{font-size:11px;color:var(--text3);cursor:pointer}
+.evt-carousel-scroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.evt-carousel-scroll::-webkit-scrollbar{display:none}
+.evt-carousel-scroll .evt-card{scroll-snap-align:start}
+.post-card{background:#fff;border-bottom:1px solid var(--border)}
+.pc-head{display:flex;align-items:center;padding:12px 14px 10px;gap:10px}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex-shrink:0;font-size:15px;overflow:hidden}
+.av.has-pic{background:none}
+.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.av.s{width:36px;height:36px;font-size:13px}
+.av.m{width:42px;height:42px;font-size:16px}
+.av.l{width:72px;height:72px;font-size:30px}
+.c0{background:#3B82F6}.c1{background:#8B5CF6}.c2{background:#22C55E}.c3{background:#F97316}.c4{background:#EC4899}.c5{background:#EF4444}.c6{background:#14B8A6}.c7{background:#F59E0B}
+.pc-meta{flex:1;min-width:0}
+.pc-name{font-size:14px;font-weight:700;color:var(--text)}
+.pc-sub{font-size:11px;color:var(--text3);margin-top:2px;display:flex;align-items:center;min-width:0}
+.pc-loc{color:var(--text2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;flex-shrink:1}
+.pc-loc::after{content:'·';margin:0 5px;color:var(--text3);font-weight:400}
+.pc-time{flex-shrink:0}
+.dist{background:var(--primary-l);color:var(--primary);padding:2px 7px;border-radius:10px;font-weight:700;font-size:10px}
+/* ── 카드 레이아웃(SVG 스펙) ──
+   헤더: [아바타] 닉네임/시간 ............ [저장][공유][♡ n]
+   글:   첫 줄만 ................................. [더보기]
+   사진: 좌우 스와이프
+   푸터: ○말풍선 댓글 + 인기댓글 미리보기 ....... 👁 조회수   */
+.pc-acts{display:flex;align-items:center;gap:2px;flex-shrink:0;margin-left:6px}
+.pc-acts .act-btn{padding:4px 5px;gap:4px}
+.pc-acts .act-btn .ic{width:21px;height:21px}
+.pc-acts .act-btn .act-n{font-size:12px}
+.pc-body{display:flex;align-items:flex-start;gap:8px;padding:2px 14px 8px;font-size:15px;line-height:1.5;color:var(--text)}
+.pc-body .pc-txt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+.pc-body.clamp .pc-txt{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
+.pc-body .pc-more{border:none;background:none;color:var(--text3);font-size:12px;font-weight:700;padding:2px 0 2px 4px;cursor:pointer;flex-shrink:0;font-family:inherit;line-height:1.5}
+.pc-body .pc-more:active{color:var(--primary)}
+.pc-foot .pc-cmt{flex:1;min-width:0;justify-content:flex-start;text-align:left}
+.pc-foot .pc-cmt .pc-cmt-lbl{font-weight:700;color:var(--text2);flex-shrink:0}
+.pc-foot .pc-cmt .pc-cmt-prev{color:var(--text3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pc-foot .pc-cmt .pc-cmt-prev b{color:var(--text2);font-weight:700;margin-right:4px}
+.pc-foot .pc-cmt .ic{width:21px;height:21px}
+.pc-foot .act-views .ic{width:19px;height:19px}
+.pc-img{width:100%;aspect-ratio:1/1;object-fit:cover;cursor:pointer;display:block;background:#000}
+/* 게시물 사진 여러 장 — 좌우 스와이프 캐러셀 + 인디케이터 */
+.pc-imgs{position:relative}
+.pc-imgs-scroll{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pc-imgs-scroll::-webkit-scrollbar{display:none}
+.pc-imgs-scroll .pc-img{flex:0 0 100%;width:100%;scroll-snap-align:start}
+.pc-imgs-count{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:11px;pointer-events:none;letter-spacing:.3px}
+.pc-imgs-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.pc-imgs-dots .pid{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);transition:all .2s;box-shadow:0 0 3px rgba(0,0,0,.4)}
+.pc-imgs-dots .pid.on{background:#fff;width:16px;border-radius:3px}
+.pc-foot{display:flex;align-items:center;padding:6px 14px 10px;gap:12px}
+.act-btn{border:none;background:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--text2);font-size:13px;padding:4px 0;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.act-btn .act-n{font-size:13px;font-weight:600;min-width:6px;transition:color .2s}
+/* 얇은 아웃라인 SVG 아이콘(하트·말풍선·종이컵 전화기) */
+.act-btn .ic{width:23px;height:23px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s,stroke .2s,fill .2s}
+.act-btn:active .ic{transform:scale(.85)}
+.act-btn.act-views{cursor:default;margin-left:auto}
+.act-btn.act-views:active .ic{transform:none}
+.act-btn.liked{color:var(--red)}
+.act-btn.liked .ic-heart{fill:var(--red);stroke:var(--red);animation:heartPop .4s cubic-bezier(.3,1.4,.5,1)}
+@keyframes heartPop{0%{transform:scale(.6)}45%{transform:scale(1.3)}100%{transform:scale(1)}}
+.act-btn.share-anim{color:var(--primary)}
+@keyframes sharePulse{0%{transform:scale(1) rotate(0)}40%{transform:scale(1.22) rotate(-8deg)}70%{transform:scale(1.1) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+/* 축제 상세 하트·공유 액션(같은 아이콘 스타일, 필 버튼) */
+/* 하트·저장·공유 — 감싼 박스 없이 아이콘 자체가 버튼(게시물 좋아요·북마크처럼) */
+.ed-actions{display:flex;gap:4px;align-items:center}
+.ed-act-btn{border:none;background:none;padding:6px 8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--text2);transition:transform .12s,color .2s;-webkit-tap-highlight-color:transparent}
+.ed-act-btn:active{transform:scale(.9)}
+.ed-act-btn .ic{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s,stroke .2s,fill .2s}
+.ed-act-btn.on{color:var(--red);border-color:var(--red)}
+.ed-act-btn.bm-evt.on{color:var(--primary);border-color:var(--primary)}
+.ed-act-btn.bm-evt.on .ic-bm{fill:var(--primary);stroke:var(--primary)}
+.ed-act-btn.on .ic-heart{fill:var(--red);stroke:var(--red);animation:heartPop .4s cubic-bezier(.3,1.4,.5,1)}
+.ed-act-btn.share-anim{color:var(--primary);border-color:var(--primary)}
+/* 축제 카드 관심(하트) 코너 표시 */
+.evt-fav-badge{position:absolute;top:8px;left:8px;z-index:3;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.evt-fav-badge svg{width:14px;height:14px;fill:var(--red);stroke:none;display:block}
+.pc-map-btn{border:none;background:none;cursor:pointer;padding:4px 6px;font-size:17px;line-height:1;color:var(--text2);flex-shrink:0;transition:transform .15s,color .15s}
+.pc-map-btn:active{transform:scale(.88);color:var(--primary)}
+.more-btn{border:none;background:none;cursor:pointer;color:var(--text3);font-size:20px;padding:0 4px;line-height:1}
+
+/* ── POST CREATE ── */
+#s-post{background:#fff}
+.pc-wrap{padding:16px}
+.user-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.user-row .uname{font-size:15px;font-weight:700}
+.user-row .usub{font-size:12px;color:var(--text2)}
+/* 글쓰기 종류 선택(모먼트/핀) */
+.pk-toggle{display:flex;gap:8px;margin:14px 0 12px}
+.pk-opt{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 13px;border:2px solid var(--border);border-radius:14px;background:#fff;cursor:pointer;font-family:inherit;transition:border .15s,background .15s}
+.pk-opt.active{border-color:var(--primary);background:var(--primary-l)}
+.pk-opt .pk-t{font-size:14px;font-weight:800;color:var(--text)}
+.pk-opt.active .pk-t{color:var(--primary)}
+.pk-opt .pk-s{font-size:11px;color:var(--text3)}
+/* 피드 카드의 모먼트/핀 배지 */
+.pk-badge{display:inline-block;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:8px;vertical-align:middle;line-height:1.4}
+.pk-badge.moment{background:#FEF3C7;color:#B45309}
+.pk-badge.pin{background:var(--primary-l);color:var(--primary-d)}
+.pk-badge.area{background:#E0F2FE;color:#0369A1}
+/* 'here' 뱃지 — 실제 GPS 위치에서 올린 모먼트/댓글 */
+.here-badge{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:900;padding:1px 6px 1px 5px;border-radius:8px;vertical-align:middle;line-height:1.5;background:var(--primary);color:#fff;letter-spacing:.3px}
+.here-badge svg{width:12px;height:12px;flex-shrink:0}
+.here-badge.sm{font-size:8.5px;padding:0 5px 0 4px;margin-left:5px}
+/* 핀 작성 자격 안내(체크인한 장소에서만 핀 가능 — 기간 제한 없음) */
+.pin-gate{display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.5;font-weight:600;padding:9px 12px;border-radius:12px;margin-bottom:10px;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA}
+.pin-gate svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}
+.pin-gate.ok{background:var(--primary-l);color:var(--primary-d);border-color:transparent}
+/* 체크인 안 한 곳 안내 — 위협적인 빨강 대신 부드러운 앰버로 */
+.pin-gate.warn{background:#FFF7ED;color:#9A3412;border-color:#FED7AA}
+.pin-gate.info{background:var(--surface-1,#F6F6F8);color:var(--text2);border-color:var(--border)}
+.pin-gate b{font-weight:900}
+/* 핀 글쓰기 화면: 지금 위치 체크인 + 글쓰기 시작 버튼 */
+.ck-write-btn{width:100%;margin-bottom:10px;padding:11px;border:none;border-radius:12px;background:var(--grad);color:#fff;font-size:13.5px;font-weight:800;font-family:inherit;cursor:pointer;box-shadow:0 3px 12px var(--sunset-sh);transition:transform .12s}
+.ck-write-btn:active{transform:scale(.98)}
+.ck-write-btn:disabled{opacity:.6}
+/* 내 체크인 장소(펼침 목록) */
+.ckplace-wrap{margin-bottom:10px}
+.ckplace-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-size:13.5px;font-weight:700;color:var(--text);font-family:inherit;cursor:pointer}
+.ckplace-toggle:active{background:var(--bg)}
+.ckplace-caret{color:var(--text2);font-size:12px}
+.ckplace-list{margin-top:6px;border:1px solid var(--border);border-radius:12px;overflow:hidden;max-height:232px;overflow-y:auto}
+.ckplace-item{width:100%;display:flex;align-items:center;border-bottom:1px solid var(--border);background:#fff}
+.ckplace-item:last-child{border-bottom:none}
+/* 이름 영역: 탭하면 그 위치가 글쓰기에 반영됨 */
+.cpi-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 12px;border:none;background:transparent;font-family:inherit;cursor:pointer;text-align:left}
+.cpi-main:active{background:var(--bg)}
+/* 지도 버튼: 위치 확인 전용(선택과 역할 분리) */
+.cpi-map{flex-shrink:0;width:34px;height:34px;margin-right:8px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text2);line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,background .12s,color .12s}
+.cpi-map:active{transform:scale(.9);background:var(--bg);color:var(--primary)}
+.cpi-ico{width:26px;height:26px;flex-shrink:0;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+.cpi-txt{display:flex;flex-direction:column;min-width:0}
+.cpi-name{font-size:13.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpi-time{font-size:11px;color:var(--text3);margin-top:1px}
+.ckplace-empty{padding:16px 12px;text-align:center;font-size:12.5px;color:var(--text2);line-height:1.5}
+textarea.pta{width:100%;border:2px solid var(--border);border-radius:var(--r12);padding:14px;font-size:15px;font-family:inherit;resize:none;outline:none;min-height:130px;color:var(--text);transition:border .2s;line-height:1.55}
+textarea.pta:focus{border-color:var(--primary)}
+.char-c{font-size:11px;color:var(--text3);text-align:right;margin-top:4px}
+.char-c.warn{color:var(--red)}
+/* 첨부 사진 미리보기 — 썸네일 가로 스트립(최대 10장) */
+.img-prev-wrap{margin-top:10px;display:none;flex-wrap:wrap;gap:8px;align-items:center}
+.img-thumb{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;flex:0 0 auto}
+.img-thumb img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.img-thumb .img-rm{position:absolute;top:3px;right:3px;width:20px;height:20px;font-size:11px}
+.img-thumb .img-recrop{position:absolute;left:26px;bottom:0;right:26px;border-radius:6px 6px 0 0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;text-align:center;padding:2px 0;pointer-events:none;letter-spacing:.2px}
+.img-add{width:64px;height:80px;border-radius:10px;border:1.5px dashed var(--border);background:var(--bg);color:var(--text2);font-size:26px;line-height:1;cursor:pointer;flex:0 0 auto;font-family:inherit}
+.img-add:active{background:#fff}
+.img-count{font-size:12px;color:var(--text2);font-weight:700;margin-left:2px}
+.img-rm{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:28px;height:28px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;padding:0}
+.loc-row{margin-top:10px;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);background:var(--bg);padding:9px 12px;border-radius:var(--r8)}
+.form-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.tool-btns{display:flex;gap:8px}
+.tool-btn{width:40px;height:40px;border:2px solid var(--border);background:transparent;border-radius:var(--r8);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.tool-btn:active{background:var(--bg)}
+.sub-btn{background:var(--grad);color:#fff;border:none;border-radius:24px;padding:11px 22px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:transform .15s;box-shadow:0 4px 14px var(--sunset-sh)}
+.sub-btn:active{transform:scale(.94)}
+.sub-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+/* ── 만들기(SVG) ── */
+.mk-kind-bar{width:100%;display:flex;align-items:center;gap:8px;padding:11px 14px;border:1.5px dashed var(--border);border-radius:14px;background:#fff;font-size:13.5px;font-weight:700;color:var(--text);font-family:inherit;cursor:pointer;text-align:left;margin-bottom:10px}
+.mk-kind-bar .mkb-em{font-size:16px}
+.mk-kind-bar .mkb-sub{flex:1;min-width:0;font-weight:500;color:var(--text2);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-kind-bar .mkb-car{color:var(--text3);font-size:11px}
+#pkToggle{margin:0 0 10px}
+.pk-opt .pk-s{white-space:normal;text-align:left;line-height:1.35}
+.mk-ck-row{display:flex;gap:8px;margin-bottom:8px}
+.mk-ck-now{flex:0 0 auto;border:1.5px solid var(--border);border-radius:12px;background:#fff;padding:7px 12px;font-size:12px;font-weight:800;line-height:1.3;color:var(--text);font-family:inherit;cursor:pointer;text-align:center}
+.mk-ck-now:active{background:var(--bg)}
+.mk-ck-now.done{border-color:var(--primary);color:var(--primary);background:var(--primary-l)}
+#ckWriteBtn{flex:1;display:flex;align-items:center;gap:2px;text-align:left;padding:11px 12px;font-size:13.5px}
+#ckWriteBtn .ckb-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ckWriteBtn .ckb-c{font-size:11px;color:var(--text3);margin-left:6px}
+#ckWriteBtn.need{border-color:var(--primary);color:var(--primary)}
+#s-post #ckWriteBtn.off{color:var(--text3) !important;background:var(--bg) !important;font-weight:600;border-color:var(--border) !important}
+.ck-pin-hint{text-align:right;padding:0 4px 8px;font-size:12px;font-weight:600;color:var(--text3)}
+.ck-recent-link{display:block;width:100%;text-align:right;border:none;background:none;padding:0 4px 8px;font-size:12px;font-weight:700;color:var(--text2);font-family:inherit;cursor:pointer}
+#ckWriteBtn.nudge{animation:ckNudge .45s}
+@keyframes ckNudge{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.ckplace-note{padding:9px 12px 7px;font-size:12px;font-weight:700;color:var(--primary);background:var(--primary-l)}
+.ckplace-sub{padding:8px 12px 4px;font-size:11px;font-weight:800;color:var(--text3)}
+.cpi-ico.now{background:#fff;border:1.5px solid var(--primary);color:var(--primary)}
+.ckplace-item.previewing{background:var(--primary-l)}
+.cpi-hint{color:var(--text3)}
+.mk-ck-list{flex:1;margin:0}
+.mk-map-wrap{position:relative;height:200px;border-radius:14px;overflow:hidden;background:#e5e7eb;margin:10px 0 0}
+#postMap{width:100%;height:100%}
+.mk-map-search{position:absolute;top:10px;left:10px;right:10px;z-index:4;display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:9px 12px;font-size:13px;color:var(--text2);font-family:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.mk-map-search svg{width:15px;height:15px;color:var(--text2)}
+.mk-map-loc{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;margin:0;background:rgba(255,255,255,.96);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.mk-map-tap{position:absolute;inset:0;z-index:3}
+.pta{margin-top:10px}
+.mk-photo{margin-top:10px;border:1.5px dashed var(--border);border-radius:14px;background:#fff;min-height:120px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:10px}
+.mk-photo:active{background:var(--bg)}
+.mk-photo-empty{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text2);font-size:14px;font-weight:700}
+.mk-photo-empty .mk-photo-ico{font-size:26px}
+.mk-photo-empty small{font-size:11.5px;color:var(--text3);font-weight:500}
+.mk-photo .img-prev-wrap{margin:0;width:100%}
+.mk-pop{position:absolute;left:50%;bottom:calc(var(--th) + 10px + env(safe-area-inset-bottom,0));transform:translateX(-50%);z-index:210;display:flex;flex-direction:column;gap:6px;background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:150px}
+.mk-pop::after{content:'';position:absolute;left:50%;bottom:-8px;transform:translateX(-50%) rotate(45deg);width:14px;height:14px;background:#fff;border-right:1.5px solid var(--border);border-bottom:1.5px solid var(--border)}
+.mk-pop-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border:none;border-radius:11px;background:transparent;font-family:inherit;cursor:pointer;color:var(--text)}
+.mk-pop-opt:active{background:var(--bg)}
+.mk-pop-opt b{font-size:15px;font-weight:800}
+.mk-pop-opt small{font-size:11px;color:var(--text3);font-weight:700}
+
+/* ── NOTIFICATIONS ── */
+.ntf-item{display:flex;align-items:flex-start;padding:14px 14px;gap:12px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.ntf-item.unread{background:#FEFCE8}
+.ntf-icon{width:40px;height:40px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.ntf-body{flex:1;min-width:0}
+.ntf-txt{font-size:13px;line-height:1.45;color:var(--text)}
+.ntf-txt strong{color:var(--text)}
+.ntf-time{font-size:11px;color:var(--text3);margin-top:3px}
+.ntf-dot{width:8px;height:8px;background:var(--primary);border-radius:50%;flex-shrink:0;margin-top:5px}
+.ntf-subtabs{position:sticky;top:0;z-index:6;display:flex;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--border)}
+.ntf-subtab{flex:1;padding:9px 0;border:1.5px solid var(--border);background:#fff;border-radius:20px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;font-family:inherit;transition:.15s}
+.ntf-subtab.active{border-color:transparent;background:var(--grad);color:#fff;box-shadow:0 3px 10px var(--sunset-sh)}
+.ntf-ico-grad{background:var(--grad)!important;color:#fff}
+.ntf-ico-red{background:var(--red)!important;color:#fff}
+
+/* ── NEWS(소식) 탭: 지도 상단 고정(홈과 동일 크기) · 피드만 스크롤 ── */
+#s-notifications.active{display:flex;flex-direction:column;overflow:hidden}
+.news-map-wrap{position:relative;height:240px;flex-shrink:0;background:#e5e7eb;transition:height .28s ease}
+/* 소식 지도 부분 확장 — 지도를 70dvh로 키우되 피드는 아래에 계속 보임(홈처럼 100dvh로 덮지 않음) */
+#s-notifications.news-expanded .news-map-wrap{height:70dvh}
+#newsMap{width:100%;height:100%}
+.news-map-wrap .home-loc-btn{bottom:26px}   /* 피드 패널이 지도 하단 18px를 덮으므로 홈처럼 그 위로 올림(가림 방지) */
+/* 피드 패널을 홈(.feed-sheet)과 동일하게 — 위 모서리 둥글게 + 지도를 18px 덮으며 올라오는 느낌 + 위 그림자 + 손잡이 pill */
+.news-feed{flex:1;position:relative;z-index:2;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--bg);min-height:0;border-radius:18px 18px 0 0;margin-top:-18px;box-shadow:0 -6px 18px rgba(0,0,0,.1);padding-top:6px}
+.news-feed::before{content:'';display:block;width:38px;height:4px;border-radius:2px;background:var(--border);margin:4px auto 4px}
+/* (.news-sec-hdr 제거 — 상단 '추천 소식' 헤더 줄 없앰) */
+.news-divider{display:flex;align-items:center;gap:10px;padding:22px 16px 14px;color:var(--text3);font-size:12px;font-weight:700;text-align:center}
+.news-divider::before,.news-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.news-reco{padding:8px 0 12px;border-bottom:8px solid var(--bg)}
+.news-reco-hdr{padding:6px 16px 8px;font-size:13px;font-weight:800;color:var(--text)}
+.news-reco-item{display:flex;align-items:center;gap:12px;padding:9px 16px;cursor:pointer}
+.news-reco-item .nr-info{flex:1;min-width:0}
+.nr-name{font-size:14px;font-weight:700;color:var(--text)}
+.nr-id{font-size:12px;color:var(--text3)}
+.nr-follow{flex-shrink:0;padding:7px 16px;border:none;border-radius:18px;font-size:13px;font-weight:800;background:var(--primary);color:#fff;cursor:pointer;font-family:inherit;transition:transform .12s}
+.nr-follow:active{transform:scale(.93)}
+.nr-follow.following{background:var(--bg);border:1.5px solid var(--border);color:var(--text2)}
+/* 핫플레이스 묶음 카드 — 개별 게시물 카드와 시각적으로 구분(겹친 카드 느낌 + 그라데이션 헤더) */
+/* ── 핫플레이스(hot 🔥 범위) / 인기 명소(popular ⭐ 지점) 섹션 — SVG 스펙 ──
+   [hot  요새 뜨는 곳 · 이름        활동 +N   [게시물 더보기]]
+   [popular 이름   🔖n ↗n ♡n          [게시물 더보기]]  + 기본정보(펼침)
+   아래: 그 범위 안 게시물 카드 — 사진 바깥을 좌우 스와이프하면 다른 게시물 */
+.hp-sec{background:#fff;border-bottom:1px solid var(--border);padding:10px 0 10px}
+.hp-sec-head{display:flex;align-items:center;gap:8px;padding:0 14px 8px}
+.hp-tag{font-size:14px;font-weight:900;font-style:italic;letter-spacing:.2px;flex-shrink:0;display:inline-flex;align-items:center;gap:3px}
+.hp-tag.hot{color:#EF4444}
+.hp-tag.pop{color:#D97706}
+.hp-sec-name{flex:1;min-width:0;font-size:14px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-sec-name small{font-weight:600;color:var(--text3);font-size:11.5px;margin-left:4px}
+.hp-act{font-size:12px;font-weight:800;color:var(--text2);white-space:nowrap;flex-shrink:0}
+.hp-act b{color:#EF4444}
+.hp-stats{display:inline-flex;gap:9px;font-size:12px;font-weight:700;color:var(--text2);white-space:nowrap;flex-shrink:0}
+.hp-stats .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;vertical-align:-2px;margin-right:2px}
+.hp-stats .ic-pm{width:14px;height:14px;vertical-align:-2px;margin-right:2px}
+.hp-stats .ic-pm .pm-h{fill:none;stroke:currentColor;stroke-width:1.3}
+.hp-more{border:1.5px solid var(--text);background:#fff;border-radius:10px;padding:4px 9px;font-size:11px;font-weight:800;line-height:1.25;text-align:center;color:var(--text);cursor:pointer;font-family:inherit;flex-shrink:0;white-space:nowrap}
+.hp-more:active{background:var(--bg)}
+.hp-info-toggle{display:inline-flex;align-items:center;gap:4px;margin:0 14px 8px;border:none;background:none;padding:0;font-size:12.5px;font-weight:700;color:var(--text2);cursor:pointer;font-family:inherit}
+.hp-info-toggle .car{transition:transform .15s;font-size:10px}
+.hp-info-toggle.open .car{transform:rotate(180deg)}
+.hp-info{margin:0 14px 10px;padding:12px 14px;border:1.5px solid var(--border);border-radius:14px;font-size:13px;line-height:1.6;color:var(--text)}
+.hp-info .row{display:flex;gap:8px}
+.hp-info .row .k{flex-shrink:0;width:52px;color:var(--text3);font-weight:700}
+.hp-info .row .v{flex:1;min-width:0;word-break:break-all}
+.hp-info .row .v a{color:var(--primary);font-weight:700;text-decoration:none}
+.hp-cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding:0 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hp-cards::-webkit-scrollbar{display:none}
+.hp-slide{flex:0 0 100%;scroll-snap-align:start;border:1.5px dashed var(--border);border-radius:16px;overflow:hidden;background:#fff}
+.hp-slide .post-card{border-bottom:none}
+.hp-dots{display:flex;justify-content:center;gap:5px;padding:8px 0 0}
+.hp-dots .hpd{width:6px;height:6px;border-radius:50%;background:var(--border);transition:all .2s}
+.hp-dots .hpd.on{background:var(--text2);width:16px;border-radius:3px}
+.hp-sub-head{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;font-size:13px;font-weight:800;color:var(--text)}
+.hp-sub-head .n{margin-left:auto;font-weight:700;color:var(--text3);font-size:12px}
+.hotplace-list{padding:2px 12px 6px;display:flex;flex-direction:column;gap:12px}
+.hotplace-card{position:relative;background:#fff;border:1.5px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.05);transition:transform .12s}
+.hotplace-card:active{transform:scale(.985)}
+.hotplace-card::before{content:'';position:absolute;left:8px;right:8px;top:-6px;height:14px;background:#fff;border:1.5px solid var(--border);border-bottom:none;border-radius:14px 14px 0 0;z-index:-1}
+.hp-head{display:flex;align-items:center;gap:8px;padding:12px 14px 10px}
+.hp-flame{font-size:17px;line-height:1}
+.hp-info{flex:1;min-width:0}
+.hp-name{font-size:15px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.hp-count{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:14px;background:var(--grad);color:#fff;font-size:12px;font-weight:800;box-shadow:0 2px 8px var(--sunset-sh)}
+.hp-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:0 0 0}
+.hp-thumb{position:relative;aspect-ratio:1/1;background:#eef0f3;overflow:hidden}
+.hp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.hp-thumb.more{display:flex;align-items:center;justify-content:center;background:#2b2b33;color:#fff;font-size:15px;font-weight:800}
+.hp-foot{padding:9px 14px 11px;font-size:12.5px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.hp-foot .go{margin-left:auto;color:var(--primary);font-weight:800}
+/* 헤더 알림(🔔) 버튼 + 배지 */
+.hdr-bell{position:relative}
+.hdr-bell-badge{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;line-height:16px;text-align:center;border:2px solid #fff}
+/* 알림 모달 본문 */
+.alerts-modal-body{padding:0}
+/* 장소 상세 모달 */
+.place-detail-hero{position:relative;padding:16px 18px 14px;background:var(--grad);color:#fff;flex-shrink:0}
+.place-detail-hero .m-close{position:absolute;top:12px;right:14px;background:rgba(255,255,255,.22);color:#fff}
+.place-detail-hero .pd-name{font-size:19px;font-weight:800;display:flex;align-items:center;gap:7px;padding-right:38px}
+.place-detail-hero .pd-sub{font-size:13px;opacity:.92;margin-top:5px}
+/* ── 체크인 장소 선택 모달 ── */
+.ck-sub{font-size:12.5px;color:var(--text2);padding:2px 16px 8px}
+/* 체크인 모달 장소 검색칸 */
+.ck-search{flex-shrink:0;display:flex;align-items:center;gap:8px;margin:0 16px 10px;padding:9px 13px;background:var(--bg);border:1.5px solid var(--border);border-radius:22px}
+.ck-search-ico{flex-shrink:0;color:var(--text3);display:flex}
+.ck-search-ico svg{width:16px;height:16px}
+.ck-search-inp{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:14px;font-family:inherit;color:var(--text)}
+.ck-search-clr{flex-shrink:0;border:none;background:var(--border);color:var(--text2);width:20px;height:20px;border-radius:50%;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ck-body{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch;padding:2px 0}
+.ck-item{display:flex;align-items:center;gap:11px;width:100%;padding:11px 16px;border:none;background:transparent;cursor:pointer;font-family:inherit;text-align:left;border-bottom:1px solid var(--border)}
+.ck-item:active{background:var(--bg)}
+.ck-main{flex:1;min-width:0}
+.ck-name{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-meta{font-size:11.5px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-go{flex-shrink:0;font-size:12px;font-weight:800;color:var(--primary)}
+.ck-empty,.ck-load{padding:34px 24px;text-align:center;font-size:13px;color:var(--text2);line-height:1.7}
+.ck-spin{width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;margin:0 auto 12px;animation:ckspin .8s linear infinite}
+@keyframes ckspin{to{transform:rotate(360deg)}}
+.ck-foot{flex-shrink:0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:#fff}
+.ck-here-hint{text-align:center;font-size:11.5px;color:var(--text3);margin:0 0 8px;line-height:1.4}
+.ck-here{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:13px;border:1.5px solid var(--border);border-radius:14px;background:#fff;font-size:14px;font-weight:800;color:var(--text);cursor:pointer;font-family:inherit}
+.ck-here:active{background:var(--bg)}
+.ck-here small{font-weight:600;color:var(--text3);font-size:11px}
+
+/* ── PROFILE ── */
+.prof-hdr{padding:14px 16px;background:#fff;border-bottom:1px solid var(--border)}
+.prof-hdr-top{display:flex;align-items:center;gap:12px;margin-bottom:0}
+.prof-id{font-size:11px;color:var(--text3);margin-top:2px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 프로필 사진 옆 한 줄에 올린 팔로워/팔로잉(게시물 수 없음) */
+.prof-inline-stats{display:flex;gap:18px;margin-top:6px}
+.pstat{font-size:13px;color:var(--text2);line-height:1.2}
+.pstat b{font-size:15px;font-weight:800;color:var(--text);margin-right:3px}
+.pstat.clickable{cursor:pointer}
+.pstat.clickable:active b{opacity:.6}
+.pstat.locked{cursor:default;opacity:.4}
+.edit-btn{padding:6px 14px;border:1.5px solid var(--border);border-radius:16px;font-size:12px;font-weight:600;background:transparent;cursor:pointer;color:var(--text);flex-shrink:0}
+/* 프로필 헤더(SVG): 이름 · 게시물 n개 · 체크인 n개 / 팔로우 · 팔로잉 */
+.prof-hdr-txt{flex:1;min-width:0}
+.prof-row1{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.prof-name{font-size:17px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+.prof-cnt{font-size:12.5px;color:var(--text2);cursor:pointer;white-space:nowrap}
+.prof-cnt b{font-size:14px;font-weight:800;color:var(--text);margin-right:2px}
+.prof-row2{display:flex;align-items:center;gap:16px;margin-top:5px;flex-wrap:wrap}
+.prof-row2 .prof-id{margin:0;margin-left:auto}
+/* 프로필 지도 설정(우상단) */
+.prof-map-set-btn{position:absolute;top:10px;right:10px;z-index:7;width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.96);border:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;color:var(--text);cursor:pointer}
+.prof-map-set-btn svg{width:17px;height:17px}
+.prof-map-settings{position:absolute;top:48px;right:10px;left:10px;z-index:7;background:rgba(255,255,255,.97);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.pms-row{display:flex;gap:6px}
+.pms-tog{flex:1;border:1.5px solid var(--border);background:#fff;border-radius:10px;padding:7px 0;font-size:12px;font-weight:800;color:var(--text3);cursor:pointer;font-family:inherit}
+.pms-tog.on{border-color:var(--primary);color:var(--primary);background:var(--primary-l)}
+.pms-scale{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;color:var(--text2)}
+.pms-scale input[type=range]{flex:1;accent-color:var(--primary)}
+/* 게시물 격자(3열) — 사진 있으면 썸네일, 글만이면 색 타일 */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#fff;padding:2px}
+.pgrid-item{position:relative;aspect-ratio:1/1;overflow:hidden;cursor:pointer;background:#eef0f3}
+.pgrid-item img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid-item .pg-txt{position:absolute;inset:0;padding:10px;font-size:12px;line-height:1.4;color:#333;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.pgrid-item .pg-kind{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:10px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.pgrid-item .pg-multi{position:absolute;top:6px;left:6px;font-size:10px;font-weight:800;color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:8px}
+.pgrid-item.flash{outline:3px solid var(--primary);outline-offset:-3px}
+/* 체크인 행(SVG): (장소)에 체크인 ........ [게시물 더보기] */
+.ck-row{display:flex;align-items:center;gap:10px;padding:14px 14px;background:#fff;border-bottom:1px solid var(--border);cursor:pointer}
+.ck-row:active{background:var(--bg)}
+.ck-row .ck-badge{width:30px;height:30px;border-radius:50%;background:var(--primary-l);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0}
+.ck-row .ck-txt{flex:1;min-width:0}
+.ck-row .ck-place{font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck-row .ck-place .ck-suffix{font-weight:500;color:var(--text2)}
+.ck-row .ck-time{font-size:11.5px;color:var(--text3);margin-top:2px}
+.ck-row.active{background:var(--primary-l)}
+/* 저장 탭: 목록 헤더 + 장소 행(popular 스타일) */
+.sv-list-hdr{display:flex;align-items:center;gap:8px;padding:12px 14px 6px;font-size:13px;font-weight:800;color:var(--text)}
+.sv-list-hdr .n{color:var(--text3);font-weight:700;font-size:12px}
+.sv-place{background:#fff;border-bottom:1px solid var(--border);padding:10px 14px}
+.sv-place .hp-sec-head{padding:0 0 6px}
+.sv-place .hp-info-toggle{margin:0 0 6px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px}
+.pgrid-item{aspect-ratio:1;background:var(--bg);overflow:hidden;cursor:pointer;position:relative;transition:outline .15s,opacity .15s}
+.pgrid-item img{width:100%;height:100%;object-fit:cover}
+.pgrid-ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--text2);text-align:center;padding:6px;gap:4px}
+.settings-blk{padding:16px}
+.s-label{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.s-card{background:#fff;border:1px solid var(--border);border-radius:var(--r12);overflow:hidden;margin-bottom:14px}
+.s-row{display:flex;align-items:center;padding:14px;border-bottom:1px solid var(--border);cursor:pointer;gap:12px}
+.s-row:last-child{border-bottom:none}
+.s-ico{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.s-txt{flex:1}
+.s-txt .t{font-size:14px;font-weight:500}
+.s-txt .sub{font-size:11px;color:var(--text2);margin-top:1px}
+.s-val{font-size:13px;color:var(--text2)}
+.s-arr{color:var(--text3);font-size:16px;margin-left:4px}
+.s-ico.grad{background:var(--grad);color:#fff}
+.s-ico.li:not(.grad){background:#F4F2F7 !important;color:var(--text)}
+.s-ico.li.red{background:#FEF2F2 !important;color:var(--red,#DC2626)}
+.ntf-icon.li{color:#fff}
+.sac-em.li{color:var(--primary)}
+.pg-kind.li{color:var(--primary)}
+/* 토글 스위치 */
+.s-switch{position:relative;width:44px;height:26px;flex-shrink:0;cursor:pointer}
+.s-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.s-track{position:absolute;inset:0;background:var(--border);border-radius:20px;transition:.22s}
+.s-thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.22s;box-shadow:0 1px 3px rgba(0,0,0,.28);pointer-events:none}
+.s-switch input:checked ~ .s-track{background-image:var(--grad)}
+.s-switch input:checked ~ .s-thumb{transform:translateX(18px)}
+/* 세그먼트(정확/대략) */
+.seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:3px}
+.seg-opt{flex:1;padding:9px 0;border:none;background:transparent;border-radius:9px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;font-family:inherit;transition:.18s}
+.seg-opt.active{background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+
+/* ── EMPTY STATE ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 28px;text-align:center}
+.empty .ei{font-size:56px;margin-bottom:14px}
+.empty h4{font-size:17px;font-weight:700;margin-bottom:7px}
+.empty p{font-size:13px;color:var(--text2);line-height:1.6}
+/* 빈 상태의 '그래서 이제 뭐 하지?' 버튼들 — 막다른 화면 금지 */
+.empty .eacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.empty .ebtn{padding:9px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface,#fff);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:5px}
+.empty .ebtn.pri{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* ── LOADING ── */
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px;gap:12px;color:var(--text2);font-size:13px}
+.spin{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:sp .75s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── MODAL ── */
+/* bottom:var(--kb) → 키보드가 올라오면 그 높이만큼 시트를 위로 띄워 키보드에 안 가리게 함 */
+.overlay{position:fixed;top:0;left:0;right:0;bottom:var(--kb,0);background:rgba(0,0,0,.48);z-index:500;display:none;align-items:flex-end;justify-content:center;transition:bottom .15s ease-out}
+.overlay.on{display:flex}
+.modal{background:#fff;width:100%;max-width:430px;border-radius:20px 20px 0 0;max-height:92%;display:flex;flex-direction:column}
+/* 키보드가 올라오면(:root.kb-open) 열린 모달의 높이를 '실제 보이는 영역(--apph)'으로 제한한다.
+   모달은 하단(키보드 위) 기준으로 붙으므로, vh 기준 높이(82vh 등)가 보이는 영역보다 크면 모달 상단(검색창)이
+   화면 위로 밀려 안 보인다. 이 캡으로 상단 검색창이 항상 보이고, 그 아래 목록만 스크롤되게 한다. */
+:root.kb-open .overlay > .modal{max-height:calc(var(--apph,100dvh) - 8px)!important}
+.m-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:10px auto 6px;flex-shrink:0}
+.m-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.m-title{font-size:16px;font-weight:700}
+.m-close{border:none;background:var(--bg);border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center}
+.ed-share-btn{border:none;background:var(--bg);border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:auto;margin-right:6px;transition:transform .12s}
+.ed-share-btn:active{transform:scale(.9)}
+.m-body{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+/* ── 1:1 사진 크롭 에디터(인스타그램 방식) ── */
+.crop-modal{max-width:430px;width:100%;height:90vh;max-height:90vh;background:#0d0d0f;color:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.crop-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;flex-shrink:0}
+.crop-cancel,.crop-next{background:none;border:none;color:#fff;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;padding:6px 4px;-webkit-tap-highlight-color:transparent}
+.crop-next{color:#ffb34d;font-weight:800}
+.crop-cancel:active,.crop-next:active{opacity:.6}
+.crop-title{font-size:15px;font-weight:800}
+.crop-title #cropIndex{color:#9aa0aa;font-weight:700;font-size:13px;margin-left:5px}
+.crop-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden;padding:6px 0}
+.crop-frame{position:relative;width:min(84vw,340px);aspect-ratio:1/1;flex:0 0 auto;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+#cropImg{position:absolute;left:0;top:0;transform-origin:center center;will-change:transform;-webkit-user-drag:none;user-select:none;pointer-events:none;max-width:none}
+.crop-grid{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;background-image:linear-gradient(rgba(255,255,255,.45) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.45) 1px,transparent 1px);background-size:100% 33.333%,33.333% 100%}
+.crop-frame.grabbing .crop-grid{opacity:1}
+.crop-controls{display:flex;align-items:center;gap:12px;padding:12px 26px 4px;flex-shrink:0}
+.crop-controls input[type=range]{flex:1;accent-color:#ffb34d;height:4px}
+.crop-zoom-ico{color:#fff;font-size:17px;width:14px;text-align:center;line-height:1}
+.crop-hint{text-align:center;color:#8a8a92;font-size:12px;padding:6px 16px 0;flex-shrink:0}
+.crop-panel{flex:0 0 132px;height:132px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.crop-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px}
+.crop-ratios{display:flex;gap:8px}
+.crop-ratios button,.crop-rot{height:34px;padding:0 14px;border-radius:17px;border:1px solid #3a3a42;background:none;color:#e8e8ec;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.crop-ratios button.on{background:#fff;color:#111;border-color:#fff}
+.crop-ratios button:disabled{opacity:.38;cursor:default}
+.crop-filters{display:flex;gap:10px;overflow-x:auto;padding:0 18px;scrollbar-width:none}
+.crop-filters::-webkit-scrollbar{display:none}
+.cf-item{flex:0 0 auto;background:none;border:none;padding:0;color:#b9b9c2;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cf-th{width:64px;height:64px;border-radius:10px;background:#222 center/cover no-repeat;border:2px solid transparent;display:block}
+.cf-item.on{color:#fff}
+.cf-item.on .cf-th{border-color:#ffb34d}
+.crop-adj{display:flex;align-items:center;gap:12px;padding:5px 24px;color:#e8e8ec;font-size:13px;font-weight:700}
+.crop-adj span{flex:0 0 34px}
+.crop-adj input[type=range]{flex:1;accent-color:#ffb34d;height:4px}
+.crop-adj-reset{align-self:flex-end;margin:2px 22px 0;background:none;border:none;color:#9aa0aa;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;padding:6px 2px}
+.crop-tabs{display:flex;flex-shrink:0;border-top:1px solid #24242a;padding-bottom:env(safe-area-inset-bottom)}
+.crop-tabs button{flex:1;height:48px;background:none;border:none;color:#8a8a92;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+.crop-tabs button.on{color:#fff}
+.img-thumb .img-mv{position:absolute;bottom:0;width:26px;height:24px;border:none;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1;font-family:inherit;cursor:pointer;padding:0;z-index:2}
+.img-thumb .img-mv.l{left:0;border-radius:0 8px 0 0}
+.img-thumb .img-mv.r{right:0;border-radius:8px 0 0 0}
+
+/* ── RADIUS MODAL ── */
+.r-opts{padding:12px}
+.r-opt{display:flex;align-items:center;padding:13px 14px;border:2px solid var(--border);border-radius:var(--r12);margin-bottom:8px;cursor:pointer;gap:12px;transition:all .15s}
+.r-opt.sel{border-color:var(--primary);background:var(--primary-l)}
+.r-opt-ico{font-size:22px;width:28px;text-align:center}
+.r-opt-txt{flex:1}
+.r-opt-txt .n{font-size:15px;font-weight:600}
+.r-opt-txt .d{font-size:11px;color:var(--text2);margin-top:2px}
+.r-chk{color:var(--primary);font-size:20px}
+
+/* ── COMMENTS ── */
+.cmt-list{flex:1;overflow-y:auto;min-height:80px}
+.cmt-item{display:flex;padding:12px 14px;gap:10px;border-bottom:1px solid var(--border)}
+.cmt-body{flex:1}
+.cmt-name{font-size:13px;font-weight:700}
+.cmt-text{font-size:14px;color:var(--text);margin-top:2px;line-height:1.45}
+.cmt-time{font-size:11px;color:var(--text3);margin-top:3px}
+.cmt-input-row{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--border);flex-shrink:0;background:#fff}
+.cmt-inp{flex:1;border:2px solid var(--border);border-radius:22px;padding:9px 16px;font-size:14px;outline:none;font-family:inherit;transition:border .2s}
+.cmt-inp:focus{border-color:var(--primary)}
+.cmt-send{background:var(--primary);border:none;border-radius:50%;width:38px;height:38px;cursor:pointer;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s}
+.cmt-send:active{transform:scale(.88)}
+
+/* ── EDIT PROFILE ── */
+.ep-form{padding:16px}
+.ep-av-wrap{text-align:center;margin-bottom:20px}
+.ep-av-sub{font-size:12px;color:var(--text2);margin-top:6px}
+.ep-av-actions{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.ep-av-btn{padding:7px 14px;border:1.5px solid var(--border);background:#fff;border-radius:16px;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;font-family:inherit;transition:.15s}
+.ep-av-btn:active{background:var(--bg)}
+.ep-av-rm{color:#EF4444;border-color:#FCA5A5}
+.field-label{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.field-inp{width:100%;border:2px solid var(--border);border-radius:var(--r12);padding:12px 14px;font-size:15px;font-family:inherit;outline:none;transition:border .2s;color:var(--text)}
+.field-inp:focus{border-color:var(--primary)}
+
+/* ── LOC PICKER MODAL ── */
+.lp-map-wrap{flex:1;position:relative;min-height:0;overflow:hidden}
+#locPickMap{position:absolute;inset:0}
+#ckMapEl{position:absolute;inset:0}
+/* 장소 검색창 + 결과 리스트 */
+.lp-search{position:absolute;top:10px;left:10px;right:10px;z-index:1200;display:flex;gap:6px}
+.lp-search input{flex:1;border:none;border-radius:12px;padding:12px 14px;font-size:14px;font-family:inherit;outline:none;box-shadow:0 3px 12px rgba(0,0,0,.16);color:var(--text)}
+.lp-search button{border:none;border-radius:12px;background:var(--grad);color:#fff;width:46px;font-size:17px;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.16)}
+.lp-results{position:absolute;top:56px;left:10px;right:10px;z-index:1150;background:#fff;border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.2);max-height:44%;overflow-y:auto;display:none}
+.lp-results.on{display:block}
+/* 검색 결과가 뜨는 동안: 하단 확정 UI(주소 박스·버튼)를 숨겨 map-wrap을 넓히고, 결과 리스트가
+   검색창 아래부터 컨테이너 하단까지 최대한 차지하게 한다(넘치면 스크롤). 키보드 위 공간 확보. */
+#mo-locpick.lp-searching .lp-bottom{display:none}
+#mo-locpick.lp-searching .lp-results{max-height:calc(100% - 64px)}
+.lp-res-item{padding:11px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+.lp-res-item:last-child{border-bottom:none}
+.lp-res-item:active{background:var(--primary-l)}
+.lp-res-name{font-size:14px;font-weight:700;color:var(--text)}
+.lp-res-cat{font-size:11px;color:var(--text3);font-weight:600;margin-left:6px}
+.lp-res-addr{font-size:12px;color:var(--text2);margin-top:3px}
+.lp-res-empty{padding:18px;text-align:center;font-size:13px;color:var(--text2)}
+.lp-bottom{padding:12px;z-index:1000;background:#fff;border-top:1px solid var(--border)}
+.lp-btns{display:flex;gap:8px}
+.lp-reset{flex:1;padding:12px 6px;background:rgba(255,255,255,.96);border:2px solid var(--border);border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.lp-confirm{flex:2;padding:12px;background:var(--grad);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:opacity .2s}
+.lp-confirm:disabled{opacity:.45;cursor:not-allowed}
+.loc-row-btn{cursor:pointer;transition:background .15s;user-select:none}
+.loc-row-btn:active{background:var(--border)}
+.loc-row.loc-disabled{opacity:.55;pointer-events:none}
+.loc-row-custom{background:var(--primary-l);border:1.5px solid var(--primary)}
+
+/* ── IMAGE VIEWER ── */
+#imgViewer{position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:4000;display:none;align-items:center;justify-content:center}
+#imgViewer.on{display:flex}
+#imgViewer img{max-width:100%;max-height:100%;object-fit:contain}
+/* 사진이 없는 아바타(이모지·이니셜)를 크게 볼 때의 원형 뷰 */
+#ivAvatar{display:none;width:min(74vw,340px);height:min(74vw,340px);border-radius:50%;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:150px;line-height:1;user-select:none}
+#imgViewer .iv-close{position:absolute;top:18px;right:18px;background:rgba(255,255,255,.18);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:calc(var(--th) + 14px);left:50%;transform:translateX(-50%) translateY(12px);background:#1E293B;color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;font-weight:500;z-index:6000;opacity:0;transition:all .28s;pointer-events:none;white-space:nowrap;max-width:300px;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── EVENT BANNER ── */
+.evt-nav{position:relative;display:flex;align-items:center}
+.evt-arrow{position:absolute;z-index:10;width:28px;height:28px;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.1);border-radius:50%;cursor:pointer;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.14);top:50%;transform:translateY(calc(-50% - 7px));transition:opacity .15s,box-shadow .15s}
+.evt-arrow:active{box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.evt-arrow-l{left:4px}.evt-arrow-r{right:4px}
+.evt-section{padding:14px 0 2px}
+.evt-section-hdr{display:flex;align-items:center;justify-content:space-between;padding:0 16px 10px}
+.evt-section-hdr h3{font-size:14px;font-weight:800;color:var(--text)}
+.evt-section-hdr span{font-size:11px;color:var(--text3)}
+.evt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px 14px;display:flex;gap:10px;touch-action:pan-x}
+.evt-scroll::-webkit-scrollbar{display:none}
+.evt-card{min-width:148px;max-width:148px;border-radius:18px;padding:14px 13px 34px;cursor:pointer;flex-shrink:0;position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+.evt-card:active{transform:scale(.94);box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.evt-emoji{font-size:28px;margin-bottom:8px;line-height:1}
+.evt-title{font-size:13px;font-weight:800;color:#fff;line-height:1.35}
+.evt-place{font-size:10px;color:rgba(255,255,255,.82);margin-top:5px;display:flex;align-items:center;gap:2px}
+.evt-date{font-size:10px;color:rgba(255,255,255,.72);margin-top:3px}
+.evt-dist{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.22);color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:8px;backdrop-filter:blur(4px)}
+.evt-dday{position:absolute;bottom:10px;right:10px;background:rgba(255,255,255,.22);color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:8px;z-index:2}
+.evt-dday.live{background:#EF4444;color:#fff;box-shadow:0 2px 8px rgba(239,68,68,.5)}
+/* 축제 카드 실제 이미지 배경 + 가독성 스크림 */
+.evt-card-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.evt-card-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1) 25%,rgba(0,0,0,.62));z-index:1}
+.evt-card .evt-emoji,.evt-card .evt-title,.evt-card .evt-place,.evt-card .evt-date{position:relative;z-index:2}
+.evt-card .evt-dist{z-index:2}
+/* 실내/실외 태그(목록) — 마커와 같은 벡터 아이콘 축소판 */
+.evt-kind{display:inline-flex;align-items:center;font-size:10px;font-weight:800;line-height:1;padding:3px 9px;border-radius:20px}
+.evt-kind.indoor,.evt-kind.outdoor{background:rgba(255,255,255,.95);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.evt-kind.outdoor{color:#2b8fd0}   /* 실외 = 마커와 같은 하늘색 */
+.evt-kind.indoor{color:#2f9256}    /* 실내 = 마커와 같은 초록 */
+.evt-card .evt-kind{position:absolute;top:10px;right:10px;z-index:3}        /* 카드: 비어있는 우상단 코너 */
+.evtf-card .evt-kind{position:relative;z-index:2;align-self:flex-start;margin-bottom:8px}  /* 전체목록: 제목 아래 인라인 */
+.ed-hero-dday.live{background:#EF4444;border-color:#EF4444;color:#fff}
+.evtf-card-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.evtf-card-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.66));z-index:1}
+.evtf-card .evtf-body{position:relative;z-index:2}
+.evtf-card .evtf-dist,.evtf-card .evtf-dday{z-index:2}
+.evtf-dday.live{background:#EF4444;color:#fff;border-color:#EF4444}
+.evt-dots{display:flex;justify-content:center;align-items:center;gap:5px;padding:0 0 10px}
+.evt-dot{width:6px;height:6px;border-radius:3px;background:var(--border);transition:all .25s cubic-bezier(.4,0,.2,1);cursor:pointer}
+.evt-dot.active{width:18px;background:var(--primary)}
+
+/* ── EVENT DETAIL SCREEN ── */
+#evtDetail{position:fixed;left:max(0px,calc(50vw - 215px));right:max(0px,calc(50vw - 215px));bottom:0;top:auto;max-height:90%;z-index:820;background:var(--bg);border-radius:20px 20px 0 0;transform:translateY(100%);transition:transform .32s cubic-bezier(.4,0,.2,1);overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 -8px 30px rgba(0,0,0,.28)}
+#evtDetail.open{transform:translateY(0)}
+.ed-hdr{position:sticky;top:0;z-index:10;display:flex;align-items:center;padding:0 14px;height:var(--hh);background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);gap:8px}
+.ed-back{width:36px;height:36px;border:none;background:var(--bg);border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s}
+.ed-back:active{transform:scale(.85)}
+.ed-hdr-title{flex:1;font-size:15px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-hero{padding:28px 20px 24px;display:flex;flex-direction:column;align-items:flex-start}
+.ed-hero-emoji{font-size:52px;margin-bottom:12px;line-height:1}
+.ed-hero-title{font-size:24px;font-weight:900;color:#fff;line-height:1.25;margin-bottom:6px}
+.ed-hero-dday{display:inline-flex;align-items:center;background:rgba(255,255,255,.2);color:#fff;font-size:12px;font-weight:800;padding:4px 12px;border-radius:20px;border:1.5px solid rgba(255,255,255,.35)}
+.ed-body{padding:20px 16px 32px;display:flex;flex-direction:column;gap:16px}
+.ed-info-card{background:#fff;border-radius:var(--r16);border:1px solid var(--border);overflow:hidden}
+.ed-info-row{display:flex;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border);gap:12px}
+.ed-info-row:last-child{border-bottom:none}
+.ed-info-ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.ed-info-txt{flex:1;min-width:0}
+.ed-info-label{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.ed-info-val{font-size:14px;font-weight:600;color:var(--text);margin-top:2px}
+.ed-desc{background:#fff;border-radius:var(--r16);border:1px solid var(--border);padding:16px}
+.ed-desc h4{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:8px}
+.ed-desc p{font-size:14px;line-height:1.7;color:var(--text)}
+.ed-map-wrap{border-radius:var(--r16);overflow:hidden;height:180px;position:relative;border:1px solid var(--border)}
+#evtMapEl{width:100%;height:100%}
+/* 글쓰기 — 전체 폭의 크고 진한 주 버튼 */
+.ed-write-btn{width:100%;padding:16px;border:none;border-radius:14px;background:var(--grad);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px var(--sunset-sh);transition:transform .15s,background .15s}
+.ed-write-btn:active{transform:scale(.98);background:var(--primary-d)}
+/* 길찾기 — 지도 우하단에 얹은 작은 오버레이 버튼 */
+.ed-map-route{position:absolute;right:10px;bottom:10px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:8px 13px;border:none;border-radius:20px;background:#fff;color:var(--primary-d);font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.28);font-family:inherit;white-space:nowrap}
+.ed-map-route:active{transform:scale(.95)}
+/* 관련 링크 섹션 — 일정/장소 카드와 동일 스타일의 링크 리스트 */
+#edLinks{margin-bottom:4px}
+.ed-link-row{display:flex;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border);gap:12px;text-decoration:none;color:inherit;transition:background .15s}
+.ed-link-row:last-child{border-bottom:none}
+.ed-link-row:active{background:var(--primary-l)}
+.ed-link-txt{flex:1;min-width:0}
+.ed-link-label{font-size:14px;font-weight:700;color:var(--text)}
+.ed-link-url{font-size:12px;color:var(--text2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-link-arr{color:var(--text3);font-size:15px;flex-shrink:0}
+/* 이 축제의 이야기 섹션 */
+.ed-sec-title{font-size:15px;font-weight:800;color:var(--text);margin:18px 2px 10px}
+.ed-sec-count{font-size:13px;color:var(--text2);font-weight:800}
+.ed-stories-empty{background:#fff;border:1px dashed var(--border);border-radius:var(--r16);padding:22px 16px;text-align:center;font-size:13px;color:var(--text2);line-height:1.6}
+.ed-stories-list{display:flex;flex-direction:column;gap:10px}
+.ed-stories-list .post-card{border:1px solid var(--border);border-radius:var(--r16)}
+/* 지도 탭에서 위치 강조 펄스 링 */
+.map-pulse-ring{width:26px;height:26px;border-radius:50%;background:rgba(249,115,22,.55);box-shadow:0 0 0 rgba(249,115,22,.55);animation:mapPulse 1.3s ease-out infinite;pointer-events:none}
+/* 강조 링을 감싸는 카카오 오버레이 래퍼도 클릭 통과 → 강조 상태에서도 아래 마커가 바로 탭됨 */
+div:has(> .map-pulse-ring){pointer-events:none}
+@keyframes mapPulse{0%{box-shadow:0 0 0 0 rgba(249,115,22,.5);opacity:1}70%{box-shadow:0 0 0 26px rgba(249,115,22,0);opacity:.85}100%{box-shadow:0 0 0 0 rgba(249,115,22,0);opacity:.85}}
+/* 네이버 지도풍 내 위치 마커: 파란 점 + 퍼지는 정확도 헤일로 */
+.my-loc-marker{position:relative;width:46px;height:46px;pointer-events:none}
+.my-loc-halo{position:absolute;inset:0;background:rgba(59,130,246,.2);border-radius:50%;animation:locHalo 2.2s ease-out infinite}
+.my-loc-dot{position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);background:#3B82F6;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+@keyframes locHalo{0%{transform:scale(.45);opacity:.9}70%{transform:scale(1);opacity:0}100%{transform:scale(1);opacity:0}}
+/* 확대/축소 제스처 중에는 헤일로 애니메이션을 멈춰 프레임당 리페인트를 줄인다 */
+.map-zooming .my-loc-halo{animation:none}
+
+/* ── 인기 핀 글로우/펄스 ── */
+.mmt-pulse{position:absolute;top:50%;left:50%;width:22px;height:22px;border-radius:50%;background:rgba(255,94,120,.4);z-index:1;transform:translate(-50%,-50%);animation:mmtPulse 1.6s ease-out infinite}
+@keyframes mmtPulse{0%{transform:translate(-50%,-50%) scale(.5);opacity:.65}70%{transform:translate(-50%,-50%) scale(2.1);opacity:0}100%{transform:translate(-50%,-50%) scale(2.1);opacity:0}}
+/* ── 인기 게시물 스와이프 시트 ── */
+.pop-swipe{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;transition:height .28s cubic-bezier(.4,0,.2,1)}
+.pop-swipe::-webkit-scrollbar{display:none}
+.pop-slide{flex:0 0 100%;min-width:100%;scroll-snap-align:center;padding-bottom:8px}
+.pop-dots{display:flex;gap:6px;justify-content:center;padding:8px 0 6px;flex-shrink:0}
+.pop-dots .dot{width:7px;height:7px;border-radius:50%;background:var(--border);transition:.2s ease}
+.pop-dots .dot.on{background:var(--primary);width:20px;border-radius:4px}
+/* ── 최상단 인기 게시물 스트립(상시 표시 · 좌우 스와이프) ── */
+#popularStrip{background:var(--bg);padding:2px 0 6px;border-bottom:1px solid var(--border)}
+/* (.pop-strip-hdr / .pop-strip-sub 제거 — 상단 '인기 게시물' 헤더 줄 없앰) */
+.pop-strip-scroll{display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pop-strip-scroll::-webkit-scrollbar{display:none}
+.pop-strip-slide{flex:0 0 88%;max-width:88%;min-width:88%;scroll-snap-align:center;padding:0 8px}
+.pop-strip-slide .post-card{border:1px solid var(--border);border-radius:var(--r16);margin:0}
+.pop-strip-dots{display:flex;gap:6px;justify-content:center;padding:8px 0 2px}
+.pop-strip-dots .psd{width:6px;height:6px;border-radius:50%;background:var(--border);transition:.2s ease}
+.pop-strip-dots .psd.on{background:var(--primary);width:18px;border-radius:3px}
+
+/* ── RADIUS MAP ── */
+.r-map-wrap{height:190px;position:relative;border-bottom:1px solid var(--border);overflow:hidden}
+#radiusMapEl{width:100%;height:100%}
+.r-opts{padding:10px}
+
+/* ── FEED LOCATION BAR ── */
+.feed-loc-bar{display:flex;align-items:center;padding:9px 14px;background:var(--grad);gap:8px}
+.feed-loc-ico{font-size:16px;flex-shrink:0}
+.feed-loc-txt{flex:1;min-width:0}
+.feed-loc-title{font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed-loc-sub{font-size:10px;color:rgba(255,255,255,.75);margin-top:1px}
+.feed-loc-back{background:rgba(255,255,255,.2);color:#fff;border:1.5px solid rgba(255,255,255,.4);border-radius:16px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0;transition:background .15s}
+.feed-loc-back:active{background:rgba(255,255,255,.35)}
+
+/* ── MAP CONTROLS ── */
+.map-ctrl{position:absolute;z-index:300}
+.map-r-badge{top:calc(var(--hh)+10px);right:10px;background:#fff;border-radius:10px;padding:7px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:12px;color:var(--primary);font-weight:700;cursor:pointer;border:none}
+.map-loc-btn{bottom:calc(var(--th)+14px);right:10px;width:42px;height:42px;background:#fff;border-radius:50%;box-shadow:0 2px 12px rgba(0,0,0,.15);border:none;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.map-feed-pin-btn{bottom:calc(var(--th)+64px);right:10px;width:42px;height:42px;background:#fff;border-radius:50%;box-shadow:0 2px 12px rgba(0,0,0,.15);border:2px solid var(--border);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.map-feed-pin-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 4px 16px var(--sunset-sh)}
+.map-pin-hint{position:absolute;top:calc(var(--hh)+12px);left:50%;transform:translateX(-50%);z-index:300;background:rgba(15,23,42,.82);color:#fff;padding:8px 18px;border-radius:20px;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap;backdrop-filter:blur(6px)}
+.map-pin-panel{position:absolute;bottom:calc(var(--th)+14px);left:10px;right:62px;z-index:300;background:#fff;border-radius:16px;padding:13px 14px;box-shadow:0 6px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px}
+.mpp-row{display:flex;align-items:center;gap:10px}
+.mpp-ico{width:36px;height:36px;background:var(--primary-l);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.mpp-info{flex:1;min-width:0}
+.mpp-title{font-size:13px;font-weight:700;color:var(--text)}
+.mpp-coord{font-size:11px;color:var(--text3);margin-top:2px}
+.mpp-btns{display:flex;gap:8px}
+.mpp-cancel{flex:1;padding:10px;background:var(--bg);border:2px solid var(--border);border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.mpp-confirm{flex:2;padding:10px;background:var(--grad);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+
+/* ── KAKAO MAP PIN POPUP ── */
+.kpop{min-width:160px;font-size:13px}
+.kpop .kp-name{font-weight:700;margin-bottom:3px;color:var(--text)}
+.kpop .kp-txt{color:#555;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-clamp:2;overflow:hidden;margin-bottom:4px}
+.kpop .kp-time{font-size:11px;color:#999}
+.kpop button{display:block;width:100%;margin-top:8px;text-align:center;background:var(--primary);color:#fff;padding:6px;border-radius:8px;font-size:12px;font-weight:700;border:none;cursor:pointer;font-family:inherit}
+
+/* ── SEARCH SCREEN ── */
+/* ── 검색 탭(SVG 스펙): 지도 전체 + 위 검색창 → 장소 선택 시 지도 240px + 아래 장소 페이지 ── */
+#s-search{padding-top:var(--hh);display:none}
+#s-search.active{display:flex;flex-direction:column}
+.srch-map-wrap{position:relative;flex:1;min-height:0;background:#e5e7eb;transition:flex .25s ease,height .25s ease}
+#s-search.has-place .srch-map-wrap{flex:0 0 240px;height:240px;position:sticky;top:0;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.10)}
+#srchMap,#placeMap{width:100%;height:100%}
+/* 장소 화면(검색 탭과 따로 — 자기 지도를 가진 화면) */
+#s-place.active{display:flex;flex-direction:column}
+#s-place .srch-map-wrap{flex:0 0 240px;height:240px;position:sticky;top:0;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.10)}
+.srch-bar{position:absolute;top:10px;left:10px;right:10px;z-index:8;display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:0 12px;box-shadow:0 3px 14px rgba(0,0,0,.18);border:1.5px solid var(--border)}
+.srch-bar:focus-within{border-color:var(--primary)}
+.srch-ico{display:inline-flex;align-items:center;color:var(--text-secondary)}.srch-ico svg{width:16px;height:16px}
+.srch-inp{flex:1;border:none;outline:none;font-size:15px;font-family:inherit;padding:11px 0;background:transparent;color:var(--text);min-width:0}
+.srch-inp::placeholder{color:var(--text3)}
+.srch-clear{border:none;background:none;cursor:pointer;font-size:15px;color:var(--text3);padding:4px;line-height:1}
+.srch-ac{position:absolute;top:58px;left:10px;right:10px;z-index:9;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:52vh;overflow-y:auto;padding:4px 0}
+.sac-item{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--border)}
+.sac-item:last-child{border-bottom:none}
+.sac-item:active{background:var(--bg)}
+.sac-item.space{background:var(--surface-1,#F6F6F8)}
+.sac-em{width:30px;height:30px;border-radius:50%;background:var(--primary-l);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.sac-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.sac-txt b{font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sac-txt small{font-size:11.5px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sac-arr{color:var(--text3);font-size:16px}
+.sac-empty{padding:16px;text-align:center;color:var(--text3);font-size:13px}
+.srch-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:rgba(255,255,255,.92);border-radius:14px;padding:12px 16px;font-size:13px;color:var(--text2);text-align:center;line-height:1.5;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#s-search.has-place .srch-hint{display:none!important}
+.srch-body{background:var(--bg);flex:1 0 auto}
+#s-search:not(.has-place) .srch-body{display:none}   /* 장소를 고르기 전엔 지도가 화면 전체(SVG) — 아래 빈 패널 없음 */
+.sp-head{background:#fff;padding:12px 14px 10px;border-bottom:1px solid var(--border)}
+.sp-name-row{display:flex;align-items:center;gap:10px}
+.sp-name{flex:1;min-width:0;font-size:17px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-cnt{font-size:12px;font-weight:700;color:var(--text3)}
+.sp-acts{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.sp-acts .hp-info-toggle{margin:0}
+.sp-btn{border:1.5px solid var(--border);background:#fff;border-radius:16px;padding:6px 11px;font-size:12px;font-weight:800;color:var(--text);cursor:pointer;font-family:inherit;white-space:nowrap}
+.sp-btn.on{border-color:var(--primary);color:var(--primary);background:var(--primary-l)}
+.sp-head .hp-info{margin:10px 0 0}
+
+/* ── MESSAGES SCREEN ── */
+.dm-item{display:flex;align-items:center;padding:14px;border-bottom:1px solid var(--border);cursor:pointer;gap:12px;transition:background .1s;background:#fff}
+.dm-item:active{background:var(--bg)}
+.dm-meta{flex:1;min-width:0}
+.dm-name{font-size:14px;font-weight:700;color:var(--text)}
+.dm-preview{font-size:12px;color:var(--text3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-time{font-size:11px;color:var(--text3);flex-shrink:0;align-self:flex-start;padding-top:2px}
+.dm-unread{width:8px;height:8px;background:var(--primary);border-radius:50%;flex-shrink:0}
+
+/* ── CHAT VIEW ── */
+#chatView{position:fixed;top:var(--vvt,0px);bottom:var(--kb,0px);left:max(0px,calc(50vw - 215px));right:max(0px,calc(50vw - 215px));z-index:830;background:#F1F5F9;display:flex;flex-direction:column;transform:translateX(100vw);transition:transform .32s cubic-bezier(.4,0,.2,1)}
+#chatView.open{transform:translateX(0)}
+.chat-hdr{height:var(--hh);display:flex;align-items:center;padding:0 14px;gap:10px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);flex-shrink:0}
+.chat-back{width:36px;height:36px;border:none;background:var(--bg);border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s}
+.chat-back:active{transform:scale(.85)}
+.chat-partner-tap{flex:1;min-width:0;display:flex;align-items:center;gap:10px;cursor:pointer;padding:4px 6px;margin:-4px -6px;border-radius:10px;transition:background .15s,transform .12s}
+.chat-partner-tap:hover{background:rgba(15,23,42,.05)}
+.chat-partner-tap:active{transform:scale(.98);background:rgba(15,23,42,.08)}
+.chat-partner{flex:1;min-width:0}
+.chat-partner-name{font-size:15px;font-weight:700;color:var(--text)}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
+.cbw{display:flex;flex-direction:column;gap:2px}
+.cbw.me{align-items:flex-end}
+.cbw.them{align-items:flex-start}
+.cb{max-width:74%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.5;word-break:break-word}
+.cb.me{background:var(--primary);color:#fff;border-bottom-right-radius:5px}
+.cb.them{background:#fff;color:var(--text);border:1px solid var(--border);border-bottom-left-radius:5px}
+.cb-time{font-size:10px;color:var(--text3)}
+.chat-inp-row{display:flex;gap:8px;padding:10px 14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--border);background:#fff;flex-shrink:0}   /* 채팅에선 탭 바가 없으므로 그 자리만큼 띄우지 않는다 */
+.chat-inp{flex:1;border:2px solid var(--border);border-radius:22px;padding:9px 16px;font-size:14px;outline:none;font-family:inherit;transition:border .2s;color:var(--text)}
+.chat-inp:focus{border-color:var(--primary)}
+.chat-send{background:var(--primary);border:none;border-radius:50%;width:38px;height:38px;cursor:pointer;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .15s}
+.chat-send:active{transform:scale(.88)}
+
+/* ── PROFILE MAP ── */
+.prof-map-wrap{height:200px;position:sticky;top:0;z-index:8;overflow:hidden;border-bottom:1px solid var(--border)}
+#profMapEl,#uprofMapEl{width:100%;height:100%}
+/* ── PROFILE TABS ── */
+.prof-tabs{display:flex;background:#fff;border-bottom:2px solid var(--border);position:sticky;top:0;z-index:9}
+.prof-tab{flex:1;padding:11px;border:none;background:transparent;font-size:13px;font-weight:700;color:var(--text3);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;font-family:inherit}
+.prof-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+/* 프로필 통합 타임라인 필터(작은 알약형) */
+.prof-filter{display:flex;gap:6px;padding:10px 14px 8px;background:#fff;border-top:1px solid var(--border)}
+.pf-opt{display:inline-flex;align-items:center;gap:4px;padding:6px 13px;border:1.5px solid var(--border);background:#fff;border-radius:16px;font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;font-family:inherit;transition:.15s}
+.pf-opt svg{width:16px;height:16px}
+.pf-opt.active{background:var(--primary);border-color:var(--primary);color:#fff}
+/* 통합 프로필 세그먼트: [체크인 목록][모먼트][핀][저장 장소] */
+.prof-seg{display:flex;gap:6px;padding:10px 12px 8px;background:#fff;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.prof-seg::-webkit-scrollbar{display:none}
+.ps-opt{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:8px 10px;border:1.5px solid var(--border);background:#fff;border-radius:16px;font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
+.ps-opt svg{width:15px;height:15px}
+.ps-opt .ps-em{font-size:13px;line-height:1}
+.ps-opt:active{transform:scale(.96)}
+.ps-opt.active{background:var(--primary);border-color:var(--primary);color:#fff}
+/* 오버레이 버전 — 지도 위에 떠 있는 반투명 칩(지도를 가리지 않고 세로 공간 절약) */
+.prof-seg-ov{position:absolute;top:10px;left:0;right:0;z-index:6;background:none;padding:0 10px}
+.prof-seg-ov .ps-opt{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.82);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.prof-seg-ov .ps-opt.active{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 2px 10px rgba(168,67,215,.4)}
+/* 오버레이 칩만큼 지도를 위로 확장(내 프로필만 — 타인 프로필 sticky 오프셋은 유지) */
+#s-profile .prof-map-wrap{height:252px}
+/* 저장 장소 지도 마커 — 🔖 앰버 물방울(체크인 민트 티어와 시각적으로 구분) */
+.sv-marker{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#fff;border:2px solid var(--primary);box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sv-marker span{transform:rotate(45deg);font-size:14px;line-height:1}
+/* 저장/체크인 목록의 삭제(해제) 버튼 */
+.ck-badge.sv{background:#fff;border:1.5px solid var(--primary)}
+/* 핀마크(장소 저장) 아이콘 — 보라 외곽선 핀 + 보라 하트. 북마크(게시물 저장)와 구분 */
+.ic-pm{width:16px;height:16px;vertical-align:-3px;flex-shrink:0}
+.sp-btn .ic-pm{width:14px;height:14px;margin-right:3px}
+.sp-btn .ic-pm .pm-h{fill:none;stroke:currentColor;stroke-width:1.2}
+.sp-btn.on .ic-pm .pm-h{fill:currentColor}
+/* 프로필 저장 탭 — [핀마크 | 북마크] 두 칸 */
+.sv-sub{display:flex;gap:8px;padding:10px 14px 4px;background:#fff}
+.sv-sub-opt{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--border);background:#fff;border-radius:18px;padding:8px 0;font-size:13px;font-weight:800;color:var(--text2);cursor:pointer;font-family:inherit}
+.sv-sub-opt .ic-bm{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.sv-sub-opt.on{border-color:var(--primary);color:var(--primary);background:var(--primary-l)}
+.sv-sub-opt .n{font-weight:700;opacity:.75}
+.ck-del{flex-shrink:0;width:28px;height:28px;border:none;background:none;color:var(--text3);font-size:15px;cursor:pointer;border-radius:50%;font-family:inherit}
+.ck-del:active{background:var(--bg)}
+/* 게시물 카드 북마크 버튼 */
+.act-btn.bm-btn{cursor:pointer}
+.act-btn.bm-btn.saved{color:var(--primary)}
+.act-btn.bm-btn.saved .ic-bm{fill:var(--primary);stroke:var(--primary)}
+@keyframes bmPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.act-btn.bm-btn.bm-pop .ic-bm{animation:bmPop .45s cubic-bezier(.3,1.4,.5,1)}
+/* 장소 정보 시트 저장 버튼 — 통일된 북마크 아이콘(빈=미저장 / 채움=저장됨) */
+.pis-ghost.bm-place{display:inline-flex;align-items:center;gap:5px}
+.pis-ghost.bm-place .ic-bm{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.pis-ghost.bm-place.saved{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pis-ghost.bm-place.saved .ic-bm{fill:currentColor;stroke:currentColor}
+/* 게시물 북마크 선택 시트 */
+.bmk-modal{padding:8px 16px calc(18px + env(safe-area-inset-bottom))}
+.bmk-title{text-align:center;font-size:15px;font-weight:800;color:var(--text);padding:6px 0 12px}
+.bmk-opt{display:flex;align-items:center;gap:12px;width:100%;padding:14px;margin-bottom:10px;border:1.5px solid var(--border);border-radius:14px;background:#fff;cursor:pointer;font-family:inherit;text-align:left}
+.bmk-opt:active{background:var(--bg)}
+.bmk-opt.on{border-color:var(--primary);background:var(--primary-l)}
+.bmk-ico{font-size:22px;line-height:1;flex-shrink:0}
+.bmk-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bmk-txt b{font-size:14px;font-weight:800;color:var(--text)}
+.bmk-txt small{font-size:11.5px;color:var(--text3)}
+.bmk-chk{flex-shrink:0;color:var(--primary);font-weight:900;font-size:16px;opacity:0;transition:opacity .12s}
+.bmk-opt.on .bmk-chk{opacity:1}
+.bmk-cancel{width:100%;padding:13px;border:none;border-radius:14px;background:var(--bg);color:var(--text2);font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;margin-top:2px}
+.bmk-seg{margin-bottom:10px}
+.bmk-lists{display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow-y:auto;margin-bottom:8px}
+.bmk-lists .bmk-opt{margin-bottom:0;padding:12px 14px}
+.bmk-opt .bmk-del{border:none;background:none;color:var(--text3);font-size:12px;padding:4px 6px;cursor:pointer;font-family:inherit;flex-shrink:0}
+.bmk-new{width:100%;padding:12px;border:1.5px dashed var(--border);border-radius:14px;background:#fff;color:var(--primary);font-size:13.5px;font-weight:800;cursor:pointer;font-family:inherit;margin-bottom:10px}
+/* 저장된 게시물 그리드(핀터레스트풍) — 사진은 썸네일, 글만 있으면 텍스트 카드 */
+.sp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:12px}
+.sp-cell{position:relative;aspect-ratio:1/1;border:none;border-radius:14px;overflow:hidden;cursor:pointer;padding:0;font-family:inherit;display:block;width:100%;transition:transform .12s}
+.sp-cell:active{transform:scale(.97)}
+.sp-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.sp-multi{position:absolute;top:7px;right:8px;color:#fff;font-size:12px;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.sp-text{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:14px;text-align:left}
+.sp-text-body{font-size:14px;font-weight:700;color:var(--text);line-height:1.42;display:-webkit-box;-webkit-line-clamp:5;line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.sp-text-meta{font-size:11px;font-weight:700;color:var(--text2);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* ── PROFILE TIMELINE ── */
+#profTimeline .post-card{border-left:none;border-right:none}
+/* ── PROFILE MAP (between tabs and grid) ── */
+/* ── EVENTS FULL-SCREEN ── */
+#evtFull{position:fixed;top:0;bottom:0;left:max(0px,calc(50vw - 215px));right:max(0px,calc(50vw - 215px));z-index:810;background:var(--bg);transform:translateX(100vw);transition:transform .32s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;overflow:hidden}
+#evtFull.open{transform:translateX(0)}
+.evtf-hdr{flex-shrink:0;z-index:10;display:flex;align-items:center;padding:0 14px;height:var(--hh);background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);gap:8px}
+.evtf-map-wrap{flex-shrink:0;position:relative;height:40%;min-height:210px;border-bottom:1px solid var(--border)}
+.evtf-loc-btn{position:absolute;right:12px;bottom:48px;z-index:6;width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.24);border:none;font-size:22px;line-height:1;color:var(--primary);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s}
+.evtf-loc-btn:active{transform:scale(.92)}
+#evtFullMap{width:100%;height:100%}
+.evtf-map-badge{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;background:rgba(255,255,255,.95);padding:7px 14px;border-radius:20px;font-size:11.5px;font-weight:700;color:var(--text);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none}
+.evtf-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 0 40px}
+.evtf-card.flash{animation:evtfFlash 1.5s ease-out}
+@keyframes evtfFlash{0%{box-shadow:0 0 0 3px var(--primary),0 6px 20px rgba(0,0,0,.18)}60%{box-shadow:0 0 0 3px var(--primary),0 6px 20px rgba(0,0,0,.18)}100%{box-shadow:0 6px 20px rgba(0,0,0,.18)}}
+/* 프로필 발자국 지도 마커 탭 → 해당 게시물 카드로 스크롤 + 잠깐 강조 */
+.post-card.flash{animation:pcFlash 1.6s ease-out}
+@keyframes pcFlash{0%{background:var(--primary-l)}55%{background:var(--primary-l)}100%{background:#fff}}
+/* 장소(명소/핫플) 시트 섹션 헤더 */
+.place-sec-h{padding:12px 16px 6px;font-size:13px;font-weight:800;color:var(--text2);position:sticky;top:0;background:#fff;z-index:1}
+/* 전체보기 지도 핀 + 활성 상태(이름 말풍선) */
+.evtf-pin{position:relative;width:34px;height:44px;cursor:pointer;transition:transform .18s}
+.evtf-pin-body{width:34px;height:34px;border:3px solid #fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 3px 12px rgba(0,0,0,.28)}
+.evtf-pin-tail{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid rgba(15,23,42,.35)}
+.evtf-pin.active{transform:scale(1.16)}
+.evtf-pin.active .evtf-pin-body{border-color:#F97316;box-shadow:0 4px 16px rgba(249,115,22,.55)}
+.evtf-pin-label{position:absolute;bottom:47px;left:50%;transform:translateX(-50%);background:#F97316;color:#fff;font-size:11px;font-weight:800;padding:5px 11px;border-radius:12px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none}
+.evtf-pin-label::after{content:'';position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #F97316}
+.evtf-card{margin:10px 16px;border-radius:22px;overflow:hidden;cursor:pointer;position:relative;transition:transform .18s;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.evtf-card:active{transform:scale(.97)}
+.evtf-body{padding:22px 20px 20px;display:flex;flex-direction:column}
+.evtf-emoji{font-size:38px;margin-bottom:10px}
+.evtf-title{font-size:22px;font-weight:900;color:#fff;margin-bottom:6px;line-height:1.2}
+.evtf-meta{font-size:12px;color:rgba(255,255,255,.82);display:flex;gap:12px;align-items:center}
+/* 가볼 만한 곳 카드 통계(하트·저장·게시물) — 앱 공통 라인 아이콘 + 숫자 */
+.evtf-stats{display:flex;align-items:center;gap:14px;margin-top:10px}
+.evtf-stats .es{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800;color:#fff}
+.evtf-stats .ic{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.evtf-stats .ic-pin{width:13px;height:15px}
+.evtf-dday{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.22);color:#fff;font-size:12px;font-weight:800;padding:5px 12px;border-radius:10px;border:1.5px solid rgba(255,255,255,.35)}
+.evtf-dist{position:absolute;top:14px;left:14px;background:rgba(0,0,0,.25);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;backdrop-filter:blur(4px)}
+/* ── USER PROFILE PANEL ── */
+#userProf{position:fixed;top:0;bottom:0;left:max(0px,calc(50vw - 215px));right:max(0px,calc(50vw - 215px));z-index:820;background:var(--bg);transform:translateX(100vw);transition:transform .32s cubic-bezier(.4,0,.2,1);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#userProf.open{transform:translateX(0)}
+.uprof-hdr{position:sticky;top:0;z-index:10;display:flex;align-items:center;padding:0 14px;height:var(--hh);background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);gap:8px}
+/* 핀/모먼트 탭 제거 후: 발자국 지도는 헤더 바로 아래(빈 42px 틈 없이) 고정 → 스크롤 시 프로필 정보가 게시물에 가려지지 않음 */
+#userProf .prof-map-wrap{top:var(--hh)}
+#s-profile .prof-map-wrap{top:0}
+/* 통합 타임라인 필터는 지도 바로 아래에 붙어 함께 고정 */
+#s-profile .prof-filter{position:sticky;top:200px;z-index:7}
+#userProf .prof-filter{position:sticky;top:calc(var(--hh) + 200px);z-index:7}
+.follow-btn{padding:7px 16px;border:none;border-radius:18px;font-size:13px;font-weight:700;background:var(--primary);color:#fff;cursor:pointer;flex-shrink:0;transition:all .18s}
+.follow-btn:active{transform:scale(.93)}
+.follow-btn.following{background:var(--bg);border:1.5px solid var(--border);color:var(--text2)}
+.msg-btn{width:36px;height:36px;border:1.5px solid var(--border);border-radius:50%;font-size:17px;background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .18s}
+.msg-btn:active{transform:scale(.9);background:var(--bg)}
+.uprof-acts{display:flex;gap:8px;margin-top:10px}
+.uprof-acts .follow-btn{flex:1}
+.msg-btn{color:var(--text)}
+/* 팔로우 목록 이름 검색창 */
+.fl-search-wrap{flex-shrink:0;display:flex;align-items:center;gap:7px;margin:2px 16px 10px;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:12px}
+.fl-search-ico{display:inline-flex;align-items:center;color:var(--text-secondary)}.fl-search-ico svg{width:16px;height:16px}
+.fl-search-inp{flex:1;min-width:0;border:none;background:transparent;outline:none;font-size:14px;font-family:inherit;color:var(--text)}
+.fl-search-inp::placeholder{color:var(--text2)}
+.fl-empty{padding:34px 16px;text-align:center;font-size:13px;color:var(--text2)}
+.fl-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.fl-item:last-child{border-bottom:none}
+.fl-item:active{background:var(--bg)}
+.fl-info{flex:1;min-width:0}
+.fl-name{font-size:14px;font-weight:700;color:var(--text)}
+.fl-id{font-size:11px;color:var(--text3);margin-top:2px}
+.pc-user{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.pc-user:active .pc-name{color:var(--text2)}
+/* ── PINS FROM HERE ── */
+.pfh-section{padding:16px 0 28px;border-top:1px solid var(--border)}
+.pfh-hdr{font-size:14px;font-weight:800;color:var(--text);padding:0 16px 12px;display:flex;align-items:center;gap:6px}
+.pfh-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px;display:flex;gap:10px}
+.pfh-scroll::-webkit-scrollbar{display:none}
+.pfh-card{min-width:140px;max-width:140px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--border);cursor:pointer;flex-shrink:0;transition:transform .15s;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.pfh-card:active{transform:scale(.96)}
+.pfh-img{width:100%;height:88px;object-fit:cover;display:block}
+.pfh-ph{width:100%;height:88px;background:var(--primary-l);display:flex;align-items:center;justify-content:center;font-size:26px}
+.pfh-info{padding:8px 10px 10px}
+.pfh-name{font-size:12px;font-weight:700;color:var(--text)}
+.pfh-txt{font-size:11px;color:var(--text2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-clamp:2}
+.pfh-dist{font-size:10px;color:var(--text2);margin-top:4px;font-weight:700}
+/* ── SETTINGS MODAL ── */
+.settings-modal-body{padding:14px 16px 28px}
+/* ── EVT TITLE CLICKABLE ── */
+.evt-section-title{cursor:pointer;transition:opacity .15s}
+.evt-section-title:active{opacity:.65}
+.evt-more-link{font-size:12px;color:var(--text3);font-weight:700;cursor:pointer;padding:2px 0}
+.evt-more-link:active{opacity:.65}
+/* ── ED MAP CLICKABLE ── */
+.ed-map-wrap{cursor:pointer}
+.ed-map-wrap:active{opacity:.9}
+/* 터치 영역 확대 — 모양은 그대로, 손가락이 닿는 범위만 넓힘(최소 약 40px) */
+.act-btn,.pc-more,.prof-cnt,.pstat.clickable{position:relative}
+.act-btn::after,.pc-more::after,.prof-cnt::after,.pstat.clickable::after{content:'';position:absolute;left:-6px;right:-6px;top:-8px;bottom:-8px}
+/* 모먼트: 위치는 체크인으로만 — 지도 검색·탭으로 위치 바꾸기 숨김 */
+.mk-map-wrap.ck-only .mk-map-search{display:none}
+.mk-map-wrap.ck-only .mk-map-tap{pointer-events:none}
+/* 모먼트: 지도 없이 체크인한 곳 이름만(위치는 체크인으로 정해지므로 지도로 고를 일이 없음, 12-15) */
+.mk-map-wrap.ck-only{height:auto;background:none;overflow:visible}
+.mk-map-wrap.ck-only #postMap,.mk-map-wrap.ck-only .mk-map-tap{display:none}
+.mk-map-wrap.ck-only .mk-map-loc{position:static;box-shadow:none;border:1.5px solid var(--border);cursor:default}
+.mk-map-wrap.ck-only #locRowTag{display:none}
+.hp-tag.fest{color:#DB2777}
+.hp-fest-empty{padding:12px 16px 14px;font-size:13px;color:var(--text2)}
+.hp-fest-empty button{border:none;background:none;color:var(--brand-strong);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;padding:0}
+.mloc-inp{width:100%;font-size:16px;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;font-family:inherit;outline:none}
+.mloc-inp:focus{border-color:var(--brand-strong)}
+.mloc-list{margin-top:10px;max-height:46vh;overflow-y:auto}
+.mloc-item{padding:12px 4px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.mloc-item b{font-size:14px}.mloc-item small{font-size:12px;color:var(--text2)}
+.mloc-cur{padding:10px 4px;font-size:13px;color:var(--text2)}
+.mloc-gps{margin-top:12px;width:100%;padding:12px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-weight:700;font-family:inherit;cursor:pointer;color:var(--text2)}
+.pc-loc.tap{cursor:pointer}.pc-loc.tap::after{content:' ›';opacity:.6}
+#s-place .srch-back{display:flex;position:absolute;top:10px;left:10px;z-index:8;width:38px;height:38px;border:none;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);font-size:24px;line-height:1;align-items:center;justify-content:center;cursor:pointer;color:var(--text);padding-bottom:3px}
+.sac-act{font-size:12px;font-weight:800;color:var(--brand-strong);background:var(--brand-tint);border-radius:10px;padding:2px 8px;flex-shrink:0}
+.sac-act.hot{color:#EF4444;background:#FEECEC}
+.map-bub{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--brand-strong);border-radius:16px;padding:4px 6px 4px 10px;box-shadow:0 2px 10px rgba(0,0,0,.16);font-size:12px;white-space:nowrap;max-width:240px}
+.map-bub b{font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.map-bub.tap{cursor:pointer}
+.map-bub .mb-n{font-weight:800;color:var(--brand-strong)}
+.map-bub .mb-th{display:flex}.map-bub .mb-th img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1.5px solid #fff;margin-left:-7px;background:#eee}
+.map-bub .mb-th img:first-child{margin-left:0}
+.map-bub:not(.tap){padding-right:10px}
+.pc-imgs-nav{display:none}
+@media (hover:hover) and (pointer:fine){
+  .pc-imgs-nav{display:flex;position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 1px 6px rgba(0,0,0,.25);font-size:22px;line-height:1;align-items:center;justify-content:center;cursor:pointer;color:#222;opacity:0;transition:opacity .15s;z-index:3;padding-bottom:3px}
+  .pc-imgs-nav.prev{left:8px}.pc-imgs-nav.next{right:8px}
+  .pc-imgs:hover .pc-imgs-nav{opacity:1}
+}
+.hp-cards-wrap{position:relative}
+@media (hover:hover) and (pointer:fine){ .hp-cards-wrap:hover .pc-imgs-nav{opacity:1} }
+.hp-fest-hero{position:relative;margin:4px 16px 14px;border-radius:14px;overflow:hidden;background:#eee;aspect-ratio:4/3}
+.hp-fest-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.hp-fest-hero.noimg img{display:none}
+.hp-fest-hero .hfh-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:26px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-size:13px}
+/* 글 없는 축제의 장소·시간·요금 세 줄 */
+.hf-info{min-width:0;flex:1}
+.hf-info .hf-row{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5}
+.hf-info .hf-row b{font-weight:800;margin-right:6px;opacity:.85}
+.hp-fest-empty .hf-info{display:block;margin-bottom:4px}
+.hp-fest-hero .hfh-bar button{flex-shrink:0;border:none;background:#fff;color:var(--brand-strong);font-weight:800;font-size:13px;border-radius:16px;padding:6px 12px;cursor:pointer;font-family:inherit}
+.fest-ov{white-space:normal;line-height:1.5}
+/* ── 글쓰기 정리(12-15): 상자 최소화 ── */
+#s-post .mk-top{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 8px;background:#fff}
+#s-post .mk-seg{display:flex;background:#F1F1F4;border-radius:12px;padding:3px}
+#s-post .mk-seg button{border:none;background:none;padding:7px 14px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--text2);font-family:inherit;cursor:pointer}
+#s-post .mk-seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+/* 12-16: 종류는 + 에서 이미 골랐으므로 여기선 고르는 버튼이 아니라 '지금 쓰는 종류' 표시만 */
+#s-post .mk-seg{background:none;padding:0}
+#s-post .mk-seg button{display:none;pointer-events:none}
+#s-post .mk-seg button.on{display:inline-flex;align-items:center;gap:5px;background:none;box-shadow:none;padding:7px 2px;font-size:16px;font-weight:800}
+#s-post .mk-post{border:none;background:var(--brand-strong);color:#fff;font-weight:800;font-size:14px;border-radius:18px;padding:8px 18px;font-family:inherit;cursor:pointer}
+#s-post .mk-post:disabled{opacity:.35;cursor:not-allowed}
+#s-post .mk-hint{font-size:12px;color:var(--text2);margin:0 2px 12px}
+#s-post .mk-ck-row{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+#s-post .mk-ck-now{flex:1;min-width:0;text-align:left;border:none;border-radius:12px;background:#F6F3FA;color:var(--brand-strong);padding:12px 14px;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s-post .mk-ck-now.done{background:#F6F3FA;color:var(--brand-strong);border:none}
+#s-post .mk-ck-list{flex:0 0 auto;border:none;background:none;color:var(--text2);font-size:13px;font-weight:700;padding:8px 4px;display:flex;gap:4px;align-items:center;width:auto}
+#s-post .mk-map-wrap.ck-only{display:none}
+/* 모먼트: 체크인한 곳을 고르면 그곳이 어디인지 지도로만 보여준다(검색·변경 없음) */
+#s-post .mk-map-wrap.ck-only.has-ck{display:block;height:150px;background:#e5e7eb;overflow:hidden}
+#s-post .mk-map-wrap.ck-only.has-ck #postMap{display:block}
+#s-post .mk-map-wrap.ck-only.has-ck .mk-map-loc{display:none}
+/* 장소·축제 공용 정보 머리(이름 / 한 줄 설명 / 숫자 / 버튼 / 소개 두 줄) */
+.ih{background:#fff;padding:12px 14px 12px;border-bottom:1px solid var(--border)}
+.ih-top{display:flex;align-items:center;gap:14px}
+.ih-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800;color:var(--text)}
+.ih-box{margin-top:10px}
+.ih-more .car{font-size:10px;color:var(--text3)}
+.ih-name b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.ih-sub{margin-top:3px;font-size:12.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ih-sub:empty{display:none}
+.ih-addr{margin-top:2px;font-size:12.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ih-addr[onclick]{cursor:pointer}
+.ih-addr[onclick]:not(:empty)::after{content:' ›';color:var(--text3)}
+.ih-addr:empty{display:none}
+.ih-meta{margin-top:6px;font-size:12px;font-weight:700;color:var(--text3)}
+.ih-meta:empty{display:none}
+.ih-acts:empty{display:none}
+.ih-stats{margin-top:9px;display:flex;align-items:center;gap:16px}
+.ih-st{display:inline-flex;align-items:center;gap:4px;border:none;background:none;padding:0;font-size:13px;font-weight:700;color:var(--text2);font-family:inherit;position:relative}
+button.ih-st{cursor:pointer}
+button.ih-st::after{content:'';position:absolute;left:-8px;right:-8px;top:-10px;bottom:-10px}
+.ih-st .ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.ih-st .ic-pm{width:19px;height:19px;vertical-align:0}
+.ih-st .ic-pm .pm-h{fill:none;stroke:currentColor;stroke-width:1.3}
+.ih-pm.on{color:var(--primary)}
+.ih-pm.on .ic-pm .pm-h{fill:currentColor}
+.ih-cnt{margin-left:auto;font-size:12px;font-weight:700;color:var(--text3)}
+.ih-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ih-acts a.sp-btn{text-decoration:none;display:inline-block}
+.ih-desc{margin-top:10px;font-size:13px;line-height:1.55;color:var(--text2);cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ih-desc.open{display:block}
+.ih-desc:empty{display:none}
+/* 프로필: 격자에서 글을 누르면 내 글이 홈 피드처럼 죽 이어지는 모양 */
+.prof-feed-back{display:flex;align-items:center;gap:6px;width:100%;border:none;background:#fff;padding:10px 14px;font-size:13px;font-weight:800;color:var(--text2);cursor:pointer;font-family:inherit;border-bottom:1px solid var(--border)}
+#s-post .mk-compose{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+#s-post .mk-compose .av{flex:0 0 auto}
+#s-post .mk-compose textarea.pta{flex:1;border:none;padding:6px 0;min-height:110px;margin:0;font-size:16px;background:transparent}
+#s-post .mk-photo{border:none;background:none;min-height:0;padding:0;justify-content:flex-start;margin-top:6px}
+#s-post .mk-photo-empty{width:72px;height:72px;border-radius:12px;background:#F1F1F4;justify-content:center;gap:0;color:var(--text2)}
+#s-post .mk-photo-empty .mk-photo-ico{font-size:24px;line-height:1}
+#s-post .mk-photo-empty small{font-size:11px;font-weight:700;color:var(--text2)}
+.ui-ask{position:fixed;left:0;right:0;top:var(--vvt,0px);bottom:var(--kb,0px);z-index:5000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.ui-ask .ua-box{background:#fff;border-radius:18px;padding:20px 18px 14px;width:100%;max-width:320px;max-height:100%;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.ui-ask .ua-msg{font-size:15px;line-height:1.5;color:var(--text);white-space:pre-line;font-weight:600}
+.ui-ask .ua-inp{width:100%;margin-top:12px;font-size:16px;padding:11px 12px;border:1.5px solid var(--border);border-radius:12px;font-family:inherit;outline:none}
+.ui-ask .ua-inp:focus{border-color:var(--brand-strong)}
+.ui-ask .ua-btns{display:flex;gap:8px;margin-top:16px}
+.ui-ask .ua-btns button{flex:1;padding:12px;border-radius:12px;border:none;font-size:14.5px;font-weight:800;font-family:inherit;cursor:pointer}
+.ui-ask .ua-no{background:#F1F1F4;color:var(--text)}
+.ui-ask .ua-ok{background:var(--brand-strong);color:#fff}
+.ui-ask .ua-ok.danger{background:#EF4444}
+.pc-body{cursor:pointer}
+/* 작은 버튼 터치 영역 넓히기(모양 그대로) */
+#srchClear,.hp-info-toggle,.cmt-more,.dt-more,[onclick^="openPostMenu(activeDetailPid"],[onclick^="openCmtMenu"]{position:relative}
+#srchClear::after,.hp-info-toggle::after,[onclick^="openPostMenu(activeDetailPid"]::after,[onclick^="openCmtMenu"]::after{content:'';position:absolute;left:-10px;right:-10px;top:-12px;bottom:-12px}
+/* 글자가 없으면 보내기 버튼을 흐리게(눌러도 반응 없는 이유가 보이게) */
+.cmt-inp:placeholder-shown + .cmt-send, .chat-inp:placeholder-shown + .chat-send{opacity:.35}
+/* 입력칸 글자 16px 이상 — 아이폰에서 입력할 때 화면이 확대되는 것 방지 */
+#hmsInp,#srchInp,#chatInp,#flSearch,#cmtInp,#ckSearchInp,#lpSearchInp,#epName,#epBio{font-size:16px}
+
+.like-burst{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:84px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.35);pointer-events:none;animation:likeBurst .7s ease-out forwards;z-index:5}
+@keyframes likeBurst{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(1.05);opacity:0}}
+#ptrInd{position:fixed;left:50%;top:calc(var(--hh) + 8px);transform:translate(-50%,0);z-index:400;background:#fff;border-radius:18px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--brand-strong);box-shadow:0 2px 12px rgba(0,0,0,.18);align-items:center;pointer-events:none}
+#mo-detail .cmt-input-row{flex-shrink:0}
+.mk-map-search{cursor:text}
+.mk-map-search input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:16px;font-family:inherit;color:var(--text);padding:0}
+.mk-search-res{position:absolute;top:56px;left:10px;right:10px;z-index:5;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);max-height:134px;overflow-y:auto}
+.mk-sr-item{padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.mk-sr-item b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-sr-item small{font-size:11.5px;color:var(--text2);flex-shrink:0}
+.mk-sr-item.none{color:var(--text2);font-size:13px;cursor:default}
+
+/* ══════════════════════════════════════════════════════════════════════
+   디자인 개편 (12-17, 디자인 대화) — 기준: 종류는 적게 · 크기는 크게 · 색은 한 곳에만
+   · 보라(--pin)는 로고 · 지도 핀/지도 표시 · + 버튼에만. 나머지는 검정·회색.
+   · 테두리·번지는 색 없음: 흰 바탕 + 옅은 그림자 하나(--sh-float).
+   · 아래 규칙은 위쪽의 옛 규칙을 덮어쓴다. 새 모양은 이 구역에 모은다.
+   ══════════════════════════════════════════════════════════════════════ */
+:root{
+  color-scheme:only light;   /* 어두운 화면용 모양이 아직 없으므로 브라우저가 색을 제멋대로 뒤집지 않게 밝은 화면으로 고정 */
+  --pin:#7A22A8;
+  --brand-from:#17171A; --brand-to:#17171A; --brand-strong:#17171A; --brand-tint:#F1F1F4;
+  --text-primary:#17171A; --text-secondary:#6B6B73; --text3:#85858E;
+  --border:#ECECEF; --surface-0:#F4F4F6; --soft:#F1F1F4;
+  --sunset-sh:rgba(0,0,0,.16);
+  --sh-float:0 2px 8px rgba(0,0,0,.16);
+  --th:68px;
+}
+body{font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif}
+
+/* 맨 위 줄 */
+.hdr{background:#fff;border-bottom:none}
+.hdr-logo b{font-size:21px;font-weight:700;background:none;-webkit-text-fill-color:var(--pin);color:var(--pin)}
+.icon-btn{width:42px;height:42px;background:transparent;color:var(--text)}
+.icon-btn svg{width:25px;height:25px}
+.hdr-bell-badge{top:2px;right:2px}
+
+/* 하단 탭 — 떠 있는 둥근 판 (12-17: 너무 크다는 의견으로 판·아이콘을 줄임) */
+.tbar{left:18px;right:18px;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:50px;padding:0 4px;border-top:none;border-radius:25px;background:#fff;backdrop-filter:none;box-shadow:0 4px 18px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.1)}
+body.bars-hidden .tbar{transform:translateY(calc(100% + 30px))}
+.tb .ti{color:var(--text)}
+.tb .ti svg{width:23px;height:23px}
+.tb.active .ti{color:var(--text);transform:none}
+.tb.active .ti svg{fill:currentColor}
+#tb-search.active .ti svg{fill:none;stroke-width:2.9}
+.tb.fab .fab-c{width:36px;height:36px;border:2px solid var(--pin);color:var(--pin);box-shadow:none}
+.tb.fab .fab-c svg{width:20px;height:20px}
+
+/* 지도 위 버튼 · 말풍선 */
+.home-loc-btn,.map-opt-btn,.mo-rb,.srch-back{width:36px;height:36px;box-shadow:var(--sh-float)}
+.home-loc-btn{color:var(--text)}
+.map-opt-btn{bottom:70px}
+.map-opt-row{right:56px;bottom:70px}
+.map-opt-panel{bottom:114px}
+#srchMapWrap .map-opt-panel{bottom:70px}
+.mo-rb .ic-pm{width:19px;height:19px}
+.mo-rb .ic{width:17px;height:17px}
+.home-checkin-btn{top:12px;left:12px;gap:5px;padding:7px 12px 7px 9px;border:none;border-radius:16px;background:#fff;color:var(--text);font-size:12.5px;font-weight:700;box-shadow:var(--sh-float)}
+.map-bub{border:none;border-radius:18px;padding:6px 8px 6px 13px;font-size:14px;box-shadow:var(--sh-float)}
+.map-bub b{font-weight:700}
+.map-bub .mb-n{font-weight:500;color:var(--text2)}
+.bm-marker,.sv-marker,.ck-badge.sv,.cpi-ico.now{border-color:var(--pin)}
+.bm-marker{color:var(--pin)}
+
+/* 홈 지도 — 아래 모서리 둥글게, 경계는 가는 선 */
+#s-home{background:#fff}
+.home-map-wrap{border-radius:0 0 14px 14px;overflow:hidden;box-shadow:none;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
+.prof-map-wrap{border-radius:0 0 14px 14px;border-bottom:1px solid rgba(0,0,0,.12);transform:translateZ(0)}
+/* 지도 손잡이 — 끌어서 지도 크기 조절(동작은 js/08-map.js `_gripInit`). 누르는 자리는 넓게, 보이는 줄은 작게 */
+.map-grip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:6;width:120px;height:30px;padding:0;border:none;background:transparent;display:flex;align-items:flex-end;justify-content:center;cursor:ns-resize;touch-action:none}
+.map-grip i{display:block;width:44px;height:5px;margin-bottom:8px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 1px 4px rgba(0,0,0,.3)}
+.home-map-wrap.grip-drag{transition:none}
+#s-home.map-expanded .map-grip,#s-home.places-mode .map-grip{display:none}
+
+/* 글 카드 */
+.post-card{border-bottom:none;padding-bottom:14px}  /* 글 사이 회색 띠 없음(12-17 사용자 결정) — 흰 여백으로만 나눈다 */
+.pc-head{padding:12px 8px 8px 16px;gap:12px}
+.av{background:#ECECEF !important;color:#3A3A42;font-weight:700}
+.av.has-pic{background:none !important}
+.av.m{width:44px;height:44px;font-size:17px}
+.pc-name{font-size:16px;font-weight:700}
+.pc-sub{font-size:13px;color:var(--text3)}
+.pk-badge,.pk-badge.moment,.pk-badge.pin,.pk-badge.area{background:none;color:var(--text3);font-size:13px;font-weight:400;padding:0;margin-left:2px}
+/* 글·댓글의 체크인 표시 = 글자 대신 체크인 핀 그림(지도의 체크인 핀과 같은 모양, 12-18 사용자 결정). 글자는 화면 읽어주기용으로만 남김 */
+.here-badge,.here-badge.sm{display:inline-block;width:13px;height:17px;padding:0;margin-left:4px;border-radius:0;font-size:0;line-height:0;letter-spacing:0;color:transparent;overflow:hidden;vertical-align:middle;position:relative;top:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 34'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23C359E5'/%3E%3Cstop offset='1' stop-color='%238E2FC9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z' fill='url(%23g)'/%3E%3Cpath d='M8.2 13.6L11.6 17L18 10' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.pc-acts{gap:0}
+.pc-acts .act-btn{padding:9px 7px;color:var(--text)}
+.pc-acts .act-btn .ic{width:25px;height:25px;stroke-width:2}
+.pc-acts .act-btn .act-n{font-size:15px;font-weight:700}
+.act-btn.liked{color:var(--red)}
+.pc-body{padding:0 16px 10px;font-size:16px}
+.pc-body .pc-more{font-size:14px;font-weight:400}
+.pc-imgs-count{top:12px;right:12px;font-weight:500;padding:3px 9px}
+/* 카드 아래 줄: 조회수 없음 · "댓글" 글자와 그림 없이 댓글 한 줄만 · 댓글이 없으면 줄 자체가 없다 */
+.pc-foot{padding:4px 16px 12px}
+.pc-foot .act-views,.pc-foot .pc-cmt .ic,.pc-foot .pc-cmt .pc-cmt-lbl{display:none}
+.pc-foot .pc-cmt{min-height:36px;padding:6px 0}
+.pc-foot .pc-cmt .pc-cmt-prev{font-size:15px;color:var(--text)}
+.pc-foot .pc-cmt .pc-cmt-prev b{color:var(--text);font-weight:700;margin-right:6px}
+.pc-foot:not(:has(.pc-cmt-prev b)){display:none}
+
+/* 피드 묶음(요새 뜨는 곳 · 인기 명소 · 축제) */
+.hp-sec{border-bottom:none;padding:14px 0 12px}
+.hp-sec-head{padding:0 16px 10px}
+/* 글 없는 축제의 큰 사진 = 게시물 사진과 같은 크기(화면 가득·정사각형, 12-17 사용자 결정) */
+.hp-fest-hero{margin:0;border-radius:0;aspect-ratio:1/1}
+.hp-fest-hero .hfh-bar{padding:40px 16px 16px}
+.hp-tag,.hp-tag.hot,.hp-tag.pop,.hp-tag.fest{font-size:13px;font-weight:700;font-style:normal;color:var(--text2)}
+.hp-sec-name{font-size:16px;font-weight:700}
+.hp-act{font-weight:500}
+.hp-act b{color:var(--text)}
+.hp-more{border:none;background:var(--soft);border-radius:16px;padding:7px 12px;font-size:12.5px;font-weight:700}
+/* 묶음 안 글도 게시물과 같은 크기(화면 가득, 테두리·둥근 모서리 없음 — 12-17 사용자 결정) */
+.hp-cards{padding:0;gap:0}
+.hp-slide{border:none;border-radius:0}
+.img-add,.mk-kind-bar,.bmk-new{border-style:solid}
+
+/* 칸 고르기 — 고른 칸 아래 검정 밑줄 */
+.prof-seg:not(.prof-seg-ov){gap:0;padding:0 16px;border-bottom:1px solid var(--border)}
+.prof-seg:not(.prof-seg-ov) .ps-opt{height:46px;padding:0 10px;border:none;border-bottom:2px solid transparent;border-radius:0;background:none;font-size:15px;font-weight:500;color:var(--text2)}
+.prof-seg:not(.prof-seg-ov) .ps-opt.active{background:none;color:var(--text);border-bottom-color:var(--text);font-weight:700}
+.ntf-subtabs{gap:0;padding:0 16px}
+.ntf-subtab{height:46px;padding:0;border:none;border-bottom:2px solid transparent;border-radius:0;background:none;font-size:15px;font-weight:500}
+.ntf-subtab.active{background:none;color:var(--text);border-bottom-color:var(--text);box-shadow:none;font-weight:700}
+.sv-sub-opt{border:none;background:transparent;font-weight:500}
+.sv-sub-opt.on{background:var(--soft);color:var(--text);font-weight:700}
+
+/* 결정 버튼 — 검정 알약 / 덜 중요한 것은 옅은 회색 */
+.btn-pri{box-shadow:none}
+.btn-sec{border:none;background:var(--soft);color:var(--text)}
+#s-post .mk-post{font-weight:700;font-size:15px;border-radius:20px;padding:10px 20px}
+.nr-follow{font-weight:700}
+.nr-follow.following{border:none;background:var(--soft);color:var(--text)}
+.sp-btn{border:none;background:var(--soft);border-radius:18px;padding:9px 14px;font-size:13px;font-weight:700}
+.sp-btn.on{background:var(--text);color:#fff}
+.empty .ebtn{border:none;background:var(--soft)}
+.mk-ck-now{border:none;background:var(--soft);border-radius:14px;font-weight:700}
+.mk-ck-now.done{background:var(--soft);color:var(--text)}
+.mk-photo{border:none;background:#F4F4F6}
+.m-close{background:transparent}
+
+/* 입력칸 */
+.srch-bar{border:none;border-radius:25px;padding:0 16px;box-shadow:var(--sh-float)}
+.srch-bar:focus-within{border-color:transparent}
+.srch-ico svg{width:20px;height:20px}.srch-ico{color:var(--text)}
+.srch-inp{font-size:16px;padding:14px 0}
+.mk-map-search{border:none;border-radius:22px;padding:11px 14px;box-shadow:var(--sh-float)}
+.cmt-inp{border:none;background:var(--soft)}
+.cmt-inp:focus{border-color:transparent}
+
+/* 설정·알림 줄의 그림 칸 */
+.s-ico.grad{background:var(--soft);color:var(--text)}
+
+/* 모먼트 띠(12-17 사용자 결정): 글과 사진 사이, 시간이 갈수록 오른쪽으로 차는 노란 띠. 종류를 글자로 적지 않는 대신 쓴다. */
+.mo-bar{height:3px;position:relative}
+.mo-bar>i{position:absolute;left:0;top:0;bottom:0;display:block;border-radius:0 2px 2px 0;background:linear-gradient(90deg,#FFEFA8,#FFB300);transition:width .6s}
+
+/* 글 카드 빈 공간 줄이기(12-17 사용자: "게시물마다 비는 곳이 많다") — 크기는 그대로 두고 위아래 여백만 줄인다 */
+.pc-head{padding-top:8px;padding-bottom:4px}
+.pc-body{padding-bottom:8px}
+.pc-foot{padding-top:2px;padding-bottom:6px}
+.pc-foot .pc-cmt{min-height:0;padding:4px 0}
+.post-card{padding-bottom:10px}
+.hp-sec{padding:8px 0 6px}
+.hp-sec-head{padding-bottom:6px}
+/* 묶음은 지금 보이는 글 높이만큼만(js _hpFitH) — 짧은 글 아래가 비지 않게 */
+.hp-cards{align-items:flex-start;transition:height .25s}
+.hp-dots{padding-top:4px}
+/* 모먼트 띠는 그림(PNG)으로 칠한다 — 휴대폰 브라우저의 '어두운 모드'가 색을 바꿔 노랑이 갈색으로 보이던 것(12-17). 그림은 대부분 브라우저가 그대로 둔다. */
+.mo-bar>i{background:#FFC400 url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAAECAIAAAA/NCXKAAAAW0lEQVR4XmP8/34FA8N/hv8MIBKCEGwGhv8QQbAsOhumhSK9MMOx2wuWxWkvVr1D3f1w/2L1O3JcUCX88cc7GeE/wO5nAifWUTAKhgkYTdCjYFiB0QQ9CoYVAACUneW6+jAZ9gAAAABJRU5ErkJggg==) 0 0/100% 100% no-repeat}
+
+/* 추천 줄 아래 회색 띠도 없앰(글 사이 회색 띠 금지 규칙, 12-18) */
+.news-reco{border-bottom:none}
+/* 글과 글 사이 틈 없애기(12-18 사용자: "게시물 바로 게시물이 이어져야지") — 카드 아래 여백 0, 다음 글의 이름 줄 위 여백만 남긴다 */
+.post-card{padding-bottom:0}
+.pc-body{padding-bottom:6px}
+.news-reco{padding-bottom:0}
+.hp-sec{padding-bottom:0}
+.news-reco{background:#fff;padding-top:4px;margin-top:0}
+
+/* 글 상세: 저장·공유·좋아요가 사진 아래 한 줄로(12-19 사용자 결정, js/07-profile.js openDetail). 순서 = 좋아요·댓글·공유 … 저장(오른쪽 끝) */
+#mo-detail .dt-acts{display:flex;align-items:center;gap:16px;padding:10px 16px 6px}
+#mo-detail .dt-acts .act-btn{padding:4px 0;color:var(--text);gap:5px}
+#mo-detail .dt-acts .act-btn .ic{width:25px;height:25px}
+#mo-detail .dt-acts .act-n{font-size:15px;font-weight:700}
+#mo-detail .dt-acts .bm-btn{margin-left:auto}
+/* 묶음 칸 안이 위아래로 밀리지 않게(12-19 고장 수정): 옆으로 넘기는 칸(overflow-x:auto)은 위아래로도 스크롤이 생겨서,
+   칸 높이를 지금 글에 맞춰 줄인 뒤 더 긴 글이 옆에 있으면 손가락을 살짝 내릴 때 칸 안이 올라가 아래가 비었다. */
+.hp-cards{overflow-y:hidden;overscroll-behavior-x:contain}
+/* 묶음 머리의 핀마크 수 앞 작은 핀 = 지도 핀마크와 같은 꽉 찬 보라 + 흰 북마크(12-19 B안) */
+.hp-stats .ic-pm path:first-child{fill:#9B3FD6;stroke:#9B3FD6}
+.hp-stats .ic-pm .pm-h{fill:#fff;stroke:none}
+
+/* 글쓰기 지도(12-20): 끌어서 핀이 위로 올라가도 검색창·위치 줄 아래로 지나가게 — 지도 안의 핀 겹침을 지도 안에 가둔다 */
+#postMap,#homeMap,#srchMap,#placeMap,#sharedMap,#profMap,#uprofMap,#locPickMap{isolation:isolate}   /* 지도 핀이 지도 위 버튼(점 세 개 줄·◎·체크인)을 덮지 않게 — 핀의 z-index를 지도 안에 가둔다(12-21) */
+
+/* ── 글쓰기 세 단계(12-21 사용자 결정): ① 위치 → ② 사진 → ③ 글. 한 화면에 한 가지만 ── */
+#s-post .mk-step{display:none}
+#s-post[data-step="1"] .mk-step[data-s="1"],#s-post[data-step="2"] .mk-step[data-s="2"],#s-post[data-step="3"] .mk-step[data-s="3"]{display:block}
+#s-post .mk-top{gap:6px;padding:6px 0 6px}
+#s-post .mk-back{width:36px;height:36px;border:none;background:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text);cursor:pointer;flex:0 0 auto;margin-left:-8px}
+#s-post .mk-back:active{background:var(--soft,#F1F1F4)}
+#s-post .mk-title{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
+#s-post .mk-step-lbl{font-size:12.5px;color:var(--text2);font-weight:700;white-space:nowrap}
+#s-post .mk-post{background:#111;color:#fff}
+#s-post .mk-post.dim{opacity:.35}
+#s-post .mk-prog{display:flex;gap:4px;margin:0 0 14px}
+#s-post .mk-prog i{flex:1;height:3px;border-radius:2px;background:#E7E7EB}
+#s-post[data-step="1"] .mk-prog i:nth-child(-n+1),#s-post[data-step="2"] .mk-prog i:nth-child(-n+2),#s-post[data-step="3"] .mk-prog i{background:#111}
+/* ① 위치: 지도를 크게 */
+#s-post .mk-step[data-s="1"] .mk-map-wrap{height:min(52vh,420px)}
+/* ② 사진 */
+#s-post .mk-ph-big{position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#F3F3F5}
+#s-post .mk-ph-big img{width:100%;height:100%;object-fit:cover;display:block}
+#s-post .mk-ph-big.empty{display:flex;align-items:center;justify-content:center}
+#s-post .mk-ph-empty{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2);text-align:center}
+#s-post .mk-ph-empty b{font-size:15px;color:var(--text)}
+#s-post .mk-ph-empty small{font-size:12.5px}
+#s-post .mk-ph-no{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px}
+#s-post .mk-ph-edit{position:absolute;bottom:10px;right:10px;border:none;background:rgba(255,255,255,.92);color:#111;font-weight:800;font-size:13px;padding:8px 14px;border-radius:18px;font-family:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#s-post .mk-ph-rm{position:absolute;top:8px;right:8px;width:34px;height:34px;border:none;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#s-post .img-prev-wrap{flex-wrap:nowrap;overflow-x:auto;gap:8px;margin-top:10px;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+#s-post .img-thumb{width:64px;height:64px;border-radius:10px;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:box-shadow .15s}
+#s-post .img-thumb.on{box-shadow:0 0 0 2.5px #111 inset}
+#s-post .img-thumb.on img{opacity:.85}
+#s-post .img-thumb.drag{z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.25);transform-origin:center;opacity:.95}
+#s-post .img-thumb .img-no{position:absolute;top:4px;left:4px;min-width:18px;height:18px;border-radius:9px;background:#111;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+#s-post .img-add{width:64px;height:64px;border:none;border-radius:10px;background:#F3F3F5;color:var(--text2);display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer}
+#s-post .mk-ph-btns{display:flex;gap:8px;margin-top:12px}
+#s-post .mk-ph-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:none;background:var(--soft,#F1F1F4);color:#111;font-weight:800;font-size:14px;padding:12px 0;border-radius:12px;font-family:inherit;cursor:pointer}
+#s-post .mk-ph-btn:active{background:#E5E5EA}
+#s-post .mk-ph-note{font-size:12px;color:var(--text3);margin:8px 2px 0;text-align:center}
+/* ③ 글 */
+#s-post .mk-sum{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#s-post .mk-sum-loc{display:inline-flex;align-items:center;gap:5px;border:none;background:var(--soft,#F1F1F4);color:#111;font-weight:700;font-size:13px;padding:7px 12px;border-radius:16px;font-family:inherit;cursor:pointer;max-width:100%}
+#s-post .mk-sum-loc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#s-post .mk-sum-ph{display:flex;align-items:center;gap:3px;border:none;background:none;padding:0;cursor:pointer}
+#s-post .mk-sum-ph img{width:34px;height:34px;border-radius:7px;object-fit:cover}
+#s-post .mk-sum-more{font-size:12px;color:var(--text2);font-weight:700;margin-left:2px}
+#s-post .mk-step[data-s="3"] .mk-compose{border-top:none;margin-top:10px;padding-top:6px}
+#s-post .mk-step[data-s="3"] .mk-compose textarea.pta{min-height:180px}
+/* 키보드가 떠서 보이는 곳이 낮으면(나눠 쓰는 화면 등) 글 칸도 그만큼만 — 아래쪽이 키보드 밑으로 들어가지 않게(12-27) */
+:root.kb-open #s-post .mk-step[data-s="3"] .mk-compose textarea.pta{min-height:max(72px,min(180px,calc(var(--apph,100dvh) - 150px)))}
+
+/* 누르는 칸이 너무 작던 것(전체 점검 12-21): 보이는 모양은 그대로 두고 누르는 자리만 넓힌다(위아래 안쪽 여백 + 같은 만큼 바깥 여백을 빼서 줄 높이 유지) */
+.prof-cnt,.pstat.clickable{display:inline-block;padding:8px 0;margin:-8px 0}
+.more-btn{padding:10px 8px;margin:-10px -8px}
+#srchClear.srch-clear{min-width:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}
+.ih-st{padding:9px 4px;margin:-9px -4px}
+
+/* 검색 결과 줄(12-21 밤작업, 네이버·카카오 참고): 이름에서 친 글자만 굵게, 오른쪽에 내 위치에서 거리 — 검색 탭·핀 글쓰기·위치 고르기·내 위치 고르기 공통 */
+em.hl{font-style:normal;font-weight:800;color:#111}
+.sac-txt b,.mk-sr-item b,.lp-res-name,.mloc-item b{font-weight:500;color:#222}
+.sac-dist,.sr-dist{font-size:12px;color:var(--text3);flex-shrink:0;font-weight:500;white-space:nowrap}
+.mk-sr-item{align-items:center}
+.mk-sr-item .sr-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.mk-sr-item .sr-txt small{flex-shrink:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-res-name{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.lp-res-name>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ih-box .v a{display:inline-block;padding:10px 6px;margin:-10px -6px}   /* 정보 더보기 안 '길찾기' 누르는 자리 넓히기 */
+
+/* 사진 편집(12-21 사용자: '가운데로만 잘리는 것 같다'): 틀 밖으로 나간 사진도 흐리게 보여서, 끌면 어느 부분이 들어오는지 보인다. 틀 밖을 잡고 끌어도 된다 */
+.crop-stage{touch-action:none;position:relative}
+.crop-frame{overflow:visible;background:transparent}
+.crop-frame::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:0 0 0 2000px rgba(0,0,0,.62);outline:1.5px solid rgba(255,255,255,.9);z-index:1}
+.crop-frame .crop-grid{z-index:2}
+
+/* 프로필 칸 고르기는 글자 대신 선 아이콘(12-21 사용자 결정) — 고른 칸은 검정, 아래 검정 밑줄은 기존 모양 그대로 */
+.prof-seg .ps-opt svg{width:24px;height:24px}
+/* 게시물 칸 맨 위 오른쪽 작은 보기 버튼 [글로 보기][격자로 보기] */
+.pv-viewbar{display:flex;justify-content:flex-end;gap:2px;padding:2px 8px 0;background:#fff}
+.pv-viewbar button{width:36px;height:32px;border:none;background:none;color:#b0b0b8;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer}
+.pv-viewbar button svg{width:20px;height:20px}
+.pv-viewbar button.on{color:#111}
+/* 프로필 지도 손잡이: 둥근 아래 모서리 위에 */
+.prof-map-wrap .map-grip{z-index:7}
+/* 최근 검색 줄마다 지우기 ✕ */
+.sac-del{width:36px;height:36px;margin:-6px -8px -6px 0;border:none;background:none;color:#9a9aa2;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;border-radius:50%}
+.sac-del svg{width:16px;height:16px}
+.sac-del:active{background:var(--soft,#F1F1F4)}
+/* 다른 사람 프로필 위에도 아래 탭 줄(12-21 사용자 결정): 탭 줄을 프로필 판(820)보다 위로, 글 끝은 탭 줄에 안 가리게 */
+body.uprof-open .tbar{z-index:830}
+#userProf{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+/* 글쓰기 ① 위치: 근처 장소 버튼 줄(가로로 넘김) */
+.mk-near{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 0 2px;-webkit-overflow-scrolling:touch}
+.mk-near::-webkit-scrollbar{display:none}
+.mk-near-b{flex:0 0 auto;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:none;background:var(--soft,#F1F1F4);color:#111;font-weight:700;font-size:13px;padding:9px 13px;border-radius:16px;font-family:inherit;cursor:pointer}
+.mk-near-b.on{background:#111;color:#fff}
+
+/* 글쓰기 ③ '미리 보기'(12-21) */
+#s-post .mk-sum-prev{margin-left:auto;border:none;background:none;color:#111;font-weight:800;font-size:13.5px;padding:8px 4px;font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.mkprev-body{pointer-events:none;max-height:62vh;overflow:auto;border-radius:12px;border:1px solid var(--border)}
+.mkprev-acts{display:flex;gap:8px;padding:12px 0 4px}
+.mkprev-acts button{flex:1;border:none;border-radius:12px;padding:13px 0;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer}
+.mkprev-edit{background:var(--soft,#F1F1F4);color:#111}
+.mkprev-post{background:#111;color:#fff}
+/* 글쓰기 ② 장소·시간 스티커: 사진 왼쪽 아래 딱지 + 켜고 끄는 버튼(왼쪽 아래 버튼은 딱지 위로) */
+#s-post .mk-stk{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);color:#111;font-weight:700;font-size:13px;padding:7px 11px;border-radius:16px;max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#s-post .mk-stk svg{width:10px;height:13px;flex:0 0 auto}
+#s-post .mk-stk-tg{position:absolute;left:10px;top:44px;border:none;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:12px;padding:7px 11px;border-radius:15px;font-family:inherit;cursor:pointer}
+#s-post .mk-stk-tg.on{background:rgba(255,255,255,.92);color:#111}
+#s-post .mk-near{padding:0 0 10px}
+#s-post .mk-near-b.more{background:#fff;box-shadow:inset 0 0 0 1px var(--border);color:var(--text2)}
+/* 글 위치 줄을 지도 위로(12-21) */
+#s-post .mk-loc-top{position:static;margin:0 0 10px;background:var(--soft,#F1F1F4);border:none;box-shadow:none;border-radius:12px;padding:11px 13px}
+#s-post .mk-near.nudge{animation:ckNudge .45s}
+/* 체크인한 곳 버튼 줄 왼쪽 끝의 체크인 핀 그림(글 이름 옆 체크인 표시와 같은 그림). 줄과 같이 밀린다 */
+#s-post .mk-near{align-items:center}
+#s-post .mk-near-ic{flex:0 0 auto;width:22px;height:36px;display:flex;align-items:center}   /* 줄과 같이 옆으로 밀려 사라진다(12-21 사용자: 고정되면 버튼이 흰 칸에 잘려 보여 어색함) */
+#s-post .mk-near-ic::before{content:'';display:block;width:15px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 34'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23C359E5'/%3E%3Cstop offset='1' stop-color='%238E2FC9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z' fill='url(%23g)'/%3E%3Cpath d='M8.2 13.6L11.6 17L18 10' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+/* 축제 묶음(12-21 사용자 결정): 글 없는 축제는 이름을 사진 안 기간·장소 위에 크게(잘리지 않게 두 줄까지). 위 머리 줄엔 꼬리표·D-day·더보기만 */
+.hp-fest-hero .hf-wrap{display:flex;flex-direction:column;min-width:0;flex:1}
+.hp-fest-hero .hf-title{font-size:17px;font-weight:900;line-height:1.3;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.hp-sec-when{font-size:12.5px;color:var(--text2);font-weight:700}
+/* 글 있는 축제는 머리 줄 이름이 두 줄까지 내려가서 잘리지 않게 */
+.hp-fest-nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* 이름 옆 날짜(D-21 · 1.15 – 1.16)는 가운데서 끊기지 않게 통째로 다음 줄로(12-25 점검 — '1.15 –' 뒤에서 줄이 바뀌었다) */
+.hp-fest-nm small{display:inline-block;white-space:nowrap;margin-left:0}   /* 이름과의 틈은 빈칸 하나(js) — 다음 줄로 내려가면 이름과 같은 자리에서 시작 */
+/* 축제 피드 머리의 [홈페이지] 버튼 */
+.ih-acts a.ih-url{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+/* 검색 지역 피드: 카페·맛집·축제 글이 끝나고 그 지역 피드가 이어질 때의 작은 제목(띠·선 없이 글자만) */
+.rg-more-h{font-size:13px;font-weight:800;color:var(--text2);padding:18px 16px 4px}
+
+/* 장소·축제 머리의 핀마크(누르면 켜짐/꺼짐)도 묶음 머리·지도와 같은 '꽉 찬 핀 + 흰 북마크' 모양(12-21 사용자: 더보기로 들어가면 그림이 달랐음).
+   꺼짐 = 회색으로 꽉 찬 핀, 켜짐 = 보라로 꽉 찬 핀 */
+.ih-pm .ic-pm path:first-child{fill:#B4B4BC;stroke:#B4B4BC}
+.ih-pm .ic-pm .pm-h,.ih-pm.on .ic-pm .pm-h{fill:#fff;stroke:none}
+.ih-pm.on .ic-pm path:first-child{fill:#9B3FD6;stroke:#9B3FD6}
+.ih-pm.on{color:var(--text2)}
+
+
+/* 끝없이 내리기(12-21): 다음 글을 부르는 자리 · 끝 표시 */
+.feed-more{height:56px;display:flex;align-items:center;justify-content:center}
+.feed-more .fm-dot{width:18px;height:18px;border-radius:50%;border:2px solid #ddd;border-top-color:#111;animation:fmspin .8s linear infinite}
+@keyframes fmspin{to{transform:rotate(360deg)}}
+.feed-end{padding:26px 16px 120px;text-align:center;color:var(--text3);font-size:13px;background:#fff}
+.feed-end p{margin:0 0 10px}
+
+/* 방금 쓴 글이 홈 맨 위에 왔을 때 잠깐 옅게 비춰 '이게 내 글'임을 알린다(12-21) */
+.post-card.my-new{animation:mynew 2.2s ease-out}
+@keyframes mynew{0%,35%{background:#efefef}100%{background:#fff}}
+
+/* 게시물 상세 창이 옆으로 밀리던 고장(12-21 사용자 영상): 창 안 내용이 몇 px 넓어 아이폰에서 옆으로 끌리면 글·사진이 비뚤어졌다.
+   옆으로는 절대 안 움직이게. 사진 넘기기는 사진 줄이 따로 한다. */
+#mo-detail .modal,#mo-detail .m-body{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+#mo-detail .m-body .pc-imgs-scroll{touch-action:pan-x pan-y pinch-zoom;overscroll-behavior-x:contain}
+/* 원인: 댓글 줄 오른쪽 ⋯ 버튼의 바깥 여백(-8px)이 줄 밖으로 4px 나가 창 전체가 옆으로 움직일 수 있었다 */
+.cmt-item .more-btn{margin-right:0}
+
+/* ── 모먼트 글 카드 · 사진 위 글(12-22) ── */
+#s-post .mk-tc-btn{display:none}
+#s-post[data-kind="moment"] .mk-tc-btn{display:flex}
+.tc-modal{height:92vh;max-height:92vh}
+.tc-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 12px}
+.tc-stage canvas{border-radius:6px;box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.tc-cols{display:flex;gap:10px;justify-content:center;padding:12px 12px 6px;flex-shrink:0}
+.tc-col{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.tc-col.on{border-color:#fff;box-shadow:0 0 0 2px #0d0d0f,0 0 0 4px #fff}
+.tc-txt{flex-shrink:0;margin:8px 14px calc(14px + env(safe-area-inset-bottom));min-height:84px;border:none;border-radius:12px;background:#1d1d22;color:#fff;font-weight:600;font-size:15px;line-height:1.45;font-family:inherit;padding:12px 14px;resize:none;outline:none}
+.crop-ov-cv{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+.crop-txt-panel{gap:10px;padding:0 14px}
+.crop-txt-panel textarea{width:100%;border:none;border-radius:10px;background:#1d1d22;color:#fff;font-weight:600;font-size:14px;line-height:1.4;font-family:inherit;padding:10px 12px;resize:none;outline:none;box-sizing:border-box}
+.crop-ov-row{display:flex;gap:8px;justify-content:space-between}
+.crop-ov-seg{display:flex;background:#1d1d22;border-radius:9px;padding:3px}
+.crop-ov-seg button{border:none;background:none;color:#8a8a92;font-weight:800;font-size:13px;font-family:inherit;padding:7px 11px;border-radius:7px;cursor:pointer}
+.crop-ov-seg button.on{background:#fff;color:#111}
+.pc-body.tc-hide{display:none}
+#s-post .mk-ph-btn{white-space:nowrap}
+#s-post[data-kind="moment"] .mk-cam-lg{display:none}   /* 모먼트는 버튼이 셋이라 '카메라'로 짧게 */
+/* 저장 목록 색(12-21 사용자 결정 — 목록마다 사람이 색을 고름, 지도의 저장한 곳 동그라미 색) */
+.sv-dot{display:inline-block;border-radius:50%;flex-shrink:0;vertical-align:middle}
+.sl-colbtn{border:none;background:transparent!important;padding:0;cursor:pointer}
+.sl-cols{display:flex;gap:10px;padding:4px 16px 14px 56px;flex-wrap:wrap}
+.sl-col{border:none;background:none;padding:2px;border-radius:50%;cursor:pointer;line-height:0}
+.sl-col.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--text)}
+/* 핀마크 버튼 그림이 리본이 됨(12-21) — 예전 '꽉 찬 보라 핀' 칠하기를 덮어 쓴다. 꺼짐 = 선, 켜짐 = 검정으로 채움 */
+.ic-pm .pm-h,.hp-stats .ic-pm path:first-child,.ih-pm .ic-pm path:first-child{fill:none;stroke:currentColor;stroke-width:1.9}
+.ih-pm.on .ic-pm path:first-child,.mo-rb.on .ic-pm .pm-h,.sp-btn.on .ic-pm .pm-h,.pis-ghost.bm-place.saved .ic-pm .pm-h{fill:currentColor}
+.ih-pm,.ih-pm.on{color:var(--text)}
+.hp-stats .ic-pm{color:var(--text2)}
+
+/* 글 카드: 글씨 크기·위치·정렬(12-22) */
+.tc-opts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:10px 10px 0;flex-shrink:0}
+.tc-opts .crop-ov-seg button{padding:6px 9px;display:inline-flex;align-items:center;gap:2px;line-height:1}
+.tc-opts .crop-ov-seg button small{font-size:10px;font-weight:700;margin-left:2px}
+.tc-opts [data-k="fs"][data-v="s"]{font-size:11px}
+.tc-opts [data-k="fs"][data-v="l"]{font-size:16px}
+
+
+/* ── 12-22 사용자 결정: 글 카드 ──
+   사진 없는 글은 사진 한 장 높이(카드 폭)까지 글을 보여 주고, 넘치면 더보기(_postBodyFit이 실제로 넘치는지 잰다) */
+.pc-body.clamp.clampsq .pc-txt{display:block;-webkit-line-clamp:unset;white-space:pre-wrap;max-height:min(100vw,480px);overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 48px),transparent);mask-image:linear-gradient(#000 calc(100% - 48px),transparent)}
+.pc-body.clampsq{flex-direction:column;gap:2px}
+.pc-body.clampsq .pc-more{padding:0}
+/* 하트·댓글·공유 …… 저장 버튼 줄은 사진 바로 아래(사진 없으면 글 아래), 전보다 조금 작게. 상세 창도 같은 줄 */
+.post-card .pc-acts{display:flex;align-items:center;gap:14px;margin:0;padding:8px 16px 4px}
+.post-card .pc-acts .act-btn{padding:4px 0;color:var(--text);gap:5px}
+.post-card .pc-acts .act-btn .ic{width:22px;height:22px;stroke-width:1.9}
+.post-card .pc-acts .act-btn .act-n{font-size:14px;font-weight:700}
+.post-card .pc-acts .bm-btn{margin-left:auto}
+.post-card .pc-acts .act-btn.liked{color:var(--red)}
+.post-card .pc-acts .bm-btn.saved{color:var(--text)}
+.post-card .pc-acts .bm-btn.saved .ic-bm{fill:var(--text);stroke:var(--text)}
+/* 더보기로 펼친 글 아래 댓글(새 창 없이 카드 안에서) */
+.pc-cmts{padding:2px 16px 10px;display:flex;flex-direction:column;gap:6px}
+.pcc-row{font-size:15px;line-height:1.45;color:var(--text);word-break:break-word}
+.pcc-row b{font-weight:700;margin-right:4px;cursor:pointer}
+.pcc-all{align-self:flex-start;border:none;background:none;padding:2px 0;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
+/* 장소·축제 머리의 핀마크·공유 버튼도 글 버튼과 같은 굵기·크기 */
+.ih-st{color:var(--text);font-size:14px;gap:5px}
+.ih-st .ic,.ih-st .ic-pm{width:22px;height:22px}
+.ih-st .ic{stroke-width:1.9}
+.ih-st .ic-pm .pm-h,.ih-pm .ic-pm path:first-child{stroke-width:1.9}
+.ih-pm.on .ic-pm .pm-h{fill:var(--text);stroke:var(--text)}
+/* 프로필 사진: 동그라미 대신 모서리가 둥근 네모(12-22 사용자 결정) */
+.av,.av img{border-radius:32%}
+#ivAvatar{border-radius:32%}
+.post-card .pc-head{padding-right:16px}
+/* 펼친 글·댓글 맨 아래 줄: 왼쪽 [댓글 달기], 오른쪽 [접기](12-22 사용자) */
+.pcc-end{display:flex;align-items:center;justify-content:space-between}
+.pcc-fold{border:none;background:none;padding:2px 0 2px 12px;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
+
+/* 댓글 한 줄 미리보기 오른쪽 '펼치기'(접으면 펼치기, 펼치면 접기 — 12-22 사용자) */
+.pc-foot .pc-cmt{flex:1;min-width:0}
+.pc-cmt-open{flex:none;border:none;background:none;padding:4px 0 4px 8px;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
+/* 글 버튼 줄: 버튼 전부 오른쪽 끝에 모아서 ♡·댓글·공유·저장(12-22 사용자). 모먼트는 저장 버튼이 원래 없음 */
+.pc-acts,.dt-acts,#mo-detail .dt-acts{justify-content:flex-end}
+.pc-acts .act-btn,.dt-acts .act-btn,.post-card .pc-acts .bm-btn,#mo-detail .dt-acts .bm-btn,#mo-detail .pc-acts .bm-btn{margin-left:0}
+
+/* 검색 지역 피드·장소 화면 지도 손잡이(12-22 사용자: 홈처럼 높낮이 조절) — 높이는 손잡이가 정한 --gh */
+#s-search.has-place .srch-map-wrap,#s-place .srch-map-wrap{flex:0 0 var(--gh,240px);height:var(--gh,240px)}
+#s-search:not(.has-place) .map-grip{display:none}
+#srchMapWrap.grip-drag,#placeMapWrap.grip-drag{transition:none}
+/* 버튼 줄 왼쪽 댓글 미리보기(12-22 사용자): 남은 자리를 채우고 넘치면 …, 펼친 동안엔 감춤 */
+.pc-acts .pc-prev{flex:1;min-width:0;margin-right:auto;border:none;background:none;padding:6px 8px 6px 0;font:inherit;font-size:14px;color:var(--text);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.pc-acts .pc-prev b{font-weight:700;margin-right:6px}
+.post-card:has(.pc-cmts) .pc-acts .pc-prev{visibility:hidden}
+#mo-detail .pc-acts .pc-prev{display:none}
+.pc-acts .pc-prev{cursor:default;pointer-events:none}
+
+/* 글 카드: 카드 위에 바로 쓴다(12-22 사용자) */
+.tc-card{position:relative;display:block;line-height:0}
+.tc-in{position:absolute;left:0;top:0;box-sizing:border-box;margin:0;border:none;outline:none;resize:none;background:transparent;overflow:hidden;
+  font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:800;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;padding-bottom:0;-webkit-appearance:none}
+.tc-in::placeholder{color:var(--tcph,rgba(0,0,0,.38))}
+.tc-modal .tc-cols{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+/* 옆으로 넘기는 사진·묶음은 한 번에 한 장씩(12-23 사용자: 휙 넘기면 여러 장이 지나가 너무 빨랐다) */
+.pc-imgs-scroll .pc-img,.hp-slide,.hfh-sl,.hfh-go{scroll-snap-stop:always}
+/* [게시물 더보기] = 글자 대신 종이 그림 버튼(12-23 사용자 결정 G안, IC_MORE) — 옅은 회색 동그라미 */
+/* 12-23 사용자: 글 버튼 줄(댓글·하트·공유)과 결을 맞춤 — 회색 동그라미 없이 같은 크기 22·굵기 1.9·같은 색 */
+.hp-more:has(.ic-more){width:36px;height:36px;padding:0;border-radius:0;display:inline-flex;align-items:center;justify-content:center;background:none;color:var(--text)}
+.hp-more:has(.ic-more):active{opacity:.5;background:none}
+.hp-more .ic-more{width:24px;height:24px;display:block}
+
+/* 글 카드: 키보드가 올라오면 창이 키보드 위 자리에 맞춰 줄고(overlay bottom=--kb), 고르는 줄은 접는다(12-23) */
+#mo-tcard .tc-modal{max-height:100%}
+#mo-tcard .tc-modal.typing{height:100%;border-radius:0}
+#mo-tcard .tc-modal.typing .tc-opts,#mo-tcard .tc-modal.typing .tc-cols{display:none}
+
+/* 글 카드 편집(12-23 사용자: 카드뉴스 만드는 곳처럼) — 고르는 줄은 늘 보이고, 쓰는 동안엔 키보드 바로 위 */
+#mo-tcard .tc-opts{display:none}
+.tc-hint{flex-shrink:0;text-align:center;font-size:12px;color:rgba(255,255,255,.55);padding:6px 10px 2px}
+#mo-tcard .tc-modal.typing .tc-hint{display:none}
+.tc-bar{flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 8px calc(12px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+.tc-bar::-webkit-scrollbar{display:none}
+.tc-tool{flex-shrink:0;width:32px;height:32px;border-radius:10px;border:none;background:#26262b;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.tc-sep{flex-shrink:0;width:1px;height:24px;background:rgba(255,255,255,.18);margin:0 2px}
+#mo-tcard .tc-bar .tc-cols{display:flex!important;gap:5px;padding:0;flex-shrink:0}
+#mo-tcard .tc-bar .tc-col{width:23px;height:23px;flex-shrink:0}
+#mo-tcard .tc-modal.typing .tc-bar{padding-bottom:10px}
+#tcCv{touch-action:none;cursor:grab}
+.tc-in{display:none;overflow:hidden}
+/* 묶음 안 글의 사진 줄은 끝에서 묶음까지 같이 밀리지 않게(묶음 넘기기는 _hpEdgeSwipe가 한 번에) */
+.hp-cards .pc-imgs-scroll{overscroll-behavior-x:contain}
+
+/* 글 카드 색: [바탕|글자] 고르기 + 색 줄(무지개 = 직접 고르기) — 12-23 */
+.tc-bar{padding-bottom:6px!important}
+.tc-tgt{display:flex;background:#26262b;border-radius:10px;padding:3px;margin-left:6px;flex-shrink:0}
+.tc-tgt button{border:none;background:none;color:rgba(255,255,255,.6);font:700 13px/1 inherit;padding:8px 11px;border-radius:8px;cursor:pointer}
+.tc-tgt button.on{background:#fff;color:#111}
+.tc-colrow{flex-shrink:0;padding:4px 10px calc(12px + env(safe-area-inset-bottom))}
+#mo-tcard .tc-modal.typing .tc-colrow{padding-bottom:10px}
+#mo-tcard .tc-colrow .tc-cols{display:flex!important;gap:7px;justify-content:center;align-items:center;padding:0}
+#mo-tcard .tc-colrow .tc-col{width:26px;height:26px;flex-shrink:0;position:relative}
+.tc-rainbow{background:conic-gradient(#FF3B30,#FF9500,#FFCC00,#34C759,#00C7BE,#007AFF,#AF52DE,#FF2D55,#FF3B30)!important}
+.tc-rainbow i{position:absolute;inset:5px;border-radius:50%;border:1.5px solid #fff}
+.tc-spec{flex:1;min-width:0;height:26px;border-radius:13px;touch-action:none;cursor:crosshair;border:2px solid rgba(255,255,255,.25)}
+
+/* 사진 위 글 — 글 카드와 같은 방식(12-23) */
+.crop-ov-ta{z-index:3}
+#mo-crop .crop-modal{max-height:100%}
+#mo-crop .crop-modal.typing{height:100%;border-radius:0}
+#mo-crop .crop-modal.typing .crop-tabs,#mo-crop .crop-modal.typing .crop-txt-panel .tc-hint{display:none}
+#mo-crop .crop-modal.ov-mode .crop-grid{display:none}
+#mo-crop .crop-txt-panel{flex-direction:column;align-items:stretch;gap:6px;padding:0 10px 8px}
+#mo-crop .crop-ov-bar{padding:4px 0!important}
+#mo-crop .crop-ov-cols{display:flex!important;gap:7px;justify-content:center;align-items:center;padding:2px 0 4px}
+#mo-crop .crop-ov-cols .tc-col{width:26px;height:26px;flex-shrink:0;position:relative}
+#cropFrame{transition:transform .15s ease}
+/* 펼친 글 끝의 '접기'(댓글 없이 글만 펼침, 12-23) */
+.pc-less{display:block;margin-top:2px;border:none;background:none;padding:2px 0;font:inherit;font-size:14px;color:var(--text3);cursor:pointer}
+.pc-body:has(.pc-less){flex-direction:column;align-items:stretch}
+.pc-body .pc-less{align-self:flex-end;text-align:right}   /* 더보기와 같은 오른쪽 자리(12-23 사용자) */
+/* 글쓰기 ② 사진 단계(12-23 사용자 개편): 맨 위 세 버튼 → 작은 네모 줄(사진 + 빈 [+]) → 고른 사진 크게 */
+#s-post .mk-step[data-s="2"] .mk-ph-btns{margin-top:2px}
+#s-post .mk-step[data-s="2"] .img-prev-wrap{margin-top:12px}
+#s-post .mk-step[data-s="2"] .mk-ph-big{margin-top:12px}
+#s-post .mk-step[data-s="2"] .img-add{width:64px;height:64px}
+/* 묶음 꼬리표(12-23 사용자 결정 C1): 이모지 대신 검정 작은 딱지 + 흰 영문 대문자(HOT·POPULAR·FESTIVAL) */
+.hp-tag.hot,.hp-tag.pop,.hp-tag.fest{background:#17171A;color:#fff;font-size:10.5px;font-weight:800;font-style:normal;letter-spacing:.06em;line-height:1;border-radius:5px;padding:4px 6px;white-space:nowrap}
+/* 인기 명소 묶음 머리 줄(12-23 사용자): [공유][핀마크 n][게시물 더보기 +n] */
+.hp-sec-head .hp-hacts{display:inline-flex;align-items:center;gap:4px;margin-left:auto;flex:0 0 auto}
+.hp-sec-head .hp-hacts .act-btn{padding:6px 4px}
+.hp-more:has(.hp-more-n){width:auto;gap:3px;padding:0 2px 0 4px}
+.hp-more .hp-more-n{font-size:13px;font-weight:700;color:var(--text2);letter-spacing:-.2px}
+
+/* 글자 로고(12-23 사용자 결정): 두 p = 핀을 세로로 쪼갠 왼쪽 반·오른쪽 반(선), i 위 = 지금 로고의 보라 점 셋, 나머지는 직접 그린 가는 둥근 글자. 글자는 검정, 점 셋만 보라 */
+.hdr-logo .logo-mark{width:auto;height:auto}
+.hdr-logo .wm-svg{height:31px;width:auto;display:block}
+.hdr-logo #hdrTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 머리 로고 — 앞 보라 핀(꽉 채움+흰 점 셋) + 글자 로고 (12-23 사용자 결정 F2) */
+.hdr-logo .logo-mark{display:flex;align-items:center;gap:5px}
+.hdr-logo .lg-pin{height:29px;width:auto;display:block;flex-shrink:0}
+/* 위 줄 조금 작게 (12-23 사용자: '상단만 조금 줄여도') — 높이 56→52, 로고 31→28·핀 29→26, 종·톱니 25→23 */
+:root{--hh:46px}
+.hdr-logo .wm-svg{height:23px}
+.hdr-logo .logo-mark{gap:6px}
+.hdr-logo .lg-pin{height:26px}
+.hdr .icon-btn{width:40px;height:40px}
+.hdr .icon-btn svg{width:23px;height:23px}
+/* 처음 화면(위치 허용) 로고 — 머리 로고와 같은 앞 핀 + 글씨, 크게 (12-23 사용자) */
+.loc-logo{display:flex;align-items:center;gap:11px;margin-bottom:30px}
+.loc-logo .lp-pin{height:50px;width:auto;display:block}
+.loc-logo .lp-wm{height:44px;width:auto;display:block}
+/* 홈 지도 핀 위 말풍선: 장소 이름은 빼고 같은 곳 다른 글 수(+N)와 사진만 (12-23 사용자). 다른 글이 없으면 말풍선 없음 */
+.map-bub b{display:none}
+.map-bub:not(.tap){display:none}
+.map-bub{padding:5px 6px 5px 10px;gap:5px}
+.map-bub .mb-n{font-weight:700;color:var(--text)}
+/* 글쓰기 ② 사진(12-23 사용자): 위 [앨범에서][글 카드][카메라] 줄 없이 작은 [+] 하나 → 누르면 작은 메뉴. 아래는 늘 미리보기 칸 */
+#s-post .mk-ph-btns{display:none}
+#s-post .img-prev-wrap{margin-top:4px}
+#s-post .img-add{width:64px;height:64px;border-radius:10px;border:none;background:#F3F3F5;color:var(--text);display:flex;align-items:center;justify-content:center}
+#s-post .mk-ph-big{margin-top:12px}
+#s-post .mk-ph-big.empty{cursor:pointer;color:var(--text2)}
+#s-post .mk-ph-empty{display:flex;flex-direction:column;align-items:center;gap:8px}
+#s-post .mk-ph-empty small{font-size:13px}
+.mk-add-pop{position:fixed;z-index:3000;display:none;flex-direction:column;min-width:150px;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px}
+.mk-add-pop.on{display:flex}
+.mk-add-pop button{display:flex;align-items:center;gap:10px;border:none;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--text);padding:11px 12px;border-radius:10px;cursor:pointer;text-align:left}
+.mk-add-pop button:active{background:#F3F3F5}
+/* 글 카드: 쓰는 동안 카드는 제자리 — 넘치는 부분은 아래 고르는 줄 뒤로(12-23 사용자) */
+#mo-tcard .tc-stage{overflow:visible;align-items:flex-start;position:relative;z-index:1}
+#mo-tcard .tc-modal:not(.typing) .tc-stage{align-items:center}
+#mo-tcard .tc-bar,#mo-tcard .tc-colrow,#mo-tcard .tc-hint{position:relative;z-index:2;background:inherit}
+#mo-tcard .tc-modal > *{background-color:inherit}
+#mo-tcard .tc-card{will-change:transform;transition:transform .15s ease}
+/* 글 쓰기 화면(12-23 사용자): 키보드 위 보이는 곳에 글 칸 하나만 */
+.txt-enter{position:fixed;left:0;right:0;top:0;height:100vh;z-index:5000;display:none;flex-direction:column}
+.txt-enter.on{display:flex}
+.txt-enter .te-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;flex-shrink:0}
+.txt-enter .te-top button{border:none;background:none;font:inherit;font-size:16px;font-weight:700;padding:8px 6px;cursor:pointer;color:#fff}
+.txt-enter .te-top .te-done{color:#FFB020}
+.txt-enter.light .te-top .te-cancel{color:#333}
+.txt-enter.light .te-top .te-done{color:#111}
+.txt-enter .te-mid{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 18px 12px}
+.txt-enter textarea{width:100%;max-width:420px;border:none;outline:none;background:transparent;resize:none;font-family:inherit;font-weight:800;font-size:28px;line-height:1.3;padding:0;overflow-y:auto}
+.txt-enter textarea::placeholder{color:currentColor;opacity:.45}
+
+/* 지도 위 [내 체크인][핀마크] 켜짐 = 검정으로 꽉 찬 그림, 꺼짐 = 회색 선 그림(12-23 사용자: 켜짐·꺼짐이 안 보인다) */
+.mo-rb.on .ic-pm .ck-c{stroke:#fff}
+.mo-rb:not(.set):not(.on){background:#F1F1F4}
+/* 글쓰기 사진 단계: 고른 사진 격자(12-23 사용자, 인스타처럼 — 큰 미리보기 아래 5칸씩) */
+#s-post .img-prev-wrap.mk-grid{display:grid!important;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px;overflow:visible;padding:0}
+#s-post .mk-grid .img-thumb,#s-post .mk-grid .img-add{width:auto;height:auto;aspect-ratio:1;border-radius:6px;touch-action:pan-y}
+/* 사진 편집 [보정]: 그림 한 줄 → 막대 하나(12-23 사용자, 인스타처럼) */
+#cropPanelAdjust{flex-direction:column;align-items:stretch;gap:10px}
+.adj-ics{display:flex;justify-content:center;gap:18px}
+.adj-ic{border:none;background:none;color:rgba(255,255,255,.6);font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:0}
+.adj-ic i{width:44px;height:44px;border-radius:50%;border:1.6px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-style:normal;position:relative}
+.adj-ic i svg{width:20px;height:20px}
+.adj-ic.on{color:#fff;font-weight:700}
+.adj-ic.on i{background:#fff;color:#111;border-color:#fff}
+.adj-ic.chg i::after{content:'';position:absolute;top:1px;right:1px;width:7px;height:7px;border-radius:50%;background:#FFB020}
+.adj-one{display:flex;align-items:center;gap:10px;padding:0 18px;color:#fff;font-size:13px}
+.adj-one input{flex:1;accent-color:#fff}
+.adj-one b{min-width:34px;text-align:right}
+.adj-one .crop-adj-reset{margin:0}
+/* 필터 세기: 고른 필터를 한 번 더 누르면 */
+.fx-amt{display:flex;align-items:center;gap:10px;padding:2px 18px 0;margin-top:10px;color:#fff;font-size:13px}
+.fx-amt input{flex:1;accent-color:#fff}
+.fx-amt b{min-width:34px;text-align:right}
+#cropPanelFilter{flex-direction:column;align-items:stretch}
+/* 글 카드 여러 장 쌓기(12-23 사용자) */
+#mo-tcard .tc-stage{display:block;overflow-y:auto;overflow-x:hidden;padding:8px 12px 12px}
+#tcList{display:flex;flex-direction:column;align-items:center;gap:12px;min-height:100%;justify-content:center}
+#tcCard[data-n]:not([data-n=""])::before{content:attr(data-n);position:absolute;left:8px;top:7px;font-size:11px;font-weight:700;line-height:1;color:rgba(0,0,0,.45);z-index:2;pointer-events:none}
+#tcCard #tcCv{border-radius:6px;box-shadow:0 0 0 2.5px #fff}
+.tc-oth{position:relative;width:min(100%,360px);line-height:0;cursor:pointer;opacity:.9;flex-shrink:0}
+.tc-oth img{width:100%;border-radius:6px;display:block}
+.tc-oth .tc-no{position:absolute;left:8px;top:7px;font-size:11px;font-weight:700;line-height:1;color:rgba(0,0,0,.45)}
+.tc-rm{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;padding:0}
+.tc-addcard{flex-shrink:0;width:min(100%,360px);height:48px;border:none;border-radius:10px;background:#26262b;color:#fff;font:inherit;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+/* 글 쓰는 동안(12-24 사용자): 창은 줄지 않고 카드·사진은 그 자리, 고르는 줄만 키보드 바로 위 */
+#mo-tcard.typing-on,#mo-crop.typing-on{bottom:0!important;transition:none}
+#mo-tcard.typing-on .tc-hint,#mo-crop.typing-on .tc-hint{display:none}
+.typing-on .tc-dock{position:fixed;left:0;right:0;bottom:var(--kb,0);z-index:20;background:#0d0d0f;padding:8px 0 8px;box-shadow:0 -1px 0 rgba(255,255,255,.08)}
+.typing-on .tc-dock .tc-bar,.typing-on .tc-dock .tc-colrow,.typing-on .tc-dock .tc-cols{margin-top:0;margin-bottom:0}
+.typing-on .tc-dock .tc-cols{margin-top:8px}
+/* 쓰지 않을 땐 크기·색 줄을 감춘다(12-24 사용자: '어차피 키보드 위에 뜨니 밑에는 없어도 된다') — 글을 눌러 쓰기 시작하면 키보드 위에 나온다 */
+#mo-tcard:not(.typing-on) .tc-dock,#mo-crop:not(.typing-on) #cropPanelText .tc-dock{display:none}
+/* 쓰는 동안 카드 움직임 효과 끔(12-24 고장 수정 — 위아래로 튀었다) */
+#mo-tcard.typing-on .tc-card{transition:none!important}
+/* 글 끌 때 가운데 안내선·휴지통(12-24 사용자) */
+.snap-v,.snap-h{position:absolute;pointer-events:none;z-index:6;display:none;background:#FFD43B;box-shadow:0 0 0 .5px rgba(0,0,0,.25)}
+.snap-v{left:50%;top:0;bottom:0;width:1.5px;margin-left:-.75px}
+.snap-h{top:50%;left:0;right:0;height:1.5px;margin-top:-.75px}
+.snap-v.on,.snap-h.on{display:block}
+#snapTrash{position:fixed;left:50%;bottom:calc(var(--kb,0px) + 120px);width:52px;height:52px;margin-left:-26px;border-radius:50%;background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.7);color:#fff;display:none;align-items:center;justify-content:center;z-index:6000;pointer-events:none;transition:transform .12s}
+#snapTrash.on{display:flex}
+#snapTrash.hot{transform:scale(1.25);background:#E5484D;border-color:#E5484D}
+/* (12-24 사용자) 쓰는 동안엔 크기·색 줄을 감추고 카드·사진을 키보드 위에 딱 맞게, 다 쓰면(키보드 내려감) 그 줄이 아래에 */
+#mo-tcard.typing-on .tc-dock,#mo-crop.typing-on #cropPanelText .tc-dock{display:none!important}
+#mo-tcard:not(.typing-on) .tc-dock,#mo-crop:not(.typing-on) #cropPanelText .tc-dock{display:block;position:static}
+#mo-crop.typing-on .crop-frame{transition:none!important}
+/* 쓰는 동안 줄여 맞춘 사진·카드가 칸 밖으로 잘리지 않게, 아래 칸들 위에 그려지게 */
+#mo-crop.typing-on .crop-stage,#mo-tcard.typing-on .tc-stage{overflow:visible!important;position:relative;z-index:30}
+#mo-crop.typing-on .crop-modal,#mo-tcard.typing-on .tc-modal{overflow:visible}
+#mo-crop.typing-on .crop-frame{overflow:hidden!important}
+#mo-crop.typing-on .crop-head,#mo-tcard.typing-on .crop-head{position:relative;z-index:40}
+/* 쓰는 동안엔 쓰는 카드 하나만 — 쌓인 다른 카드·✕·카드 추가는 감춘다(12-24 고장: 추가한 카드에 쓰면 처음 카드와 겹쳐 보였다) */
+#mo-tcard.typing-on .tc-oth,#mo-tcard.typing-on .tc-rm,#mo-tcard.typing-on .tc-addcard{display:none!important}
+#mo-tcard.typing-on #tcList{overflow:visible!important}
+/* 카드가 여러 장이면 위쪽 카드가 칸 밖(위)으로 밀려 잘리고 올려 볼 수도 없던 것 → 넘치면 위에서부터 */
+#tcList{justify-content:safe center}
+/* 글쓰기(만들기) 화면에선 위 로고 줄·아래 탭 줄을 뺀다(12-24 사용자) — 화면 전체를 글쓰기에 */
+body:has(#s-post.active) #hdr,body:has(#s-post.active) #tbar{display:none!important}
+#s-post.active{padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
+/* 닫혀 있는 옛 축제 창(#evtDetail)의 그림자가 화면 맨 아래에 회색으로 비쳤다(탭 줄을 뺀 글쓰기 화면에서 보임) */
+#evtDetail:not(.open){box-shadow:none;visibility:hidden}
+/* 미리 보기 창: 사진은 옆으로 넘길 수 있게(12-24 사용자), 나머지는 눌러도 아무 일 없음 */
+.mkprev-body{pointer-events:auto}
+.mkprev-body *{pointer-events:none}
+.mkprev-body .pc-imgs-scroll,.mkprev-body .pc-imgs-scroll *{pointer-events:auto}
+/* ══ ② 꾸미기 — 검은 화면 하나(12-24 사용자, js/17-studio.js) ══ */
+#stRoot{position:fixed;inset:0;z-index:400;background:#0c0c0e;color:#fff;display:none;flex-direction:column;align-items:center;overflow:hidden;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stRoot *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#stRoot textarea{-webkit-user-select:text;user-select:text}
+#stRoot.on{display:flex}
+#stRoot .st-top{width:100%;display:flex;align-items:center;gap:6px;padding:8px 12px 6px;flex-shrink:0}
+#stRoot .st-back{background:none;border:none;color:#fff;padding:6px;margin-left:-6px;display:flex}
+#stRoot .st-title{flex:1;display:flex;align-items:baseline;gap:8px;min-width:0}
+#stRoot .st-title b{font-size:18px;font-weight:800;display:flex;align-items:center;gap:4px}
+#stRoot .st-k{display:inline-flex}#stRoot .st-k.mo svg{color:#F5B301;fill:#F5B301}
+#stRoot .st-title span{font-size:13px;color:#9a9aa2;font-weight:600}
+#stRoot .st-pv{background:none;border:none;color:#ddd;font-size:14px;font-weight:700;padding:8px 6px}
+#stRoot .st-next{background:#fff;color:#111;border:none;border-radius:20px;padding:9px 18px;font-size:15px;font-weight:800}
+#stRoot .st-prog{width:calc(100% - 24px);display:flex;gap:4px;margin:2px 0 10px;flex-shrink:0}
+#stRoot .st-prog i{flex:1;height:3px;border-radius:2px;background:#34343a}#stRoot .st-prog i.on{background:#fff}
+#stRoot .st-view{width:100%;flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center}
+#stRoot .st-track{width:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x}
+#stRoot .st-track::-webkit-scrollbar{display:none}
+#stRoot.typing .st-track,#stRoot.dragging .st-track{overflow-x:hidden}
+#stRoot .st-slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
+#stRoot .st-box{position:relative;border-radius:4px;overflow:hidden;background:#1b1b1f}
+#stRoot .st-cv{display:block}
+#stRoot .st-rm{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:none;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;z-index:4}
+#stRoot.typing .st-rm{display:none}
+#stRoot .st-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#1b1b1f;border:none;border-radius:4px;color:#cfcfd4}
+#stRoot .st-empty small{font-size:14px}
+#stRoot .st-dots{display:flex;gap:5px;justify-content:center;height:18px;align-items:center;flex-shrink:0}
+#stRoot .st-dots i{width:6px;height:6px;border-radius:50%;background:#55555c}#stRoot .st-dots i.on{background:#fff}
+#stRoot .st-panel{width:100%;height:118px;flex-shrink:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 12px;overflow:hidden}
+#stRoot .st-tools{width:100%;display:flex;justify-content:space-around;padding:6px 6px;flex-shrink:0;min-height:58px}
+#stRoot .st-tb{background:none;border:none;color:#e6e6ea;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:52px;padding:4px 2px;border-radius:10px}
+#stRoot .st-tb small{font-size:11.5px;font-weight:600}
+#stRoot .st-tb.on{background:#26262b;color:#fff}
+#stRoot .st-strip{width:100%;display:flex;gap:8px;align-items:center;padding:6px 12px 12px;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+#stRoot .st-strip::-webkit-scrollbar{display:none}
+#stRoot .st-th{flex:0 0 48px;height:48px;border-radius:6px;overflow:hidden;background:#26262b center/cover no-repeat;border:2px solid transparent;touch-action:pan-x}
+#stRoot .st-th.on{border-color:#fff}#stRoot .st-th.drag{opacity:.85;z-index:3;position:relative;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+#stRoot .st-th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+#stRoot .st-add{flex:0 0 48px;height:48px;border-radius:6px;border:none;background:#26262b;color:#fff;display:flex;align-items:center;justify-content:center}
+#stRoot.typing .st-dots,#stRoot.typing .st-panel,#stRoot.typing .st-tools,#stRoot.typing .st-strip{visibility:hidden}
+/* 글을 끄는 동안: 아래 버튼 줄을 감추고 그 자리에 휴지통만(12-24 영상 — 휴지통이 [+]와 겹쳤다) */
+#stRoot.dragging .st-panel,#stRoot.dragging .st-tools,#stRoot.dragging .st-strip{visibility:hidden}
+/* 칸 안 고르는 것들 */
+#stRoot .st-fx{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+#stRoot .st-fx button{flex:0 0 58px;background:none;border:none;color:#ccc;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0}
+#stRoot .st-fx i{display:block;width:56px;height:56px;background:#26262b center/cover no-repeat;border-radius:6px;border:2px solid transparent}
+#stRoot .st-fx button.on i{border-color:#fff}#stRoot .st-fx button.on{color:#fff}
+#stRoot .st-fx small{font-size:11px}
+#stRoot .st-sl{display:flex;align-items:center;gap:10px;padding:8px 4px 2px}
+#stRoot .st-sl small{font-size:12px;color:#bbb;min-width:28px}#stRoot .st-sl b{font-size:13px;min-width:34px;text-align:right}
+#stRoot .st-sl input{flex:1;accent-color:#fff}
+#stRoot .st-adj{display:flex;justify-content:center;gap:22px}
+#stRoot .st-adj button{background:none;border:none;color:#bbb;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+#stRoot .st-adj button.on{color:#fff}#stRoot .st-adj button.chg::after{content:'';position:absolute;top:-2px;right:-4px;width:6px;height:6px;border-radius:50%;background:#FF9500}
+#stRoot .st-adj small{font-size:11px}
+#stRoot .st-rt{display:flex;gap:8px;justify-content:center}
+#stRoot .st-rt button{background:#26262b;border:none;color:#ddd;border-radius:16px;padding:8px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:4px}
+#stRoot .st-rt button.on{background:#fff;color:#111}
+#stRoot .st-note{font-size:11.5px;color:#8a8a92;text-align:center;margin:8px 0 0}
+#stRoot .st-cols{display:flex;gap:0;justify-content:space-between;flex-wrap:nowrap;padding:0 4px 6px}   /* 8가지 + 무지개 = 9개가 한 줄에(좁은 화면에서도 두 줄로 안 넘어가게) */
+#stRoot .st-cols button{flex:0 0 30px;position:relative;padding:0}
+#stRoot .st-rainbow{background:conic-gradient(#FF3B30,#FF9500,#FFCC00,#34C759,#00C7BE,#007AFF,#AF52DE,#FF2D55,#FF3B30)!important}
+#stRoot .st-rainbow i{position:absolute;inset:5px;border-radius:50%;border:1.5px solid #fff}
+#stRoot .st-specrow{gap:12px;align-items:center;justify-content:flex-start}
+#stRoot .st-specrow .tc-spec{flex:1 1 auto;min-width:0;height:28px;border-radius:14px}
+#stRoot .st-speccur{border-color:#fff!important}
+#stRoot .st-cols button{width:30px;height:30px;border-radius:50%;border:2px solid #3a3a40}
+#stRoot .st-cols button.on{border-color:#fff;box-shadow:0 0 0 2px #0c0c0e inset}
+/* 글 손잡이·안내선·휴지통 */
+#stRoot .st-txh{position:absolute;z-index:3;touch-action:none;border-radius:8px}
+#stRoot .st-txh.sel{outline:1.5px solid rgba(255,255,255,.85);outline-offset:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#stRoot .st-pan{position:absolute;inset:0;z-index:3;touch-action:none;cursor:move;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
+#stRoot .st-pan::before,#stRoot .st-pan::after{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px);background-size:100% 33.333%,33.333% 100%;pointer-events:none}
+#stRoot .st-gv,#stRoot .st-gh{position:absolute;display:none;background:#FFD43B;z-index:2;pointer-events:none;box-shadow:0 0 0 .5px rgba(0,0,0,.45)}
+#stRoot .st-gv{left:50%;top:0;bottom:0;width:1.5px;margin-left:-.75px}#stRoot .st-gh{top:50%;left:0;right:0;height:1.5px;margin-top:-.75px}
+#stRoot .st-box.st-snv .st-gv,#stRoot .st-box.st-snh .st-gh{display:block}
+#stRoot .st-trash{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);transform:translateX(-50%);width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.7);display:none;align-items:center;justify-content:center;color:#fff;z-index:6;transition:transform .12s,background .12s}
+#stRoot.dragging .st-trash{display:flex}#stRoot .st-trash.hot{background:#E5484D;transform:translateX(-50%) scale(1.25)}
+/* 스티커: 글처럼 끌어 옮김(12-24). 크기는 글자 크기(em)에 맞춰 사진 폭을 따라간다 — 올릴 때 그려 넣는 것과 같은 비율 */
+#stRoot .st-stk{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:.46em;background:rgba(255,255,255,.94);color:#111;font-weight:700;font-size:13px;line-height:1;padding:.54em .85em;border-radius:99px;white-space:nowrap;touch-action:none;cursor:grab}
+#stRoot .st-stk svg{width:.77em;height:1em;flex:0 0 auto;pointer-events:none}
+#stTa{position:absolute;z-index:5;background:transparent;border:none;outline:none;resize:none;overflow:hidden;padding:0;margin:0;color:transparent;-webkit-text-fill-color:transparent;font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:800;white-space:pre-wrap;word-break:keep-all}
+#stTa::placeholder{color:var(--ph,rgba(255,255,255,.7));-webkit-text-fill-color:var(--ph,rgba(255,255,255,.7));text-shadow:var(--phs,none)}
+/* 꾸미기 화면에선 알림 글을 위쪽에(아래 버튼 줄을 가리지 않게 — 12-24 영상) */
+body:has(#stRoot.on) #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 66px)}
+#mkAddPop{z-index:450}
+
+/* 12-24 밤 점검: 입력칸이 줄어들지 않아 오른쪽 보내기·검색 버튼이 화면 밖으로 잘렸다(댓글 입력 줄·위치 고르기 검색창) */
+.cmt-input-row>input,.chat-input-row>input,.lp-search>input,.cmt-inp,.chat-inp{min-width:0}
+.lp-search>input{flex:1 1 auto}
+.lp-search>button{flex:0 0 46px;background:var(--primary)}   /* 보라는 세 곳에만 — 검색 버튼은 검정 */
+.home-mode-label .hp-tag{font-size:9.5px;padding:3px 5px}
+.ntf-ico-red{background:var(--primary)!important}   /* 12-24 밤 점검: 알림 아이콘도 색은 한 곳에만 — 빨강 대신 다른 알림과 같은 검정 */
+/* 꾸미기 › 자르기: 틀 밖으로 나간 사진을 어둡게 보여 준다(12-24 사용자 '예전처럼') */
+#stRoot .st-view{position:relative}
+#stGhost{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+/* 검색 첫 화면 지도: ◎(내 위치) 아래, 점 세 개는 그 위(홈과 같은 자리) — 장소·지역 피드에선 ◎ 없음 */
+#srchMapWrap .srch-loc-btn{bottom:26px}
+#s-search:not(.has-place) #srchMapWrap .map-opt-btn{bottom:70px}
+#s-search.has-place .srch-loc-btn{display:none}
+/* 흰 바탕 글 카드 그림 = 아주 옅은 테두리(12-24 사용자) */
+img.img-white{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
+/* 꾸미기 버튼 줄: 글을 넣기 전·후가 같은 줄(12-25 사용자). 옆으로 밀어야 보이는 버튼이 없게 한 줄에 다 넣고(같은 폭), 지금 못 쓰는 버튼은 흐리게 */
+#stRoot .st-tools .st-tb{flex:1 1 0;min-width:0;max-width:72px}
+#stRoot .st-tools .st-tb small{white-space:nowrap}
+/* 묶음 안 버튼 줄([글] 묶음: 글 추가·작게·크게·정렬·글자색·각도) */
+#stRoot .st-sub{display:flex;gap:2px;margin:0 -4px 10px}
+#stRoot .st-sub button{flex:1 1 0;min-width:0;background:none;border:none;color:#dcdce0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;border-radius:10px}
+#stRoot .st-sub button.on{background:#26262b;color:#fff}
+#stRoot .st-sub small{font-size:11px;font-weight:600;white-space:nowrap}
+#stRoot .st-rt5{gap:6px}#stRoot .st-rt5 button{padding:8px 10px;font-size:12.5px;white-space:nowrap}
+#stRoot .st-rt button svg{flex:0 0 auto}
+#stRoot .st-txh{transform-origin:50% 50%}
+/* 각도가 0·90·180도에 딱 붙었을 때: 숫자·테두리가 안내선과 같은 노랑 */
+#stRoot .st-sl b.snap{color:#FFD43B}
+#stRoot .st-txh.snapr{outline:1.5px solid #FFD43B;outline-offset:-1px}
+#stRoot .st-stk.snapr{box-shadow:0 0 0 1.5px #FFD43B}
+/* 글 상자가 여럿일 때 고른 글의 손잡이가 맨 위 */
+#stRoot .st-txh.sel{z-index:4}
+
+/* ══ 12-25 전체 점검에서 고친 것 ══ */
+/* 글만 있는 긴 글의 '더보기'도 오른쪽 — 사진 글의 더보기·펼친 뒤의 '접기'와 같은 자리(왼쪽에 있다가 펼치면 오른쪽으로 튀었다) */
+.pc-body.clampsq .pc-more{align-self:flex-end}
+/* 게시물 상세 머리: ⋯ 가 제목과 ✕ 사이 한가운데 떠 있지 않고 ✕ 바로 옆에 */
+#mo-detail .m-head .more-btn{margin-left:auto}
+/* 공유 창: 긴 링크 주소가 줄 밖으로 넘쳐 오른쪽 화살표를 덮지 않게 */
+#mo-share .s-txt{min-width:0}
+#mo-share .s-txt .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 검색 줄의 +N(근처 최근 글 수): 분홍·회색 딱지 대신 글자만 — 색 바탕 딱지는 쓰지 않는다 */
+.sac-act,.sac-act.hot{background:none;color:#222;padding:0;font-weight:700}
+/* 글 카드 이름 줄: 이름이 길어도 한 줄(말줄임) — 두 줄로 넘어가면 카드 머리 높이가 글마다 달라진다. 체크인 표시는 늘 보이게 */
+.pc-name{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.pc-name .pc-nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pc-name > :not(.pc-nm){flex-shrink:0;margin-left:4px}
+/* 모먼트도 세 단계(위치 → 꾸미기 → 마무리, 12-25) — 진행 막대는 세 칸. 마무리 화면에 글 칸은 없다(모먼트엔 본문이 없음) */
+#s-post[data-kind="moment"] .mk-step[data-s="3"] .mk-compose,#s-post[data-kind="moment"] .mk-step[data-s="3"] .char-c{display:none}
+/* 마지막 화면 위의 작은 사진: 흰 글 카드도 테두리가 보이게 아주 옅은 선 */
+#s-post .mk-sum-ph img{box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+/* ③ 마지막 화면의 고르는 줄(공개 범위·함께한 사람): 선 그림 + 이름 + 지금 값 + › */
+#s-post .mk-opts{margin-top:16px;border-top:1px solid var(--border)}
+#s-post .mk-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 2px;border:none;border-bottom:1px solid var(--border);background:none;font-family:inherit;color:#111;cursor:pointer;text-align:left}
+#s-post .mk-opt>svg{flex:0 0 auto}
+#s-post .mk-opt .t{font-size:15px;font-weight:700;white-space:nowrap}
+#s-post .mk-opt .v{flex:1;min-width:0;text-align:right;font-size:14px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#s-post .mk-opt .go{color:var(--text3)}
+#s-post .mk-opt-note{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--text3)}
+/* 모먼트 마지막 화면: 올릴 사진·글 카드를 크게 한 줄로(옆으로 넘김). 작은 사진 줄은 감춘다 */
+#s-post .mk-big{display:none}
+#s-post[data-kind="moment"] .mk-sum-ph,#s-post.mk-bigon .mk-sum-ph{display:none}
+#s-post[data-kind="moment"] .mk-big,#s-post.mk-bigon .mk-big{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--mkbig-pad,16px);margin:14px calc(-1 * var(--mkbig-pad,16px)) 0;padding:1px var(--mkbig-pad,16px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#s-post .mk-big::-webkit-scrollbar{display:none}
+#s-post .mk-big button{flex:0 0 auto;border:none;background:none;padding:0;scroll-snap-align:start;scroll-snap-stop:always;line-height:0;cursor:pointer}
+#s-post .mk-big img{height:min(62vw,250px);aspect-ratio:var(--r,1);object-fit:cover;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.08);display:block}
+/* 핀도 올릴 사진을 크게 한 줄로(12-27 사용자 '핀도 모먼트처럼'). 아래에 글 칸이 있어 모먼트보다 조금 작게, 글을 쓰는 동안(키보드)엔 작은 줄로 줄여 글 칸이 키보드 위에 보이게 */
+#s-post[data-kind="pin"] .mk-big img{height:min(46vw,176px);transition:height .15s ease-out}
+:root.kb-open #s-post[data-kind="pin"] .mk-big{margin-top:8px}
+:root.kb-open #s-post[data-kind="pin"] .mk-big img{height:56px;border-radius:8px}
+:root.kb-open #s-post.mk-bigon[data-kind="pin"] .mk-step[data-s="3"] .mk-compose textarea.pta{min-height:max(72px,min(180px,calc(var(--apph,100dvh) - 222px)))}
+/* 글 카드 이름 옆 '+n명과 함께': 색 딱지 없이 작은 회색 글자, 누르면 누구인지 */
+.pc-name .pc-with{border:none;background:none;padding:2px 0 2px 2px;margin-left:6px;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--text2);white-space:nowrap;cursor:pointer}
+.mk-pick .go{flex:0 0 auto;color:var(--text3)}
+/* 고르는 창의 줄: 고른 줄 오른쪽에 검정 체크 */
+.mk-pick{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:6px 2px;border:none;border-bottom:1px solid var(--border);background:none;font-family:inherit;color:#111;cursor:pointer;text-align:left}
+.mk-pick .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mk-pick .tx b{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-pick .tx small{font-size:12.5px;color:var(--text2)}
+.mk-pick .chk{flex:0 0 auto;color:#111;opacity:0}
+.mk-pick.on .chk{opacity:1}
+.mk-pick-link{display:block;margin:12px 2px 0;border:none;background:none;padding:6px 0;font-family:inherit;font-size:13px;font-weight:700;color:#111;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* 다른 사람 프로필 지도도 내 프로필과 같은 기본 크기(손잡이로 바꾼 크기는 원래 둘이 같이 쓴다) */
+#userProf .prof-map-wrap{height:252px}
+/* 빈 화면의 큰 그림: 이모지 대신 선 그림(줄 높이 때문에 생기던 빈틈 없이) */
+.empty .ei:has(> svg){font-size:0;line-height:0;margin-bottom:16px;color:#2a2a2e}
+.empty .ei > svg{display:block}
+.empty .ei-inl{display:inline-flex;vertical-align:-3px}.empty .ei-inl svg{width:15px;height:15px}   /* 안내 글 안에서 버튼을 가리킬 때: 이모지 대신 실제 버튼과 같은 그림 */
+/* 내 위치 직접 고르기 창: 입력칸이 창 양옆·바닥에 딱 붙어 테두리가 잘려 보이던 것 — 다른 창처럼 여백을 둔다 */
+#mo-mloc .m-body{padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+/* 목록이 짧을 때 그 아래로 회색 바탕이 드러나지 않게(홈처럼 흰 화면) */
+#s-profile,#s-messages,#s-place,#userProf{background:#fff}
+/* 모먼트(글 카드)는 상세 창에서도 글 줄을 따로 보여 주지 않는다 — 같은 글이 카드에 이미 적혀 있다(12-25 사용자 '모먼트인데 왜 글이 있지'. 예전엔 상세에서만 다시 보이게 하는 줄이 있었다) */
+/* 다른 사람 프로필 판의 아래 탭 줄: 판을 열면 늘 보이고(밑 화면에서 숨겨 둔 상태여도), 판 안에서 내리면 숨고 휙 올리면 나온다 — 다른 피드 화면과 같은 규칙 */
+body.uprof-open .tbar{transform:none}
+body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
+/* 다른 사람 프로필·프로필 편집의 위 줄: 내리면 밑의 사진 색이 비쳐 줄이 누렇게 물들었다 — 위 로고 줄처럼 흰 바탕 그대로(번지는 색 없음) */
+.uprof-hdr,.ed-hdr{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* 묶음 안 사진 글: 글 줄이 없는 글(모먼트 등)은 이름 줄 아래를 글 한 줄만큼 비워 사진·버튼 자리를 다른 칸과 맞춘다(값은 _hpFitH가 넣음) */
+.hp-slide .post-card > .pc-head{margin-bottom:var(--hp-pad,0px)}
+/* 글 버튼 줄(댓글·하트·공유·저장): 그림 크기는 그대로, 누르는 자리만 넓힌다 — 공유는 22×30뿐이라 옆 버튼을 잘못 누르기 쉬웠다(버튼 사이 14px을 반씩, 위아래는 줄 안 여백까지) */
+.post-card .pc-acts .act-btn{position:relative}
+.post-card .pc-acts .act-btn::after{content:'';position:absolute;left:-7px;right:-7px;top:-8px;bottom:-4px}
+/* 사진이 뜨기 전이나 못 받았을 때의 빈 칸은 검정이 아니라 옅은 회색(흰 화면에서 검은 네모가 번쩍이지 않게) */
+.pc-img{background:var(--soft,#F1F1F4)}
+/* 체크인 장소 고르기 창(12-25): 가장 가까운 곳은 크게, 먼 곳(검색 결과)은 흐리게 */
+#mo-checkin .ck-item.ck-top{background:var(--soft);margin:4px 12px 6px;width:calc(100% - 24px);border-radius:14px;border-bottom:none;padding:15px 16px}
+#mo-checkin .ck-item.ck-top .ck-name{font-size:16.5px;font-weight:800}
+#mo-checkin .ck-item.ck-top .ck-go{background:#111;color:#fff;border-radius:999px;padding:8px 14px;font-size:13px}
+#mo-checkin .ck-item.ck-far{opacity:.45;cursor:default}
+#mo-checkin .ck-item.ck-far .ck-go{color:var(--text3);font-weight:700}
+
+/* 꾸미기: 아래 고르는 칸·버튼 줄을 사진 위에 겹쳐 띄움(12-27 사용자 결정 '나' — 사진은 화면 폭 가득, 버튼은 그 아래쪽에 반투명으로) */
+#stRoot .st-panel,#stRoot .st-tools{position:relative;z-index:6}
+#stRoot .st-panel{pointer-events:none}#stRoot .st-panel>*{pointer-events:auto}
+#stRoot .st-panel:not(:empty){background:linear-gradient(to bottom,rgba(12,12,14,0),rgba(12,12,14,.62) 38%,rgba(12,12,14,.62))}
+#stRoot .st-tools{background:rgba(12,12,14,.62)}
+#stRoot .st-strip{position:relative;z-index:6;background:#0c0c0e}
+#stRoot .st-track{flex-shrink:0}
+/* 화면은 옆으로 움직이지 않는다(12-27) — 버튼의 누르는 자리를 넓힌 부분이 6px 밖으로 나가, 홈이 옆으로 조금 밀리고 PC에선 아래에 가로 막대가 떴다 */
+.scr{overflow-x:hidden}
+/* 검색 첫 화면 = 내 주변(12-27 사용자): 지역 피드와 같은 모양 + ◎는 그대로, 점 세 개는 그 위 */
+#s-search.has-place.near .srch-loc-btn{display:flex}
+#s-search.near #srchMapWrap .map-opt-btn{bottom:70px}
+#s-search.near #srchMapWrap .map-opt-row{bottom:70px}
+/* 핀 카드는 시간 없이 위치만(12-27 사용자) — 위치 뒤 '·' 빼기 */
+.pc-sub.no-time .pc-loc::after{content:none}
+.pc-sub.no-time .pc-loc.tap::after{content:' ›';margin:0 0 0 2px}
+.pc-sub .pc-loc{max-width:220px}
+.pc-sub:not(.no-time) .pc-loc.tap::after{content:'·';margin:0 5px;opacity:1;color:var(--text3);font-weight:400}
