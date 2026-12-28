@@ -1,13 +1,7 @@
 // ═══════════════════════════════════════════════
 // MESSAGES / DM
 // ═══════════════════════════════════════════════
-const DEMO_CONTACTS=[
-  {id:'d1',name:'김민준',col:'c0'},
-  {id:'d2',name:'이서연',col:'c4'},
-  {id:'d3',name:'박지호',col:'c2'},
-  {id:'d4',name:'최수아',col:'c1'},
-  {id:'d5',name:'정태양',col:'c3'},
-];
+const DEMO_CONTACTS=['d1','d2','d3','d4','d5'].map(id=>({id, name:DEMO_PEOPLE[id].name, col:DEMO_PEOPLE[id].col}));
 
 let dmPartner=null;
 
@@ -39,7 +33,7 @@ function renderMessages(){
     return `<div class="dm-item" onclick="openDM('${c.id}','${escJs(c.name)}','${c.col}')">
       ${avHtml(c.id,c.name,c.col,'m')}
       <div class="dm-meta">
-        <div class="dm-name">${esc(c.name)}</div>
+        <div class="dm-name">${esc(c.name)}${_demoTag(c.id)}</div>
         <div class="dm-preview">${last?esc((last.uid===ME.id?'나: ':'')+last.txt.slice(0,40)):'대화를 시작해 보세요'}</div>
       </div>
       ${last?`<div class="dm-time">${fmtTime(last.ts)}</div>`:''}

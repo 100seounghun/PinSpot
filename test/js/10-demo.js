@@ -1,36 +1,45 @@
 // ═══════════════════════════════════════════════
-// DEMO DATA — 견본 글(12-27 밤 새로 만듦, v24)
-//  견본 사람 12명이 내 주변·여러 동네·축제·직접 고른 명소에 핀·모먼트를 올리고, 서로 댓글·하트·저장·체크인·팔로우를 한다.
-//  '지금 규칙'을 하나씩 눈으로 볼 수 있게 만든다 — 무엇이 어느 규칙을 보여 주는지는 아래 표(_DEMO_RULES)와 CLAUDE.md '견본 글'.
-//   · 체크인 = 사람이 고른 장소(이름 있음, pick) 또는 그 자리 주소 — 이름 없는 체크인은 만들지 않는다
-//   · 체크인하고 쓴 글(here)에는 그 장소 이름(또는 주소)이 붙는다
-//   · 모먼트 = 체크인한 곳에서만, 본문 없이 글 카드(tcard). 방금·한창·거의 끝난 것(띠 길이), 지난 것(내 것은 프로필에만, 남의 것은 안 보임)
-//   · 핀 = 체크인한 글 / 검색으로 장소만 고른 글 / 지도에서 자리만 찍은 글(이름 없음)
-//   · 사진 0장(짧은 글·조금 긴 글·넘치는 글)·1장·여러 장(6장), 비율 1:1과 4:5, '+n명과 함께', 공개 범위
-//   · 같은 자리(10m 안)에 쌓인 글(지도 말풍선 +N), HOT(최근 7일 급증, 내 주변·다른 동네), POPULAR(사진 있는 곳·사진 없는 곳·직접 고른 명소)
-//   · 팔로워·팔로잉 숫자 = 실제 목록(견본 사람들끼리의 팔로우 표 DEMO_FOLLOWS)
-//  견본 글은 모두 _demo 표시가 있어 DEMO_VER가 바뀌면 통째로 지우고 다시 만든다(내가 쓴 글·내가 견본 글에 단 댓글·하트는 그대로).
-//  정식으로 내놓기 전엔 견본 글 전부를 끈다(진짜 사람이 쓴 것처럼 보이면 안 된다).
+// DEMO DATA — 데모 글 60개(12-28 새로 씀, v28)
+//  12-28 사용자: '너무 작위적이다, 싹 지우고 맥락에 맞게 다시. 데모 글은 데모 사람들만, 나와 새로 가입한 사람은 빈 프로필로. 규칙을 확인할 수 있게 다양하게. 60개, 이름 옆에 "데모"'
+//   · 사람 12명이 저마다 사는 동네와 말투가 있다(DEMO_PEOPLE의 설명). 새 글도 그 사람 말투로 쓴다
+//   · 사진은 글에 맞는 것만 번호로 고른다(_DPID, picsum 번호). 맞는 사진이 없으면 글만. 같은 사진을 두 번 쓰지 않는다
+//   · 댓글은 그 글을 읽고 단 말로 하나하나 적는다. 하트·댓글이 없는 글도 많다. 같은 문장을 다른 곳에 또 쓰지 않는다
+//   · 모먼트는 지금 보이는 글이라 날씨·시각이 틀릴 수 있는 말은 쓰지 않는다(시각에 따라 바꿀 땐 t를 함수로 — 시(0~23)를 받는다)
+//   · 진짜 축제·명소 글에는 확인 안 된 사실(요금·주차·셔틀)을 적지 않는다. 느낌이나 물음만
+//  규칙마다 보여 줄 글이 하나씩 있다 — 무엇이 있어야 하는지는 tools/demo_check.js가 검사한다.
+//  데모 글은 모두 _demo 표시가 있어 DEMO_VER가 바뀌면 통째로 지우고 다시 만든다(내가 쓴 글·내가 데모 글에 단 댓글·하트는 그대로).
+//  정식으로 내놓기 전엔 데모 글 전부를 끈다.
 // ═══════════════════════════════════════════════
 let _demoSeed=20261227;
 function _demoRnd(){ _demoSeed=(_demoSeed*1664525+1013904223)>>>0; return _demoSeed/4294967296; }
 const _dPick=a=>a[Math.floor(_demoRnd()*a.length)];
-const _DPIC=s=>`https://picsum.photos/seed/${s}/600/400`;
-// h = 아이디처럼 보이는 이름(@…). 예전엔 화면에 '@d4' 같은 견본 번호가 그대로 보였다(12-27 밤 점검)
+const _DPID=(i,h)=>`https://picsum.photos/id/${i}/800/${h}`;   // 번호로 고른 사진(h: 800 = 1:1, 1000 = 4:5)
+// h = 아이디처럼 보이는 이름. 닉네임은 앱의 닉네임 규칙대로(한글·영어·숫자, 띄어쓰기 없음)
 const DEMO_PEOPLE={
-  d1:{name:'김민준',col:'c0',h:'minjun.k'},  d2:{name:'이서연',col:'c4',h:'seoyeon_lee'}, d3:{name:'박지호',col:'c2',h:'jiho.park'},  d4:{name:'최수아',col:'c1',h:'sua.choi'},
-  d5:{name:'정태양',col:'c3',h:'taeyang_j'}, d6:{name:'한가영',col:'c6',h:'gayoung.han'}, d7:{name:'오세훈',col:'c5',h:'sehun.oh'},   d8:{name:'유나',col:'c4',h:'yuna_day'},
-  d9:{name:'도윤',col:'c0',h:'doyun.d'},     d10:{name:'서아',col:'c6',h:'seoa.log'},     d11:{name:'민재',col:'c3',h:'minjae.m'},    d12:{name:'지아',col:'c5',h:'jia.walk'}
+  d1:{name:'퇴근길민준',col:'c0',h:'minjun.k'},      // 내 주변. 회사원. 짧게, 마침표도 잘 안 찍음
+  d2:{name:'밥은먹고',col:'c4',h:'babmeok'},         // 내 주변. 먹는 얘기는 길어진다
+  d3:{name:'까미아빠',col:'c2',h:'kkami.appa'},      // 내 주변. 강아지 까미와 산책. 다정함
+  d4:{name:'연남사는수아',col:'c1',h:'sua.yn'},      // 연남동. 솔직하고 급함
+  d5:{name:'뛰는태양',col:'c3',h:'run.taeyang'},     // 내 주변. 달리기. 사실만 적음
+  d6:{name:'가영이네',col:'c6',h:'gayoung.home'},    // 내 주변. 아이 둘 엄마. '~요'
+  d7:{name:'필름한통',col:'c5',h:'film.one'},        // 서울. 사진 찍는 사람. 한 문장
+  d8:{name:'유나',col:'c4',h:'yuna_day'},            // 내 주변. 대학생. ㅋㅋ, 느낌표
+  d9:{name:'도윤',col:'c0',h:'doyun.d'},             // 홍대. 공연 보러 다님
+  d10:{name:'걷는서아',col:'c6',h:'seoa.walk'},      // 여기저기 걷는 사람. 차분함
+  d11:{name:'광안리민재',col:'c3',h:'minjae.bs'},    // 부산
+  d12:{name:'을지로지아',col:'c5',h:'jia.lunch'}     // 을지로 회사원. 점심에 진심
 };
 const _DKEYS=Object.keys(DEMO_PEOPLE);
 const _isDemoPost=p=>!!(p&&(p._demo||p._meDemo||p._festDemo||p._t100Demo||(p.uid&&(DEMO_PEOPLE[p.uid]||/^fd\d/.test(p.uid)))));
+// 데모 사람 이름 옆 작은 회색 글자(12-28 사용자) — 진짜 글과 섞여도 바로 알 수 있게
+const _demoTag=uid=>DEMO_PEOPLE[uid]?' <span class="demo-tg" style="font-size:10px;color:var(--text2);font-weight:700;flex-shrink:0">데모</span>':'';
 
-// ── 팔로우 표: 누가 누구를 팔로우하나('me' = 나). 프로필의 팔로워·팔로잉 숫자와 목록은 모두 여기서 나온다 ──
+// ── 팔로우 표: 누가 누구를 팔로우하나. 프로필의 팔로워·팔로잉 숫자와 목록은 모두 여기서 나온다 ──
 //  (12-27 밤 점검 — 예전엔 숫자는 아무 수(413명), 목록은 늘 8줄이라 숫자와 목록이 맞지 않았다. 서버가 생기면 진짜 팔로우 자료로 바꾼다)
 const DEMO_FOLLOWS={
-  d1:['d2','d3','d5','d8','me'], d2:['d1','d4','d6','d10','me'], d3:['d1','d5','d7'],      d4:['d2','d8','d12'],
-  d5:['d1','d3','d9'],           d6:['d2','d4','d10','d12','me'], d7:['d3','d5','d11'],     d8:['d1','d4','d9','d12'],
-  d9:['d5','d8','d11','me'],     d10:['d2','d6','d12'],           d11:['d7','d9'],          d12:['d4','d6','d8','d10','me']
+  d1:['d2','d3','d5','d8'], d2:['d1','d4','d6','d10'], d3:['d1','d5','d7'],      d4:['d2','d8','d12'],
+  d5:['d1','d3','d9'],           d6:['d2','d4','d10','d12'], d7:['d3','d5','d11'],     d8:['d1','d4','d9','d12'],
+  d9:['d5','d8','d11'],     d10:['d2','d6','d12'],           d11:['d7','d9'],          d12:['d4','d6','d8','d10']
 };
 function _handleOf(uid){ if(ME && uid===ME.id) return ME.id.replace('u_','user'); const d=DEMO_PEOPLE[uid]; return (d&&d.h)||String(uid||''); }
 // 화면에 쓰는 '@아이디' 글자. 내 아이디는 로그인이 생기기 전엔 기기가 저절로 만든 값(@user…)이라 보여 주지 않는다(12-27 사용자 결정) → 빈 글자.
@@ -39,7 +48,7 @@ function _handleTxt(uid){ if(ME && uid===ME.id) return ''; const h=_handleOf(uid
 // uid를 팔로우하는 사람들 / uid가 팔로우하는 사람들(번호 목록)
 function followersOf(uid){
   const me=ME&&ME.id, out=[];
-  if(uid===me){ _DKEYS.forEach(k=>{ if(DEMO_FOLLOWS[k].includes('me')) out.push(k); }); return out; }
+  if(uid===me) return out;   // 나를 팔로우하는 데모 사람은 없다(12-28 — 새로 가입한 사람은 0부터)
   if(typeof _uprofFollowed!=='undefined' && _uprofFollowed.has(uid) && me) out.push(me);
   _DKEYS.forEach(k=>{ if(k!==uid && DEMO_FOLLOWS[k].includes(uid)) out.push(k); });
   return out;
@@ -47,43 +56,18 @@ function followersOf(uid){
 function followingOf(uid){
   const me=ME&&ME.id;
   if(uid===me) return (typeof _uprofFollowed!=='undefined')?[..._uprofFollowed].filter(x=>x!==me):[];
-  return (DEMO_FOLLOWS[uid]||[]).map(k=>k==='me'?me:k).filter(Boolean);
+  return (DEMO_FOLLOWS[uid]||[]).slice();
 }
 
-// 댓글 문구 — 글 종류에 맞게 골라 쓴다(같은 말이 줄줄이 반복되지 않게 섞음)
-const _DCMT={
-  food:['헐 여기 저도 가 봤는데 진짜 맛있어요','웨이팅 몇 분 정도 했어요?','주말에도 하나요?','사진만 봐도 배고프네요','혹시 주차 되나요?','여기 2층 자리가 더 좋아요','메뉴 뭐가 제일 맛있었어요?','가격은 어느 정도예요?'],
-  cafe:['분위기 너무 좋아 보여요','콘센트 있나요? 작업하러 가 보고 싶어요','디저트도 맛있어요?','창가 자리 명당이네요','여기 원두 사서 왔는데 좋더라고요','몇 시까지 해요?'],
-  view:['와 하늘 색 미쳤다','저도 지금 근처인데 가 볼게요','여기 사진 명소였구나','실물이 더 예뻐요 진짜','다음 주에 가려고 저장해요','몇 시쯤 가야 이렇게 보여요?'],
-  live:['지금 가면 아직 있을까요?','헉 바로 앞인데 가 봐야겠다','사람 많아요?','실시간 정보 감사해요','저도 방금 지나왔어요 ㅋㅋ','몇 시까지 한대요?'],
-  fest:['작년에 가 봤는데 진짜 좋았어요','주차 어디에 하셨어요?','아이랑 가기 괜찮나요?','먹거리 부스 많아요?','저녁에 조명 켜지면 더 예뻐요','입장료 있어요?','셔틀버스 다니나요?'],
-  tour:['여기 꼭 가 보고 싶었는데','몇 시간 코스예요?','근처 맛집도 알려 주세요','사진 구도 너무 좋다','평일에 가면 한적해요','여기 계절마다 느낌이 달라요']
-};
-// 글쓴이 답글 — 어떤 댓글에 붙어도 어색하지 않은 말만(예전엔 '지금 가면 아직 있을까요?'에 '2층 강추예요'가 붙었다)
-const _DREPLY=['댓글 고마워요!','꼭 와 보세요, 후회 안 해요','저도 또 가려고요','도움이 됐다니 다행이에요','다음에 같이 가요','맞아요, 저도 그렇게 느꼈어요'];
-
-// 한 글에 반응(하트·댓글·저장) 붙이기
-function _demoReact(p, kind, nCmt){
-  const others=_DKEYS.filter(k=>k!==p.uid);
-  const nLike=p.likes||0, liked=[];
-  for(let i=0;i<Math.min(nLike,6);i++){ const k=others[(Math.floor(_demoRnd()*others.length))]; if(!liked.includes(k)) liked.push(k); }
-  p.likedBy=liked;
-  if(p.kind!=='moment') p.saves=Math.round(nLike*(0.15+_demoRnd()*0.35));
-  const pool=(_DCMT[kind]||_DCMT.view).slice().sort(()=>_demoRnd()-0.5), cm=[]; let t=p.ts+5*60000;   // 섞어서 차례로 — 한 글에 같은 댓글이 두 번 나오지 않게
-  const gen=_DCMT.view.concat(_DCMT.live).filter(x=>!pool.includes(x)).sort(()=>_demoRnd()-0.5);
-  const who=others.slice().sort(()=>_demoRnd()-0.5), rep=_DREPLY.slice().sort(()=>_demoRnd()-0.5); let nRep=0;   // 댓글 쓴 사람·답글도 한 글 안에서 겹치지 않게
-  for(let i=0;i<nCmt;i++){
-    const k=who[i%who.length], u=DEMO_PEOPLE[k];
-    const span=Math.max(2*60000, Math.min(Date.now()-60000, p.ts+3*86400000)-p.ts);   // 글 올린 뒤 지금까지(길면 3일) 사이에 고르게
-    t=p.ts+Math.round(span*(i+0.4+_demoRnd()*0.5)/(nCmt+0.5));
-    cm.push({id:'dc_'+p.id+'_'+i, uid:k, uname:u.name, col:u.col, txt:(i<pool.length?pool[i]:gen[(i-pool.length)%gen.length]), ts:Math.min(t,Date.now()-60000), likes:Math.floor(_demoRnd()*6)});
-    if(_demoRnd()<0.3 && DEMO_PEOPLE[p.uid] && nRep<2){   // 글쓴이가 가끔 답한다(한 글에 두 번까지)
-      t+=Math.round(span*0.1*_demoRnd()); const a=DEMO_PEOPLE[p.uid];
-      cm.push({id:'dc_'+p.id+'_r'+i, uid:p.uid, uname:a.name, col:a.col, txt:'@'+u.name+' '+rep[nRep++], ts:Math.min(t,Date.now()-30000), likes:Math.floor(_demoRnd()*3)});
-    }
-  }
-  p.cmts=cm;
-  p.views=_seedViews(nLike, (p.id||'').length*7+nCmt);
+// 글에 하트·댓글·저장 붙이기. c = [[누가, 무슨 말], …] — 글쓴이의 답은 글쓴이 번호로 적는다
+function _demoReact(p, c){
+  const others=_DKEYS.filter(k=>k!==p.uid).sort(()=>_demoRnd()-0.5), n=(c||[]).length;
+  p.likedBy=others.slice(0,Math.min(p.likes||0,11));
+  if(p.kind!=='moment') p.saves=Math.round((p.likes||0)*(0.1+_demoRnd()*0.3));
+  const span=Math.max(3*60000, Math.min(Date.now()-60000, p.ts+2*86400000)-p.ts);   // 글 올린 뒤 지금까지(길면 이틀) 사이에 차례로
+  p.cmts=(c||[]).map(([k,t],i)=>({id:'dc_'+p.id+'_'+i, uid:k, uname:DEMO_PEOPLE[k].name, col:DEMO_PEOPLE[k].col, txt:t,
+    ts:Math.min(Date.now()-30000, p.ts+Math.round(span*(i+0.3+_demoRnd()*0.5)/(n+0.5))), likes:_demoRnd()<0.35?1:0}));
+  p.views=_seedViews(p.likes||0, (p.id||'').length*7+n);
   return p;
 }
 // 좌표 흩뿌리기(m 단위) / 방위(도)·거리(m)만큼 떨어진 자리
@@ -95,7 +79,7 @@ function _dAt(lat,lng,deg,m){ const a=deg*Math.PI/180; return {lat:lat+Math.cos(
 const _DNP={
   plaza:['역 앞 광장',40,260],        book:['골목책방 다락',205,400],   noodle:['중앙시장 칼국수',95,430],  park:['근린공원 분수광장',310,420],
   cafe2:['카페 이층',150,300],        river:['천변 산책로',260,470],    bagel:['소금베이글',20,450],       galbi:['사거리 숯불갈비',120,480],
-  lib:['구립도서관 1층 카페',340,460], bunsik:['맵당 분식',70,340],      alley:['시장 골목 국숫집',110,380], gate:['중앙시장 입구',85,470]
+  lib:['구립도서관',340,460],         bunsik:['맵당 분식',70,340]
 };
 function _demoPlace(key){ const d=_DNP[key]; return Object.assign({name:d[0]}, _dAt(LOC.lat,LOC.lng,d[1],d[2])); }
 
@@ -108,125 +92,81 @@ function addDemo(silent){
   const old={}; S.posts().forEach(p=>{ if(_isDemoPost(p)) old[p.id]=p; });
   const posts=S.posts().filter(p=>!_isDemoPost(p));
   const add=[];
-  // o: {id,a(글쓴이),k(pin|moment),h(몇 시간 전),lat,lng,t(글),im(사진 수),l(하트),c(댓글 수),cat(댓글 말투),
-  //     place(장소 이름), ck(체크인하고 쓴 글), addr(그 자리 주소로 체크인 — 주소는 나중에 채운다), ir(사진 비율 0.8=4:5), w(함께한 사람), vis(공개 범위)}
+  // o: {id,a(글쓴이),k(pin|moment),h(몇 시간 전),lat,lng,t(글 — 함수면 그 글을 올린 시(0~23)를 받음),im([사진 번호]),l(하트),c(댓글 [[누가,말]]),
+  //     place(장소 이름), ck(체크인하고 쓴 글), addr(그 자리 주소로 체크인 — 주소는 나중에 채운다), ir(사진 비율 0.8=4:5), w(함께한 사람)}
   const mk=(o)=>{
-    const u=o.a==='me'?ME:Object.assign({id:o.a},DEMO_PEOPLE[o.a]);
-    const imgs=[]; for(let i=0;i<(o.im||0);i++) imgs.push(_DPIC(o.id+'_'+i));
-    const p={id:o.id, uid:u.id, uname:u.name, col:u.col, txt:o.t, imgs, kind:o.k||'pin', lat:o.lat, lng:o.lng,
-      ts:now-Math.round(o.h*H), likes:o.l||0, likedBy:[], cmts:[], place:o.place||null};
-    if(o.a==='me') p._meDemo=true; else p._demo=true;
+    const u=DEMO_PEOPLE[o.a], ts=now-Math.round(o.h*H);
+    const p={id:o.id, uid:o.a, uname:u.name, col:u.col, txt:typeof o.t==='function'?o.t(new Date(ts).getHours()):o.t, imgs:(o.im||[]).map(i=>_DPID(i,o.ir===0.8?1000:800)), kind:o.k||'pin', lat:o.lat, lng:o.lng,
+      ts, likes:o.l||0, likedBy:[], cmts:[], place:o.place||null, _demo:true};
     if(p.kind==='moment' || o.ck || o.addr) p.here=1;            // 모먼트는 체크인한 곳에서만
     if(o.addr){ p.place=null; p._needAddr=1; }                    // 장소 대신 그 자리 주소로 체크인한 글 — 주소는 _demoAddrFill이 채운다
     if(o.ir) p.ir=o.ir;
     if(o.w && o.w.length) p.withIds=o.w.slice();
-    if(o.vis && o.vis!=='all') p.vis=o.vis;
-    if(o.flag) p[o.flag]=true;
-    _demoReact(p, o.cat||'view', o.c||0);
+    _demoReact(p, o.c);
     if(p.kind==='moment') _demoMarkCard(p, add.length);
     add.push(p); return p;
   };
-  const P=k=>_demoPlace(k), at=(pl,m)=>Object.assign({place:pl.name}, _dJit(pl.lat,pl.lng,m==null?6:m));
+  const P=k=>_demoPlace(k), at=(k,m)=>{ const pl=P(k); return Object.assign({place:pl.name}, _dJit(pl.lat,pl.lng,m==null?6:m)); };
 
-  // ① 내 주변 — 최근 7일에 몰려 있어 🔥 '요새 뜨는 곳'이 된다. 장소마다 글은 3개까지(4개가 되면 그 장소가 ⭐ 인기 명소로도 한 번 더 묶인다)
-  const plaza=P('plaza'), park=P('park'), river=P('river'), bagel=P('bagel'), noodle=P('noodle'), lib=P('lib');
+  // ① 내 주변 22개 — 최근 7일에 몰려 있어 '요새 뜨는 곳'이 된다. 장소마다 글은 3개까지(4개가 되면 그 장소가 인기 장소로도 한 번 더 묶인다)
   [
-    {...at(plaza), a:'d8', k:'moment',h:0.2, im:2,l:31,c:4,cat:'live', t:'역 앞 광장에 푸드트럭 다섯 대 왔어요 🌮 타코랑 크레페 있고 줄은 아직 짧아요'},                          // 방금 올린 모먼트(띠가 한 칸)
-    {...at(noodle), a:'d3', k:'pin', ck:1, h:20, im:3,l:27,c:6,cat:'food', t:'시장 안쪽 칼국숫집 드디어 가 봤어요. 바지락이 한가득이고 김치가 진짜 맛있어요. 점심엔 11시 반 전에 가야 안 기다려요'},
-    {...at(park), a:'d5', k:'moment',h:2.5, im:0,l:12,c:2,cat:'live', t:'지금 공원 분수 틀었어요! 아이들 엄청 신나 함'},                                                  // 사진 없는 모먼트 = 흰 글 카드 한 장
-    {...at(P('cafe2')), a:'d1', k:'pin', h:46, im:2,l:23,c:3,cat:'cafe', t:'골목 2층 카페, 창가 자리에서 보는 노을이 예술이에요 ☕ 콘센트 많고 조용해서 작업하기 좋아요'},         // 체크인 없이 검색으로 장소만 고른 핀
-    {...at(river), a:'d10',k:'moment',h:0.6, im:1,l:9, c:1,cat:'live', t:'산책로 나무에 조명 달았네요. 밤에 오니까 분위기가 완전 달라요'},
-    {...at(bagel), a:'d2', k:'pin', ck:1, h:30, im:1,l:17,c:2,cat:'food', t:'새로 생긴 베이글집 소금버터 베이글 강추. 오후 2시면 다 팔려요'},
-    {...at(P('galbi')), a:'d4', k:'pin', h:70, im:0,l:6, c:1,cat:'food', t:'회식 장소 찾는 분들, 사거리 갈빗집 룸이 넓고 고기 질도 좋아요. 12명까지 한 방에 들어가요'},
-    {...at(plaza), a:'d9', k:'moment',h:4, im:0,l:14,c:3,cat:'live', t:'붕어빵 아저씨 오늘 정류장 앞으로 자리 옮기셨어요 🐟'},
-    {...at(river), a:'d7', k:'pin', ck:1, h:96, im:2,l:11,c:2,cat:'view', t:'천변 산책로 새로 정비했어요. 자전거 길이랑 걷는 길이 나뉘어서 훨씬 편해요'},
-    {...at(plaza), a:'d12',k:'moment',h:1.2, im:3,l:21,c:5,cat:'live', t:'주말 플리마켓 열렸어요! 손뜨개 소품이랑 빈티지 옷 구경 중이에요'},
-    {...at(lib), a:'d11',k:'pin', h:120, im:1,l:8, c:1,cat:'cafe', t:'도서관 1층 카페 라떼 2,500원… 가성비 최고예요'},
-    {...at(P('bunsik')), a:'d6', k:'pin', ck:1, h:150, im:2,l:15,c:2,cat:'food', t:'동네 분식집 떡볶이 국물이 달지 않고 칼칼해요. 순대는 꼭 간이랑 같이 달라고 하세요'},
-    {...at(bagel), a:'d2', k:'moment',h:21.5, im:1,l:7, c:1,cat:'live', t:'마감 세일 시작했어요. 남은 베이글 세 개에 5천 원'},                                                // 거의 끝나 가는 모먼트(띠가 거의 꽉 참)
-    {...at(park), a:'d5', k:'pin', ck:1, h:5, im:6,l:26,c:4,cat:'view', ir:0.8, w:['d1','d9'],                                                                         // 사진 6장 · 4:5 · +2명과 함께 · 사진 글인데 글이 긴 것
-      t:'분수광장 한 바퀴 돌고 왔어요. 잔디밭 쪽은 돗자리 펴기 좋고, 놀이터 옆 벤치는 그늘이 넓어요.\n\n주말 오후엔 버스킹도 하는데 5시쯤이 사람이 제일 많았어요. 화장실은 관리동 뒤쪽이 깨끗해요.'},
-    {..._dAt(LOC.lat,LOC.lng,185,210), a:'d9', k:'pin', h:8, im:1,l:5, c:1,cat:'view', t:'골목 담벼락에 새 벽화가 생겼어요. 지나가다 한 장'},                                       // 지도에서 자리만 찍은 핀(장소 이름 없음, 체크인 없음)
-    {...at(noodle), a:'d3', k:'moment',h:26, im:1,l:4, c:0,cat:'live', t:'오늘 재료 소진으로 일찍 닫는대요'},                                                             // 24시간 지난 남의 모먼트 — 어디에도 보이지 않아야 한다
-    {..._dAt(LOC.lat,LOC.lng,235,330), a:'d11',k:'pin', addr:1, h:12, im:1,l:9, c:2,cat:'view', t:'집 앞 골목에 눈 쌓인 모습이 예뻐서 남겨요'},                                     // 장소 대신 그 자리 주소로 체크인한 핀
+    {...at('plaza'), a:'d8', k:'moment',h:0.2, l:3, t:'역 앞에 붕어빵 아저씨 왔다!!! 3개 2천원',                                             // 방금 올린 모먼트(띠가 한 칸)
+      c:[['d1','헐 지금 감'],['d6','슈크림도 있어요?'],['d8','네 근데 얼마 안 남았어요']]},
+    {...at('plaza'), a:'d1', k:'moment',h:0.7, l:1, t:h=>h<11?'출근길 역 앞 버스 줄 장난 아님\n한 대 그냥 보냈다':h>=17&&h<22?'퇴근길 역 앞 버스 줄 장난 아님\n한 대 그냥 보냈다':'역 앞 버스 줄 장난 아님\n한 대 그냥 보냈다'},
+    {...at('cafe2'), a:'d8', k:'moment',h:1.4, im:[431], l:5, t:'과제하러 왔는데 창가 자리 비어 있음\n오늘 될 것 같은 느낌', c:[['d10','창가 콘센트는 하나예요 얼른 앉으세요']]},   // 사진 있는 모먼트
+    {...at('river'), a:'d5', k:'moment',h:2.6, l:2, t:'천변 다리 밑 조명 하나 나갔어요\n뛰는 분들 바닥 조심', c:[['d3','감사합니다 저도 거기로 산책 가는데']]},
+    {...at('park'), a:'d6', k:'moment',h:4.2, im:[820], l:4, t:'놀이터에 아무도 없어요\n그네 둘 다 우리 거'},
+    {...at('bagel'), a:'d2', k:'moment',h:21.5, l:6, t:'마지막 베이글\n제가 샀습니다.. 죄송', c:[['d8','아 5분 늦었네 ㅠㅠㅠ']]},                       // 거의 끝나 가는 모먼트(띠가 거의 꽉 참)
+    {...at('noodle'), a:'d2', k:'moment',h:26, l:1, t:'오늘 재료 다 떨어졌대요\n발길 돌림'},                                              // 24시간 지난 모먼트 — 어디에도 보이지 않아야 한다
+    {...at('park'), a:'d3', ck:1, h:5, im:[237], l:14, t:'까미 인생 첫 잔디. 10분 뛰고 뻗었습니다',
+      c:[['d6','너무 귀여워요 몇 개월이에요?'],['d3','이제 네 달 됐어요'],['d8','까미야ㅠㅠㅠㅠ']]},
+    {...at('noodle'), a:'d2', ck:1, h:20, l:9,                                                                                             // 사진 없이 넘쳐서 더보기가 생기는 글
+      t:['중앙시장 안쪽 칼국수집. 세 번 지나치고 네 번째에 들어갔다. 간판이 작아서 진짜 안 보인다.','','바지락칼국수 하나 시켰는데 바지락이 면보다 많다. 까다 보면 국물이 식는 게 유일한 단점. 국물은 짜지 않고 끝에 고추 맛이 살짝 올라온다. 면은 손으로 밀어서 두께가 다 다른데 나는 이게 좋다.','','김치는 겉절이. 두 번 더 달라고 했다. 옆 테이블 아저씨는 네 번.','','혼자 온 사람은 벽 보고 앉는 자리로 안내해 주신다. 벽에 메뉴판이 있어서 심심하지는 않았다. 칼국수랑 수제비 반반도 되는데 메뉴판에는 안 적혀 있다. 옆 사람이 시키는 걸 듣고 알았다.','','다음엔 수제비로. 그다음엔 반반으로. 계획이 다 있다.'].join('\n'),
+      c:[['d6','애들 의자도 있어요?'],['d2','두 개 봤어요! 근데 자리가 좁아서 유모차는 접어야 할 듯요'],['d1','반반 되는 거 나만 몰랐네']]},
+    {...at('bagel'), a:'d1', h:30, l:4, t:'세 번 갔는데 세 번 다 품절\n이 정도면 안 파는 거 아닌가', c:[['d2','12시 전에 가셔야 해요 저도 배웠어요'],['d1','회사는 어쩌고요']]},   // 검색으로 장소만 고른 핀(체크인 없음)
+    {...at('park'), a:'d5', ck:1, h:52, im:[206,255,858,17,109,635], ir:0.8, w:['d1','d10'], l:12,                                          // 사진 6장 · 4:5 · +2명과 함께
+      t:'토요일 아침 달리기 셋이 했습니다.\n\n공원에서 7시에 출발해 천변 끝까지 갔다 오면 6km쯤 됩니다. 천천히 뛰어서 45분 걸렸고 끝나고 커피 마셨습니다.\n\n다음 주도 같은 시간입니다. 늦으면 먼저 뜁니다.',
+      c:[['d1','종아리가 내 종아리가 아님'],['d10','저는 거의 걸었는데 끼워 주셔서 감사해요'],['d3','까미도 가도 되나요?'],['d5','까미가 제일 빠를 것 같습니다']]},
+    {...at('river'), a:'d10', h:70, im:[87], l:8, t:'천변 산책로를 끝까지 걸어 봤다. 천천히 가면 40분. 벤치는 중간에 하나뿐이라 거기서 한 번 쉬고, 다리를 두 번 건너면 시장 뒤쪽으로 나온다. 돌아올 때는 시장 구경하면서 왔다.',       // 사진 있는데 글이 긴 글
+      c:[['d5','저 매일 거기 뜁니다. 스쳤을 수도 있겠네요']]},
+    {..._dAt(LOC.lat,LOC.lng,185,210), a:'d10', h:28, im:[859], l:3, t:'지나가다가 벽 색이 예뻐서'},                                          // 지도에서 자리만 찍은 핀(이름·체크인 없음)
+    {..._dAt(LOC.lat,LOC.lng,235,330), a:'d3', addr:1, h:12, l:2, t:'산책 코스가 세 개로 늘었습니다. 고르는 건 까미예요'},                      // 장소 대신 그 자리 주소로 체크인한 핀
+    {...at('bunsik'), a:'d6', ck:1, h:90, l:11, t:'둘째가 떡볶이 처음 먹은 날. 물 세 컵 마시고 또 달래요', c:[['d2','축하드려요 이제 못 돌아갑니다'],['d6','벌써 내일 또 가자고 해요 ㅎㅎ']]},   // 짧아서 다 보이는 글
+    {...at('lib'), a:'d8', ck:1, h:110, im:[24], l:7, t:'시험기간 도서관 자리 잡는 법: 그냥 일찍 온다. 방법이 없음', c:[['d10','10시면 이미 늦나요?'],['d8','10시면 계단에 앉아야 돼요 ㅋㅋㅋ']]},
+    {...at('galbi'), a:'d1', h:130, l:0, t:'회식 또 여기\n룸이 있어서 부장님이 좋아함'},                                                   // 하트도 댓글도 없는 글
+    // 책방 — 같은 장소에 글이 쌓인 곳(인기 장소, 사진 있음). 모두 8m 안(지도 말풍선 +N)
+    {...at('book',7), a:'d10', ck:1, h:34, im:[1073], l:16, t:'한 권을 다 읽고 나왔는데 아무도 눈치를 주지 않았다', c:[['d7','좋은 곳은 원래 그래요']]},
+    {...at('book',7), a:'d8', ck:1, h:200, im:[42], l:9, t:'음료 시키면 책 빌려줌. 근데 따뜻해서 읽다가 잤음 ㅋㅋㅋ'},
+    {...at('book',7), a:'d6', h:380, l:5, t:'아이들 데려가도 되냐고 여쭤봤더니 1층은 괜찮대요. 다락은 어른만요',                                   // 사진 없이 조금 긴 글
+      c:[['d3','강아지는 안 되겠죠..'],['d6','그건 못 여쭤봤어요 ㅎㅎ']]},
+    {...at('book',7), a:'d7', ck:1, h:520, im:[39], l:13, t:'틀어 둔 판이 좋아서 제목을 물어보고 왔다', c:[['d9','뭐였어요?'],['d7','적어 온 종이를 잃어버렸어요']]},
+    {...at('book',7), a:'d1', h:700, l:2, t:'너무 조용해서 회사 전화 받다가 쫓기듯 나옴'},
   ].forEach((d,i)=>mk(Object.assign({id:'dn_'+i}, d)));
-  // 내 주변 인기 명소(같은 장소에 글이 쌓인 곳, 사진 있음) — ⭐ 묶음. 한 달에 걸쳐 6개, 모두 8m 안(지도 말풍선 +N)
-  const pop=P('book');
-  ['책 읽다 보니 해가 졌어요. 2층 다락방 자리 너무 아늑해요 📚','주인분이 골라 주신 책 너무 좋았어요. 다음엔 독서모임도 가 보려고요','음료 시키면 책 한 권 무료로 빌려 읽을 수 있어요',
-   '비 오는 날 오면 더 좋아요. 빗소리 들으면서 책 읽기','평일 낮엔 거의 전세 내고 있었어요 ㅋㅋ','작은 전시도 하고 있었어요. 동네 작가님 그림이래요']
-    .forEach((t,i)=>mk({id:'dpop_'+i, a:_DKEYS[(i*5+2)%12], k:'pin', h:[30,200,400,520,640,760][i], im:i%3===2?0:(i%2?1:2), l:14+i*3, c:2+i%3, cat:'cafe', t, ck:i!==4, ...at(pop,7)}));
 
-  // ② 글 펼치기 견본(사진 없는 핀 세 단계 + 사진 있는데 글이 긴 핀)
-  const C=(pid,i,k,txt,m)=>({id:'dtc_'+pid+'_'+i, uid:k, uname:DEMO_PEOPLE[k].name, col:DEMO_PEOPLE[k].col, txt, ts:now-m*60000, likes:0});
-  const long=['여기 골목 끝 작은 국숫집, 간판도 없는데 점심마다 줄이 서요.',
-    '','멸치 육수가 진하고 면은 손으로 뽑아서 쫄깃해요. 양념장은 테이블마다 있는데 한 숟가락만 넣어도 맛이 확 살아나요.',
-    '','사장님이 혼자 하셔서 회전이 느린 편이에요. 11시 50분쯤 가면 바로 앉을 수 있고, 12시 넘으면 15분은 기다린다고 보면 돼요.',
-    '','현금만 받으세요. 근처 편의점에 현금 인출기 있어요.','','메뉴는 잔치국수, 비빔국수, 김밥 세 가지뿐인데 비빔국수가 제일 인기예요. 오이랑 김가루 듬뿍 올려 주시고 매운 정도도 말하면 맞춰 주세요.',
-    '','주차는 안 되고 지하철역에서 걸어서 7분 정도예요. 비 오는 날엔 골목이 좀 미끄러우니 조심하세요.','','다음엔 김밥도 먹어 보려고요 🍜'].join('\n');
-  const TX=[
-    {id:'dtx1', a:'d2', ck:1, h:1.3, l:4,  ...at(river), t:'퇴근길에 본 노을이 너무 예뻐서 잠깐 멈췄어요. 이 동네 하늘 원래 이랬나요?', cm:[['d4','오늘 하늘 진짜 미쳤죠',40]]},                 // 짧아서 다 보이는 글
-    {id:'dtx2', a:'d3', h:2.6, l:11, ...at(lib), t:'동네 도서관 3층 창가 자리 추천해요.\n\n오후 3시쯤 햇빛이 딱 들어오고, 콘센트도 자리마다 있어요. 주말엔 10시 열자마자 자리가 차니 조금 일찍 가세요.\n\n1층 카페 라떼도 2,500원이라 가성비 최고예요.',
-      cm:[['d1','오 몰랐어요 가볼게요',90],['d5','주차도 되나요?',70],['d3','지하에 2시간 무료예요!',60]]},                                                                       // 조금 긴데 다 보이는 글
-    {id:'dtx3', a:'d5', ck:1, h:3.9, l:27, ...at(P('alley')), t:long,
-      cm:[['d1','저번에 갔는데 진짜 맛있었어요',200],['d2','현금만이라니 꿀팁 감사해요',180],['d4','비빔국수 매운가요?',150],['d5','보통으로 하면 신라면 정도예요',140],['d6','주말에도 하나요?',120],['d5','일요일은 쉬어요',110],['d7','김밥 맛있어요 꼭 드세요',30]]},   // 넘쳐서 더보기가 생기는 글
-    {id:'dtx4', a:'d6', h:5.2, l:9, im:1, ...at(P('gate')), t:'오늘 시장 입구에 붕어빵 아저씨 오셨어요! 팥이랑 슈크림 두 가지인데 슈크림이 금방 떨어져요. 세 개 2천원이고 카드도 돼요.',
-      cm:[['d2','슈크림 최고',25],['d7','몇 시까지 하세요?',12]]},                                                                                                        // 사진 있는데 글이 긴 글(첫 줄 + 더보기)
-  ];
-  TX.forEach(d=>{ const p=mk(Object.assign({k:'pin', c:0}, d)); p.cmts=d.cm.map((c,i)=>C(d.id,i,c[0],c[1],c[2])); });
-
-  // ③ 다른 동네 — 홍대는 최근 3일에 몰려 🔥, 을지로·성수·해운대는 같은 장소에 쌓여 ⭐, 전주는 사진 없는 글만 쌓인 ⭐(머리 줄에 공유·핀마크가 붙는 모양)
-  const CITY=[
-    {c:[37.5563,126.9236], recent:true, cat:'live', list:[
-      {a:'d10',k:'moment',im:2,l:33,c:4,pl:['홍대 걷고싶은거리',0,0],    t:'걷고싶은거리 버스킹 세 팀이 동시에 해요 🎸 완전 축제 분위기'},
-      {a:'d1', k:'pin',   im:1,l:18,c:2,pl:['연남동 엘피바',330,520],cat:'cafe', t:'연남동 LP바 발견. 신청곡 받아 주셔서 시간 가는 줄 몰랐어요'},
-      {a:'d4', k:'moment',im:0,l:11,c:2,pl:['홍대 놀이터',150,280],      t:'지금 놀이터 앞 캐리커처 10분 대기예요'},
-      {a:'d8', k:'pin',   im:2,l:24,c:3,pl:['소금빵 연남',300,430],cat:'food', t:'소금빵 맛집 오전 11시 오픈런 성공 🥐 오후엔 거의 없어요'},
-      {a:'d6', k:'pin',   im:3,l:29,c:5,pl:['경의선숲길 연남 구간',350,380],cat:'view', t:'경의선숲길 피크닉 최고. 돗자리는 입구 편의점에서 팔아요'},
-      {a:'d11',k:'moment',im:1,l:7, c:1,pl:['홍대 걷고싶은거리',0,0],    t:'플리마켓 오늘 6시까지래요'}]},
-    {c:[37.5662,126.9915], place:'을지로 평양냉면집', cat:'food', list:[
-      {a:'d3',k:'pin',im:2,l:41,c:6,t:'슴슴한데 자꾸 생각나는 맛. 편육도 꼭 시키세요'},
-      {a:'d5',k:'pin',im:1,l:22,c:3,t:'11시 오픈 전에 줄이 20명… 그래도 회전이 빨라요'},
-      {a:'d2',k:'pin',im:0,l:13,c:2,t:'처음엔 밍밍했는데 세 번째 가니까 이 맛을 알겠어요'},
-      {a:'d9',k:'pin',im:2,l:19,c:2,t:'만두 반 접시도 돼요. 혼밥하기 좋아요'},
-      {a:'d12',k:'pin',im:1,l:16,c:3,t:'겨울에 먹는 냉면이 진짜래요. 국물까지 다 마셨어요'}]},
-    {c:[37.5446,127.0560], place:'성수 대림창고', cat:'cafe', list:[
-      {a:'d6',k:'pin',im:3,l:35,c:4,ir:0.8,t:'공간이 워낙 넓어서 사진 찍기 좋아요. 전시도 바뀌었어요'},
-      {a:'d1',k:'pin',im:1,l:20,c:2,t:'평일 오후엔 한적해요. 커피는 무난'},
-      {a:'d10',k:'moment',im:2,l:12,c:2,t:'오늘 팝업 굿즈 아직 남았어요!',cat:'live'},
-      {a:'d7',k:'pin',im:2,l:17,c:1,t:'천장 높은 창고 카페 감성 그대로예요'}]},
-    {c:[35.1590,129.1600], place:'해운대 블루라인파크', cat:'view', list:[
-      {a:'d2',k:'pin',im:3,l:52,c:7,t:'스카이캡슐 해 질 녘에 타세요. 예약은 2주 전에 꽉 차요'},
-      {a:'d11',k:'pin',im:2,l:28,c:3,t:'해변열차 창가 오른쪽 자리가 바다 쪽이에요'},
-      {a:'d4',k:'pin',im:1,l:19,c:2,t:'청사포 다릿돌전망대까지 걸어가도 좋아요'},
-      {a:'d8',k:'moment',im:2,l:14,c:2,t:'지금 바다 색 미쳤어요 🌊',cat:'live'}]},
-    {c:[35.8150,127.1530], place:'전주 한옥마을 비빔밥집', cat:'food', list:[
-      {a:'d9', k:'pin',im:0,l:21,c:3,t:'놋그릇에 나와요. 육회비빔밥이 제일 잘 나간대요'},
-      {a:'d12',k:'pin',im:0,l:15,c:2,t:'점심 12시 전에 가면 줄 안 서요. 콩나물국은 계속 더 주세요'},
-      {a:'d4', k:'pin',im:0,l:9, c:1,t:'비빔밥 먹고 경기전까지 걸어서 5분이에요'},
-      {a:'d7', k:'pin',im:0,l:12,c:2,t:'저녁 7시면 닫아요. 일찍 가세요'}]},
-  ];
-  CITY.forEach((g,gi)=>g.list.forEach((d,i)=>{
-    const h=g.recent ? (i%2? 6+i*9 : 0.3+i*0.8) : 30+((gi*7+i)*53)%600;
-    const k=(d.k==='moment' && h>20) ? 'pin' : d.k;
-    const pos=d.pl ? Object.assign({place:d.pl[0]}, _dJit(...Object.values(_dAt(g.c[0],g.c[1],d.pl[1],d.pl[2])),6)) : Object.assign({place:g.place}, _dJit(g.c[0],g.c[1],7));
-    mk(Object.assign({id:'dc'+gi+'_'+i, h, cat:d.cat||g.cat, ck:k==='moment'||i%2===0}, d, {k}, pos));
-  }));
-  // 홍대는 '평소보다 늘어난 곳'이 되도록 2주 전 글 하나
-  mk({id:'dc0_old', a:'d7', k:'pin', h:24*11, im:1, l:5, c:1, cat:'view', t:'홍대 상상마당 앞 산책', place:'홍대 상상마당', ..._dAt(37.5563,126.9236,200,420)});
-
-  // ④ 내 글 — 여러 동네·시간. 살아 있는 모먼트 2개 + 지난 모먼트 1개(내 프로필에만 남음), 핀 6개. 남들이 하트·댓글을 단다
-  const myAddr=_dAt(LOC.lat,LOC.lng,15,25);
+  // ② 다른 동네 18개 — 홍대는 최근 며칠에 몰려 '요새 뜨는 곳', 해운대(사진 있음)·을지로(글만)는 같은 장소에 쌓여 인기 장소, 종로는 따로 하나
+  const go=(lat,lng,deg,m)=>_dAt(lat,lng,deg,m), HD=[37.5563,126.9236];
+  const spot=(place,g,m)=>Object.assign({place}, _dJit(g.lat,g.lng,m||6));
+  const street=go(...HD,0,0), sea={lat:35.1590,lng:129.1600}, cold={lat:37.5662,lng:126.9915};
   [
-    {...at(park,5), k:'moment',h:0.5, im:2,l:12,c:3,cat:'live',t:'퇴근길 동네 하늘 색 너무 예뻐서 찍었어요'},
-    {...myAddr, addr:1, k:'moment',h:5, im:0,l:6, c:1,cat:'live',t:'오늘 동네 빵집 신메뉴 나왔대요'},                                             // 주소로 체크인하고 올린 모먼트
-    {..._dJit(37.4979,127.0276,6), place:'강남역 골목 삼겹살', ck:1, k:'pin',h:26,  im:2,l:15,c:2,cat:'food',w:['d2','d3'],t:'강남역 뒷골목 삼겹살집, 고기 두께가 남달라요'},   // +2명과 함께
-    {..._dJit(37.5446,127.0560,6), place:'성수 대림창고', ck:1, k:'pin',h:60,  im:1,l:9, c:1,cat:'cafe',t:'성수 카페 투어 세 번째 집. 여기 라떼가 제일'},
-    {..._dJit(37.5133,127.1001,6), place:'석촌호수', ck:1, k:'pin',h:100, im:3,l:18,c:4,cat:'view',ir:0.8,t:'석촌호수 한 바퀴 🌿 오리 가족 줄지어 가는 거 한참 봤어요'},      // 4:5 사진
-    {..._dJit(37.5340,126.9947,6), k:'pin',h:150, im:0,l:4, c:1,cat:'view',t:'이태원 경리단길 낯선 골목. 처음인데 정겨웠어요'},                                   // 자리만 찍은 글(이름·체크인 없음)
-    {..._dJit(37.5283,126.9340,6), place:'여의도 한강공원', ck:1, k:'pin',h:220, im:2,l:11,c:2,cat:'view',vis:'followers',t:'여의도 한강공원 자전거 한 바퀴 🚴'},       // 공개 범위: 팔로워
-    {..._dJit(37.5623,126.9263,6), place:'연남동 카페 서가', ck:1, k:'pin',h:300, im:1,l:7, c:0,cat:'cafe',t:'연남동 조용한 카페에서 책 읽은 오후'},
-    {...at(plaza,5), k:'moment',h:31, im:1,l:8, c:2,cat:'live',t:'광장 트리 점등했어요'},                                                              // 24시간 지난 내 모먼트 — 내 프로필에만 남는다
-  ].forEach((d,i)=>mk(Object.assign({id:'dm_'+i, a:'me'}, d)));
+    {...spot('홍대 걷고싶은거리',street), a:'d9', k:'moment',h:0.9, im:[453], l:8, t:'지금 앞에서 하는 밴드\n누구예요?? 너무 좋은데', c:[['d4','방금 지나갔는데 사람 엄청 모여 있던데요'],['d9','이름을 안 알려 주고 노래만 함']]},
+    {...spot('홍대 걷고싶은거리',street), a:'d9', k:'moment',h:0.3, l:4, t:'기타 줄 끊어져서 5분 쉰대요 ㅋㅋㅋ', c:[['d4','아 그럼 지금 다시 가야지']]},
+    {...spot('홍대 놀이터',go(...HD,150,280)), a:'d4', k:'moment',h:3.5, l:2, t:'캐리커처 앞에 열 명 있음\n포기'},
+    {...spot('연남동 엘피바',go(...HD,330,520)), a:'d4', ck:1, h:26, im:[834], l:10, t:'신청곡 적어 냈는데 40분 뒤에 나왔다. 기다리는 동안 두 잔 마심. 장사를 잘하시네', c:[['d9','뭐 신청했어요?'],['d4','비밀']]},
+    {...spot('소금빵 연남',go(...HD,300,430)), a:'d8', ck:1, h:47, l:6, t:'친구가 사 온 거 한 입 뺏어 먹고 결국 직접 갔다 옴', c:[['d2','저도 이 과정을 거쳤습니다']]},
+    {...spot('경의선숲길 연남 구간',go(...HD,350,380)), a:'d7', h:62, im:[204,155], l:15, t:'철길이 조금 남아 있다. 다들 그 위로 걷는다'},
+    {...spot('홍대입구역 오락실',go(...HD,120,240)), a:'d12', ck:1, h:80, l:3, t:'약속까지 40분 남아서 인형뽑기. 2만 원 쓰고 빈손', c:[['d1','그 돈이면 인형을 사지'],['d12','알아요']]},
+    {...spot('서교동 사진관',go(...HD,200,420)), a:'d7', h:24*11, im:[250], l:7, t:'필름 한 통을 맡겼다. 일주일 뒤에 찾으러 간다'},                 // 2주 전 글 하나 — '평소보다 늘어난 곳'이 되게
+    {...spot('해운대 블루라인파크',sea,7), a:'d11', ck:1, h:40, im:[197], l:18, t:'부산 살면서 해변열차 이제 처음 타 봄', c:[['d4','원래 자기 동네 건 안 타요'],['d11','인정']]},
+    {...spot('해운대 블루라인파크',sea,7), a:'d10', ck:1, h:150, im:[970,986], l:12, t:'열차 말고 옆에 난 길로 걸었다. 바다는 똑같이 보인다'},
+    {...spot('해운대 블루라인파크',sea,7), a:'d4', h:260, im:[787], l:21, t:'해 뜨는 거 보려고 5시 반에 일어났는데 구름 뒤에서 떴다. 그래도 색은 봤음', c:[['d5','일어난 게 어딥니까']]},
+    {...spot('해운대 블루라인파크',sea,7), a:'d11', k:'moment',h:5, im:[853], l:5, t:'서울에서 친구 올 때마다 온다\n올해만 세 번째'},
+    {...spot('해운대 블루라인파크',sea,7), a:'d12', ck:1, h:430, l:8, t:'혼자 탔는데 옆자리에 가방 놓을 수 있어서 좋았음', c:[['d8','긍정적이시다 ㅋㅋㅋ']]},
+    {...spot('을지로 평양냉면집',cold,7), a:'d12', ck:1, h:44, l:13, t:'이 집 세 번째. 이제 맛이 나기 시작했다', c:[['d1','저는 언제쯤 날까요'],['d12','두 번 남으셨어요']]},
+    {...spot('을지로 평양냉면집',cold,7), a:'d2', ck:1, h:170, l:10, t:'육수에서 고기 향만 살짝 난다. 반은 그냥 먹고 반은 식초 한 방울. 처음부터 넣으면 후회한다'},
+    {...spot('을지로 평양냉면집',cold,7), a:'d1', h:290, l:4, t:'팀장님이 사 주심\n무슨 맛인지 모르겠는데 맛있다고 했다', c:[['d12','팀장님 여기 계세요']]},
+    {...spot('을지로 평양냉면집',cold,7), a:'d9', ck:1, h:460, l:6, t:'겨울에 냉면 줄 서는 사람들 이해 못 했는데 제가 서 있네요'},
+    {...spot('종로3가 포차거리',{lat:37.5716,lng:126.9917}), a:'d7', ck:1, h:100, im:[797], l:17, t:'우산은 하나뿐이라 찍기만 했다', c:[['d10','빨간 우산이 다 했네요']]},
+  ].forEach((d,i)=>mk(Object.assign({id:'dc_p'+i}, d)));
 
   // 내가 견본 글에 남긴 하트·댓글은 같은 번호의 새 글로 옮긴다
   add.forEach(p=>{ const o=old[p.id]; if(!o||!ME) return;
@@ -234,23 +174,9 @@ function addDemo(silent){
     (o.cmts||[]).filter(c=>c.uid===ME.id).forEach(c=>p.cmts.push(c)); });
   S.setPosts(posts.concat(add));
 
-  // 알림 — 내 글에 달린 댓글·하트, 새 팔로워(팔로우 표에서 나를 팔로우하는 사람들. 견본 표시 _demo로 다음에 지울 수 있게)
-  const ns=S.notifs().filter(n=>!n._demo && !(n.fromId&&DEMO_PEOPLE[n.fromId]));
-  add.filter(p=>p._meDemo).slice(0,5).forEach(p=>{
-    (p.cmts||[]).forEach(c=>ns.push({id:'dn'+c.id, type:'cmt', pid:p.id, from:c.uname, fromId:c.uid, txt:c.txt, ts:c.ts, read:p.ts<now-24*H, _demo:1}));
-    p.likedBy.slice(0,2).forEach((k,j)=>ns.push({id:'dl'+p.id+j, type:'like', pid:p.id, from:DEMO_PEOPLE[k].name, fromId:k, ts:p.ts+Math.round((now-p.ts)*(j+1)/4), read:p.ts<now-24*H, _demo:1}));
-  });
-  followersOf(ME.id).forEach((k,i)=>{ const hh=[3,30,80,200,320,500][i%6]; ns.push({id:'df'+k, type:'follow', from:DEMO_PEOPLE[k].name, fromId:k, ts:now-hh*H, read:hh>24, _demo:1}); });
-  ns.sort((a,b)=>b.ts-a.ts); S.setNotifs(ns); try{ updateNtfBadge(); }catch(e){}
-
-  // 내 저장 — 북마크 글 3개, 핀마크 장소 2곳(프로필 '저장' 칸이 비어 있지 않게)
-  const sp=savedPosts().filter(s=>!s._demo);
-  ['dpop_0','dc1_0','dn_1'].forEach((pid,i)=>sp.push({pid, ts:now-(i+1)*30*H, _demo:1}));
-  S.s('savedPosts',sp);
-  const spl=savedPlaces().filter(s=>!s._demo);
-  spl.push({id:'spd1', name:pop.name, lat:pop.lat, lng:pop.lng, placeId:null, cat:'책방', ts:now-50*H, _demo:1});
-  spl.push({id:'spd2', name:'을지로 평양냉면집', lat:37.5662, lng:126.9915, placeId:null, cat:'음식점', ts:now-120*H, _demo:1});
-  S.s('savedPlaces',spl);
+  // 내 알림·저장은 만들지 않는다(12-28 — 새로 가입한 사람은 빈 채로 시작). 예전에 만들어 둔 것은 치운다
+  S.setNotifs(S.notifs().filter(n=>!n._demo && !(n.fromId&&DEMO_PEOPLE[n.fromId]))); try{ updateNtfBadge(); }catch(e){}
+  S.s('savedPosts',savedPosts().filter(s=>!s._demo)); S.s('savedPlaces',savedPlaces().filter(s=>!s._demo));
 
   S.s('demoSeedAt',now);
   _seedDemoCheckins(now, H, add);
@@ -260,18 +186,17 @@ function addDemo(silent){
   _demoAddrFill();
   renderFeed(); renderProfile();
   if(mapReady) refreshMapPins();
-  if(!silent) toast(`데모 글 ${add.length}개를 다시 만들었어요`);
+  if(!silent) toast(`데모 글 ${S.posts().filter(_isDemoPost).length}개를 다시 만들었어요`);
 }
 
 // 체크인 — 체크인하고 쓴 글(here)마다 그 장소 체크인 하나(사람이 고른 장소 = pick, 이름 있음). 이름 없는 체크인은 만들지 않는다(12-25 규칙).
 //  주소로 체크인한 글(_needAddr)은 주소를 받은 뒤 _demoAddrFill이 이름을 채운다.
 function _seedDemoCheckins(now, H, add){
-  const ck=S.g('checkins',[]).filter(c=>!c._demo), me=(ME&&ME.id)||null;
+  const ck=S.g('checkins',[]).filter(c=>!c._demo);
   (add||[]).filter(p=>p.here && _validLatLng(p.lat,p.lng)).forEach(p=>{
-    ck.push({id:'cid_'+p.id, uid:p._meDemo?me:p.uid, lat:p.lat, lng:p.lng, place:p.place||null, placeId:null, pick:p.place?1:0, ts:p.ts-10*60000, _demo:true, ...(p._needAddr?{_needAddr:1}:{})}); });
-  // 글 없이 체크인만 한 곳(내 것 하나, 남의 것 둘) — 지도에 체크인 핀으로만 보인다
-  const lib=_demoPlace('lib'), bun=_demoPlace('bunsik'), cafe=_demoPlace('cafe2');
-  ck.push({id:'cid_only_me', uid:me, lat:lib.lat, lng:lib.lng, place:lib.name, placeId:null, pick:1, ts:now-50*H, _demo:true});
+    ck.push({id:'cid_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:p.place||null, placeId:null, pick:p.place?1:0, ts:p.ts-10*60000, _demo:true, ...(p._needAddr?{_needAddr:1}:{})}); });
+  // 글 없이 체크인만 한 곳 둘 — 그 사람 지도에 체크인 핀으로만 보인다
+  const bun=_demoPlace('bunsik'), cafe=_demoPlace('cafe2');
   ck.push({id:'cid_only_d1', uid:'d1', lat:cafe.lat, lng:cafe.lng, place:cafe.name, placeId:null, pick:1, ts:now-47*H, _demo:true});
   ck.push({id:'cid_only_d8', uid:'d8', lat:bun.lat, lng:bun.lng, place:bun.name, placeId:null, pick:1, ts:now-9*H, _demo:true});
   S.s('checkins',ck);
@@ -312,89 +237,90 @@ function _demoNearFest(){
   _EVENTS_DEMO.push(ev);
 }
 
-// 축제 견본 — 축제마다 글 5개. 300m 안에 둬 그 축제 묶음에 들어간다.
-//  하는 중: 체크인한 핀 2(축제 장소 이름) + 뒤에 올린 후기 핀 1(체크인 없음) + 모먼트 2(행사장에서 체크인) / 시작 전: 작년 후기·기대 핀 5(체크인 없음).
-//  한 이름이 글 4개가 되면 같은 곳이 ⭐ 인기 명소 묶음으로도 한 번 더 나오므로 이름마다 2개까지만 붙인다.
+// 축제 데모 글 10개 — 하는 중인 가까운 축제 둘에 셋씩(핀 2 + 모먼트 1), 곧 시작하는 가까운 축제 둘에 둘씩(모먼트 없음). 나머지 축제는 글 없이 관광공사 사진만.
+//  축제 종류(빛·물고기·눈·해맞이·꽃·그 밖)에 맞는 글을 고르고, 같은 글은 두 번 쓰지 않는다. 진짜 축제라서 요금·주차·시간 같은 사실은 적지 않는다.
 //  실제 축제가 늦게 받아지면 그때 다시 불린다(같은 번호라 겹치지 않음).
+const _FEST_SORT=t=>/불빛|빛|루미|라이트|조명|별빛|크리스마스|트리|야시장/.test(t)?'light':/송어|산천어|빙어|낚시|물고기/.test(t)?'fish':/눈|얼음|빙|스노|스케이트|썰매|겨울/.test(t)?'snow':/해맞이|해돋이|일출|새해/.test(t)?'sun':/꽃|벚|장미|튤립|유채|국화|매화|수국/.test(t)?'flower':'etc';
+// [누가, 무슨 글, 사진 번호, 하트, 댓글] — 앞 둘은 핀(체크인한 것 · 다녀와서 쓴 것), 셋째는 모먼트
+const _FEST_LIVE={
+  light:[[['d6','첫째가 전구 개수를 세다가 백 개쯤에서 포기했어요',[56],13,[['d3','백 개면 많이 셌네요'],['d6','중간에 몇 번 건너뛴 것 같긴 해요']]],['d7','불빛보다 불빛 보는 얼굴들을 더 많이 찍었다',[195],19,[]],['d9','여기 불빛 터널에서 고백하는 사람 봄\n결과는 못 봄',[],7,[['d8','아 거기서 끊으면 어떡해요'],['d9','저도 궁금해요 진짜']]]],
+         [['d10','사람들이 다 입구에서만 사진을 찍는다. 안쪽 길이 더 조용하고 좋았다',[351],11,[['d6','다음엔 끝까지 들어가 볼게요']]],['d12','퇴근하고 갔더니 다리가 먼저 퇴근함. 그래도 예뻤다',[223],8,[]],['d8','손 시린데 장갑 끼면 사진을 못 찍음\n딜레마',[],5,[]]]],
+  fish:[[['d3','세 시간 앉아서 한 마리도 못 잡았습니다. 옆자리 꼬마는 네 마리',[],22,[['d6','꼬마한테 배우셔야겠어요'],['d3','이미 한 수 배웠습니다']]],['d2','잡은 건 없는데 먹은 건 많다. 그럼 된 거 아닌가',[],14,[]],['d1','다들 구멍만 보고 있어서 엄청 조용함',[],6,[]]]],
+  snow:[[['d6','눈 놀이는 아이들보다 어른이 더 신났어요. 남편 얘기예요',[559],16,[['d1','저도 그 남편 이해합니다']]],['d10','발자국 없는 쪽으로만 골라 걸었다',[423],12,[]],['d8','미끄러진 사람 오늘 세 명 봄\n그중 한 명 나',[],9,[['d5','다치신 데는 없어요?'],['d8','자존심이요']]]]],
+  sun:[[['d5','어두울 때 도착해서 기다렸습니다. 발가락 감각은 없었지만 왔다 가길 잘했습니다',[416],18,[['d3','양말 두 겹 신으세요 진심입니다']]],['d10','해가 뜨는 건 금방인데 기다린 시간이 더 기억난다',[505],15,[]],['d9','다 같이 말없이 동쪽만 보는 중',[],8,[]]]],
+  flower:[[['d6','꽃보다 꽃 앞에서 사진 찍는 할머니들이 더 고우셨어요',[106],20,[['d10','읽기만 해도 좋네요']]],['d3','까미가 꽃 냄새 맡고 재채기를 세 번 했습니다',[152],17,[['d8','까미야 ㅋㅋㅋㅋ']]],['d8','셀카 40장 찍었는데 건진 게 없음\n꽃은 잘 나옴',[],6,[]]]],
+  etc:[[['d6','아이는 풍선 하나로 하루 종일 행복했어요',[],10,[['d3','부럽습니다 그 마음']]],['d1','별생각 없이 갔다가 두 시간 있었음',[452],6,[]],['d9','무대 앞 자리 잡음\n이제 화장실 못 감',[],7,[['d4','물 마시지 마세요']]]],
+       [['d2','돌아다니면서 이것저것 먹다 보니 저녁이 끝났다',[],9,[]],['d4','기대 안 했는데 꽤 재밌었음. 내년에도 하면 또 감',[],5,[]],['d12','동료들이랑 왔는데 다들 흩어짐\n각자 먹는 중',[],4,[['d2','제일 좋은 방식입니다']]]]]
+};
+const _FEST_SOON={
+  light:[[['d8','이거 같이 갈 사람 구하다가 엄마랑 가기로 함',[],8,[['d6','엄마가 제일 좋은 짝이에요']]],['d7','작년에 여기서 찍은 사진이 아직 휴대폰 배경이다',[],12,[]]]],
+  fish:[[['d3','작년에 빈손으로 왔습니다. 올해는 다릅니다. 아마도',[],11,[['d2','작년에도 그러셨을 것 같은데요']]],['d2','낚시는 핑계고 먹으러 간다',[],9,[]]]],
+  snow:[[['d6','아이들 방수 바지부터 꺼내 놨어요. 작년에 다 젖어서 울었거든요',[],7,[['d10','경험이 제일 무섭죠']]],['d5','눈길이라 운동화 대신 등산화 챙깁니다',[],3,[]]]],
+  sun:[[['d5','알람 네 개 맞춰 뒀습니다',[],10,[['d1','저는 밤을 새우는 쪽으로'],['d5','그 방법도 있네요']]],['d4','작년엔 늦잠 자서 해가 중천에 떴을 때 도착함. 올해는 진짜 간다',[794],13,[]]]],
+  flower:[[['d10','작년엔 하루 늦어서 꽃이 반쯤 져 있었다. 그것도 나름 좋았다',[],9,[]],['d8','입을 옷은 이미 정함. 날씨만 도와주면 됨',[],6,[['d4','날씨가 제일 말을 안 듣죠']]]]],
+  etc:[[['d1','달력에 적어 둠. 작년엔 끝난 다음 날 알았음',[],5,[]],['d9','누구 나오는지 아시는 분? 좋아하는 팀이면 연차 씀',[],4,[['d12','연차는 일단 쓰고 보는 거예요']]]],
+       [['d4','근처 사는데 한 번도 안 가 봄. 이번엔 가 볼까 함',[],6,[['d11','원래 자기 동네 건 안 간다면서요']]],['d12','팀 사람들이랑 가기로 했는데 벌써 두 명 빠짐',[],3,[]]]]
+};
 function addFestivalStoryDemos(){
   if(!LOC) return;
   if(!DEMO_REAL && ((_evtSrc&&_evtSrc.length) || !(window.kakao&&kakao.__pv))){ const all=S.posts(), kp=all.filter(p=>!p._festDemo); if(kp.length!==all.length) S.setPosts(kp); return; }
   const src=(typeof _evtSrc!=='undefined'&&_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:(typeof EVENTS!=='undefined'?EVENTS:[]));
   if(!src||!src.length) return;
-  const keep=S.posts().filter(p=>!p._festDemo);
-  const now=Date.now(), H=3600000, out=[];
+  const keep=S.posts().filter(p=>!p._festDemo), now=Date.now(), H=3600000, out=[], used={};
   _demoSeed=20261224;
-  const LIVE=[
-    {k:'pin',   im:3,l:24,c:5,h:20, ck:1, nm:0, t:'작년보다 부스가 훨씬 많아졌어요 🎉 먹거리 줄은 저녁 6시 전에 서세요'},
-    {k:'pin',   im:2,l:15,c:3,h:30, ck:1, nm:0, t:'주차장이 일찍 차요. 지하철 타고 오는 게 마음 편해요'},
-    {k:'pin',   im:0,l:9, c:2,h:44, ck:0,       t:'아이랑 가기 좋았어요. 체험 부스는 현장 접수라 일찍 가야 해요'},
-    {k:'moment',im:2,l:18,c:4,h:0.8,ck:1, nm:1, t:'지금 메인 무대 공연 시작했어요! 사람 점점 모이는 중'},
-    {k:'moment',im:0,l:7, c:2,h:3,  ck:1, nm:1, t:'조명 켜졌어요. 지금이 제일 예뻐요'}];
-  const SOON=[
-    {k:'pin',im:3,l:21,c:4,h:24*300,nm:0,t:'작년에 다녀왔는데 진짜 좋았어요. 올해도 꼭 갈 거예요'},
-    {k:'pin',im:2,l:12,c:3,h:24*320,nm:0,t:'작년 후기: 셔틀버스가 역에서 10분마다 다녀서 편했어요'},
-    {k:'pin',im:1,l:8, c:2,h:24*330,     t:'먹거리 부스 가격은 만 원 안팎이었어요. 현금보다 카드가 편해요'},
-    {k:'pin',im:0,l:5, c:2,h:30,         t:'곧 시작하네요. 같이 가실 분들 날짜 맞춰 봐요'},
-    {k:'pin',im:2,l:11,c:3,h:24*340,     t:'저녁에 가면 불빛 때문에 사진이 훨씬 예쁘게 나와요'}];
-  src.filter(ev=>_validLatLng(ev.lat,ev.lng)).slice(0,40).forEach((ev,ei)=>{
-    const live=!!(ev.ongoing || (ev.dday!=null && ev.dday<=0)), T=live?LIVE:SOON;
-    const names=[(ev.place&&!_isAddrName(ev.place))?ev.place:ev.title, ev.title+' 행사장'];   // 0 = 축제 장소 이름, 1 = 행사장(모먼트를 올린 자리)
-    T.forEach((t,ti)=>{
-      const a=_DKEYS[(ei*3+ti*5)%12], u=DEMO_PEOPLE[a], pos=_dJit(ev.lat,ev.lng,220);
-      const imgs=[]; for(let i=0;i<t.im;i++) imgs.push(_DPIC('fe'+ei+'_'+ti+'_'+i));
-      const p={id:'df_'+(ev.id||ei)+'_'+ti, uid:a, uname:u.name, col:u.col, txt:t.t, imgs, kind:t.k,
-        lat:pos.lat, lng:pos.lng, place:t.nm!=null?names[t.nm]:null, ts:now-Math.round(t.h*H),
-        likes:t.l, likedBy:[], cmts:[], here:(t.ck||t.k==='moment')?1:0, _festDemo:true, _festEvId:ev.id};
-      if(p.here && !p.place) p.place=names[1];
-      _demoReact(p,'fest',t.c);
-      if(p.kind==='moment') _demoMarkCard(p, ti);
-      out.push(p);
-    });
-  });
+  const isLive=ev=>!!(ev.ongoing || (ev.dday!=null && ev.dday<=0));
+  const near=src.filter(ev=>_validLatLng(ev.lat,ev.lng)).sort((a,b)=>dist(LOC.lat,LOC.lng,a.lat,a.lng)-dist(LOC.lat,LOC.lng,b.lat,b.lng));
+  const take=(set,name,ev)=>{ let k=_FEST_SORT(ev.title||''); const nx=q=>{ const i=used[name+q]||0; if(!set[q][i]) return null; used[name+q]=i+1; return set[q][i]; }; return nx(k)||nx('etc'); };
+  const put=(ev,live)=>{ const T=take(live?_FEST_LIVE:_FEST_SOON, live?'L':'S', ev); if(!T) return;
+    const name=(ev.place&&!_isAddrName(ev.place))?ev.place:ev.title;
+    T.forEach(([a,t,im,l,c],i)=>{ const u=DEMO_PEOPLE[a], pos=_dJit(ev.lat,ev.lng,i===2?60:180), mo=live&&i===2, ck=live&&i!==1;
+      const h=live?[19,43,1.8][i]:[30,75][i];
+      const p={id:'df_'+(ev.id)+'_'+i, uid:a, uname:u.name, col:u.col, txt:t, imgs:im.map(x=>_DPID(x,800)), kind:mo?'moment':'pin', lat:pos.lat, lng:pos.lng,
+        place:name, ts:now-Math.round(h*H), likes:l, likedBy:[], cmts:[], here:ck?1:0, _demo:true, _festDemo:true, _festEvId:ev.id};
+      _demoReact(p,c); if(mo) _demoMarkCard(p,i); out.push(p); }); };
+  near.filter(isLive).slice(0,2).forEach(ev=>put(ev,true));
+  near.filter(ev=>!isLive(ev)).slice(0,2).forEach(ev=>put(ev,false));
   // 축제 자료는 앱을 열 때마다 받아 와서 이 함수가 다시 불린다 — 내가 남긴 하트·댓글은 같은 번호 글로 옮겨 잃지 않게
   const prev={}; S.posts().forEach(p=>{ if(p._festDemo) prev[p.id]=p; });
   out.forEach(p=>{ const o=prev[p.id]; if(!o||!ME) return;
     if((o.likedBy||[]).includes(ME.id) && !p.likedBy.includes(ME.id)){ p.likedBy.push(ME.id); p.likes++; }
     (o.cmts||[]).filter(c=>c.uid===ME.id).forEach(c=>p.cmts.push(c));
-    if(o.imgs && o.imgs[0] && String(o.imgs[0]).startsWith('idb:') && p._needCard){ p.imgs=o.imgs; delete p._needCard; } });   // 이미 그린 글 카드는 다시 그리지 않음
+    if(o.txt===p.txt && o.imgs && o.imgs[0] && String(o.imgs[0]).startsWith('idb:') && p._needCard){ p.imgs=o.imgs; delete p._needCard; } });   // 이미 그린 글 카드는 다시 그리지 않음
   S.setPosts(keep.concat(out));
-  // 축제 견본 글은 체크인 기록을 따로 만들지 않는다(앱을 열 때마다 통째로 다시 만들어지고, 체크인 기록은 '요새 뜨는 곳' 셈에도 들어가서).
+  // 축제 데모 글은 체크인 기록을 따로 만들지 않는다(앱을 열 때마다 통째로 다시 만들어지고, 체크인 기록은 '요새 뜨는 곳' 셈에도 들어가서).
   //  그 사람 체크인 목록에는 글에서 찾아낸 체크인(_ckFromPost — 글의 장소 이름)으로 나온다.
   setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 300);
 }
 
-// 직접 고른 명소 견본 — 내 주변 가까운 4곳 + 전국 고른 6곳에 글 5개씩(그 명소 범위 안, 600m 안).
-//  이름을 붙인 글은 3개(체크인한 핀 · 검색으로 고른 핀 · 모먼트)까지 — 4개가 되면 같은 곳이 ⭐ 묶음으로 한 번 더 나온다.
-//  나머지 둘은 자리만 찍은 글(이름 없음): 명소 600m 안이라 그 명소 글로 들어간다(_t100PostOk).
-//  가장 가까운 명소에는 '다른 장소 이름이 붙은 글'도 하나 둔다 — 반경 안이어도 그 명소 글에는 섞이지 않아야 한다.
+// 직접 고른 명소 데모 글 10개 — 내게 가장 가까운 명소에 넷(+ 반경 안이지만 다른 장소 이름이 붙은 글 하나), 비자림 셋, 석촌호수 둘.
+//  이름을 붙인 글은 한 곳에 3개까지 — 4개가 되면 같은 곳이 ⭐ 묶음으로 한 번 더 나온다. 이름 없는 글은 600m 안이라 그 명소 글로 들어간다(_t100PostOk).
+//  가장 가까운 명소는 사람마다 달라서(절·공원·계곡…) 어디에나 맞는 말만 쓴다.
 function _addTour100Demos(){
   if(!LOC || typeof TOUR100==='undefined') return;
   const keep=S.posts().filter(p=>!p._t100Demo), now=Date.now(), H=3600000, out=[];
   _demoSeed=20261225;
-  const near=TOUR100.slice().sort((a,b)=>dist(LOC.lat,LOC.lng,a.lat,a.lng)-dist(LOC.lat,LOC.lng,b.lat,b.lng)).slice(0,4);
-  const far=[128611,126186,126175,126472,1818945,127586].map(id=>TOUR100.find(e=>e.id===id)).filter(e=>e && !near.includes(e));
-  const T=[
-    {k:'pin',im:3,l:34,c:5,h:40, nm:1, ck:1, t:'생각보다 훨씬 넓어요. 편한 신발 신고 가세요'},
-    {k:'pin',im:2,l:22,c:3,h:120,nm:1, ck:0, t:'아침 일찍 가니까 사람 없이 사진 찍을 수 있었어요'},
-    {k:'pin',im:1,l:15,c:2,h:260,nm:0, ck:0, t:'근처 주차장은 주말 10시면 꽉 차요. 대중교통 추천'},
-    {k:'moment',im:2,l:11,c:2,h:2,nm:1, ck:1, t:'지금 날씨 최고예요. 하늘 좀 보세요'},
-    {k:'pin',im:0,l:8,c:3,h:400,nm:0, ck:0, t:'두 번째 왔는데 계절이 바뀌니 또 다른 곳 같아요'}];
-  near.concat(far).forEach((e,ei)=>{
-    T.forEach((t,ti)=>{
-      const a=_DKEYS[(ei*5+ti*7+3)%12], u=DEMO_PEOPLE[a], pos=_dJit(e.lat,e.lng,Math.min(e.r*0.4,520));
-      const imgs=[]; for(let i=0;i<t.im;i++) imgs.push(_DPIC('t1'+e.id+'_'+ti+'_'+i));
-      const p={id:'dt_'+e.id+'_'+ti, uid:a, uname:u.name, col:u.col, txt:e.n.split('·')[0]+' '+t.t, imgs, kind:t.k,
-        lat:pos.lat, lng:pos.lng, place:t.nm?e.q:null, ts:now-Math.round(t.h*H),
-        likes:t.l, likedBy:[], cmts:[], here:(t.ck||t.k==='moment')?1:0, _t100Demo:true};
-      _demoReact(p,'tour',t.c);
-      if(p.kind==='moment') _demoMarkCard(p, ti);
-      out.push(p);
-    });
-  });
-  if(near[0]){ const e=near[0], u=DEMO_PEOPLE.d8, pos=_dAt(e.lat,e.lng,140,Math.min(e.r*0.5,300));
-    const p={id:'dt_'+e.id+'_x', uid:'d8', uname:u.name, col:u.col, txt:'입구 매점 어묵 국물이 따뜻해요. 내려와서 한 컵 하기 좋아요', imgs:[_DPIC('t1'+e.id+'_x')], kind:'pin',
-      lat:pos.lat, lng:pos.lng, place:'공원 입구 매점', ts:now-70*H, likes:6, likedBy:[], cmts:[], here:1, _t100Demo:true};
-    _demoReact(p,'food',1); out.push(p); }
+  const put=(e,id,o)=>{ const u=DEMO_PEOPLE[o.a], pos=o.pos||_dJit(e.lat,e.lng,Math.min(e.r*0.35,200));
+    const p={id:'dt_'+e.id+'_'+id, uid:o.a, uname:u.name, col:u.col, txt:o.t, imgs:(o.im||[]).map(i=>_DPID(i,800)), kind:o.k||'pin', lat:pos.lat, lng:pos.lng,
+      place:o.place===undefined?(e.q||e.n):o.place, ts:now-Math.round(o.h*H), likes:o.l||0, likedBy:[], cmts:[], here:(o.ck||o.k==='moment')?1:0, _demo:true, _t100Demo:true};
+    _demoReact(p,o.c); if(p.kind==='moment') _demoMarkCard(p,out.length); out.push(p); };
+  const e=TOUR100.slice().sort((a,b)=>dist(LOC.lat,LOC.lng,a.lat,a.lng)-dist(LOC.lat,LOC.lng,b.lat,b.lng))[0], by=id=>TOUR100.find(x=>x.id===id);
+  if(e){
+    put(e,0,{a:'d5',ck:1,h:49,im:[518],l:9,t:'달리려고 왔다가 그냥 걸었습니다. 여기는 걷는 게 맞습니다',c:[['d10','잘하셨어요']]});
+    put(e,1,{a:'d10',h:190,im:[216],l:14,t:'평일 오전에는 사람이 거의 없다. 한 시간 동안 세 명 만났다'});
+    put(e,2,{a:'d3',k:'moment',h:7,l:6,t:'까미가 집에 안 간대요\n10분째 협상 중',c:[['d6','누가 이겼어요?'],['d3','까미요']]});
+    put(e,3,{a:'d6',place:null,h:330,l:3,t:'동네에 이런 데가 있는 줄 이사 오고 3년 만에 알았어요'});
+    put(e,'x',{a:'d2',ck:1,place:'입구 어묵집',pos:_dAt(e.lat,e.lng,140,Math.min(e.r*0.5,300)),h:71,l:8,t:'걷고 내려와서 어묵 두 개. 사실 이걸 먹으려고 걸었다',c:[['d1','순서가 중요하죠']]});   // 다른 장소 이름 — 그 명소 글에 섞이지 않아야 한다
+  }
+  const bj=by(126472), sc=by(754052);
+  if(bj && bj!==e){
+    put(bj,0,{a:'d7',ck:1,h:130,im:[324,502],l:23,t:'나무가 너무 커서 사진에 다 안 들어온다. 몇 장 찍다가 카메라를 내려놨다',c:[['d10','그게 맞아요 거기는']]});
+    put(bj,1,{a:'d10',ck:1,h:410,im:[568],l:17,t:'비 온 다음 날 갔다. 흙냄새가 한참 따라왔다'});
+    put(bj,2,{a:'d6',h:620,l:6,t:'유모차로 어디까지 갈 수 있는지 아시는 분 계실까요? 봄에 가려고요',c:[['d3','중간부터 돌이 좀 있었던 것 같아요. 저도 확실하진 않습니다']]});
+  }
+  if(sc && sc!==e){
+    put(sc,0,{a:'d5',ck:1,h:58,im:[202],l:10,t:'한 바퀴 돌고 한 바퀴 더 돌았습니다. 평평해서 뛰기 좋습니다'});
+    put(sc,1,{a:'d12',ck:1,h:240,l:7,t:'점심시간에 반 바퀴 걷고 들어가면 오후가 좀 낫다',c:[['d1','회사가 근처세요? 부럽'],['d12','그날만 외근이었어요..']]});
+  }
   S.setPosts(keep.concat(out));
   // 체크인하고 쓴 명소 글의 체크인(고른 장소)
   const ck=S.g('checkins',[]).filter(c=>!c._t100);
@@ -405,7 +331,7 @@ function _addTour100Demos(){
 // 진짜 축제·직접 고른 명소에 붙는 지어낸 후기 스위치(12-28 사용자: 만드는 동안엔 켜 두고, 지인에게 보여 주기 전·출시 전에 끈다).
 //  false로 바꾸고 올리기만 하면 된다 — 이미 만들어 둔 후기도 휴대폰마다 저절로 지워진다(DEMO_VER가 같이 바뀜). 내가 쓴 글은 남는다.
 const DEMO_REAL=true;
-const DEMO_VER=DEMO_REAL?'v27':'v27-off';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v27: 12-28 — 축제·명소 후기를 스위치로. v25: 12-27 — 인기 명소 데모에서 '○○ 골목' 이름 뺌. v24: 12-27 밤 — 체크인은 고른 장소(이름)·주소로, 체크인한 글엔 장소 이름, 팔로우 표, 규칙을 하나씩 보여 주는 글들)
+const DEMO_VER=DEMO_REAL?'v28':'v28-off';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v28: 12-28 — 60개로 새로 씀, 내 기록은 만들지 않음. v27: 12-28 — 축제·명소 후기를 스위치로. v25: 12-27 — 인기 명소 데모에서 '○○ 골목' 이름 뺌. v24: 12-27 밤 — 체크인은 고른 장소(이름)·주소로, 체크인한 글엔 장소 이름, 팔로우 표, 규칙을 하나씩 보여 주는 글들)
 const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
 
 function _demoMarkCard(p, i){
