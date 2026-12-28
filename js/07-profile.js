@@ -34,7 +34,7 @@ function openDetail(id, rerender){
     const el=document.createElement('div');
     el.className='cmt-item';
     el.innerHTML=`${avHtml(c.uid,c.uname,c.col,'s')}
-      <div class="cmt-body"><div class="cmt-name">${esc(c.uname)}${c.here?'<span class="here-badge sm">체크인</span>':''}</div>
+      <div class="cmt-body"><div class="cmt-name">${esc(c.uname)}${_demoTag(c.uid)}${c.here?'<span class="here-badge sm">체크인</span>':''}</div>
         <div class="cmt-text">${esc(c.txt)}</div>
         <div class="cmt-time">${fmtTime(c.ts)}</div></div>
       <button class="more-btn" style="align-self:flex-start" onclick="openCmtMenu('${id}','${c.id}')" aria-label="더보기">⋯</button>`;
@@ -316,7 +316,7 @@ function _uprofShow(uid, fallback){
   const c=_PV.other; c.uid=uid; c.user={uid, uname:u.uname, col:u.col}; c.active=null; c.mode='posts';
   _curUserProf=c.user;
   _pvBuild(c);
-  document.getElementById('uprofHdrName').textContent=u.uname;   // 이름은 위 머리줄에(내 프로필은 숫자 줄 앞에)
+  document.getElementById('uprofHdrName').innerHTML=esc(u.uname)+_demoTag(uid);   // 이름은 위 머리줄에(내 프로필은 숫자 줄 앞에)
   _pvFillHead(c);
   const el=document.getElementById('userProf'); el.classList.add('open'); el.scrollTop=0;
   document.body.classList.add('uprof-open');   // 다른 사람 프로필에서도 아래 탭 줄이 보이게(12-21 사용자 결정, 인스타처럼)

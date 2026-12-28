@@ -31,12 +31,12 @@ function _pvImg(seed){
   const P=[['#F6A04D','#E2557A','#5B3A8C'],['#7FC8F8','#4A90C2','#1F4E79'],['#F9D976','#F39C6B','#A0522D'],['#A8E6CF','#56AB91','#1E5945'],
            ['#C3B1E1','#8E6FC6','#3E2A6E'],['#FFD3B6','#FF8C94','#6B2D3C'],['#B5EAD7','#6CB4A8','#2F5D62'],['#FDE2E4','#E2A6C0','#7A4069']][h%8];
   const sx=20+h%60, hy=55+(h>>3)%20;
-  const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${P[0]}'/><stop offset='1' stop-color='${P[1]}'/></linearGradient></defs><rect width='600' height='400' fill='url(#g)'/><circle cx='${sx*6}' cy='110' r='46' fill='#fff' opacity='.55'/><path d='M0 ${hy*4} Q150 ${hy*4-70} 300 ${hy*4-10} T600 ${hy*4-40} V400 H0Z' fill='${P[2]}' opacity='.55'/><path d='M0 ${hy*4+50} Q200 ${hy*4} 400 ${hy*4+40} T600 ${hy*4+30} V400 H0Z' fill='${P[2]}' opacity='.85'/></svg>`;
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'><desc>${seed}</desc><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${P[0]}'/><stop offset='1' stop-color='${P[1]}'/></linearGradient></defs><rect width='600' height='400' fill='url(#g)'/><circle cx='${sx*6}' cy='110' r='46' fill='#fff' opacity='.55'/><path d='M0 ${hy*4} Q150 ${hy*4-70} 300 ${hy*4-10} T600 ${hy*4-40} V400 H0Z' fill='${P[2]}' opacity='.55'/><path d='M0 ${hy*4+50} Q200 ${hy*4} 400 ${hy*4+40} T600 ${hy*4+30} V400 H0Z' fill='${P[2]}' opacity='.85'/></svg>`;
   return 'data:image/svg+xml,'+encodeURIComponent(svg);
 }
 </script>"""
 rep('<script>', PVIMG + '\n<script>')
-s, n = re.subn(r'`https://picsum\.photos/seed/([^`]*?)/600/400`', lambda m: '_pvImg(`' + m.group(1) + '`)', s)
+s, n = re.subn(r'`https://picsum\.photos/id/\$\{i\}/800/\$\{h\}`', '_pvImg(i)', s)
 assert n >= 1, 'picsum templates %d' % n
 # 저장 실패 대비
 rep("  s: (k,v)=>_lsSet('ps_'+k, JSON.stringify(v)),",
@@ -44,7 +44,7 @@ rep("  s: (k,v)=>_lsSet('ps_'+k, JSON.stringify(v)),",
 rep("  g: (k,d)=>{ try{const v=localStorage.getItem('ps_'+k);return v?JSON.parse(v):d}catch{return d} },",
     "  g: (k,d)=>{ try{const v=localStorage.getItem('ps_'+k);return v?JSON.parse(v):d}catch{ const m=window._psMem; return (m&&k in m)?m[k]:d } },")
 # 데모 데이터: 미리보기는 그림이 바뀌었으니 데모를 새로 만들게 버전 표시를 바꾼다
-s = s.replace("const DEMO_VER='", "const DEMO_VER='pv-", 1)
+s = s.replace("const DEMO_VER=DEMO_REAL?'", "const DEMO_VER=DEMO_REAL?'pv-", 1)
 os.makedirs(os.path.join(D, '..', '.preview'), exist_ok=True)
 open(os.path.join(D, '..', '.preview', 'index.html'), 'w', encoding='utf-8').write(s)
 print(len(s))

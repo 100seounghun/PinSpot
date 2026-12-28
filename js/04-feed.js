@@ -574,7 +574,7 @@ function mkCard(p, opts){
       <div class="pc-user" onclick="openUserProf('${p.uid}')">
         ${avHtml(p.uid,p.uname,p.col,'m')}
         <div class="pc-meta">
-          <div class="pc-name"><span class="pc-nm">${esc(p.uname)}</span>${(own&&p.uname!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''} ${kindBadge}${areaBadge}${hereBadge}${typeof _withBadge==='function'?_withBadge(p):''}</div>
+          <div class="pc-name"><span class="pc-nm">${esc(p.uname)}</span>${_demoTag(p.uid)}${(own&&p.uname!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''} ${kindBadge}${areaBadge}${hereBadge}${typeof _withBadge==='function'?_withBadge(p):''}</div>
           <div class="pc-sub${kind==='moment'?'':' no-time'}">${kind==='moment'?`<span class="pc-time" data-ts="${p.ts}">${fmtTime(p.ts)}</span>`:''}</div>
         </div>
       </div>
