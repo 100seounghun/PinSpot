@@ -72,7 +72,7 @@ const _STK_PS=[
       c.fillStyle='#fff'; _stkF(c,800,11); c.textAlign='center'; const t=[...'PINSPOT ★ PINSPOT ★ ']; t.forEach((x,i)=>{ c.save(); c.rotate(i/t.length*Math.PI*2); c.fillText(x,0,-36.5); c.restore(); }); _psPin(c,-14.5,-19,38,{fill:'#fff',dot:'#8E2FC9'}); } return {w:104,h:104}; }},
   {k:'ps_here', n:'PINNED HERE', r:-4, d(c,I,go){ const w=_wW(c,'PINNED HERE',21)+64, h=48; if(go){ _psShade(c); c.fillStyle='#17171A'; _stkRR(c,0,0,w,h,24); c.fill(); c.shadowColor='transparent'; _psPin(c,16,8,31); _stkF(c,900,21); c.fillStyle='#fff'; c.fillText('PINNED HERE',47,h/2+1); } return {w,h}; }}
 ];
-const _STK_CATS=[['pic','그림',_STK_PIC],['word','글자',_STK_WORD],['snd','소리',_STK_SND],['eng','영어',_STK_ENG],['ps','핀스팟',_STK_PS],['info','장소·시간',_STK_INFO]];
+const _STK_CATS=[['pic','그림',_STK_PIC],['pov','1인칭',[]],['word','글자',_STK_WORD],['snd','소리',_STK_SND],['eng','영어',_STK_ENG],['ps','핀스팟',_STK_PS],['info','장소·시간',_STK_INFO]];
 const _STK=_STK_CATS.flatMap(x=>x[2]);
 const _stkDef=k=>_STK.find(x=>x.k===k)||_STK[0];
 const _stkMc=document.createElement('canvas').getContext('2d');
@@ -96,9 +96,10 @@ function _stkPanel(el, m){
   let cat=_st.stkCat||S.g('stkCat','pic'); if(!_STK_CATS.some(x=>x[0]===cat)) cat='pic'; _st.stkCat=cat; _st.stkXs=_st.stkXs||{};
   const L=_STK_CATS.find(x=>x[0]===cat)[2], K=_stkNow(m), r=K?Math.round(+K.rot||0):0, z=K?Math.round((+K.k||1)*100):100;
   el.innerHTML=`<div class="stk-cats">${_STK_CATS.map(x=>`<button class="${x[0]===cat?'on':''}" onclick="stkCat('${x[0]}')">${x[1]}</button>`).join('')}</div>
-    <div class="stk-row">${L.map(x=>`<button data-k="${esc(x.k)}" onclick="stkAdd(this.dataset.k)" aria-label="${x.img?'그림 스티커':esc(x.n)+' 스티커'}">${x.img?`<img src="${STK_DIR}${x.img}.webp" alt="" draggable="false">`:'<canvas></canvas>'}</button>`).join('')}</div>`
-    +(K?`<div class="st-sl2"><div class="st-sl siz"><small>크기</small><input type="range" min="${STK_MIN*100}" max="${STK_MAX*100}" value="${z}" oninput="stStkSize(this.value)" aria-label="스티커 크기"><b>${z}</b></div><div class="st-sl ang"><small>각도</small><input type="range" min="-180" max="180" value="${r}" oninput="stStkRot(this.value)" onchange="stSnapOff()" aria-label="스티커 각도"><b>${r}°</b></div><button class="stk-del" onclick="stStkOff()" aria-label="이 스티커 지우기">${_stIc('<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7"/>',19)}</button></div>`
+    ${cat==='pov'?_povPanel(m):`<div class="stk-row">${L.map(x=>`<button data-k="${esc(x.k)}" onclick="stkAdd(this.dataset.k)" aria-label="${x.img?'그림 스티커':esc(x.n)+' 스티커'}">${x.img?`<img src="${STK_DIR}${x.img}.webp" alt="" draggable="false">`:'<canvas></canvas>'}</button>`).join('')}</div>`}`
+    +(cat==='pov'?'':K?`<div class="st-sl2"><div class="st-sl siz"><small>크기</small><input type="range" min="${STK_MIN*100}" max="${STK_MAX*100}" value="${z}" oninput="stStkSize(this.value)" aria-label="스티커 크기"><b>${z}</b></div><div class="st-sl ang"><small>각도</small><input type="range" min="-180" max="180" value="${r}" oninput="stStkRot(this.value)" onchange="stSnapOff()" aria-label="스티커 각도"><b>${r}°</b></div><button class="stk-del" onclick="stStkOff()" aria-label="이 스티커 지우기">${_stIc('<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7"/>',19)}</button></div>`
       :'<p class="st-note stk-tip">누르면 사진에 붙어요. 여러 개 붙일 수 있어요</p>');
+  if(cat==='pov'){ _povThumbs(el); return; }
   const row=el.querySelector('.stk-row'); row.scrollLeft=_st.stkXs[cat]||0; row.addEventListener('scroll',()=>{ _st.stkXs[cat]=row.scrollLeft; },{passive:true});
   row.querySelectorAll('canvas').forEach(cv=>_stkThumb(cv,cv.parentNode.dataset.k));
 }
@@ -117,7 +118,7 @@ function _stkUi(k){ const w=document.querySelector('#stPanel .st-sl.siz'); if(!w
 function stStkOff(){ const m=_stCur(), k=_stkNow(m); if(!k) return; m.stks.splice(m.stks.indexOf(k),1); _st.kk=null; _stPanel(); _stDecor(); }
 document.head.insertAdjacentHTML('beforeend',`<style>#stRoot .st-stk{padding:0;background:none;border-radius:6px;gap:0}
 #stRoot .st-stk.sel{outline:1.5px dashed rgba(255,255,255,.9);outline-offset:3px}#stRoot.dragging .st-stk.sel{outline:none}#stRoot .st-stk.snapr{outline:1.5px dashed #FFD43B;outline-offset:3px}
-#stRoot .stk-cats{display:flex;justify-content:space-between;height:28px;flex-shrink:0}#stRoot .stk-cats button{background:none;border:none;color:#b9b9c0;font-size:12.5px;font-weight:600;padding:0 5px;white-space:nowrap}#stRoot .stk-cats button.on{color:#fff;box-shadow:inset 0 -2px #fff}
+#stRoot .stk-cats{display:flex;justify-content:space-between;height:28px;flex-shrink:0;background:rgba(12,12,14,.62);border-radius:9px;padding:0 3px;margin:0 -3px}#stRoot .stk-cats button{background:none;border:none;color:#dcdce1;font-size:12.5px;font-weight:600;padding:0 5px;white-space:nowrap}#stRoot .stk-cats button.on{color:#fff;box-shadow:inset 0 -2px #fff}
 #stRoot .stk-row{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;height:56px;align-items:center;flex-shrink:0}#stRoot .stk-row::-webkit-scrollbar{display:none}
 #stRoot .stk-row button{flex:none;height:52px;min-width:52px;padding:0 7px;background:none;border:none;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px}#stRoot .stk-row button:active{background:rgba(255,255,255,.16)}#stRoot .stk-row canvas{flex:none}#stRoot .stk-row img{width:42px;height:42px;display:block;-webkit-user-drag:none;pointer-events:none}
 #stRoot .stk-tip{margin:0;height:32px;line-height:32px;color:#cfcfd4}#stRoot .st-sl2{display:flex;gap:10px;height:32px;align-items:center}#stRoot .st-sl2 .st-sl{flex:1;min-width:0;padding:0 2px;gap:7px}#stRoot .st-sl2 small{min-width:22px}#stRoot .st-sl2 b{min-width:32px}#stRoot .st-sl2 input{min-width:0;width:100%}#stRoot .stk-del{flex:none;width:36px;height:32px;background:none;border:none;color:#e6e6ea;display:flex;align-items:center;justify-content:center;padding:0}</style>`);
