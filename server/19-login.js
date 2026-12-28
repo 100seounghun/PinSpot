@@ -1,9 +1,11 @@
 // 시험용 주소에만 들어가는 로그인 화면(12-28, 로그인·서버 대화). 실제 앱에는 넣지 않는다.
 //  순서: 처음 화면(카카오·구글·먼저 둘러볼게요) → 약관 동의 → 닉네임·이름 → 위치 허용 → 홈. 다시 온 사람은 바로 홈.
-//  `ready:false`인 방법은 아직 연결 전이라 '연습'으로 넘어간다(물어보고 넘어감). 카카오는 KAKAO_KEY(REST API 키 — 로그인 주소에 원래 보이는 값, 비밀 아님)를 적으면 진짜가 된다.
+//  `ready:false`인 방법은 아직 연결 전이라 '연습'으로 넘어간다(물어보고 넘어감). 카카오는 KAKAO_KEY, 구글은 GOOGLE_ID(둘 다 로그인 주소에 원래 보이는 값, 비밀 아님)가 있으면 진짜다.
 //  닉네임(a.name) = 글·댓글·프로필 맨 위, 한글·영어·숫자, 중복 안 됨 / 이름(a.real) = 프로필에 들어갔을 때만, 실명이든 활동명이든 자유(12-28 사용자)
 //  저장: S 'acct'(지금 로그인) · 'acctSaved'(연습용 — 방법마다 가입해 둔 것) · 'lastLogin'(지난번 방법, 로그아웃해도 남음) · 'guest'(둘러보는 중)
-const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-28';   // AU_VER: 동의받은 약관 판
+const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-28',
+  GOOGLE_ID='613852635339-j93ubmoe0ka7tmf746c0ee39q2gialnf.apps.googleusercontent.com';   // 구글이 앱에 준 공개 번호(비밀 아님). 이 방식은 비밀 키를 쓰지 않는다
+// AU_VER: 동의받은 약관 판
 const AU_ICO={
   kakao:'<svg width="19" height="18" viewBox="0 0 24 22" aria-hidden="true"><path fill="#000" d="M12 1C5.600 1 .5 5 .5 9.900c0 3.200 2.100 6 5.400 7.600l-1.100 4c-.1.4.3.7.7.4l4.700-3.100c.6.1 1.200.1 1.800.1 6.400 0 11.500-4 11.500-9S18.400 1 12 1z"/></svg>',
   google:'<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 32 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>'
@@ -11,7 +13,7 @@ const AU_ICO={
 // 로그인 방법 목록 — 애플은 여기에 한 줄 더하면 된다. style: 'btn'=버튼, 'txt'=아래 작은 글자
 const AU_KINDS=[
   {k:'kakao',  name:'카카오', label:'카카오 로그인', style:'btn', ready:!!KAKAO_KEY},
-  {k:'google', name:'구글',   label:'Google 계정으로 로그인', style:'btn', ready:false, hide:()=>/KAKAOTALK/i.test(navigator.userAgent)},   // 카카오톡 안에서는 구글 로그인이 막혀 있다
+  {k:'google', name:'구글',   label:'Google 계정으로 로그인', style:'btn', ready:!!GOOGLE_ID, hide:()=>/KAKAOTALK|Instagram|FBAN|FBAV|; wv\)/i.test(navigator.userAgent)},   // 카카오톡·인스타그램처럼 다른 앱 안에서 연 화면에서는 구글이 로그인을 막는다
   {k:'email',  name:'이메일', label:'이메일로 시작하기', style:'txt', ready:false, hide:()=>true},   // 12-28 사용자: 로그인은 카카오와 구글만 — 숨겨 둔다
 ];
 // 둘러보는 사람이 누르면 로그인 창이 뜨는 일들: [안내 글, 그림]
@@ -190,7 +192,7 @@ async function auPick(k){
   const x=AU_KINDS.find(y=>y.k===k); if(!x || _auBusy) return;
   _auD={kind:k, agree:{}};
   if(k==='email'){ _auPush('email'); return; }
-  if(x.ready && k==='kakao'){ _auKakaoGo(); return; }
+  if(x.ready){ _auGo(k); return; }
   if(!x.ready){ if(!await uiAsk(`아직 ${x.name}${_josaP(x.name,'과/와')} 연결하기 전이에요.\n${x.name}로 로그인한 것처럼 넘어가 볼까요?`,{ok:'연습으로 넘어가기'})) return; }
   _auSigned();
 }
@@ -348,29 +350,34 @@ function _auWipe(){ const box=S.g('box',{}), k=S.g('owner',''), id=ME&&ME.id; if
   try{ await SB().auth.signOut({scope:'local'}); }catch(e){} _auWipe(); toast('계정이 삭제됐어요'); setTimeout(()=>location.reload(),600); }; }
 
 // ── 진짜 로그인 ──
-//  카카오로 갔다가 ?code=…&state=… 로 돌아온다. state = 내가 보낸 사람이 맞는지, nonce = 그때 받은 확인서가 맞는지.
+//  카카오: 갔다가 ?code=…&state=… 로 돌아오면 서버 함수가 확인서로 바꿔 준다.
+//  구글: 비밀 키 없이 확인서를 바로 받는다 — 주소 뒤 #id_token=…&state=… 로 돌아오므로 읽자마자 주소에서 지운다.
+//  state = 내가 보낸 사람이 맞는지, nonce = 그때 받은 확인서가 맞는지(확인서는 한 번만 쓸 수 있다). 둘 다 신분 확인(openid)만 받는다.
 let _sb=null; const SB=()=>_sb||(_sb=supabase.createClient(SRV.url,SRV.key,{auth:{detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}}));
 const _auRnd=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,'0')).join('');
-async function _auKakaoGo(){
+async function _auGo(k){
   _auD.live=true;
-  try{ const {data}=await SB().auth.getSession(); if(data.session && await _auSigned()) return; }catch(e){}   // 카카오는 끝냈는데 가입을 마치지 않은 사람
+  try{ const {data}=await SB().auth.getSession(); if(data.session && (data.session.user.app_metadata||{}).provider===k && await _auSigned()) return; }catch(e){}   // 로그인은 끝냈는데 가입을 마치지 않은 사람
   const state=_auRnd(), nonce=_auRnd(), h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-  S.s('auGo',{state,nonce,ts:Date.now()});
+  S.s('auGo',{k,state,nonce,ts:Date.now()});
+  if(k==='google'){ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({response_type:'id_token',client_id:GOOGLE_ID,redirect_uri:KAKAO_BACK,scope:'openid',state,nonce:h,prompt:'select_account'}); return; }
   location.href='https://kauth.kakao.com/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id:KAKAO_KEY,redirect_uri:KAKAO_BACK,scope:'openid',state,nonce:h});
 }
-async function _auKakaoBack(code,go){
-  _auD={kind:'kakao',agree:{},live:true}; _auSt=['wait']; _auRender();
+async function _auBack(got,go){
+  const k=go.k||'kakao', nm=AU_KINDS.find(x=>x.k===k).name;
+  _auD={kind:k,agree:{},live:true}; _auSt=['wait']; _auRender();
   const end=t=>{ _auSt=[]; _auRender(); _auIdle(); if(t) toast(t); };
   try{
-    const r=await fetch(SRV.url+'/functions/v1/kakao-login',{method:'POST',headers:{apikey:SRV.key,'Content-Type':'application/json'},body:JSON.stringify({code})}), j=await r.json();
-    if(!r.ok||!j.id_token) throw 0;
-    const x=await SB().auth.signInWithIdToken({provider:'kakao',token:j.id_token,nonce:go.nonce}); if(x.error) throw 0;
-  }catch(e){ end('카카오 로그인을 마치지 못했어요. 다시 눌러 주세요'); return; }
+    let token=got;
+    if(k==='kakao'){ const r=await fetch(SRV.url+'/functions/v1/kakao-login',{method:'POST',headers:{apikey:SRV.key,'Content-Type':'application/json'},body:JSON.stringify({code:got})}), j=await r.json(); if(!r.ok||!j.id_token) throw 0; token=j.id_token; }
+    const x=await SB().auth.signInWithIdToken({provider:k,token,nonce:go.nonce}); if(x.error) throw 0;
+  }catch(e){ end(nm+' 로그인을 마치지 못했어요. 다시 눌러 주세요'); return; }
   _auSt=[]; if(!await _auSigned()) end();
 }
-{ const q=new URLSearchParams(location.search), st=q.get('state'), go=S.g('auGo',null);
-  if(st && (q.has('code')||q.has('error'))){ history.replaceState(history.state,'',location.pathname); S.s('auGo',null);   // 주소에 남은 1회용 코드를 바로 지운다
-    if(go && go.state===st && Date.now()-go.ts<600000 && !_auAcct()){ if(q.has('code')) _auKakaoBack(q.get('code'),go); else setTimeout(()=>toast('카카오 로그인을 그만뒀어요'),300); } } }
+{ const q=new URLSearchParams(location.search), f=new URLSearchParams(location.hash.slice(1)), go=S.g('auGo',null);
+  const g=f.has('state')&&(f.has('id_token')||f.has('error')), b=g?f:q, st=b.get('state'), got=b.get(g?'id_token':'code');
+  if(st && (got||b.has('error'))){ history.replaceState(history.state,'',location.pathname); S.s('auGo',null);   // 주소에 남은 확인 값을 바로 지운다
+    if(go && go.state===st && (go.k==='google')===g && Date.now()-go.ts<600000 && !_auAcct()){ if(got) _auBack(got,go); else setTimeout(()=>toast(AU_KINDS.find(x=>x.k===(go.k||'kakao')).name+' 로그인을 그만뒀어요'),300); } } }
 // 다시 연 진짜 회원: 서버에서 계정이 없어졌으면 로그아웃(인터넷이 끊긴 것뿐이면 그대로 둔다)
 if(_auAcct()&&!S.g('owner','')){ const a=_auAcct(); if(a.practice) S.s('owner','p:'+a.kind); else SB().auth.getSession().then(({data})=>{ if(data.session&&!S.g('owner','')){ a.uid=data.session.user.id; S.s('acct',a); S.s('owner',a.uid); } }).catch(()=>{}); }
 if(_auAcct()&&!_auAcct().practice) SB().auth.getUser().then(({error})=>{ if(error && (error.status===401||error.status===403||error.name==='AuthSessionMissingError')) _auOut(); }).catch(()=>{});
