@@ -54,7 +54,7 @@ const _ckOld=c=>Date.now()-(c.ts||0)>=DAY;
 //  장소의 '체크인 n명'도 24시간이 지난 것만
 { const f=_placeMeta; window._placeMeta=ps=>Object.assign(f(ps),{visit:new Set((ps||[]).filter(p=>p.here && _ckOld(p)).map(p=>p.uid)).size}); }
 //  지도: 체크인한 지 24시간이 안 된 내 체크인 핀은 살짝 흐리게(12-28 14:41 사용자). 그리는 곳이 여러 군데라 핀 하나를 그리는 _placePin에서 번호로 찾아 정한다
-document.head.insertAdjacentHTML('beforeend','<style>.pinmk.ck-new{opacity:.5}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.pinmk.ck-new{opacity:.6}</style>');
 { const f=_brandPinHtml, g=_placePin; let fresh=false;
   window._brandPinHtml=(k,o)=>{ const h=f(k,o); return fresh&&typeof h==='string'?h.replace('class="pinmk','class="pinmk ck-new'):h; };
   window._placePin=(m,la,ln,k,o,z)=>{ const id=k==='checkin'&&o&&o.onclick&&(o.onclick.match(/'([^']+)'/)||[])[1], c=id?S.g('checkins',[]).find(x=>x.id===id):null;
