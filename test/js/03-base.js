@@ -51,7 +51,7 @@ const _imgReady=new Promise(res=>{
         rq.onsuccess=()=>{ const c=rq.result; if(c){ _IMG.mem.set(c.key, c.value); c.continue(); return; }
           _IMG.db=db; _IMG.ok=true;
           try{ // 쓰이지 않는 사진 정리
-            const used=new Set(); S.posts().forEach(p=>{ (p.imgs||[]).concat(p.img?[p.img]:[]).forEach(x=>{ if(typeof x==='string'&&x.startsWith('idb:')) used.add(x.slice(4)); }); });
+            const used=new Set(); S.g('posts',[]).forEach(p=>{ (p.imgs||[]).concat(p.img?[p.img]:[]).forEach(x=>{ if(typeof x==='string'&&x.startsWith('idb:')) used.add(x.slice(4)); }); });
             const gone=[..._IMG.mem.keys()].filter(k=>!used.has(k));
             if(gone.length && S.posts().length){ const tx=db.transaction('i','readwrite').objectStore('i'); gone.forEach(k=>{ tx.delete(k); _IMG.mem.delete(k); }); }
             // 예전 글 안에 그대로 들어 있던 사진도 옮겨 저장 공간을 비운다

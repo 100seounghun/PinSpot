@@ -198,9 +198,9 @@ function auSendCode(){ if(!_auEmailOk()){ _auSay('이메일 주소를 다시 확
 function auCheckCode(){ if((_auD.code||'').length!==6){ _auSay('숫자 6자리를 적어 주세요'); return; } if(_auD.code!=='123456'){ _auSay('번호가 맞지 않아요. 연습 번호는 123456이에요'); return; } _auSigned(); }
 // 로그인됨 → 가입한 적이 있으면 바로 시작, 처음이면 약관·닉네임
 async function _auSigned(){
-  if(_auD.live){ let r=null; try{ r=await SB().from('profiles').select('nick,name,bio').maybeSingle(); }catch(e){}
+  if(_auD.live){ let r=null; try{ _auD.uid=(await SB().auth.getSession()).data.session.user.id; r=await SB().from('profiles').select('nick,name,bio').maybeSingle(); }catch(e){}
     if(!r||r.error){ toast('서버에 연결하지 못했어요. 다시 눌러 주세요'); return false; }
-    if(r.data) _auFinish({kind:_auD.kind,name:r.data.nick,real:r.data.name,bio:r.data.bio,pic:S.g('acctPic',null)},true); else _auPush('agree');
+    if(r.data) _auFinish({kind:_auD.kind,uid:_auD.uid,name:r.data.nick,real:r.data.name,bio:r.data.bio,pic:S.g('acctPic',null)},true); else _auPush('agree');
     return true; }
   const old=S.g('acctSaved',{})[_auD.kind]; if(old) _auFinish(old,true); else _auPush('agree'); return true;
 }
@@ -212,7 +212,7 @@ async function auNickDone(){
   const bad=_auNickBad(_auD.name), rb=_auRealBad(_auD.real), n=_auN(_auD.name), real=_auN(_auD.real);
   if(bad||_auDemoTaken(n)){ _auSay(bad||'이미 다른 사람이 쓰고 있어요'); document.getElementById('auName').focus(); return; }
   if(rb){ _auSay(rb,'auMsg2'); document.getElementById('auReal').focus(); return; }
-  const a={kind:_auD.kind, name:n, real, pic:_auD.pic||null, agreedAt:_auD.agreedAt, practice:!_auD.live};
+  const a={kind:_auD.kind, name:n, real, pic:_auD.pic||null, agreedAt:_auD.agreedAt, practice:!_auD.live, uid:_auD.uid};
   if(_auD.live){   // 진짜 가입은 서버가 정한다 — 실패해도 적은 것은 그대로 남는다
     _auD.busy=true; _auPaint(); let st='err';
     try{ const r=await SB().rpc('sign_up',{p_nick:n,p_name:real,p_agreed:AU_AGREE.map(x=>x[0]).filter(k=>_auD.agree[k]),p_ver:AU_VER}); if(!r.error) st=r.data; }catch(e){}
@@ -224,9 +224,10 @@ async function auNickDone(){
 }
 function _auFinish(a, again){
   if(_auBusy) return; _auBusy=true;
+  const sw=_auSwap(a.practice?'p:'+a.kind:a.uid); if(again && !a.practice) a.pic=S.g('acctPic',null);
   if(a.practice){ const all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); } else S.s('acctPic',a.pic||null);   // 사진은 '글과 사진' 단계에서 서버로 옮긴다
-  S.s('acct',a); S.s('lastLogin',a.kind); S.s('guest',0);
-  _auSetMe(a);
+  S.s('lastLogin',a.kind); S.s('guest',0);
+  S.s('acct',a); _auSetMe(a); if(sw && ME && LOC){ renderFeed(); try{ updateNtfBadge(); updateMsgBadge(); }catch(e){} }
   // 쌓인 단계와 로그인 창을 뒤로가기 기록까지 함께 걷는다 → 보던 화면 그대로
   let n=_auSt.length; _backStack.length-=n; _auSt=[];
   if(document.getElementById('mo-au').classList.contains('on')){ closeM('au'); if(_backStack.length && _backStack[_backStack.length-1].id==='au'){ _backStack.pop(); n++; } }
@@ -280,6 +281,31 @@ function _auNoMine(){
 }
 { const f=ensureDemoPosts, g=addDemo; window.ensureDemoPosts=()=>{ f(); _auNoMine(); }; window.addDemo=(...a)=>{ g(...a); if(_auNoMine() && !a[0]){ renderFeed(); renderProfile(); try{ updateNtfBadge(); }catch(e){} } }; }
 
+// ── 한 휴대폰을 여러 사람이 쓸 때: 사람마다 따로(12-28 사용자 '다른 사람이 회원가입했을 때도 비게 보여야지') ──
+//  예전엔 로그아웃하고 다른 사람이 가입하면 앞사람의 글·체크인·저장·메시지가 그 사람 것으로 보였다.
+//  owner = 지금 이 휴대폰에 펼쳐 둔 사람(없으면 ''), box = 로그아웃한 사람들의 것(그 사람이 다시 로그인하면 그대로 돌아온다). 글은 사진 때문에 'posts'에 둔 채 S.posts·S.visiblePosts에서만 가린다.
+//  글과 나머지가 서버로 옮겨 가면 이 묶음은 없앤다.
+const _AU_MINE=['savedPosts','savedPlaces','savedLists','savedDefCol','following','notifs','dms','dmAllow','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
+const _auHid=()=>new Set(Object.values(S.g('box',{})).map(b=>b.id));
+{ const vp=S.visiblePosts, sp=S.setPosts, raw=()=>S.g('posts',[]);
+  S.posts=()=>{ const h=_auHid(); return h.size?raw().filter(p=>!h.has(p.uid)):raw(); };
+  S.visiblePosts=()=>{ const h=_auHid(); return h.size?vp().filter(p=>!h.has(p.uid)):vp(); };
+  S.setPosts=p=>{ const h=_auHid(); return sp(h.size?raw().filter(x=>h.has(x.uid)).concat(p.filter(x=>!h.has(x.uid))):p); }; }
+function _auSwap(key){   // key: 로그인하는 사람(''=로그아웃)
+  const cur=S.g('owner',''), box=S.g('box',{}), me=ME||S.g('me',null); if(cur===key) return false;
+  const all=S.g('checkins',[]), mine=me?all.filter(c=>c.uid===me.id):[];
+  if(cur && me){ const d={}; _AU_MINE.forEach(k=>{ const v=S.g(k,null); if(v!==null) d[k]=v; }); box[cur]={id:me.id,col:me.col,ck:mine,d}; if(S.s('box',box)===false) return false; }   // 넣어 두지 못했으면(꽉 참) 지우지 않는다
+  const b=key?box[key]:null;
+  if(cur||b){
+    _AU_MINE.forEach(k=>localStorage.removeItem('ps_'+k)); S.s('following',[]);
+    let ck=me?all.filter(c=>c.uid!==me.id):all, id='u_'+uid(), col=COLORS[Math.floor(Math.random()*COLORS.length)];
+    if(b){ Object.entries(b.d).forEach(([k,v])=>S.s(k,v)); ck=ck.concat(b.ck); id=b.id; col=b.col; delete box[key]; S.s('box',box); }
+    S.s('checkins',ck); const m=me||{name:'나'}; m.id=id; m.col=col; S.s('me',m);
+    if(ME){ ME=m; _uprofFollowed.clear(); _loadFollowing(); }
+  }
+  S.s('owner',key); return true;
+}
+
 // ── 이름은 프로필에서만 · 프로필 편집 · 설정 ──
 //  닉네임이 겹치지 않아 아이디 노릇까지 한다 → 영어 @아이디는 화면 어디에도 없다. 프로필의 체크인 숫자도 뺐다(12-28 사용자)
 const _AU_DEMO_REAL={d8:'김유나',d9:'이도윤',d10:'박서아',d11:'최민재',d12:'정지아'};
@@ -307,16 +333,19 @@ async function auSetTap(){
   _auOut();
 }
 function _auOut(){
-  S.s('acct',null); S.s('guest',0); S.s('acctPic',null);
+  _auSwap(''); S.s('acct',null); S.s('guest',0); S.s('acctPic',null);
   const me=S.g('me',null); if(me){ me.name='나'; me.pic=null; me.real=''; me.bio=''; S.s('me',me); }
   location.reload();
 }
+// 이 휴대폰에서 내 것만 비운다 — 같이 쓰던 다른 사람의 것이 있으면 그것은 남긴다
+function _auWipe(){ const box=S.g('box',{}), k=S.g('owner',''), id=ME&&ME.id; if(!Object.keys(box).length){ localStorage.clear(); return; }
+  S.setPosts(S.posts().filter(p=>p.uid!==id)); _auSwap(''); const b=S.g('box',{}); delete b[k]; S.s('box',b); S.s('acct',null); S.s('guest',0); }
 // 계정 삭제: 진짜 계정이면 서버에서 먼저 지우고, 지워진 것을 확인한 뒤에만 이 휴대폰을 비운다
 { const o=deleteAccount; window.deleteAccount=async()=>{ const a=_auAcct(); if(!a||a.practice) return o();
   if(!await uiAsk('정말 계정을 삭제할까요?\n내 정보가 서버에서 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
   let ok=false; try{ ok=!(await SB().rpc('delete_me')).error; }catch(e){}
   if(!ok){ toast('서버에 연결하지 못해 아직 지우지 않았어요'); return; }
-  try{ await SB().auth.signOut({scope:'local'}); }catch(e){} localStorage.clear(); toast('계정이 삭제됐어요'); setTimeout(()=>location.reload(),600); }; }
+  try{ await SB().auth.signOut({scope:'local'}); }catch(e){} _auWipe(); toast('계정이 삭제됐어요'); setTimeout(()=>location.reload(),600); }; }
 
 // ── 진짜 로그인 ──
 //  카카오로 갔다가 ?code=…&state=… 로 돌아온다. state = 내가 보낸 사람이 맞는지, nonce = 그때 받은 확인서가 맞는지.
@@ -343,6 +372,7 @@ async function _auKakaoBack(code,go){
   if(st && (q.has('code')||q.has('error'))){ history.replaceState(history.state,'',location.pathname); S.s('auGo',null);   // 주소에 남은 1회용 코드를 바로 지운다
     if(go && go.state===st && Date.now()-go.ts<600000 && !_auAcct()){ if(q.has('code')) _auKakaoBack(q.get('code'),go); else setTimeout(()=>toast('카카오 로그인을 그만뒀어요'),300); } } }
 // 다시 연 진짜 회원: 서버에서 계정이 없어졌으면 로그아웃(인터넷이 끊긴 것뿐이면 그대로 둔다)
+if(_auAcct()&&!S.g('owner','')){ const a=_auAcct(); if(a.practice) S.s('owner','p:'+a.kind); else SB().auth.getSession().then(({data})=>{ if(data.session&&!S.g('owner','')){ a.uid=data.session.user.id; S.s('acct',a); S.s('owner',a.uid); } }).catch(()=>{}); }
 if(_auAcct()&&!_auAcct().practice) SB().auth.getUser().then(({error})=>{ if(error && (error.status===401||error.status===403||error.name==='AuthSessionMissingError')) _auOut(); }).catch(()=>{});
 _setupKeyboardInset();
 _auRender();
