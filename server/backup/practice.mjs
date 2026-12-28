@@ -7,7 +7,7 @@ async function fresh(){ const db=new PGlite(); await db.exec(`create role anon n
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub',true),'')::uuid $$; grant usage on schema auth,public to anon,authenticated; grant execute on function auth.uid() to anon,authenticated;
  create schema storage; grant usage on schema storage to anon,authenticated; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name)); alter table storage.objects enable row level security; grant all on storage.objects to anon,authenticated;`);
- for(const f of ['001_members.sql','003_posts.sql','004_safety.sql','002_checkins.sql']) await db.exec(fs.readFileSync(new URL(f,SQL),'utf8')); return db; }
+ for(const f of ['001_members.sql','003_posts.sql','004_safety.sql','004_edit.sql','005_follow.sql','002_checkins.sql']) await db.exec(fs.readFileSync(new URL(f,SQL),'utf8')); return db; }
 const as=(db,u,sql)=>db.transaction(async tx=>{ await tx.exec(`set local role authenticated; set local "request.jwt.sub"='${u}'`); return (await tx.query(sql)).rows; }).catch(e=>'막힘');
 let bad=0; const t=(n,ok,x='')=>{ if(!ok) bad++; console.log(ok?'맞음':'★틀림',n,x); };
 const file=process.argv[2]; let d, src;
@@ -17,7 +17,7 @@ else { src=await fresh(); const id=n=>`00000000-0000-4000-8000-${String(n).padSt
   for(let i=1;i<=M;i++) await as(src,id(i),`select public.sign_up('사람${i}','이름 ${i}',array['age','terms','privacy','location'],'2026-12-28')`);
   for(let i=1;i<=300;i++){ const u=id(1+i%M), p=id(1000+i); await as(src,u,`select public.add_post('${JSON.stringify({id:p,kind:i%5?'pin':'moment',txt:`글 ${i} "따옴표" \\n 줄바꿈 😀`.replace(/'/g,''),lat:37.5+i/1e4,lng:126.7+i/1e4,place:i%7?'골목책방':'인천 부평구 마장로 334',place_id:i%7?'11':null,area:'산곡동',fuzzy:false,here:i%2===0,vis:['all','me','followers'][i%3],n:0,ir:.8,with:['d1']})}'::jsonb)`); await as(src,u,`select public.done_post('${p}')`);
     const w=id(1+(i*7)%M); await as(src,w,`select public.like_post('${p}',true)`); await as(src,w,`select public.add_cmt('${id(5000+i)}','${p}','댓글 ${i}')`); }
-  await as(src,id(2),`select public.block_user('${id(3)}')`); await as(src,id(4),`select public.report('user','${id(5)}','spam')`); await as(src,id(6),`select public.check_in(37.5,126.7,'카페','9',null,'all')`);
+  await as(src,id(2),`select public.block_user('${id(3)}')`); await as(src,id(4),`select public.report('user','${id(5)}','spam')`); await as(src,id(6),`select public.check_in(37.5,126.7,'카페','9',null,'all')`); await as(src,id(6),`select public.set_private(true)`); await as(src,id(7),`select public.follow('${id(6)}')`); await as(src,id(8),`select public.follow('${id(9)}')`);
   d=(await src.query(dumpSql(TABLES))).rows[0].d; d=JSON.parse(JSON.stringify(d)); }
 console.log('백업에 든 것:',TABLES.map(x=>x.split('.')[1]+' '+(d[x]||[]).length).join(' · '),'· 사진 이름',d.files.length);
 const db=await fresh(); await restore(db,d);

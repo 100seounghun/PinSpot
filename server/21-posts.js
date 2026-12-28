@@ -20,7 +20,7 @@ const _svBad=()=>toast('서버에 연결하지 못했어요. 다시 눌러 주�
 // ── 받기 ──
 function _svMap(r){ const mine=x=>x.me?{uid:ME.id,uname:ME.name,col:ME.col}:{uid:x.uid,uname:x.nick,col:_svCol(x.uid)};
   return Object.assign(mine(r),{id:r.id,txt:r.txt,imgs:Array.from({length:r.n},(_,i)=>(_svUrl[_svK(r.uid,r.id,r.rev,i)]||{}).u).filter(Boolean),kind:r.kind,tcard:r.tcard||undefined,ir:r.ir||undefined,
-    lat:+r.lat,lng:+r.lng,place:r.place,placeId:r.place_id,_locLabel:r.area||undefined,here:r.here,_h:r.here,vis:r.vis&&r.vis!=='all'?r.vis:undefined,withIds:(r.with||[]).length?r.with:undefined,
+    lat:+r.lat,lng:+r.lng,place:r.place,placeId:r.place_id,_locLabel:r.area||undefined,here:r.here,_h:r.here,ckOff:r.me&&!r.here&&r.kind==='moment'?1:undefined,vis:r.vis&&r.vis!=='all'?r.vis:undefined,withIds:(r.with||[]).length?r.with:undefined,
     ts:r.ts,editedAt:r.edited||undefined,likes:r.likes,likedBy:r.liked?[ME.id]:[],cmts:(r.cmts||[]).map(c=>Object.assign(mine(c),{id:c.id,txt:c.txt,ts:c.ts})),views:0,_sv:1,_rev:r.rev||0,_n:r.n,_sfz:r.fz==null?undefined:r.fz}); }
 async function _svUrls(rows){   // 닫힌 창고라 6시간짜리 주소를 받아 쓴다. 볼 수 없는 사진은 서버가 주소를 안 준다
   const now=Date.now(), need=[]; rows.forEach(r=>{ for(let i=0;i<r.n;i++){ const k=_svK(r.uid,r.id,r.rev,i), o=_svUrl[k]; if(!o||o.t<now+36e5) need.push(k); } });

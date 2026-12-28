@@ -1,4 +1,4 @@
-// 체크인이 새는지 시험(서버에 넣기 전에 일터에서): npm i @electric-sql/pglite 한 폴더에 001·002·003 .sql과 같이 두고 node 002_checkins.test.mjs
+// 체크인이 새는지 시험(서버에 넣기 전에 일터에서): npm i @electric-sql/pglite 한 폴더에 001·003·004·005·002 .sql과 같이 두고 node 002_checkins.test.mjs
 import {PGlite} from '@electric-sql/pglite'; import fs from 'fs';
 const db=new PGlite();
 await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -7,7 +7,7 @@ await db.exec(`create role anon nologin; create role authenticated nologin; crea
  grant usage on schema public to anon,authenticated;
  create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(id uuid,bucket_id text,name text); alter table storage.objects enable row level security;
  alter default privileges in schema public grant all on tables to anon,authenticated,service_role; alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`);
-for(const f of ['001_members.sql','003_posts.sql','002_checkins.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
+for(const f of ['001_members.sql','003_posts.sql','004_safety.sql','004_edit.sql','005_follow.sql','002_checkins.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
 const id=n=>`00000000-0000-4000-8000-00000000000${n}`, A=id('a'),B=id('b'),C=id('c'),D=id('d');
 await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}'),('${D}')`);
 let bad=0;
@@ -15,7 +15,7 @@ async function q(role,uid,sql){ return db.transaction(async tx=>{ await tx.exec(
 function t(name,got,want){ const g=JSON.stringify(got), ok=want instanceof RegExp?want.test(g):g===JSON.stringify(want); if(!ok) bad++; console.log(ok?'맞음':'★틀림',name,'→',g.slice(0,150)); }
 const su=(u,n)=>q('authenticated',u,`select public.sign_up('${n}','이름',array['age','terms','privacy','location'],'2026-12-28') r`);
 await su(A,'가가'); await su(B,'나나'); await su(D,'라라');
-const IN=async(u,lat,lng,pl,pid,vis,area)=>{ const r=await q('authenticated',u,`select public.check_in(${lat},${lng},'${pl}',${pid?`'${pid}'`:'null'},${area?`'${area}'`:'null'},'${vis}') r`); return r[0]?r[0].r:r; };
+const IN=async(u,lat,lng,pl,pid,vis,area)=>{ const r=await q('authenticated',u,`select public.check_in(${lat},${lng},'${pl}',${pid?`'${pid}'`:'null'},${area?`'${area}'`:'null'},'${vis}') r`); return r[0]?(/^[0-9a-f-]{36}$/.test(r[0].r)?'ok':r[0].r):r; };
 const see=async(v,o)=>{ const r=await q('authenticated',v,`select place,lat,lng,day::text from public.checkins_of('${o}') order by place`); return Array.isArray(r)?r.map(x=>x.place):r; };
 const mine=async u=>(await q('authenticated',u,'select place,vis from public.my_checkins()')).map(x=>x.place+':'+x.vis);
 const cnt=async p=>(await q('authenticated',B,`select public.checkin_count('${p}') n`))[0].n;
@@ -43,7 +43,11 @@ await IN(A,37.50005,126.70005,'같은 건물 병원','333','me'); await IN(A,37.
 t('같은 건물 다른 곳을 나만으로 해도 카페는 그대로',[(await mine(A)).includes('다락 카페:all'),(await mine(A)).includes('같은 건물 병원:me'),(await see(B,A)).includes('다락 카페')],[true,true,true]);
 await pass(24.1); t('하루 뒤에도 병원·주소는 남에게 안 보임',(await see(B,A)).filter(x=>/병원|어떤로/.test(x)),[]);
 await db.exec(`update public.profiles set is_private=true where id='${A}'`); t('비공개 계정이면 남에게 아무것도',await see(B,A),[]); await db.exec(`update public.profiles set is_private=false where id='${A}'`);
-t('팔로워만은 아직 못 고름',await IN(A,37.5,126.7,'x','9','followers'),'vis'); t('이상한 값',await IN(A,37.5,126.7,'x','9','zzz'),'vis'); t('나라 밖 자리',await IN(A,10,10,'x','9','all'),'bad');
+await IN(D,37.55,126.9,'라라네 단골','555','followers'); await pass(24.1);
+t('팔로워만: 팔로워가 아니면 안 보임',await see(B,D),[]); await q('authenticated',B,`select public.follow('${D}')`); t('팔로워만: 팔로우하면 보임',await see(B,D),['라라네 단골']);
+await db.exec(`update public.profiles set is_private=true where id='${D}'`); await db.exec(`delete from private.follows`); await q('authenticated',B,`select public.follow('${D}')`); t('비공개 계정에 요청만 한 사람은 안 보임',await see(B,D),[]);
+await q('authenticated',D,`select public.answer_follow('${B}',true)`); t('수락하면 보임',await see(B,D),['라라네 단골']); await q('authenticated',D,`select public.block_user('${B}')`); t('차단하면 서로 안 보임',[await see(B,D),await see(D,B)],[[],[]]);
+await db.exec(`update public.profiles set is_private=false where id='${D}'`); t('차단한 사이면 공개여도 안 보임',await see(B,D),[]); await q('authenticated',D,`select public.unblock_user('${B}')`); t('이상한 값',await IN(A,37.5,126.7,'x','9','zzz'),'vis'); t('나라 밖 자리',await IN(A,10,10,'x','9','all'),'bad');
 t('로그인 안 한 사람이 남의 체크인',await q('anon','',`select * from public.checkins_of('${A}')`),no); t('로그인 안 한 사람이 숫자',await q('anon','',`select public.checkin_count('111')`),no);
 t('로그인 안 한 사람이 체크인',await q('anon','',`select public.check_in(37.5,126.7,'x','9',null,'all')`),no);
 t('가입 안 끝낸 사람이 남의 것',await see(C,A),[]); t('가입 안 끝낸 사람이 체크인',await IN(C,37.5,126.7,'x','9','all'),'none');

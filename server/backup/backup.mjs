@@ -3,7 +3,7 @@
 //  · restore(db, 덩어리) = 빈 서버(server/sql의 규칙을 먼저 넣은 곳)에 그대로 다시 넣는다. 한 줄이라도 안 맞으면 통째로 되돌린다.
 //  · 받은 덩어리에는 글·정확한 자리·로그인 번호가 들어 있다 — 저장소(누구나 볼 수 있음)에 절대 올리지 말 것.
 //  · 사진 파일은 여기에 안 들어 있다(사진 창고는 표와 따로다). 이름 목록만 넣어 무엇이 빠졌는지 알 수 있게 한다.
-export const TABLES=['auth.users','auth.identities','public.profiles','private.consents','private.posts','private.likes','private.cmts','private.blocks','private.reports','private.checkins'];   // 넣는 차례(앞의 것이 있어야 뒤의 것이 들어간다). 새 표를 만들면 여기에 더한다
+export const TABLES=['auth.users','auth.identities','public.profiles','private.consents','private.posts','private.likes','private.cmts','private.blocks','private.reports','private.follows','private.checkins'];   // 넣는 차례(앞의 것이 있어야 뒤의 것이 들어간다). 새 표를 만들면 여기에 더한다
 const AUTH={'auth.users':['id','aud','role','raw_app_meta_data','raw_user_meta_data','created_at','last_sign_in_at'],'auth.identities':['id','user_id','provider','provider_id','identity_data','created_at']};   // 로그인 쪽은 다시 이어지는 데 필요한 칸만
 export const dumpSql=tables=>`select jsonb_build_object('at',now(),'files',(select coalesce(jsonb_agg(name order by name),'[]') from storage.objects where bucket_id='posts'),${tables.map(t=>`'${t}',(select coalesce(jsonb_agg(${AUTH[t]?`jsonb_build_object(${AUTH[t].map(c=>`'${c}',x.${c}`).join(',')})`:'to_jsonb(x)'} order by to_jsonb(x)::text),'[]') from ${t} x)`).join(',')}) as d`;
 export async function restore(db,d){ await db.transaction(async tx=>{ for(const t of TABLES){ const rows=d[t]; if(!rows||!rows.length) continue; const [s,n]=t.split('.');

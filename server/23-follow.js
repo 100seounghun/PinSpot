@@ -40,9 +40,9 @@ const _fwShutHtml=u=>`<div class="empty"><div class="ei"><svg viewBox="0 0 24 24
   const fr=document.getElementById(c.st+'Fr'), fg=document.getElementById(c.st+'Fg'); fr.textContent=p?fmtCount(p.followers):'0'; fg.textContent=p?fmtCount(p.following):'0';
   const r=document.getElementById(c.key+'Real'), bio=document.getElementById(c.key+'Bio'), t=p&&p.name&&p.name!==p.nick?p.name:''; if(r){ r.textContent=t; r.style.display=t?'':'none'; } bio.textContent=p&&p.bio||''; bio.style.display=p&&p.bio?'block':'none';
   const n=document.querySelector('#userProf .prof-cnt'); if(n) n.style.display=_fwShut(u)?'none':''; }; }   // 못 보는 계정에 '게시물 0'이라고 하지 않는다
-async function _fwPerson(u){ const r=await _svRpc('person',{p_uid:u}); if(!r.ok) return; _ppl[u]=r.v; if(r.v){ _fwName(u,r.v.nick); if(!_fwBusy){ _fw.ask=_fw.ask.filter(x=>x!==u); if(r.v.st==='ask') _fw.ask.push(u); if(r.v.st==='ok') _uprofFollowed.add(u); else _uprofFollowed.delete(u); _saveFollowing(); _fwKeep(); } }
+async function _fwPerson(u){ const [r,ck]=await Promise.all([_svRpc('person',{p_uid:u}),_ckOfLoad(u)]); if(!r.ok) return; _ppl[u]=r.v; if(r.v){ _fwName(u,r.v.nick); if(!_fwBusy){ _fw.ask=_fw.ask.filter(x=>x!==u); if(r.v.st==='ask') _fw.ask.push(u); if(r.v.st==='ok') _uprofFollowed.add(u); else _uprofFollowed.delete(u); _saveFollowing(); _fwKeep(); } }
   if(!_curUserProf||_curUserProf.uid!==u) return; if(r.v&&_curUserProf.uname!==r.v.nick){ _curUserProf.uname=r.v.nick; document.getElementById('uprofHdrName').textContent=r.v.nick; }
-  _pvFillHead(_PV.other); if(!_pvPosts(_PV.other).length || _PV.other.mode==='checkin'){ const el=document.getElementById('userProf'), y=el.scrollTop; pvSetMode('other',_PV.other.mode); el.scrollTop=y; } }
+  _pvFillHead(_PV.other); if(!_pvPosts(_PV.other).length || _PV.other.mode==='checkin'){ const el=document.getElementById('userProf'), y=el.scrollTop; pvSetMode('other',_PV.other.mode); el.scrollTop=y; } if(ck) pvInitMap('other'); }
 { const f=_uprofShow; window._uprofShow=(u,fb)=>{ const r=f(u,fb); if(r&&_isUuid(u)&&_svOn()) _fwPerson(u); return r; }; }
 { const f=_pvGrid; window._pvGrid=c=>{ f(c); if(c.k!=='me'&&!c.list.length&&_fwShut(c.uid)) _pvEl(c,'Timeline').innerHTML=_fwShutHtml(c.uid); }; }
 { const f=_renderCheckinList; window._renderCheckinList=(tl,u,k)=>{ f(tl,u,k); if(tl&&_isUuid(u)&&_fwShut(u)) tl.innerHTML=_fwShutHtml(u); }; }

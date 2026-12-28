@@ -1,4 +1,4 @@
--- 체크인 표(12-28, 코드 수정 대화). 001_members.sql·003_posts.sql 다음에 넣는다. 정한 것: CLAUDE.md '체크인 공개'·'체크인 숫자'.
+-- 체크인 표(12-28, 코드 수정 대화). 001 → 003 → 004_safety → 004_edit → 005_follow 다음에 넣는다('팔로워만'은 005의 팔로우 표가 있어야 맞게 막힌다). 정한 것: CLAUDE.md '체크인 공개'·'체크인 숫자'.
 --  · 표는 아무도 직접 못 본다 — 아래 함수가 볼 수 있는 것만 골라 준다. 시각은 서버가 적는다(휴대폰이 보낸 시각은 안 믿는다).
 --  · 갈 때마다 한 줄씩 쌓고, 남에게는 '같은 곳에서 24시간이 지난 것 중 가장 새 것' 하나만 본다.
 --    그래서 같은 곳에 다시 체크인해도 옛 기록이 24시간 동안 그대로 보여, 지금 거기 있다는 것이 드러나지 않는다.
@@ -21,14 +21,15 @@ revoke all on private.checkins from public, anon, authenticated;
 
 create function private.dist_m(a double precision,b double precision,c double precision,d double precision) returns double precision language sql immutable set search_path='' as $$
   select 12742000*asin(sqrt(least(1,power(sin(radians(c-a)/2),2)+cos(radians(a))*cos(radians(c))*power(sin(radians(d-b)/2),2)))) $$;
--- private.is_follower·private.is_blocked는 003_posts.sql에 있다(003을 먼저 넣는다)
+-- private.is_follower는 005_follow.sql, private.is_blocked는 004_safety.sql에 있다
 
+-- 되면 그 체크인의 번호, 안 되면 까닭(none·vis·bad·many)을 돌려준다
 create function private.check_in(p_lat double precision,p_lng double precision,p_place text,p_place_id text,p_area text,p_vis text) returns text language plpgsql security definer set search_path='' as $$
-declare u uuid := auth.uid(); s uuid; n text := btrim(coalesce(p_place,''));
+declare u uuid := auth.uid(); s uuid; k uuid; n text := btrim(coalesce(p_place,''));
 begin
   if u is null then raise exception 'login'; end if;
   if not exists(select 1 from public.profiles where id=u) then return 'none'; end if;
-  if p_vis is null or p_vis not in ('all','me') then return 'vis'; end if;   -- 팔로우가 되면 'followers'를 더한다
+  if p_vis is null or p_vis not in ('all','followers','me') then return 'vis'; end if;
   if p_lat is null or p_lng is null or p_lat not between 33 and 39 or p_lng not between 124 and 132 or char_length(n)>80 or char_length(p_place_id)>40 or char_length(p_area)>40 then return 'bad'; end if;
   perform pg_advisory_xact_lock(hashtextextended(u::text,7));
   if (select count(*) from private.checkins where uid=u and at>now()-interval '1 day')>=60 then return 'many'; end if;
@@ -38,9 +39,9 @@ begin
       or (n<>'' and replace(c.place,' ','')=replace(n,' ','') and private.dist_m(c.lat,c.lng,p_lat,p_lng)<=300))
     order by (c.place_id is not distinct from nullif(p_place_id,'')) desc, at desc limit 1;
   s := coalesce(s,gen_random_uuid());
-  insert into private.checkins(uid,spot,lat,lng,place,place_id,area,vis) values(u,s,p_lat,p_lng,n,nullif(p_place_id,''),nullif(btrim(p_area),''),p_vis);
+  insert into private.checkins(uid,spot,lat,lng,place,place_id,area,vis) values(u,s,p_lat,p_lng,n,nullif(p_place_id,''),nullif(btrim(p_area),''),p_vis) returning id into k;
   delete from private.checkins c where uid=u and spot=s and at < (select max(at) from private.checkins where uid=u and spot=s and at<=now()-interval '24 hours');   -- 이제 아무도 볼 일 없는 옛 줄
-  return 'ok';
+  return k::text;
 end $$;
 
 -- 내 것: 곳마다 가장 새 것 하나, 바로
