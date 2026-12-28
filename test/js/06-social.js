@@ -436,7 +436,7 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
   //  줄었다 늘었다 해서 아래 글이 오르내린다. 사진 있는 글끼리·없는 글끼리의 순서(인기·최신)는 그대로 둔다.
   // 24시간 지난 모먼트는 묶음에 싣지 않는다(12-27 밤 점검 — 🔥 범위는 2주 치 글로 셈하는데, 그 글들을 그대로 실어서
   //  사라졌어야 할 남의 지난 모먼트가 '요새 뜨는 곳' 묶음 안에 나왔다. 견본 규칙 검사가 다른 동네에서 잡아냄)
-  const _all=(g.posts||[]).filter(p=>!(p.kind==='moment' && (Date.now()-p.ts)>DAY));
+  const _all=(g.posts||[]).filter(p=>!(p.kind==='moment' && (Date.now()-p.ts)>DAY) && !(g.hide&&g.hide.has(p.id)));   // hide: 지역 화면 맨 앞에 따로 놓은 글
   // 축제·100선은 관광공사 사진을 맨 앞에 두고(글이 있어도) 그 뒤에 글 4개까지, 끝에 [홈페이지 열기](12-23 사용자 결정)
   // 인기 명소 앞 사진 칸(12-24 사용자): 그 장소 글 중 하트가 많은 글의 사진 몇 장. 그 글들은 넘겨 보는 글에서 빼서 같은 사진이 두 번 안 나오게.
   //  직접 고른 명소도 사진 있는 글이 POP_APP_MIN개 쌓이면 관광공사 사진 대신 앱 글 사진으로 바뀐다(같은 규칙).
@@ -899,7 +899,16 @@ function renderNewsFeed(targetEl, opts){
   //  챙긴 글은 🔥 묶음에는 또 싣지 않고, 남은 글이 3개가 안 되는 🔥 묶음은 띄우지 않는다([더보기]로 들어간 화면에는 그 범위 글이 다 나온다).
   const localPosts=()=>S.visiblePosts().filter(p=> !p.area && _validLatLng(p.lat,p.lng) && !inSec.has(p.id)
       && !(p.kind==='moment'&&(now-p.ts)>DAY) && inLocal(p)).sort((a,b)=>RG?(_decayRank(b,14)-_decayRank(a,14)):(b.ts-a.ts)).slice(0,30);
-  const lead=(RG && !catKeep && !noSecs) ? _feedArrange(localPosts(),'near',true).slice(0,RG_LEAD_N) : [], leadIds=new Set(lead.map(p=>p.id));
+  const lead=(RG && !catKeep && !noSecs) ? _feedArrange(localPosts(),'near',true).slice(0,RG_LEAD_N) : [];
+  // 그래도 모자라면(부산·전주처럼 글이 모두 축제·명소 묶음 안에 있는 지역) 축제·명소 묶음의 글을 하나씩 돌아가며 꺼내 앞에 놓는다. 꺼낸 글은 그 묶음에서 안 보일 뿐(g.hide) 하트·핀마크 수는 그대로.
+  //  앞 사진 칸이 관광공사 사진이 아닌 인기 명소는 글이 4개는 남아 있어야 꺼낸다.
+  if(RG && !catKeep && !noSecs && lead.length<RG_LEAD_N){
+    const src=fests.concat(popular).map(g=>({q:(g.posts||[]).filter(p=>_validLatLng(p.lat,p.lng) && !(p.kind==='moment'&&(now-p.ts)>DAY) && inLocal(p)), keep:(g.ev||g.t100)?0:4}));
+    for(let got=true; got && lead.length<RG_LEAD_N;){ got=false;
+      for(const o of src){ if(lead.length>=RG_LEAD_N) break; if(o.q.length<=o.keep) continue; const p=o.q.shift(); got=true; if(!lead.some(x=>x.id===p.id)) lead.push(p); } }
+  }
+  const leadIds=new Set(lead.map(p=>p.id));
+  if(lead.length){ fests=fests.map(g=>Object.assign({},g,{hide:leadIds})); popular=popular.map(g=>Object.assign({},g,{hide:leadIds})); }
   if(RG) trending=trending.map(g=>Object.assign({},g,{near:!!RG.me, posts:g.posts.filter(p=>!leadIds.has(p.id))})).filter(g=>g.posts.length>=3);   // near: 꼬리표 '내 주변 HOT'
   trending.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   const nearRecent = localPosts();
