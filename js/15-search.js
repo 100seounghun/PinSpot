@@ -626,8 +626,8 @@ function _srchRegionFollow(){
   const lat=+el.dataset.lat, lng=+el.dataset.lng; if(!_validLatLng(lat,lng)) return;
   const p=el.dataset.pid?S.posts().find(x=>x.id===el.dataset.pid):null;
   if(p){ srchMapMarkers.push(_placePostPin(srchMapObj,p,true,`openDetail('${p.id}')`,7)); _srchBubble=_mapPostBubble(srchMapObj,p,_srchBubble); }
-  else if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }
-  else { const g=_hotPlaceCache[el.dataset.hot||el.dataset.popular]; srchMapMarkers.push(_placePin(srchMapObj,lat,lng,'pin',{active:true,title:esc((g&&g.name)||''),hot:!!el.dataset.hot,star:!!el.dataset.popular&&!String(el.dataset.popular).startsWith('fest:')},7)); }
+  else { if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }   // 앞 글의 말풍선을 지우고 핀도 꼭 그린다(12-29 — 말풍선이 있던 글 다음의 묶음은 핀이 없었다)
+    const g=_hotPlaceCache[el.dataset.hot||el.dataset.popular]; srchMapMarkers.push(_placePin(srchMapObj,lat,lng,String(el.dataset.popular||'').startsWith('fest:')?'festival':'pin',{active:true,onclick:g?`homeEnterSubMode('${el.dataset.hot?'hot':String(g.key).startsWith('fest:')?'fest':'popular'}','${escJs(g.key)}')`:'',title:esc((g&&g.name)||''),hot:!!el.dataset.hot,star:!!el.dataset.popular&&!String(el.dataset.popular).startsWith('fest:')},7)); }
   const rg=_srchRegion;
   if(_srchSubG){   // 지역 피드 안에서 들어간 축제·명소 더보기: 그 자리 핀(축제는 깃발)을 늘 같이, 지도는 보는 글로
     const sg=_srchSubG; srchMapMarkers.push(_placePin(srchMapObj,sg.lat,sg.lng,String(sg.key||'').startsWith('fest:')?'festival':'pin',{active:!p,title:esc(sg.name||''),star:!!sg.t100},6));
@@ -771,9 +771,7 @@ function toggleSaveSearchPlace(btn){
 }
 function writeAtSearchPlace(){
   const pl=_placeCur; if(!pl) return;
-  goTab('post'); setPostKind('pin');   // 장소에 대해 쓰는 글 = 핀(모먼트는 체크인해야 하므로)
-  postScope='spot'; postLoc={lat:pl.lat,lng:pl.lng,name:pl.name,placeId:pl.placeId||null,fixed:true}; updateLocTxt(); _mkFixedStart();   // fixed = 이 장소에 대해 쓰는 글(체크인해도 위치가 내 위치로 바뀌지 않음)
-  toast(pl.name+' 위치로 설정했어요');
+  _writeAt(pl);
 }
 
 

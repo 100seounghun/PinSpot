@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════
 const HDR_TITLES={home:'PinSpot',map:'지도',post:'글 쓰기',notifications:'소식',search:'검색',messages:'메시지',profile:'프로필'};
 // 쓰던 글 — 글자나 사진이 있으면 '쓰던 글', 없으면 고른 위치·체크인만 있는 빈 상태
-function _postDraftHas(){ const t=document.getElementById('pta'); return !!((t&&t.value||'').trim()) || (typeof selImgs!=='undefined' && selImgs.length>0); }
+function _postDraftHas(){ const t=document.getElementById('pta'); return !!((t&&t.value||'').trim()) || (typeof selImgs!=='undefined' && selImgs.length>0 && !(selEdit.length===selImgs.length && selEdit.every(m=>m&&m.card&&!_stHasT(m)&&!(m.stks||[]).length&&!m.pov))); }   // 미리 깔린 빈 글 카드만 있으면 쓰던 글이 아니다(12-29)
 function _postDraftClear(){
   const t=document.getElementById('pta'); if(t) t.value='';
   const c=document.getElementById('charC'); if(c) c.textContent='0 / 500';
