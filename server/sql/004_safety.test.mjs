@@ -1,0 +1,62 @@
+// 차단·신고가 새는지 시험: npm i @electric-sql/pglite 한 폴더에 001·002·003·004 .sql과 같이 두고 node 004_safety.test.mjs
+import {PGlite} from '@electric-sql/pglite'; import fs from 'fs';
+const db=new PGlite();
+await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+ create schema auth; create table auth.users(id uuid primary key); grant usage on schema auth to anon,authenticated;
+ create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub',true),'')::uuid $$; grant execute on function auth.uid() to anon,authenticated;
+ grant usage on schema public to anon,authenticated;
+ create schema storage; grant usage on schema storage to anon,authenticated;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name)); alter table storage.objects enable row level security; grant all on storage.objects to anon,authenticated;
+ alter default privileges in schema public grant all on tables to anon,authenticated,service_role; alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`);
+for(const f of ['001_members.sql','003_posts.sql','004_safety.sql','002_checkins.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
+const id=n=>`00000000-0000-4000-8000-0000000000${n}`, A=id('0a'),B=id('0b'),C=id('0c'),D=id('0d');
+await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}'),('${D}')`);
+let bad=0;
+async function q(role,uid,sql){ return db.transaction(async tx=>{ await tx.exec(`set local role ${role}; set local "request.jwt.sub"='${uid||''}'`); return (await tx.query(sql)).rows; }).catch(e=>'막힘: '+e.message.slice(0,70)); }
+const one=async(u,sql)=>{ const r=await q('authenticated',u,`select ${sql} r`); return Array.isArray(r)?(typeof r[0].r==='bigint'?Number(r[0].r):r[0].r):r; };
+function t(name,got,want){ const g=JSON.stringify(got), ok=want instanceof RegExp?want.test(g):g===JSON.stringify(want); if(!ok) bad++; console.log(ok?'맞음':'★틀림',name,'→',String(g).slice(0,150)); }
+const no=/막힘/;
+for(const [u,n] of [[A,'가가'],[B,'나나'],[D,'라라']]) await one(u,`public.sign_up('${n}','이름',array['age','terms','privacy','location'],'2026-12-28')`);
+const base={kind:'pin',txt:'글',lat:37.50747,lng:126.71112,place:'골목책방',place_id:'11',fuzzy:false,here:false,vis:'all',n:0};
+const add=(u,i,o={})=>one(u,`public.add_post('${JSON.stringify({...base,...o,id:id(i)})}'::jsonb)`);
+const done=(u,i)=>one(u,`public.done_post('${id(i)}')`), post=async(u,i,o)=>{ const r=await add(u,i,o); return r==='ok'?await done(u,i)>0:r; };
+const feed=u=>one(u,'public.feed()'), sees=async(u,i)=>(await feed(u)).some(p=>p.id===id(i));
+const put=(u,o,i,k=0)=>q('authenticated',u,`insert into storage.objects(bucket_id,name) values('posts','${o}/${id(i)}/${k}.jpg')`);
+const pics=async(u,i,role='authenticated')=>{ const r=await q(role,u,`select name from storage.objects where bucket_id='posts' and name like '%${id(i)}%'`); return Array.isArray(r)?r.length:r; };
+
+await one(C,`public.sign_up('다다','이름',array['age','terms','privacy','location'],'2026-12-28')`); await db.exec(`insert into auth.users values('${id('0e')}')`);   // A=당한 사람, B=괴롭힌 사람, C=구경하는 사람, D=상관없는 사람, 0e=가입 안 끝낸 사람
+const N=id('0e'), block=(u,w)=>one(u,`public.block_user('${w}')`), unblock=(u,w)=>one(u,`public.unblock_user('${w}')`), my=u=>one(u,'public.my_blocks()'), rep=(u,k,i,why='abuse')=>one(u,`public.report('${k}','${i}','${why}')`);
+const P=async(u,i)=>(await feed(u)).find(p=>p.id===id(i)), cm=(u,c,i,x)=>one(u,`public.add_cmt('${id(c)}','${id(i)}','${x}')`), like=(u,i,on=true)=>one(u,`public.like_post('${id(i)}',${on})`), says=(p)=>p.cmts.map(c=>c.txt);
+await add(A,'30',{n:1}); await put(A,A,'30'); await done(A,'30'); await post(B,'31'); await add(B,'32',{n:1}); await put(B,B,'32'); await done(B,'32'); await post(C,'33');
+await cm(B,'40','30','나쁜 말'); await cm(C,'41','30','좋은 말'); await cm(A,'42','31','가가가 씀'); await cm(A,'43','33','구경 글에 가가'); await cm(B,'44','33','구경 글에 나나'); await like(B,'30'); await like(C,'30'); await like(A,'31');
+t('차단 전에는 서로 보임',[await sees(A,'31'),await sees(B,'30'),await pics(B,'30'),(await P(A,'30')).likes,says(await P(C,'30'))],[true,true,1,2,['나쁜 말','좋은 말']]);
+t('로그인 안 한 사람이 차단·신고',[await q('anon','',`select public.block_user('${B}')`),await q('anon','',`select public.report('user','${B}','spam')`),await q('anon','','select public.my_blocks()')].every(x=>no.test(x)),true);
+t('가입 안 끝낸 사람·없는 사람·나 자신 차단',[await block(N,B),await block(A,N),await block(A,A)],['none','none','none']);
+t('A가 B를 차단',[await block(A,B),await block(A,B)],['ok','ok']);
+t('차단한 사람에게 상대 글·사진',[await sees(A,'31'),await sees(A,'32'),await pics(A,'32')],[false,false,0]); t('차단당한 사람에게 내 글·사진',[await sees(B,'30'),await pics(B,'30')],[false,0]);
+t('차단당한 사람이 번호를 알고 하트·댓글·신고',[await like(B,'30'),await cm(B,'45','30','또 나쁜 말'),await rep(B,'post',id('30'))],[-1,'none','none']); t('없는 글과 똑같은 대답',[await like(B,'77'),await cm(B,'45','77','x'),await rep(B,'post',id('77'))],[-1,'none','none']);
+t('차단한 사람이 상대 글에 하트·댓글',[await like(A,'31'),await cm(A,'46','31','x')],[-1,'none']);
+t('내 글에 걸린 나쁜 댓글·하트는 구경꾼에게도 안 보임',[says(await P(A,'30')),says(await P(C,'30')),(await P(C,'30')).likes,(await P(A,'30')).likes,await like(C,'30')],[['좋은 말'],['좋은 말'],1,1,1]);
+t('B 글에 A가 쓴 댓글도',[says(await P(B,'31')),says(await P(C,'31')),(await P(C,'31')).likes],[[],[],0]);
+t('남의 글에서: A·B는 서로 못 보고 구경꾼은 둘 다',[says(await P(A,'33')),says(await P(B,'33')),says(await P(C,'33'))],[['구경 글에 가가'],['구경 글에 나나'],['구경 글에 가가','구경 글에 나나']]);
+t('안 보이는 댓글을 번호로 신고',[await rep(B,'comment',id('43')),await rep(A,'comment',id('44')),await rep(C,'comment',id('40'))],['none','none','none']);
+t('차단 목록은 나만',[await my(A),await my(B),await my(C)],[[{uid:B,nick:'나나'}],[],[]]);
+t('차단당한 사람이 스스로 풀기',[await unblock(B,A),await sees(B,'30')],['ok',false]);
+t('어디에도 차단됐다는 말이 없음',/block|차단/.test(JSON.stringify(await feed(B))),false);
+await db.exec(`insert into private.checkins(uid,spot,lat,lng,place,place_id,vis,at) values('${A}',gen_random_uuid(),37.5,126.7,'카페','9','all',now()-interval '2 days')`);
+t('체크인도: B에게는 없고 C에게는 보임',[await one(B,`(select count(*)::int from public.checkins_of('${A}'))`),await one(C,`(select count(*)::int from public.checkins_of('${A}'))`)],[0,1]);
+t('상관없는 사람은 그대로',[await sees(D,'30'),await sees(D,'31'),await pics(D,'30')],[true,true,1]);
+t('차단을 풀면 지워진 것 없이 돌아옴',[await unblock(A,B),await sees(B,'30'),says(await P(C,'30')),(await P(C,'30')).likes,await my(A)],['ok',true,['나쁜 말','좋은 말'],2,[]]);
+await block(B,A); t('반대쪽이 차단해도 똑같음',[await sees(A,'31'),await sees(B,'30'),await my(A)],[false,false,[]]); await unblock(B,A);
+await post(A,'34',{vis:'me'}); await post(A,'35',{place:'인천 부평구 마장로 334',place_id:null,area:'산곡동'});
+t('신고: 게시물·댓글·사람',[await rep(C,'post',id('30'),'spam'),await rep(C,'comment',id('40')),await rep(C,'user',B,'other')],['ok','ok','ok']); t('두 번 신고해도 한 줄',[await rep(C,'post',id('30'),'abuse'),(await db.query('select count(*)::int c from private.reports')).rows[0].c],['ok',3]);
+t('내 것·없는 것·못 보는 것·이상한 값 신고',[await rep(A,'post',id('30')),await rep(A,'user',A),await rep(C,'post',id('34')),await rep(C,'post',id('78')),await rep(C,'user',id('78')),await rep(C,'post',id('31'),'zz'),await rep(C,'zz',id('31')),await rep(N,'user',A)],['bad','bad','none','none','none','bad','bad','none']);
+await rep(C,'post',id('35'),'privacy'); t('신고 기록에 집 주소가 안 남음',/마장로|334|37\.5/.test(JSON.stringify((await db.query('select * from private.reports')).rows)),false);
+await one(B,`public.del_cmt('${id('40')}')`); const box=(await db.query('select * from private.report_box')).rows; t('지운 뒤에도 신고함에 내용이 남음',box.filter(r=>r['무엇을']==='댓글').map(r=>[r['내용'],r['신고당한 사람'],r['이유'],r['아직 있음'],r['신고한 사람']]),[['나쁜 말','나나','비방·혐오·괴롭힘',false,'다다']]);
+for(const x of ['blocks','reports','report_box']) t('직접 보기 '+x,[await q('authenticated',B,`select * from private.${x}`),await q('anon','',`select * from private.${x}`)].every(r=>no.test(r)),true);
+t('직접 넣기·지우기',[await q('authenticated',B,`delete from private.blocks`),await q('authenticated',B,`insert into private.blocks(uid,who) values('${C}','${A}')`),await q('authenticated',B,`select private.is_blocked('${A}','${B}')`)].every(r=>no.test(r)),true);
+await db.exec(`do $$ begin for i in 1..60 loop insert into auth.users values(gen_random_uuid()); end loop; insert into public.profiles(id,nick,name) select id,'user'||row_number() over (),'이름' from auth.users u where not exists(select 1 from public.profiles p where p.id=u.id) and u.id<>'${N}'; end $$`);
+let many=0; for(const r of (await db.query(`select id from public.profiles where nick like 'user%'`)).rows) if(await rep(D,'user',r.id)==='many') many++; t('하루 50번까지만',many,10);
+await block(A,B); await one(C,'public.delete_me()'); await one(B,'public.delete_me()'); t('탈퇴하면 차단은 사라지고 신고는 남음(신고한 사람 이름은 지워짐)',[(await db.query('select count(*)::int c from private.blocks')).rows[0].c,(await db.query(`select "신고당한 사람" a,"신고한 사람" b,"아직 있음" c from private.report_box where "무엇을"='댓글'`)).rows],[0,[{a:'나나',b:null,c:false}]]);
+console.log('틀린 것',bad); process.exit(bad?1:0);
