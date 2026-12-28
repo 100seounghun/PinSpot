@@ -85,7 +85,7 @@ async function _svUp(p){
     const ps=S.posts(), q=ps.find(x=>x.id===id&&x._up); if(!q){ _svRemove(id,me,im.length); return; }
     if((q.txt||'')!==(p.txt||'')) _svRpc('edit_post',{p_id:id,p_txt:q.txt,p_here_off:false});   // 올리는 중에 고친 글
     q.ts=d.v; q.imgs=im; q._sv=1; q._new=Date.now(); q._h=!!q.here; q.likes=0; q.likedBy=[]; q.cmts=[]; delete q._up; delete q._fz; S.setPosts(ps); _svLabel(id); _svLoad();
-    toast(q.kind==='moment'?'모먼트가 올라갔어요 · 24시간 뒤 사라져요':'핀이 올라갔어요');
+    toast(q.vis==='followers'?'올라갔어요 · 팔로우가 생기기 전까지는 나만 보여요':q.vis==='me'?'올라갔어요 · 나만 보여요':q.kind==='moment'?'모먼트가 올라갔어요 · 24시간 뒤 사라져요':'핀이 올라갔어요');
   }catch(e){ fail(); }
 }
 async function _svRemove(id,me,n){ const r=await _svRpc('del_post',{p_id:id}); if(r.ok && n) try{ await SB().storage.from('posts').remove(Array.from({length:n},(_,i)=>`${me}/${id}/${i}.jpg`)); }catch(e){} return r.ok; }
