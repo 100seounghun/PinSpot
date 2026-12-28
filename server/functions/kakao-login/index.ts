@@ -2,6 +2,7 @@
 //  비밀 키(KAKAO_CLIENT_SECRET)는 이 함수의 Secrets에만 있다. 로그인하기 전에 부르는 함수라 여기서 직접 검사한다.
 const ORIGIN='https://100seounghun.github.io';
 const REDIRECT=ORIGIN+'/PinSpot/test/';   // 화면이 보낸 주소를 믿지 않고 여기 적힌 것만 쓴다
+const REST_KEY='1bec22d5400e8ce68bd4c33f64702098';   // 공개되는 앱 번호(로그인 주소에 그대로 보인다). 비밀 아님
 const H={'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin','Cache-Control':'no-store','Content-Type':'application/json'};
 const out=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s,headers:H});
 Deno.serve(async (req:Request)=>{
@@ -10,11 +11,11 @@ Deno.serve(async (req:Request)=>{
   if(req.headers.get('origin')!==ORIGIN) return out({error:'origin'},403);
   let code=''; try{ const t=await req.text(); if(t.length<2000) code=JSON.parse(t).code; }catch(_){ /* 아래에서 거른다 */ }
   if(typeof code!=='string' || !/^[\w.~-]{10,1000}$/.test(code)) return out({error:'code'},400);
-  const id=Deno.env.get('KAKAO_REST_KEY'), secret=Deno.env.get('KAKAO_CLIENT_SECRET');
-  if(!id||!secret) return out({error:'setup'},503);
+  const secret=Deno.env.get('KAKAO_CLIENT_SECRET');
+  if(!secret) return out({error:'setup'},503);
   try{
     const r=await fetch('https://kauth.kakao.com/oauth/token',{method:'POST',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/x-www-form-urlencoded;charset=utf-8'},
-      body:new URLSearchParams({grant_type:'authorization_code',client_id:id,client_secret:secret,redirect_uri:REDIRECT,code})});
+      body:new URLSearchParams({grant_type:'authorization_code',client_id:REST_KEY,client_secret:secret,redirect_uri:REDIRECT,code})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok || typeof j.id_token!=='string'){ console.error('kakao', r.status, String(j.error_code||j.error||'no id_token').slice(0,40)); return out({error:'kakao'},502); }
     return out({id_token:j.id_token});   // 카카오 이용 열쇠(access·refresh)는 넘기지 않는다
