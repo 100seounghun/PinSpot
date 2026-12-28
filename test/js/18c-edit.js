@@ -114,7 +114,7 @@ function _cardSwap(id){
   try{ refreshHomeMapPins(true); }catch(e){}
 }
 
-// ── 내 글 카드의 ⋯(12-28 사용자 승인): 내 글에만, 이름 줄 오른쪽 끝. 상세 창엔 머리에 이미 있다 ──
-mkCard=(function(f){ return function(p,o){ const el=f(p,o); if(ME && p.uid===ME.id && p.id!=='mkprev'){ const h=el.querySelector('.pc-head'); if(h) h.insertAdjacentHTML('beforeend',`<button class="pc-own" onclick="event.stopPropagation();openPostMenu('${p.id}')" aria-label="내 글 메뉴"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>`); } return el; }; })(mkCard);
+// ── 글 카드의 ⋯(12-28 내 글에만 → 12-29 사용자: 남의 글도 상세로 안 들어가고 피드에서 바로): 이름 줄 오른쪽 끝. 상세 창엔 머리에 이미 있다 ──
+mkCard=(function(f){ return function(p,o){ const el=f(p,o); if(p.id!=='mkprev'){ const h=el.querySelector('.pc-head'); if(h) h.insertAdjacentHTML('beforeend',`<button class="pc-own" onclick="event.stopPropagation();openPostMenu('${p.id}')" aria-label="${ME&&p.uid===ME.id?'내 글 메뉴':'이 글 메뉴'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>`); } return el; }; })(mkCard);
 document.head.insertAdjacentHTML('beforeend',`<style>.pc-own{margin:-6px -6px -6px auto;width:38px;height:38px;flex:none;border:none;background:none;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}#mo-detail .pc-own{display:none}
 #s-post.ed .mk-prog{display:none}#s-post .mk-sum-loc .go{font-weight:700;color:var(--text2)}</style>`);
