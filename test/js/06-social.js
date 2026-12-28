@@ -176,7 +176,7 @@ function _nearbyActivity(){
   const now=Date.now(), out=[];
   const near=(lat,lng,r)=>_validLatLng(lat,lng)&&dist(LOC.lat,LOC.lng,lat,lng)<=r;
   // 🔥 요새 뜨는 곳이 내 주변에
-  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>${_josaP(g.name||'내 주변','이/가')} 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${escJs(g.key)}');goTab('home')`}); });
+  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>${_josaP(g.name||'내 주변','이/가')} ${g.today?`오늘 뜨고 있어요 · 새 글 +${g.act1}`:`요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`}`, onclick:`homeEnterSubMode('hot','${escJs(g.key)}');goTab('home')`}); });
   // 새 글(48h, 3km) — 모먼트는 '지금', 핀은 '새 기록'
   S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&near(p.lat,p.lng,3000)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>b.ts-a.ts).slice(0,12)
     .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(_ntfWhere(p))}에 ${p.kind==='moment'?'지금 모먼트를':'핀을'} 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
@@ -381,6 +381,10 @@ function _computeHotPlaces(){
 //    활동은 핀이나 모먼트, 체크인 등 최근 일주일 이내 몇 개 증가했는지 숫자로."
 //   구현: 최근 14일 게시물을 1km 반경으로 탐욕 군집 → 최근 7일 활동(글+체크인) vs 그 전 7일. 급증(또는 전주 0)인 상위 3곳.
 //   고정 임계치 대신 상대 기준(보이는 것 중 상위) — 0/1/1000 모두 안 깨지게.
+//   (12-29 사용자: '갑자기 그날 게시물이 많아지는 곳 아니었나') 오늘(24시간) 글이 평소보다 확 늘어난 곳(today)이 먼저, 그런 곳이 모자랄 때만 최근 7일 급증.
+//    오늘 = 글 3개 이상 + 두 사람 이상(한 사람이 몰아 올린 것은 빼려고) + 그 전 7일 하루 평균의 3배 이상.
+//    오늘 수에 체크인은 세지 않는다 — 체크인은 24시간이 지나야 남에게 보이는 규칙이라, 숫자로 '지금 거기 사람이 있다'가 새면 안 된다.
+const HOT_DAY_MIN=3, HOT_DAY_UP=3, HOT_DAY_PPL=2;
 let _trendCache={sig:null, list:[]};
 function _computeTrending(){
   const now=Date.now(), W=7*DAY;
@@ -398,17 +402,19 @@ function _computeTrending(){
     const recentP=members.filter(p=>(now-p.ts)<=W), prevP=members.filter(p=>(now-p.ts)>W);
     const recentC=cks.filter(c=>(now-c.ts)<=W && inR(c)), prevC=cks.filter(c=>(now-c.ts)>W && inR(c));
     const act7=recentP.length+recentC.length, prev=prevP.length+prevC.length;
+    const dayP=members.filter(p=>(now-p.ts)<=DAY), act1=dayP.length, avg1=members.filter(p=>(now-p.ts)>DAY && (now-p.ts)<=8*DAY).length/7;
+    const today=act1>=HOT_DAY_MIN && act1>=avg1*HOT_DAY_UP && new Set(dayP.map(p=>p.uid)).size>=HOT_DAY_PPL;
     // 대표 이름: 글의 장소명 다수결 → 없으면 글 첫 단어(동네명이 보통 첫 단어) 다수결
     //  (12-27: 둘을 한데 세어서, 장소 이름이 갈린 범위에선 글 첫 낱말 '아이랑'이 이름이 됐다 — 장소 이름이 하나라도 있으면 장소 이름끼리만 센다)
     const tally=f=>{ const c={}; members.forEach(p=>{ const k=f(p); if(k&&k.length<=14) c[k]=(c[k]||0)+1; }); return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''; };
     const name=tally(p=>{ const n=(p.place||'').trim(); return (n && !_isAddrName(n))?n:''; }) || tally(p=>(p.txt||'').trim().split(/\s+/)[0]||'');
     // 보여 줄 글 = 24시간 지난 모먼트를 뺀 것(활동 수 act7·prev는 지난 모먼트까지 세지만, 묶음·지도 핀에는 싣지 않는다 — 12-27 밤 점검)
     const shown=members.filter(p=>!(p.kind==='moment' && (now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
-    clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:shown, count:shown.length, act7, prev, delta:act7-prev});
+    clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:shown, count:shown.length, act7, prev, delta:act7-prev, act1, today});
   });
   const list=clusters
-    .filter(c=>c.act7>=4 && c.posts.length>=3 && (c.prev===0 || c.act7>=c.prev*1.5))   // 급증 또는 새로 생긴 활동(묶음에 넘길 글이 3개는 있어야)
-    .sort((a,b)=>b.act7-a.act7)
+    .filter(c=>c.posts.length>=3 && (c.today || (c.act7>=4 && (c.prev===0 || c.act7>=c.prev*1.5))))   // 오늘 급증, 또는 7일 급증·새로 생긴 활동(묶음에 넘길 글이 3개는 있어야)
+    .sort((a,b)=>(b.today-a.today) || (a.today ? b.act1-a.act1 : 0) || b.act7-a.act7)   // 오늘 뜬 곳이 먼저
     .filter((c,i,a)=>!a.slice(0,i).some(o=>dist(o.lat,o.lng,c.lat,c.lng)<HOT_RANGE_M*1.5))   // 겹치는 범위는 큰 쪽 하나만(12-23 밤 점검: 바로 옆에 '요새 뜨는 곳'이 둘 나왔다)
     .slice(0,3);
   list.forEach(g=>_hotPlaceCache[g.key]=g);
@@ -451,7 +457,7 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
     head=`<div class="hp-sec-head">
       <span class="hp-tag hot">${(!home&&(g.near||_hotNearMe(g)||typeof _srchIsNear==='function'&&CURTAB==='search'&&_srchIsNear()))?'내 주변 HOT':(home?'전국 HOT':'HOT')}</span>
       <span class="hp-sec-name">요새 뜨는 곳<small>반경 ${fmtR(g.radius||HOT_RANGE_M)}</small></span>
-      <span class="hp-act">활동 <b>+${fmtCount(g.act7||g.count||0)}</b></span>
+      <span class="hp-act">${g.today?'오늘':'활동'} <b>+${fmtCount(g.today?g.act1:(g.act7||g.count||0))}</b></span>
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('hot','${escJs(g.key)}')">${IC_MORE}</button>
     </div>`;
   } else if(type==='fest'){
@@ -854,7 +860,7 @@ function renderNewsFeed(targetEl, opts){
   const farM=_feedNearM(), isFar=g=>!hBase || dist(hBase.lat,hBase.lng,g.lat,g.lng)>farM;   // '전국' 글·핫스팟 = 내 가까이(검색의 내 주변이 맡는 거리) 밖
   const randAll=(list,salt)=>{ if(RG) return list; const a=_seedShuffle(list,salt); a.forEach(g=>{ g.inRad=false; }); return a; };   // 전국 무작위(새로고침마다 바뀜) — 글 사이에 끼울 때도 앞자리를 주지 않는다
   let popular=(catKeep||noSecs)?[]:randAll(_computeHotPlaces().filter(inRegionG),'pop').slice(0,RG?4:2);   // ⭐ 인기 명소(누적, 지점)
-  const _hotFar=list=>{ if(RG) return list; return randAll(list,'hot').filter(isFar); };
+  const _hotFar=list=>{ if(RG) return list; return randAll(list,'hot').filter(isFar).sort((a,b)=>(b.today?1:0)-(a.today?1:0)); };   // 무작위로 섞되 오늘 뜬 곳이 먼저
   let trending=(catKeep||noSecs)?[]:_hotFar(_computeTrending().filter(inRegionG)).slice(0,RG?3:2);   // 🔥 핫플레이스(급증, 범위)
   // 🎪 축제(12-17 사용자 결정): 축제 하나 = 묶음 하나, 최대 2개를 글 사이에 떨어뜨려 넣는다.
   //   홈: 전국에서 무작위(12-27 사용자 결정). 뽑힌 축제가 마침 내 반경 안이면 꼬리표만 '내 주변 축제'.
