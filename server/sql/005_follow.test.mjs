@@ -1,0 +1,60 @@
+// 팔로우·비공개 계정이 새는지 시험: npm i @electric-sql/pglite 한 폴더에 모든 .sql과 같이 두고 node 005_follow.test.mjs
+import {PGlite} from '@electric-sql/pglite'; import fs from 'fs';
+const db=new PGlite();
+await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+ create schema auth; create table auth.users(id uuid primary key); grant usage on schema auth to anon,authenticated;
+ create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub',true),'')::uuid $$; grant execute on function auth.uid() to anon,authenticated;
+ grant usage on schema public to anon,authenticated;
+ create schema storage; grant usage on schema storage to anon,authenticated;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,unique(bucket_id,name)); alter table storage.objects enable row level security; grant all on storage.objects to anon,authenticated;
+ alter default privileges in schema public grant all on tables to anon,authenticated,service_role; alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`);
+for(const f of ['001_members.sql','003_posts.sql','004_safety.sql','004_edit.sql','005_follow.sql','002_checkins.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
+const id=n=>`00000000-0000-4000-8000-0000000000${n}`, A=id('0a'),B=id('0b'),C=id('0c'),D=id('0d');
+await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}'),('${D}')`);
+let bad=0;
+async function q(role,uid,sql){ return db.transaction(async tx=>{ await tx.exec(`set local role ${role}; set local "request.jwt.sub"='${uid||''}'`); return (await tx.query(sql)).rows; }).catch(e=>'막힘: '+e.message.slice(0,70)); }
+const one=async(u,sql)=>{ const r=await q('authenticated',u,`select ${sql} r`); return Array.isArray(r)?(typeof r[0].r==='bigint'?Number(r[0].r):r[0].r):r; };
+function t(name,got,want){ const g=JSON.stringify(got), ok=want instanceof RegExp?want.test(g):g===JSON.stringify(want); if(!ok) bad++; console.log(ok?'맞음':'★틀림',name,'→',String(g).slice(0,150)); }
+const no=/막힘/;
+for(const [u,n] of [[A,'가가'],[B,'나나'],[D,'라라']]) await one(u,`public.sign_up('${n}','이름',array['age','terms','privacy','location'],'2026-12-28')`);
+const base={kind:'pin',txt:'글',lat:37.50747,lng:126.71112,place:'골목책방',place_id:'11',fuzzy:false,here:false,vis:'all',n:0};
+const add=(u,i,o={})=>one(u,`public.add_post('${JSON.stringify({...base,...o,id:id(i)})}'::jsonb)`);
+const done=(u,i)=>one(u,`public.done_post('${id(i)}')`), post=async(u,i,o)=>{ const r=await add(u,i,o); return r==='ok'?await done(u,i)>0:r; };
+const feed=u=>one(u,'public.feed()'), sees=async(u,i)=>(await feed(u)).some(p=>p.id===id(i));
+const put=(u,o,i,k=0)=>q('authenticated',u,`insert into storage.objects(bucket_id,name) values('posts','${o}/${id(i)}/${k}.jpg')`);
+const pics=async(u,i,role='authenticated')=>{ const r=await q(role,u,`select name from storage.objects where bucket_id='posts' and name like '%${id(i)}%'`); return Array.isArray(r)?r.length:r; };
+
+await one(C,`public.sign_up('다다','이름',array['age','terms','privacy','location'],'2026-12-28')`); await db.exec(`insert into auth.users values('${id('0e')}')`);   // A=비공개로 바꿀 사람, B·C·D=남, 0e=가입 안 끝낸 사람
+const N=id('0e'), f=(u,w)=>one(u,`public.follow('${w}')`), un=(u,w)=>one(u,`public.unfollow('${w}')`), ans=(u,w,y)=>one(u,`public.answer_follow('${w}',${y})`), drop=(u,w)=>one(u,`public.drop_follower('${w}')`), priv=(u,on)=>one(u,`public.set_private(${on})`), my=u=>one(u,'public.my_follows()'), per=(u,w)=>one(u,`public.person('${w}')`), lst=(u,w,k)=>one(u,`public.follow_list('${w}','${k}')`), find=(u,x)=>one(u,`public.find_people('${x}')`);
+const asks=async u=>(await my(u)).asks.map(x=>x.nick), age=(u,w,d)=>db.exec(`update private.follows set at=at-interval '${d} days' where uid='${u}' and who='${w}'`);
+await add(A,'30',{n:1}); await put(A,A,'30'); await done(A,'30'); await add(A,'31',{n:1,vis:'followers'}); await put(A,A,'31'); await done(A,'31'); await add(A,'32',{n:1,vis:'me'}); await put(A,A,'32'); await done(A,'32');
+const S3=async u=>[await sees(u,'30'),await sees(u,'31'),await sees(u,'32')], P3=async u=>[await pics(u,'30'),await pics(u,'31'),await pics(u,'32')];
+t('공개 계정, 팔로우 전: 모두 글만',[await S3(B),await P3(B)],[[true,false,false],[1,0,0]]);
+t('로그인 안 한 사람',[await q('anon','',`select public.follow('${A}')`),await q('anon','',`select public.person('${A}')`),await q('anon','',`select public.find_people('가')`),await q('anon','','select public.my_follows()'),await q('anon','',`select public.set_private(true)`)].every(x=>no.test(x)),true);
+t('가입 안 끝낸 사람',[await f(N,A),await per(N,A),await find(N,'가'),await priv(N,true),await my(N)],['none',null,[],'none',null]);
+t('나 자신·없는 사람 팔로우',[await f(A,A),await f(A,id('77'))],['none','none']);
+t('공개 계정은 바로 팔로우',[await f(B,A),await f(B,A),(await per(B,A)).st,(await per(B,A)).followers,(await per(C,A)).st],['ok','ok','ok',1,null]);
+t('팔로우 뒤: 팔로워만 글까지, 나만 글은 아님',[await S3(B),await P3(B)],[[true,true,false],[1,1,0]]); t('팔로우 안 한 사람은 그대로',[await S3(C),await P3(C)],[[true,false,false],[1,0,0]]);
+t('팔로워만 글에 하트·댓글: 팔로워만',[await one(B,`public.like_post('${id('31')}',true)`),await one(C,`public.like_post('${id('31')}',true)`),await one(C,`public.add_cmt('${id('90')}','${id('31')}','x')`)],[1,-1,'none']);
+t('A가 비공개로',await priv(A,true),'ok'); t('비공개: 원래 팔로워는 그대로 봄',await S3(B),[true,true,false]); t('비공개: 남에게는 글·사진 아무것도',[await S3(C),await P3(C)],[[false,false,false],[0,0,0]]);
+t('비공개 프로필 머리는 보임(글은 아님)',Object.keys(await per(C,A)).sort(),['bio','followers','following','name','nick','private','st','uid']); t('비공개 계정의 목록은 못 봄',[await lst(C,A,'followers'),await lst(C,A,'following')],[null,null]);
+t('요청: 요청함, 아직 못 봄',[await f(C,A),await f(C,A),(await per(C,A)).st,await S3(C),(await per(C,A)).followers],['ask','ask','ask',[false,false,false],1]); t('A에게 요청 한 줄',await asks(A),['다다']); t('남에게는 요청이 안 보임',[await asks(B),(await my(C)).asks],[[],[]]);
+t('요청한 사람이 스스로 수락',[await ans(C,C,true),await ans(C,A,true),await S3(C)],['none','none',[false,false,false]]); t('남이 대신 수락',[await ans(B,C,true),(await per(C,A)).st],['none','ask']);
+t('수락',[await ans(A,C,true),(await per(C,A)).st,await S3(C),await asks(A)],['ok','ok',[true,true,false],[]]);
+t('팔로워에서 빼기: 바로 못 봄',[await drop(A,C),await S3(C),await P3(C),(await per(C,A)).st],['ok',[false,false,false],[0,0,0],null]);
+t('거절: 요청한 사람에게는 계속 요청함',[await f(C,A),await ans(A,C,false),(await per(C,A)).st,(await my(C)).following.map(x=>x.st),await asks(A),await S3(C)],['ask','ok','ask',['ask'],[],[false,false,false]]);
+t('거절됐다는 말이 어디에도 없음',/"no"|"nx"/.test(JSON.stringify([await per(C,A),await my(C)])),false);
+t('취소하고 다시 요청해도 A에게 또 안 뜸',[await un(C,A),(await per(C,A)).st,(await my(C)).following,await f(C,A),(await per(C,A)).st,await asks(A)],['ok',null,[],'ask','ask',[]]);
+await age(C,A,31); t('30일이 지나 다시 요청하면 뜸',[await un(C,A),await f(C,A),await asks(A)],['ok','ask',['다다']]);
+t('요청 취소하면 A에게서 사라짐',[await un(C,A),await asks(A)],['ok',[]]); await f(C,A); await f(D,A); t('공개로 바꾸면 기다리던 요청은 팔로우로',[await priv(A,false),(await per(C,A)).st,(await per(D,A)).st,await asks(A),(await per(B,A)).followers],['ok','ok','ok',[],3]);
+await f(A,B); t('목록: 팔로우한 사람만',[(await lst(B,A,'followers')).map(x=>x.nick).sort(),(await lst(B,A,'following')).map(x=>x.nick),await lst(B,C,'followers')],[['나나','다다','라라'],['나나'],null]); t('숫자 = 목록 길이',(await per(B,A)).followers,3);
+t('이상한 종류',await lst(B,A,'zz'),null); t('찾기: 이름·앞글자·대소문자',[(await find(B,'가')).map(x=>x.nick),(await find(B,'@가가')).map(x=>x.nick),(await find(B,'%')),(await find(B,'')),(await find(B,'나나'))],[['가가'],['가가'],[],[],[]]);
+await one(A,`public.block_user('${C}')`); t('차단하면 팔로우도 끊기고 사람도 안 보임',[(await per(C,A)),(await per(A,C)),await find(C,'가가'),await f(C,A),(await my(C)).following,(await my(A)).followers.map(x=>x.nick).sort(),await S3(C)],[null,null,[],'none',[],['나나','라라'],[false,false,false]]);
+t('남의 목록에서도 차단한 사이는 안 보이고 숫자도 같음',[(await f(C,B)),(await lst(C,B,'followers')).map(x=>x.nick),(await per(C,B)).followers,(await lst(A,B,'followers')).map(x=>x.nick),(await per(A,B)).followers],['ok',['다다'],1,['가가'],1]);
+await one(A,`public.unblock_user('${C}')`); t('차단을 풀어도 팔로우는 안 돌아옴',[(await per(C,A)).st,await S3(C)],[null,[true,false,false]]);
+await db.exec(`insert into private.checkins(uid,spot,lat,lng,place,place_id,vis,at) values('${A}',gen_random_uuid(),37.5,126.7,'카페','9','followers',now()-interval '2 days'),('${A}',gen_random_uuid(),37.6,126.7,'공원','8','all',now()-interval '2 days')`);
+const cks=u=>one(u,`(select coalesce(json_agg(place order by place),'[]') from public.checkins_of('${A}'))`); t('체크인: 팔로워 둘 다 / 남은 모두만',[await cks(B),await cks(C)],[['공원','카페'],['공원']]); await priv(A,true); t('비공개면 남에게는 체크인도 없음',[await cks(B),await cks(C)],[['공원','카페'],[]]);
+for(const x of ['follows']) t('표를 직접 보기 '+x,[await q('authenticated',B,`select * from private.${x}`),await q('authenticated',B,`insert into private.follows(uid,who,st) values('${C}','${A}','ok')`),await q('authenticated',B,`update public.profiles set is_private=false`),await q('authenticated',B,`select private.is_follower('${B}','${A}')`)].every(r=>no.test(r)),true);
+await one(B,'public.delete_me()'); t('탈퇴하면 팔로우도 사라짐',(await my(A)).followers.map(x=>x.nick),['라라']);
+console.log('틀린 것',bad); process.exit(bad?1:0);
