@@ -5,6 +5,7 @@
 let _sv=[], _svUrl={}, _svAt=0, _svBusy=null;
 const _svOn=()=>{ const a=_auAcct(); return !!(a && !a.practice && ME); }, _svUid=()=>(_auAcct()||{}).uid;
 const _isUuid=s=>/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(String(s||''));
+const _svK=(u,id,rev,i)=>`${u}/${id}/${rev?`r${rev}-`:''}${i}.jpg`;   // 사진 이름: 고친 사진은 번호가 붙는다
 const _svCol=u=>'c'+(parseInt(String(u).slice(0,6),16)%8);
 async function _svRpc(f,a){ try{ const r=await SB().rpc(f,a); if(!r.error) return {ok:true,v:r.data}; return {ok:false, stop:!!(r.error.code && !/^(PGRST|08|5)/.test(r.error.code))}; }catch(e){ return {ok:false}; } }
 const _svBad=()=>toast('서버에 연결하지 못했어요. 다시 눌러 주세요');
@@ -18,14 +19,14 @@ const _svBad=()=>toast('서버에 연결하지 못했어요. 다시 눌러 주�
 
 // ── 받기 ──
 function _svMap(r){ const mine=x=>x.me?{uid:ME.id,uname:ME.name,col:ME.col}:{uid:x.uid,uname:x.nick,col:_svCol(x.uid)};
-  return Object.assign(mine(r),{id:r.id,txt:r.txt,imgs:Array.from({length:r.n},(_,i)=>(_svUrl[`${r.uid}/${r.id}/${i}.jpg`]||{}).u).filter(Boolean),kind:r.kind,tcard:r.tcard||undefined,ir:r.ir||undefined,
+  return Object.assign(mine(r),{id:r.id,txt:r.txt,imgs:Array.from({length:r.n},(_,i)=>(_svUrl[_svK(r.uid,r.id,r.rev,i)]||{}).u).filter(Boolean),kind:r.kind,tcard:r.tcard||undefined,ir:r.ir||undefined,
     lat:+r.lat,lng:+r.lng,place:r.place,placeId:r.place_id,_locLabel:r.area||undefined,here:r.here,_h:r.here,vis:r.vis&&r.vis!=='all'?r.vis:undefined,withIds:(r.with||[]).length?r.with:undefined,
-    ts:r.ts,editedAt:r.edited||undefined,likes:r.likes,likedBy:r.liked?[ME.id]:[],cmts:(r.cmts||[]).map(c=>Object.assign(mine(c),{id:c.id,txt:c.txt,ts:c.ts})),views:0,_sv:1}); }
+    ts:r.ts,editedAt:r.edited||undefined,likes:r.likes,likedBy:r.liked?[ME.id]:[],cmts:(r.cmts||[]).map(c=>Object.assign(mine(c),{id:c.id,txt:c.txt,ts:c.ts})),views:0,_sv:1,_rev:r.rev||0,_n:r.n,_sfz:r.fz==null?undefined:r.fz}); }
 async function _svUrls(rows){   // 닫힌 창고라 6시간짜리 주소를 받아 쓴다. 볼 수 없는 사진은 서버가 주소를 안 준다
-  const now=Date.now(), need=[]; rows.forEach(r=>{ for(let i=0;i<r.n;i++){ const k=`${r.uid}/${r.id}/${i}.jpg`, o=_svUrl[k]; if(!o||o.t<now+36e5) need.push(k); } });
+  const now=Date.now(), need=[]; rows.forEach(r=>{ for(let i=0;i<r.n;i++){ const k=_svK(r.uid,r.id,r.rev,i), o=_svUrl[k]; if(!o||o.t<now+36e5) need.push(k); } });
   for(let i=0;i<need.length;i+=200){ const r=await SB().storage.from('posts').createSignedUrls(need.slice(i,i+200),21600); if(r.error) throw r.error; r.data.forEach(d=>{ if(d.signedUrl) _svUrl[d.path]={u:d.signedUrl,t:now+216e5}; else delete _svUrl[d.path]; }); }
 }
-const _svSig=l=>l.map(p=>[p.id,p.txt,p.likes,p.cmts.length,p.imgs.length].join('|')).join('\n');
+const _svSig=l=>l.map(p=>[p.id,p.txt,p.likes,p.cmts.length,p.imgs.length,p.editedAt||0,p.place||''].join('|')).join('\n');
 function _svLoad(){
   if(!_svOn()) return Promise.resolve(false); if(_svBusy) return _svBusy;
   const who=_svUid(), t0=Date.now();
@@ -84,11 +85,11 @@ async function _svUp(p){
     const d=await _svRpc('done_post',{p_id:id}); if(!d.ok||d.v<=0) return fail();
     const ps=S.posts(), q=ps.find(x=>x.id===id&&x._up); if(!q){ _svRemove(id,me,im.length); return; }
     if((q.txt||'')!==(p.txt||'')) _svRpc('edit_post',{p_id:id,p_txt:q.txt,p_here_off:false});   // 올리는 중에 고친 글
-    q.ts=d.v; q.imgs=im; q._sv=1; q._new=Date.now(); q._h=!!q.here; q.likes=0; q.likedBy=[]; q.cmts=[]; delete q._up; delete q._fz; S.setPosts(ps); _svLabel(id); _svLoad();
+    q.ts=d.v; q.imgs=im; q._sv=1; q._sfz=!!p._fz; q._n=im.length; q._new=Date.now(); q._h=!!q.here; q.likes=0; q.likedBy=[]; q.cmts=[]; delete q._up; delete q._fz; S.setPosts(ps); _svLabel(id); _svLoad();
     toast(q.vis==='followers'?'올라갔어요 · 팔로우가 생기기 전까지는 나만 보여요':q.vis==='me'?'올라갔어요 · 나만 보여요':q.kind==='moment'?'모먼트가 올라갔어요 · 24시간 뒤 사라져요':'핀이 올라갔어요');
   }catch(e){ fail(); }
 }
-async function _svRemove(id,me,n){ const r=await _svRpc('del_post',{p_id:id}); if(r.ok && n) try{ await SB().storage.from('posts').remove(Array.from({length:n},(_,i)=>`${me}/${id}/${i}.jpg`)); }catch(e){} return r.ok; }
+async function _svRemove(id,me,n){ const r=await _svRpc('del_post',{p_id:id}); if(r.ok) try{ const m=await _svRpc('my_files'), l=(m.ok&&m.v||[]).map(x=>typeof x==='string'?x:x.my_files).filter(x=>x.includes('/'+id+'/')); if(l.length) await SB().storage.from('posts').remove(l); }catch(e){} return r.ok; }   // 고치기 전 사진까지 다 치운다
 // 탈퇴할 때: 사진부터 지운다(글은 계정과 함께 지워진다)
 async function _svWipeFiles(){ const r=await _svRpc('my_files'); if(!r.ok) return false; const l=(r.v||[]).map(x=>typeof x==='string'?x:x.my_files); for(let i=0;i<l.length;i+=100){ const d=await SB().storage.from('posts').remove(l.slice(i,i+100)); if(d.error) return false; } return true; }
 
@@ -98,8 +99,20 @@ const _svPost=id=>_sv.find(p=>p.id===id); let _svTap=false;
   if(!await uiAsk('게시물을 삭제할까요?',{ok:'삭제',danger:true})) return;
   if(!await _svRemove(id,_svUid(),10)) return _svBad();
   S.setPosts(S.posts().filter(x=>x.id!==id)); const mo=document.getElementById('mo-detail'); if(mo.classList.contains('on')&&activeDetailPid===id) history.back(); _postGone(id); toast('게시물이 삭제됐어요'); _svLoad(); }; }
-{ const f=savePostEdit; window.savePostEdit=async()=>{ const p=_svPost(_editPid), t=(document.getElementById('epostTa').value||'').trim(); if(!p||(!t&&!p.imgs.length)||t===(p.txt||'').trim()) return f(); if(_svTap) return; _svTap=true;
-  const r=await _svRpc('edit_post',{p_id:p.id,p_txt:t,p_here_off:false}); _svTap=false; if(!r.ok||r.v!=='ok') return _svBad(); f(); }; }
+// 글 고치기(js/18c-edit.js)의 [저장]: 서버가 먼저 받은 뒤에 화면이 바뀐다. 사진을 바꿀 땐 새 이름으로 올리고, 다 올라간 뒤 한 번에 바뀐다(server/sql/004_edit.sql)
+_edSend=async(p,v,im,x)=>{ if(!p._sv) return true; if(!_svOn()){ _svBad(); return false; }
+  const id=p.id, me=_svUid(), fuzzy=x.loc?(v.place?_isAddrName(v.place):x.raw):(p._sfz!==undefined?p._sfz:!v.place);   // 주소·이름 없는 내 자리면 남에게는 동 이름까지만
+  const area=fuzzy?await new Promise(r=>{ setTimeout(()=>r(null),4000); _dongName(v.lat,v.lng,r); }):null;
+  const beg=async g=>{ try{ const r=await SB().rpc('edit_begin',g); return r.error?{ok:false,none:/PGRST202|42883/.test(r.error.code||'')}:{ok:true,v:r.data}; }catch(e){ return {ok:false}; } };
+  const a=await beg({p:{id,txt:v.txt,lat:v.lat,lng:v.lng,place:v.place||null,place_id:v.placeId||null,fuzzy,area,here:v.here,vis:v.vis||'all',with:v.withIds||[],ir:v.ir||null,n:im?im.length:undefined}});
+  if(a.none){   // 서버에 아직 004_edit.sql이 없을 때: 글자만 바꾼 것은 예전 길로, 나머지는 안내
+    if(im||x.loc||(v.vis||'all')!==(p.vis||'all')||(v.withIds||[]).join()!==(p.withIds||[]).join()){ toast('지금은 글자만 고칠 수 있어요. 사진·위치·공개 범위는 서버를 준비하고 있어요'); return false; }
+    const r=await _svRpc('edit_post',{p_id:id,p_txt:v.txt,p_here_off:false}); if(!r.ok||r.v!=='ok'){ _svBad(); return false; } setTimeout(_svLoad,1500); return true; }
+  if(!a.ok){ _svBad(); return false; } if(a.v<0){ toast(a.v===-2?'지워졌거나 고칠 수 없는 글이에요':'서버가 받을 수 없는 내용이에요'); return false; }
+  if(a.v>0){ for(let i=0;i<im.length;i++){ const r=await SB().storage.from('posts').upload(_svK(me,id,a.v,i),await _svBlob(im[i]),{contentType:'image/jpeg'}); if(r.error && !/exist|duplicate/i.test(r.error.message+r.error.error)){ _svBad(); return false; } }
+    let d=await _svRpc('edit_done',{p_id:id,p_rev:a.v}); if(!d.ok) d=await _svRpc('edit_done',{p_id:id,p_rev:a.v}); if(!d.ok||d.v!==1){ _svBad(); return false; } }
+  if(im) _svRpc('my_files').then(m=>{ const now=new Set(im.map((_,i)=>_svK(me,id,a.v,i))), old=(m.ok&&m.v||[]).map(y=>typeof y==='string'?y:y.my_files).filter(y=>y.includes('/'+id+'/')&&!now.has(y)); if(old.length) return SB().storage.from('posts').remove(old); }).catch(()=>{});   // 고치기 전 사진과 올리다 만 사진을 치운다
+  const q=_svPost(id); if(q){ q._h=v.here; q._sfz=fuzzy; q._new=Date.now(); if(im){ q._n=im.length; if(a.v>0) q._rev=a.v; } } setTimeout(_svLoad,1500); return true; };
 { const f=toggleLike; window.toggleLike=(id,ev)=>{ const r=f(id,ev), p=_svPost(id); if(!p||!_auAcct()) return r; const on=p.likedBy.includes(ME.id);
   _svRpc('like_post',{p_id:id,p_on:on}).then(x=>{ const q=_svPost(id); if(x.ok&&x.v>=0||!q||q.likedBy.includes(ME.id)!==on) return; f(id); x.ok?toast('지금은 볼 수 없는 게시물이에요'):_svBad(); }); return r; }; }
 { const f=sendCmt; window.sendCmt=()=>{ const p=_svPost(activePid); if(!p||!_auAcct()) return f(); const inp=document.getElementById('cmtInp'), txt=inp.value.trim(), pid=activePid; if(!txt) return; if(txt.length>500){ toast('댓글은 500자까지 쓸 수 있어요'); return false; }
