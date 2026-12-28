@@ -39,7 +39,7 @@ h=rep(h,'</body>',''.join('<script src="js/%s?v=%s"></script>\n'%(f,v) for f in 
 wr('index.html',h); wr('css/app.css',rd('css/app.css'))
 for f in sorted(os.listdir(os.path.join(R,'js'))):
     s=rd('js/'+f)
-    if f=='03-base.js': s=rep(s,"indexedDB.open('ps_img',1)","indexedDB.open('TEST_ps_img',1)")
+    if f=='03-base.js': s=rep(rep(s,"indexedDB.open('ps_img',1)","indexedDB.open('TEST_ps_img',1)"),"const used=new Set(); S.posts().forEach","const used=new Set(); S.g('posts',[]).forEach")   # 로그아웃한 사람의 글 사진은 '안 쓰는 사진'이 아니다(server/19-login.js의 box)
     if f=='06-social.js': s=rep(rep(s,"fetch('data/spot-imgs","fetch('../data/spot-imgs"),"fetch('data/spot-intro","fetch('../data/spot-intro")
     if f=='16-messages.js': s=rep(s,"document.querySelector('.overlay.on');\n      if(busy)","document.querySelector('.overlay.on,#au.on:not([data-v=wel])');\n      if(busy)")   # 가입하는 중에 새 버전으로 다시 열리지 않게
     assert "indexedDB.open('ps_img'" not in s and "fetch('data/" not in s, f
