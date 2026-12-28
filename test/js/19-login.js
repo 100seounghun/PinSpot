@@ -256,7 +256,7 @@ function auNeed(why){
   document.getElementById('auSheet').innerHTML=`<div class="au-why">${w[1]}</div><h3>로그인하면<br>${w[0]}</h3>${_auBtns('<button type="button" class="au-t gray" onclick="history.back()">계속 둘러볼게요</button>')}`;
   openM('au'); return true;
 }
-Object.entries({toggleLike:'like',_bunLike:'like',sendCmt:'cmt',sendDetailCmt:'cmt',postBookmarkTap:'save',festPinmark:'save',popPinmark:'save',toggleSaveRegion:'save',toggleSaveSearchPlace:'save',togglePlaceSave:'save',toggleFollow:'follow',openDMFromProf:'msg',openDM:'msg',onMakeTab:'write',startCheckin:'ck',openReport:'report',openEditProf:'prof'})
+Object.entries({toggleLike:'like',_bunLike:'like',sendCmt:'cmt',sendDetailCmt:'cmt',postBookmarkTap:'save',festPinmark:'save',popPinmark:'save',toggleSaveRegion:'save',toggleSaveSearchPlace:'save',togglePlaceSave:'save',toggleFollow:'follow',openDMFromProf:'msg',openDM:'msg',onMakeTab:'write',_writeAt:'write',startCheckin:'ck',openReport:'report',openEditProf:'prof'})
   .forEach(([fn,why])=>{ const f=window[fn]; if(typeof f!=='function'){ console.error('로그인 막기: 없는 함수 '+fn); return; }
     window[fn]=function(...a){ const e=a.find(x=>x&&x.stopPropagation); if(!_auAcct()){ if(e) e.stopPropagation(); auNeed(why); return false; } return f.apply(this,a); }; });
 { const f=goTab; window.goTab=function(tab,...r){ if(tab==='post' && auNeed('write')){ setTimeout(()=>{ try{ _postDraftClear(); }catch(e){} },30); return; } return f(tab,...r); }; }   // 장소·축제·빈 화면의 [글쓰기]
