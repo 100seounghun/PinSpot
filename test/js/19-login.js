@@ -3,7 +3,7 @@
 //  `ready:false`인 방법은 아직 연결 전이라 '연습'으로 넘어간다(물어보고 넘어감). 카카오는 KAKAO_KEY(REST API 키 — 로그인 주소에 원래 보이는 값, 비밀 아님)를 적으면 진짜가 된다.
 //  닉네임(a.name) = 글·댓글·프로필 맨 위, 한글·영어·숫자, 중복 안 됨 / 이름(a.real) = 프로필에 들어갔을 때만, 실명이든 활동명이든 자유(12-28 사용자)
 //  저장: S 'acct'(지금 로그인) · 'acctSaved'(연습용 — 방법마다 가입해 둔 것) · 'lastLogin'(지난번 방법, 로그아웃해도 남음) · 'guest'(둘러보는 중)
-const KAKAO_KEY='', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-28';   // AU_VER: 동의받은 약관 판
+const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-28';   // AU_VER: 동의받은 약관 판
 const AU_ICO={
   kakao:'<svg width="19" height="18" viewBox="0 0 24 22" aria-hidden="true"><path fill="#000" d="M12 1C5.600 1 .5 5 .5 9.900c0 3.200 2.100 6 5.400 7.600l-1.100 4c-.1.4.3.7.7.4l4.700-3.100c.6.1 1.200.1 1.800.1 6.400 0 11.500-4 11.500-9S18.400 1 12 1z"/></svg>',
   google:'<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 32 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>'
@@ -313,7 +313,7 @@ async function _auKakaoGo(){
   try{ const {data}=await SB().auth.getSession(); if(data.session && await _auSigned()) return; }catch(e){}   // 카카오는 끝냈는데 가입을 마치지 않은 사람
   const state=_auRnd(), nonce=_auRnd(), h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');
   S.s('auGo',{state,nonce,ts:Date.now()});
-  location.href='https://kauth.kakao.com/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id:KAKAO_KEY,redirect_uri:KAKAO_BACK,scope:'openid,profile_nickname,profile_image',state,nonce:h});
+  location.href='https://kauth.kakao.com/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id:KAKAO_KEY,redirect_uri:KAKAO_BACK,scope:'openid',state,nonce:h});
 }
 async function _auKakaoBack(code,go){
   _auD={kind:'kakao',agree:{},live:true}; _auSt=['wait']; _auRender();
