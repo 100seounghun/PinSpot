@@ -1,83 +1,65 @@
-// 1인칭(12-28 사용자): 사진 위에 내 손을 덮는다 — 따봉 / 카메라 / 권투 글러브. 한 장에 하나, 자료는 m.pov={k, flip}
-//  · 그림은 모두 여기서 선으로 직접 그린다(남의 그림·캐릭터·상표 없음). 손은 흰 장갑 — 피부색을 정하지 않으려고.
+// 1인칭(12-28 사용자): 사진 위에 내 손을 덮는다 — 따봉 / 카메라 / 권투 글러브. 한 장에 하나, 자료는 m.pov={k, z:크기, flip}
+//  · 그림은 모두 여기서 직접 그린다(남의 그림·캐릭터·상표 없음). 맨손, 선 있는 그림체, 사진을 많이 가리지 않는 크기(12-28 17:05 사용자 — 흰 장갑·입체 느낌·큰 크기는 뺌).
 //  · 사진 폭 = 360, 아래 끝 = 0(위로 갈수록 음수). 사진·필터 다음, 글·스티커 전에 그린다(_stPaint가 부른다).
 //  · 운전대처럼 위험한 행동을 따라 하게 하는 것은 넣지 않는다. 새 그림 = _POV에 한 줄.
-const _pvMix=(a,b,t)=>{ const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)), A=h(a), B=h(b); return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`; };
-const _PV_GLOVE=['#9EA5BC','#E9ECF4','#FFFFFF'], _PV_SLEEVE=['#4A1A72','#8436B8','#A95BDB'], _PV_RED=['#8E0F1C','#DE2B38','#FF6B6B'], _PV_CUFF=['#A9AEBF','#F3F4F8','#FFFFFF'];
-// 둥근 대롱(손가락·팔): 굵은 선을 어두운 색에서 밝은 색으로 여러 겹 — 빛은 왼쪽 위에서
-function _pvTube(c, d, w, P, cap){ const p=new Path2D(d), N=12; c.lineCap=cap||'round'; c.lineJoin='round'; for(let i=0;i<=N;i++){ const t=i/N; c.save(); c.translate(-w*.13*t,-w*.15*t); c.strokeStyle=t<.45?_pvMix(P[0],P[1],Math.sqrt(t/.45)):_pvMix(P[1],P[2],(t-.45)/.55); c.lineWidth=w*(1-t*.82); c.stroke(p); c.restore(); } }
-// 둥근 덩어리(손등·글러브): 바탕을 칠하고 안쪽 가장자리를 여러 겹 어둡게, 왼쪽 위에 밝은 빛
-function _pvBlob(c, d, P, edge, hi){ const p=new Path2D(d); c.save(); c.fillStyle=P[1]; c.fill(p); c.clip(p); c.lineJoin='round'; c.globalAlpha=.09; c.strokeStyle=P[0]; for(let i=14;i>0;i--){ c.save(); c.translate(-edge*.16,-edge*.2); c.lineWidth=edge*i/7; c.stroke(p); c.restore(); }
-  c.globalAlpha=1; if(hi){ const [x,y,r,a]=hi, g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,P[2]); g.addColorStop(1,P[2].length===7?P[2]+'00':'transparent'); c.globalAlpha=a==null?.9:a; c.fillStyle=g; c.fillRect(x-r,y-r,r*2,r*2); } c.restore(); }
-function _pvDrop(c, u, d, w){ c.save(); c.shadowColor='rgba(0,0,0,.42)'; c.shadowBlur=u*14; c.shadowOffsetY=u*4; const p=new Path2D(d); if(w){ c.lineCap='round'; c.lineJoin='round'; c.lineWidth=w; c.strokeStyle='#777'; c.stroke(p); } else { c.fillStyle='#777'; c.fill(p); } c.restore(); }
+const _PV_LN='#7E4B38', _PV_SK='#F2CBB4', _PV_SD='#D9A188', _PV_NL='#F9DFD5', _PV_CR='#BF8068';
+// 선 있는 그림: 바탕색 → 안쪽 그늘(덩어리 안에서만) → 선. line을 따로 주면 그 부분만 선을 긋는다(이어지는 곳엔 선이 없게)
+function _pvFill(c, d, col, shade, sd, line, lw){ const p=new Path2D(d); c.save(); c.fillStyle=col; c.fill(p); if(shade){ c.clip(p); c.fillStyle=sd; c.fill(new Path2D(shade)); } c.restore(); if(line!==''){ c.strokeStyle=col===_PV_SK?_PV_LN:col[1]==='E'&&col[2]==='2'?'#7A141B':'#33343C'; c.lineWidth=lw||2.4; c.lineCap=c.lineJoin='round'; c.stroke(new Path2D(line||d)); } }
+const _pvLine=(c,d,w,col)=>{ c.strokeStyle=col||_PV_LN; c.lineWidth=w||2.4; c.lineCap=c.lineJoin='round'; c.stroke(new Path2D(d)); };
+// 손가락: 선 색으로 굵게 → 그늘 → 살색을 조금 위로
+function _pvFin(c, d, w){ _pvLine(c,d,w+4.6); _pvLine(c,d,w,_PV_SD); c.save(); c.translate(-.8,-1.8); _pvLine(c,d,w-3.8,_PV_SK); c.restore(); }
+const _pvNail=(c,x,y,r,w,h)=>{ c.save(); c.translate(x,y); c.rotate(r); c.fillStyle=_PV_NL; c.strokeStyle=_PV_CR; c.lineWidth=1.5; c.beginPath(); c.ellipse(0,0,w,h,0,0,7); c.fill(); c.stroke(); c.restore(); };
 
-function _pvThumb(c, H, u){
-  c.translate(34,8); c.translate(230,-110); c.rotate(-.05); c.translate(-230,110);
-  const arm='M352 82 C326 34 300 0 266 -48', palm='M176 -178 C196 -196 246 -192 268 -166 C290 -138 296 -88 278 -56 C258 -32 206 -36 180 -52 C160 -70 158 -156 176 -178Z', th='M226 -150 C216 -170 208 -190 200 -222';
-  _pvDrop(c,u,arm,72); _pvDrop(c,u,palm); _pvDrop(c,u,th,46);
-  _pvTube(c,arm,80,_PV_SLEEVE,'butt');
-  _pvBlob(c,palm,_PV_GLOVE,26,[214,-150,70]);
-  _pvTube(c,'M232 -18 C250 -20 284 -44 298 -66',27,_PV_CUFF);
-  _pvTube(c,th,52,_PV_GLOVE);
-  [['M222 -144 C200 -149 180 -147 168 -141',37],['M220 -114 C196 -119 174 -117 161 -111',38],['M217 -84 C194 -88 175 -87 165 -81',36],['M215 -57 C197 -60 183 -59 176 -54',30]].forEach(f=>_pvTube(c,f[0],f[1],_PV_GLOVE));
+function _pvThumb(c){   // 오른쪽 아래에서 뻗은 맨손
+  c.translate(284,-74); c.scale(.8,.8);
+  _pvFill(c,'M-26 -44 L10 -56 L27 -46 C36 -40 41 -31 46 -22 C54 -8 62 4 78 18 L250 128 L200 216 L46 72 C36 60 18 58 -8 56 C-32 52 -36 -34 -26 -44Z',_PV_SK,'M60 -30 C52 4 42 26 20 40 C40 52 60 70 214 210 L196 222 L30 74 L-20 60 L10 44 C34 30 44 0 40 -40Z',_PV_SD,'M27 -46 C36 -40 41 -31 46 -22 C54 -8 62 4 78 18 L250 128 M200 216 L46 72 C36 60 18 58 -8 56 C-20 54 -26 50 -28 42');
+  _pvFill(c,'M-24 -34 C-24 -54 -31 -70 -32 -88 C-33 -104 -24 -113 -12 -112 C1 -111 7 -101 6 -87 C5 -74 14 -60 30 -46 L10 -24Z',_PV_SK,'M-2 -114 C-3 -90 4 -64 27 -46 L40 -50 L14 -120Z',_PV_SD,'M-24 -34 C-24 -54 -31 -70 -32 -88 C-33 -104 -24 -113 -12 -112 C1 -111 7 -101 6 -87 C5 -74 12 -60 27 -46');
+  _pvNail(c,-15,-98,-.06,7.5,9.5); _pvLine(c,'M-20 -72 C-16 -75 -11 -75 -7 -73',1.8,_PV_CR);
+  [['M6 -30 C-10 -34 -26 -34 -36 -29',21],['M8 -8 C-10 -12 -28 -12 -40 -7',22],['M6 14 C-10 11 -27 11 -38 15',21],['M2 35 C-10 33 -24 33 -32 36',18]].forEach(f=>_pvFin(c,f[0],f[1]));
+  _pvLine(c,'M20 -30 C25 -10 24 14 17 38',1.8,_PV_CR); _pvLine(c,'M62 24 C58 36 52 44 46 52M70 32 C66 42 60 50 54 58',1.4,_PV_CR);
 }
-function _pvBox(c, H, u){
-  const one=()=>{   // 오른손 글러브(엄지가 왼쪽). 왼손은 거울에 비춘 것
-    const arm='M306 40 L290 -40', mitt='M236 -112 C222 -150 226 -204 258 -224 C292 -244 338 -226 348 -186 C356 -152 344 -106 326 -78 C300 -62 262 -64 246 -78 C240 -88 240 -100 236 -112Z', th='M262 -92 C240 -104 226 -126 226 -156';
-    _pvDrop(c,u,mitt); _pvDrop(c,u,th,38); _pvDrop(c,u,arm,64);
-    _pvTube(c,arm,76,_PV_GLOVE,'butt');
-    _pvBlob(c,mitt,_PV_RED,34,[272,-196,62,.85]);
-    c.save(); c.strokeStyle='rgba(110,8,20,.55)'; c.lineWidth=2.6; c.lineCap='round'; c.stroke(new Path2D('M256 -188 C278 -174 316 -174 338 -184')); c.restore();
-    _pvTube(c,th,42,_PV_RED);
-    c.save(); c.globalAlpha=.75; c.strokeStyle='#fff'; c.lineWidth=6; c.lineCap='round'; c.stroke(new Path2D('M250 -200 C256 -210 264 -215 274 -217')); c.restore();
-    _pvBlob(c,'M242 -84 C262 -70 306 -68 332 -82 L334 -34 C306 -20 264 -22 244 -36Z',_PV_CUFF,20,[268,-62,40]);
-    _psPin(c,276,-66,34);
-  };
-  c.translate(0,14); const side=()=>{ c.save(); c.translate(300,0); c.rotate(-.07); c.scale(.94,.94); c.translate(-296,0); one(); c.restore(); };
+function _pvBox(c){
+  const one=()=>{   // 오른손 글러브(엄지가 왼쪽)와 맨팔. 왼손은 거울에 비춘 것
+    _pvFill(c,'M-26 40 L-40 260 L62 260 L30 40Z',_PV_SK,'M10 30 L28 270 L80 270 L40 30Z',_PV_SD);
+    _pvFill(c,'M-40 -8 C-54 -44 -50 -92 -20 -110 C12 -126 52 -108 60 -72 C66 -42 54 -6 38 16 L-30 16 C-34 8 -36 2 -40 -8Z','#E23A3F','M36 -124 C50 -70 40 -20 10 22 L60 30 L80 -60Z','#B8232D');
+    _pvLine(c,'M-26 -72 C-6 -60 26 -60 48 -70',2.4,'#8E1620');
+    _pvFill(c,'M-14 6 C-36 0 -54 -22 -56 -48 C-56 -62 -42 -68 -34 -58 C-28 -44 -20 -34 -4 -26 C10 -18 6 8 -14 6Z','#E23A3F','M-52 -30 C-40 -12 -20 -6 6 -12 L4 14 L-30 10Z','#B8232D');
+    _pvLine(c,'M-26 -90 C-20 -99 -12 -104 -2 -105',5,'rgba(255,255,255,.8)');
+    _pvFill(c,'M-36 14 C-14 22 18 22 42 13 L42 46 C18 55 -12 55 -34 47Z','#FFFFFF','M20 8 L22 60 L50 60 L50 8Z','#D9DCE6'); };
+  const side=()=>{ c.save(); c.translate(286,-62); c.rotate(-.36); c.scale(.66,.66); one(); c.restore(); };
   side(); c.save(); c.translate(360,0); c.scale(-1,1); side(); c.restore();
 }
-// 카메라: 뒤 화면 안에 내 사진 전체가 그대로(비율도 같게), 바깥은 같은 사진을 흐리게
-function _pvCam(c, H, u, src){
-  const sw=Math.min(236,(H-124)*360/H), sh=sw*H/360, bw=sw+94, bh=sh+66, bx=180-bw/2, by=-H+(H-bh)/2+4, x=bx+20, y=by+46, R=bx+bw, cx=x+sw+37, m=by+bh*.66;
-  const flip=(f,g)=>{ c.save(); if(f){ c.translate(360,0); c.scale(-1,1); } g(); c.restore(); };
-  [0,1].forEach(f=>flip(f,()=>{ const arm=`M366 40 C364 0 358 -26 ${R+2} ${m+66}`; _pvDrop(c,u,arm,60); _pvTube(c,arm,74,_PV_SLEEVE,'butt'); _pvTube(c,`M${R-34} ${m+70} L${R+28} ${m+48}`,28,_PV_CUFF);
-    [[-46,25],[-20,28],[8,29],[35,29]].forEach(([d,w])=>_pvTube(c,`M${R-22} ${m+d} L${R+1} ${m+d-2}`,w,_PV_GLOVE)); }));
-  // 몸통: 은색 윗판 + 검은 가죽 몸
-  const bump=`M${180-46} ${by+6} L${180-34} ${by-17} Q${180-31} ${by-22} ${180-25} ${by-22} H${180+25} Q${180+31} ${by-22} ${180+34} ${by-17} L${180+46} ${by+6}Z`;
-  c.save(); c.shadowColor='rgba(0,0,0,.45)'; c.shadowBlur=u*18; c.shadowOffsetY=u*5; c.fillStyle='#26262C'; c.fill(new Path2D(bump)); _stkRR(c,bx,by,bw,bh,20); c.fill(); c.restore();
-  const sil=(a,b)=>{ const g=c.createLinearGradient(0,a,0,b); g.addColorStop(0,'#FBFBFD'); g.addColorStop(.55,'#CDD0D9'); g.addColorStop(1,'#9EA2AF'); return g; };
-  c.fillStyle=sil(by-13,by+4); _stkRR(c,R-62,by-12,34,18,5); c.fill();   // 셔터
-  c.fillStyle='#3A3B44'; _stkRR(c,bx+24,by-14,40,20,4); c.fill(); c.strokeStyle='rgba(255,255,255,.28)'; c.lineWidth=1.6; for(let i=0;i<7;i++){ c.beginPath(); c.moveTo(bx+29+i*5,by-11); c.lineTo(bx+29+i*5,by); c.stroke(); }   // 돌리는 단추
-  c.fillStyle=sil(by-22,by+34); c.fill(new Path2D(bump)); c.fillStyle='#17171B'; _stkRR(c,180-24,by-14,48,22,6); c.fill(); c.fillStyle='#3E5C86'; _stkRR(c,180-18,by-10,36,14,4); c.fill(); c.fillStyle='rgba(255,255,255,.35)'; c.fill(new Path2D(`M${180-14} ${by+2} L${180-6} ${by-9} h7 L${180-7} ${by+2}Z`));   // 들여다보는 창
-  c.save(); _stkRR(c,bx,by,bw,bh,20); c.clip(); { const g=c.createLinearGradient(0,by,0,by+bh); g.addColorStop(0,'#3D3E47'); g.addColorStop(1,'#212127'); c.fillStyle=g; c.fillRect(bx,by,bw,bh); c.fillStyle=sil(by,by+34); c.fillRect(bx,by,bw,33); c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(bx,by+33,bw,2); } c.restore();
-  c.strokeStyle='rgba(255,255,255,.2)'; c.lineWidth=1.2; _stkRR(c,bx+1,by+1,bw-2,bh-2,19); c.stroke();
-  _psWm(c,x+16,by+9,17,'#33343B'); _psPin(c,x-1,by+7,19); c.fillStyle='#FF4D4F'; c.beginPath(); c.arc(cx,by+17,4.5,0,7); c.fill();
-  // 오른쪽 단추들
-  const btn=(X,Y,r)=>{ c.fillStyle='#121216'; c.beginPath(); c.arc(X,Y+1.2,r+1.2,0,7); c.fill(); c.fillStyle='#54565F'; c.beginPath(); c.arc(X,Y,r,0,7); c.fill(); };
-  btn(cx-11,y+16,8); btn(cx+13,y+16,8); btn(cx+1,y+60,22); c.fillStyle='#2A2B31'; c.beginPath(); c.arc(cx+1,y+60,9,0,7); c.fill(); c.fillStyle='#E6E7EC'; [0,1,2,3].forEach(i=>{ c.save(); c.translate(cx+1,y+60); c.rotate(i*Math.PI/2); c.fill(new Path2D('M-3 -13.5H3L0 -18Z')); c.restore(); });
-  c.fillStyle='#08080A'; _stkRR(c,x-4,y-4,sw+8,sh+8,8); c.fill();
-  c.save(); _stkRR(c,x,y,sw,sh,5); c.clip(); c.imageSmoothingQuality='high'; c.drawImage(src,x,y,sw,sh);
-  c.strokeStyle='rgba(255,255,255,.92)'; c.lineWidth=2; c.lineCap='round'; c.shadowColor='rgba(0,0,0,.5)'; c.shadowBlur=u*3; const q=12,l=16; c.stroke(new Path2D(`M${x+q} ${y+q+l}v${-l}h${l}M${x+sw-q} ${y+q+l}v${-l}h${-l}M${x+q} ${y+sh-q-l}v${l}h${l}M${x+sw-q} ${y+sh-q-l}v${l}h${-l}`)); c.restore();
-  // 셔터 누르는 검지, 앞으로 나온 두 엄지
-  const fin=`M${R+34} ${by+58} C${R+26} ${by+16} ${R+2} ${by-20} ${R-42} ${by-19}`; _pvDrop(c,u*.5,fin,24); _pvTube(c,fin,30,_PV_GLOVE);
-  const th=`M${R+14} ${m+52} C${R+10} ${m+28} ${R-2} ${m+8} ${R-24} ${m-12}`; [0,1].forEach(f=>flip(f,()=>{ _pvDrop(c,u*.5,th,28); _pvTube(c,th,36,_PV_GLOVE); }));
+// 카메라: 눈앞에 들고 찍는 모습(뒤 화면은 없음 — 12-28 17:06 사용자). 필름 카메라 뒷면
+function _pvCam(c){
+  const L=92, R=268, T=-160, B=-56, flip=(f,g)=>{ c.save(); if(f){ c.translate(360,0); c.scale(-1,1); } g(); c.restore(); };
+  c.translate(180,0); c.scale(.84,.84); c.translate(-180,0);
+  [0,1].forEach(f=>flip(f,()=>_pvFill(c,'M248 -112 C266 -120 286 -112 292 -92 C298 -70 316 -56 342 -42 L480 34 L430 116 L296 -2 C262 -24 242 -50 244 -74Z',_PV_SK,'M244 -60 C262 -44 292 -34 316 -20 L452 78 L430 130 L230 0Z',_PV_SD)));   // 뒤로 돌아가는 손과 팔
+  _pvFill(c,`M150 ${T+4} L157 ${T-15} H203 L210 ${T+4}Z`,'#D9DCE4',`M190 ${T-20} H215 V${T+6} H194Z`,'#B4B8C5','','#3A3B44'); _pvFill(c,`M104 ${T-10} H128 V${T+4} H104Z`,'#C3C7D2'); _pvFill(c,`M232 ${T-8} H250 V${T+4} H232Z`,'#EEF0F5');
+  const body=`M${L+13} ${T} H${R-13} Q${R} ${T} ${R} ${T+13} V${B-13} Q${R} ${B} ${R-13} ${B} H${L+13} Q${L} ${B} ${L} ${B-13} V${T+13} Q${L} ${T} ${L+13} ${T}Z`;
+  c.save(); c.clip(new Path2D(body)); c.fillStyle='#3B3C46'; c.fillRect(L,T,R-L,B-T); c.fillStyle='#2C2D35'; c.fillRect(L,B-14,R-L,14); c.fillStyle='rgba(255,255,255,.055)'; for(let y=T+34,i=0;y<B-10;y+=5,i++) for(let x=L+5+(i%2)*2.5;x<R-4;x+=5) c.fillRect(x,y,1.7,1.7);
+  c.fillStyle='#DDE0E8'; c.fillRect(L,T,R-L,26); c.fillStyle='#B7BBC8'; c.fillRect(L,T+20,R-L,6); c.fillStyle='#DDE0E8'; c.fillRect(L,B-7,R-L,7); c.restore();
+  c.strokeStyle='#33343C'; c.lineWidth=2.4; c.stroke(new Path2D(body)); _pvLine(c,`M${L+1} ${T+26}H${R-1}`,1.8,'#33343C');
+  _pvFill(c,'M160 -165 H200 Q204 -165 204 -161 V-142 Q204 -138 200 -138 H160 Q156 -138 156 -142 V-161 Q156 -165 160 -165Z','#26272E'); _pvFill(c,'M166 -159 H194 V-144 H166Z','#8FB6D6','M182 -160 H196 V-143 H174Z','#6F97B8',null,1.6);   // 들여다보는 창
+  _pvFin(c,`M${R+10} ${T+80} C${R+16} ${T+38} ${R+8} ${T-6} ${R-26} ${T-13}`,16);   // 셔터 누르는 검지
+  [0,1].forEach(f=>flip(f,()=>{ _pvFin(c,`M${R+14} ${B-14} C${R+8} ${B-32} ${R-4} ${B-42} ${R-26} ${B-48}`,20); _pvNail(c,R-26,B-49.5,1.3,5.2,7); }));
 }
-const _POV=[{k:'thumb',n:'따봉',flip:1,d:_pvThumb},{k:'cam',n:'카메라',d:_pvCam,cam:1},{k:'box',n:'권투 글러브',d:_pvBox}];
+// ax = 크기를 바꿀 때 붙박이로 두는 자리(팔이 화면 끝에서 떨어지지 않게)
+const _POV=[{k:'thumb',n:'따봉',flip:1,ax:360,d:_pvThumb},{k:'cam',n:'카메라',ax:180,d:_pvCam},{k:'box',n:'권투 글러브',ax:180,d:_pvBox}], POV_MIN=.6, POV_MAX=1.6;
 function _povPaint(c, W, H, pov){
-  const D=pov&&_POV.find(x=>x.k===pov.k); if(!D) return; const u=W/360, copy=(w,h,s)=>{ const v=document.createElement('canvas'); v.width=w; v.height=h; const q=v.getContext('2d'); q.imageSmoothingQuality='high'; q.drawImage(s,0,0,w,h); return v; };
-  let src=null; if(D.cam){ src=copy(W,H,c.canvas); let b=src; for(const n of [160,60,22]) b=copy(n,Math.round(n*H/W),b); for(const n of [60,160]) b=copy(n,Math.round(n*H/W),b);   // 줄였다 키워서 흐리게(아이폰은 흐림 필터가 안 된다)
-    c.save(); c.imageSmoothingQuality='high'; c.drawImage(b,-W*.04,-H*.04,W*1.08,H*1.08); c.fillStyle='rgba(0,0,0,.2)'; c.fillRect(0,0,W,H); c.restore(); }
-  c.save(); c.textBaseline='middle'; c.textAlign='left'; c.translate(0,H); c.scale(u,u); c._u=u; if(pov.flip){ c.translate(360,0); c.scale(-1,1); } D.d(c,H/u,u,src); c.restore();
+  const D=pov&&_POV.find(x=>x.k===pov.k); if(!D) return; const u=W/360, z=Math.max(POV_MIN,Math.min(POV_MAX,+pov.z||1));
+  c.save(); c.textBaseline='middle'; c.textAlign='left'; c.translate(0,H); c.scale(u,u); c._u=u; if(pov.flip){ c.translate(360,0); c.scale(-1,1); }
+  c.translate(D.ax,0); c.scale(z,z); c.translate(-D.ax,0); D.d(c); c.restore();
 }
 
 // ── 고르는 칸([스티커] › 1인칭) ──
 function _povPanel(m){ const cur=m.pov&&m.pov.k, D=_POV.find(x=>x.k===cur), b=(t,f,ic)=>`<button onclick="${f}">${_stIc(ic,17)}${t}</button>`;
   return `<div class="stk-row pov-row">${_POV.map(x=>`<button class="${x.k===cur?'on':''}" data-pov="${x.k}" onclick="stPov('${x.k}')" aria-label="1인칭 ${x.n}"><canvas></canvas><small>${x.n}</small></button>`).join('')}</div>`
-    +(D?`<div class="pov-act">${D.flip?b('좌우 바꾸기','stPovFlip()','<path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5"/>'):''}${b('빼기',`stPov('${cur}')`,'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7"/>')}</div>`:'<p class="st-note stk-tip">사진 전체에 덮여요. 한 장에 하나만 넣을 수 있어요</p>'); }
-function _povThumbs(el){ el.querySelectorAll('[data-pov] canvas').forEach(cv=>{ const d=Math.max(2,window.devicePixelRatio||1); cv.width=cv.height=46*d; const c=cv.getContext('2d'), g=c.createLinearGradient(0,0,0,cv.height); g.addColorStop(0,'#8FC7F2'); g.addColorStop(.62,'#DDF0FB'); g.addColorStop(.63,'#8CC58A'); g.addColorStop(1,'#5E9E63'); c.fillStyle=g; c.fillRect(0,0,cv.width,cv.height); _povPaint(c,cv.width,cv.height,{k:cv.parentNode.dataset.pov}); }); }
+    +(D?`<div class="pov-act">${D.flip?b('좌우','stPovFlip()','<path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5"/>'):''}<label class="st-sl siz"><small>크기</small><input type="range" min="${POV_MIN*100}" max="${POV_MAX*100}" value="${Math.round((m.pov.z||1)*100)}" oninput="stPovSize(this.value)" aria-label="1인칭 크기"><b>${Math.round((m.pov.z||1)*100)}</b></label>${b('빼기',`stPov('${cur}')`,'<path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7"/>')}</div>`:'<p class="st-note stk-tip">누르면 사진 앞에 내 손이 나와요. 한 장에 하나만 넣을 수 있어요</p>'); }
+function _povThumbs(el){ el.querySelectorAll('[data-pov] canvas').forEach(cv=>{ const d=Math.max(2,window.devicePixelRatio||1); cv.width=cv.height=46*d; const c=cv.getContext('2d'), g=c.createLinearGradient(0,0,0,cv.height); g.addColorStop(0,'#8FC7F2'); g.addColorStop(.62,'#DDF0FB'); g.addColorStop(.63,'#8CC58A'); g.addColorStop(1,'#5E9E63'); c.fillStyle=g; c.fillRect(0,0,cv.width,cv.height); _povPaint(c,cv.width,cv.height,{k:cv.parentNode.dataset.pov, z:1.5}); }); }
 function _povSet(m, v){ if(v) m.pov=v; else delete m.pov; _stRedraw(); _stThumbSoon(m); _stPanel(); }
-function stPov(k){ const m=_stCur(); if(!m) return; _st.kk=null; _povSet(m, m.pov&&m.pov.k===k?null:{k}); _stDecor(); }
+function stPov(k){ const m=_stCur(); if(!m) return; _st.kk=null; _povSet(m, m.pov&&m.pov.k===k?null:Object.assign({k},m.pov&&m.pov.z?{z:m.pov.z}:{})); _stDecor(); }
+function stPovSize(v){ const m=_stCur(); if(!m||!m.pov) return; m.pov.z=v/100; document.querySelector('#stPanel .pov-act b').textContent=v; _stRedraw(); _stThumbSoon(m); }
 function stPovFlip(){ const m=_stCur(); if(m&&m.pov) _povSet(m, Object.assign({},m.pov,{flip:!m.pov.flip})); }
 document.head.insertAdjacentHTML('beforeend',`<style>#stRoot .stk-row.pov-row{gap:8px;justify-content:center;height:66px}#stRoot .stk-row.pov-row button{height:66px;min-width:76px;padding:0;flex-direction:column;gap:3px;color:#cfcfd4}#stRoot .pov-row canvas{width:46px;height:46px;border-radius:9px;display:block}#stRoot .pov-row small{font-size:11px;line-height:14px}#stRoot .pov-row .on{color:#fff}#stRoot .pov-row .on canvas{outline:2px solid #fff;outline-offset:-1px}
 #stRoot .pov-row+.stk-tip{height:22px;line-height:22px}
-#stRoot .pov-act{display:flex;justify-content:center;gap:22px;height:22px}#stRoot .pov-act button{background:none;border:none;color:#e6e6ea;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:5px;padding:0 8px}</style>`);
+#stRoot .pov-act{display:flex;justify-content:center;align-items:center;gap:6px;height:22px}#stRoot .pov-act .st-sl{flex:1;min-width:0;max-width:210px;padding:0;gap:8px}#stRoot .pov-act input{min-width:0;width:100%}#stRoot .pov-act .st-sl b{min-width:28px}#stRoot .pov-act button{background:none;border:none;color:#e6e6ea;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:5px;padding:0 8px}</style>`);
