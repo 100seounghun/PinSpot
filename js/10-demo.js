@@ -1,13 +1,13 @@
 // ═══════════════════════════════════════════════
 // DEMO DATA — 견본 글(12-27 밤 새로 만듦, v24)
-//  견본 사람 12명이 내 주변·여러 동네·축제·직접 고른 명소에 핀·모먼트를 올리고, 서로 댓글·하트·저장·체크인·팔로우를 한다.
+//  견본 사람 12명이 내 주변·여러 동네에(미리보기에서는 견본 축제에도) 핀·모먼트를 올리고, 서로 댓글·하트·저장·체크인·팔로우를 한다.
 //  '지금 규칙'을 하나씩 눈으로 볼 수 있게 만든다 — 무엇이 어느 규칙을 보여 주는지는 아래 표(_DEMO_RULES)와 CLAUDE.md '견본 글'.
 //   · 체크인 = 사람이 고른 장소(이름 있음, pick) 또는 그 자리 주소 — 이름 없는 체크인은 만들지 않는다
 //   · 체크인하고 쓴 글(here)에는 그 장소 이름(또는 주소)이 붙는다
 //   · 모먼트 = 체크인한 곳에서만, 본문 없이 글 카드(tcard). 방금·한창·거의 끝난 것(띠 길이), 지난 것(내 것은 프로필에만, 남의 것은 안 보임)
 //   · 핀 = 체크인한 글 / 검색으로 장소만 고른 글 / 지도에서 자리만 찍은 글(이름 없음)
 //   · 사진 0장(짧은 글·조금 긴 글·넘치는 글)·1장·여러 장(6장), 비율 1:1과 4:5, '+n명과 함께', 공개 범위
-//   · 같은 자리(10m 안)에 쌓인 글(지도 말풍선 +N), HOT(최근 7일 급증, 내 주변·다른 동네), POPULAR(사진 있는 곳·사진 없는 곳·직접 고른 명소)
+//   · 같은 자리(10m 안)에 쌓인 글(지도 말풍선 +N), HOT(최근 7일 급증, 내 주변·다른 동네), POPULAR(사진 있는 곳·사진 없는 곳) — 진짜 축제·직접 고른 명소에는 견본 글을 붙이지 않는다(12-28)
 //   · 팔로워·팔로잉 숫자 = 실제 목록(견본 사람들끼리의 팔로우 표 DEMO_FOLLOWS)
 //  견본 글은 모두 _demo 표시가 있어 DEMO_VER가 바뀌면 통째로 지우고 다시 만든다(내가 쓴 글·내가 견본 글에 단 댓글·하트는 그대로).
 //  정식으로 내놓기 전엔 견본 글 전부를 끈다(진짜 사람이 쓴 것처럼 보이면 안 된다).
@@ -255,7 +255,6 @@ function addDemo(silent){
   S.s('demoSeedAt',now);
   _seedDemoCheckins(now, H, add);
   addFestivalStoryDemos();
-  _addTour100Demos();
   setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 300);
   _demoAddrFill();
   renderFeed(); renderProfile();
@@ -315,12 +314,14 @@ function _demoNearFest(){
 // 축제 견본 — 축제마다 글 5개. 300m 안에 둬 그 축제 묶음에 들어간다.
 //  하는 중: 체크인한 핀 2(축제 장소 이름) + 뒤에 올린 후기 핀 1(체크인 없음) + 모먼트 2(행사장에서 체크인) / 시작 전: 작년 후기·기대 핀 5(체크인 없음).
 //  한 이름이 글 4개가 되면 같은 곳이 ⭐ 인기 명소 묶음으로도 한 번 더 나오므로 이름마다 2개까지만 붙인다.
-//  실제 축제가 늦게 받아지면 그때 다시 불린다(같은 번호라 겹치지 않음).
+//  실제 축제를 받아 오면 다시 불려서, 그때까지 있던 축제 견본 글을 지운다.
 function addFestivalStoryDemos(){
   if(!LOC) return;
-  const src=(typeof _evtSrc!=='undefined'&&_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:(typeof EVENTS!=='undefined'?EVENTS:[]));
+  // 12-28 사용자: 진짜 축제에 붙는 지어낸 후기는 끈다 — 실제 앱에서는 늘 지우기만 하고, 지어낸 축제만 나오는 미리보기에서만 만든다.
+  const all=S.posts(), keep=all.filter(p=>!p._festDemo);
+  if((_evtSrc&&_evtSrc.length) || !(window.kakao&&kakao.__pv)){ if(keep.length!==all.length) S.setPosts(keep); return; }
+  const src=_EVENTS_DEMO;
   if(!src||!src.length) return;
-  const keep=S.posts().filter(p=>!p._festDemo);
   const now=Date.now(), H=3600000, out=[];
   _demoSeed=20261224;
   const LIVE=[
@@ -362,46 +363,10 @@ function addFestivalStoryDemos(){
   setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 300);
 }
 
-// 직접 고른 명소 견본 — 내 주변 가까운 4곳 + 전국 고른 6곳에 글 5개씩(그 명소 범위 안, 600m 안).
-//  이름을 붙인 글은 3개(체크인한 핀 · 검색으로 고른 핀 · 모먼트)까지 — 4개가 되면 같은 곳이 ⭐ 묶음으로 한 번 더 나온다.
-//  나머지 둘은 자리만 찍은 글(이름 없음): 명소 600m 안이라 그 명소 글로 들어간다(_t100PostOk).
-//  가장 가까운 명소에는 '다른 장소 이름이 붙은 글'도 하나 둔다 — 반경 안이어도 그 명소 글에는 섞이지 않아야 한다.
-function _addTour100Demos(){
-  if(!LOC || typeof TOUR100==='undefined') return;
-  const keep=S.posts().filter(p=>!p._t100Demo), now=Date.now(), H=3600000, out=[];
-  _demoSeed=20261225;
-  const near=TOUR100.slice().sort((a,b)=>dist(LOC.lat,LOC.lng,a.lat,a.lng)-dist(LOC.lat,LOC.lng,b.lat,b.lng)).slice(0,4);
-  const far=[128611,126186,126175,126472,1818945,127586].map(id=>TOUR100.find(e=>e.id===id)).filter(e=>e && !near.includes(e));
-  const T=[
-    {k:'pin',im:3,l:34,c:5,h:40, nm:1, ck:1, t:'생각보다 훨씬 넓어요. 편한 신발 신고 가세요'},
-    {k:'pin',im:2,l:22,c:3,h:120,nm:1, ck:0, t:'아침 일찍 가니까 사람 없이 사진 찍을 수 있었어요'},
-    {k:'pin',im:1,l:15,c:2,h:260,nm:0, ck:0, t:'근처 주차장은 주말 10시면 꽉 차요. 대중교통 추천'},
-    {k:'moment',im:2,l:11,c:2,h:2,nm:1, ck:1, t:'지금 날씨 최고예요. 하늘 좀 보세요'},
-    {k:'pin',im:0,l:8,c:3,h:400,nm:0, ck:0, t:'두 번째 왔는데 계절이 바뀌니 또 다른 곳 같아요'}];
-  near.concat(far).forEach((e,ei)=>{
-    T.forEach((t,ti)=>{
-      const a=_DKEYS[(ei*5+ti*7+3)%12], u=DEMO_PEOPLE[a], pos=_dJit(e.lat,e.lng,Math.min(e.r*0.4,520));
-      const imgs=[]; for(let i=0;i<t.im;i++) imgs.push(_DPIC('t1'+e.id+'_'+ti+'_'+i));
-      const p={id:'dt_'+e.id+'_'+ti, uid:a, uname:u.name, col:u.col, txt:e.n.split('·')[0]+' '+t.t, imgs, kind:t.k,
-        lat:pos.lat, lng:pos.lng, place:t.nm?e.q:null, ts:now-Math.round(t.h*H),
-        likes:t.l, likedBy:[], cmts:[], here:(t.ck||t.k==='moment')?1:0, _t100Demo:true};
-      _demoReact(p,'tour',t.c);
-      if(p.kind==='moment') _demoMarkCard(p, ti);
-      out.push(p);
-    });
-  });
-  if(near[0]){ const e=near[0], u=DEMO_PEOPLE.d8, pos=_dAt(e.lat,e.lng,140,Math.min(e.r*0.5,300));
-    const p={id:'dt_'+e.id+'_x', uid:'d8', uname:u.name, col:u.col, txt:'입구 매점 어묵 국물이 따뜻해요. 내려와서 한 컵 하기 좋아요', imgs:[_DPIC('t1'+e.id+'_x')], kind:'pin',
-      lat:pos.lat, lng:pos.lng, place:'공원 입구 매점', ts:now-70*H, likes:6, likedBy:[], cmts:[], here:1, _t100Demo:true};
-    _demoReact(p,'food',1); out.push(p); }
-  S.setPosts(keep.concat(out));
-  // 체크인하고 쓴 명소 글의 체크인(고른 장소)
-  const ck=S.g('checkins',[]).filter(c=>!c._t100);
-  out.filter(p=>p.here).forEach(p=>ck.push({id:'cid_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:p.place, placeId:null, pick:1, ts:p.ts-10*60000, _demo:true, _t100:1}));
-  S.s('checkins',ck);
-}
+// 직접 고른 명소(TOUR100)에 붙이던 지어낸 후기는 없앴다(12-28 사용자 — 진짜 장소의 지어낸 후기를 믿고 찾아갈 수 있다). 다시 만들지 말 것.
+//  예전에 만들어 둔 것은 DEMO_VER가 바뀌며 글·체크인 모두 지워진다.
 
-const DEMO_VER='v25';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v25: 12-27 — 인기 명소 데모에서 '○○ 골목' 이름 뺌. v24: 12-27 밤 — 체크인은 고른 장소(이름)·주소로, 체크인한 글엔 장소 이름, 팔로우 표, 규칙을 하나씩 보여 주는 글들)
+const DEMO_VER='v26';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v26: 12-28 — 진짜 축제·명소에 붙던 지어낸 후기 뺌. v25: 12-27 — 인기 명소 데모에서 '○○ 골목' 이름 뺌. v24: 12-27 밤 — 체크인은 고른 장소(이름)·주소로, 체크인한 글엔 장소 이름, 팔로우 표, 규칙을 하나씩 보여 주는 글들)
 const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
 
 function _demoMarkCard(p, i){
