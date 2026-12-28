@@ -214,7 +214,8 @@ function _hl(name, q){
   return out;
 }
 const _locKey=()=>LOC?(LOC.lat.toFixed(2)+','+LOC.lng.toFixed(2)):'';
-function _fetchKakaoPlaces(q, cb){
+function _fetchKakaoPlaces(q, cb0){
+  const cb=l=>_aptResolve(l,cb0);   // 아파트 동 → 단지 이름으로
   const _c=_srchKakaoCache[q]; if(_c && (!_c._lk || _c._lk===_locKey())){ cb(_c); return; }   // 내 근처 결과는 위치가 바뀌면 다시 찾는다
   const catM=q.match(/(카페|맛집)\s*$/), cat=catM?catM[1]:null;
   _whenKakao(()=>{
