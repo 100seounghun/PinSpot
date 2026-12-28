@@ -37,11 +37,12 @@ function toggleLike(id,ev){
   // (실제 서버가 없으므로, 여기서는 내가 받는 알림만 유지 — 아래 badge만 갱신)
   updateNewsAlertBadge();
   // 같은 게시물이 피드·바텀시트·상세에 동시에 떠 있을 수 있어 모든 카드를 동기화
-  document.querySelectorAll('[id="pc-'+id+'"] .act-btn .ic-heart').forEach(ic=>{
+  _cardsOf(id).forEach(c=>c.querySelectorAll('.act-btn .ic-heart').forEach(ic=>{
     const b=ic.closest('.act-btn');
     b.className='act-btn'+(liked?' liked':'');
     b.innerHTML=`${IC_HEART}<span class="act-n">${_cntTxt(p.likes)}</span>`;
-  });
+  }));
+  _sweepSoon();   // 이 글이 든 묶음의 하트 수도
 }
 // 꾹 눌러 메뉴가 뜬 뒤 손을 뗄 때, 브라우저에 따라 그 자리에 '누름'이 한 번 더 온다 — 방금 뜬 메뉴의 바깥(닫힘)이나 메뉴 줄(신고 등)이 눌리지 않게
 // 손을 뗀 직후까지의 누름 한 번을 삼킨다(12-25 점검)
@@ -140,7 +141,9 @@ function _feedSweep(){
     if(!by.has(id) || !ok.has(id)){ const sl=c.closest('.hp-slide'), sec=c.closest('.hp-sec'); (sl||c).remove(); if(sec){ if(!sec.querySelector('[id^="pc-"],.hp-fest-hero')) sec.remove(); else try{ _hpFitH(sec); }catch(e){} } return; }
     const el=c.querySelector('.pc-acts'); if(!el) return; const p=by.get(id), t=document.createElement('div'); t.innerHTML=_postActionsHtml(p,true);
     if(t.textContent!==el.textContent || t.querySelectorAll('.liked,.saved').length!==el.querySelectorAll('.liked,.saved').length) el.innerHTML=t.innerHTML; }));
+  [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync));
 }
+let _sweepT=0; function _sweepSoon(){ clearTimeout(_sweepT); _sweepT=setTimeout(()=>{ try{ _feedSweep(); }catch(e){} },40); }
 function _cardActsRefresh(pid){
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
   _cardsOf(pid).forEach(c=>c.querySelectorAll('.pc-acts').forEach(el=>{ el.innerHTML=_postActionsHtml(p,!c.closest('#mo-detail')); }));
@@ -1170,12 +1173,13 @@ function _bunActs(type,g){
 }
 // 더보기에서 돌아왔을 때: 맡겨 둔 홈 피드를 그대로 다시 붙이므로, 그 묶음의 버튼 줄(하트·핀마크 켜짐·숫자)만 지금 상태로 다시 그린다
 //  (12-27 밤 점검 — 들어간 화면에서 핀마크를 끄고 돌아와도 묶음엔 켜진 채로 남아 있었다)
-function _bunRefresh(key){
+//  12-29: 하트·핀마크를 어느 화면에서 바꾸든(글 상세·장소 화면·차단) 모든 묶음이 따라간다 — _feedSweep이 묶음마다 부른다. 달라진 것만 다시 그린다.
+function _bunRefresh(key){ _feedSweep(); }
+function _bunSync(sec){
   try{
-    const g=_hotPlaceCache[key]; if(!g) return;
-    const sec=[...document.querySelectorAll('#feedWrap .hp-sec,#srchRegionFeed .hp-sec')].find(x=>x.dataset.popular===key); if(!sec) return;
+    const key=sec.dataset.popular, g=_hotPlaceCache[key]; if(!g) return;
     const type=String(key).startsWith('fest:')?'fest':'popular';
-    const row=sec.querySelector('.hp-bacts'); if(row){ const t=document.createElement('div'); t.innerHTML=_bunActs(type,g); if(t.firstChild) row.replaceWith(t.firstChild); }
+    const row=sec.querySelector('.hp-bacts'); if(row){ const t=document.createElement('div'), f=x=>[...x.querySelectorAll('.act-btn')].map(b=>b.textContent.trim()+b.classList.contains('liked')+b.classList.contains('saved')).join('|'); t.innerHTML=_bunActs(type,g); if(t.firstChild && f(t)!==f(row)) row.replaceWith(t.firstChild); }
     const hb=sec.querySelector('.hp-hacts .bm-btn'); if(hb){ const on=_festIsSaved(g); hb.classList.toggle('on',on); hb.classList.toggle('saved',on); const sp=hb.querySelector('.act-n'); if(sp) sp.textContent=_cntTxt((+hb.dataset.n||0)+(on?1:0)); }
   }catch(e){}
 }

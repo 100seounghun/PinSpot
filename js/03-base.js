@@ -549,6 +549,7 @@ function togglePostSave(pid){
 // 저장(핀마크·북마크)이 바뀌면 내 프로필의 [저장] 칸을 맞춘다 — 프로필이 지금 보이면 바로, 다른 화면(장소 화면 등)에 가려 있으면 다시 보일 때(_syncScr)
 let _profSavedDirty=false;
 function _profSavedSync(){
+  _sweepSoon();   // 저장이 바뀌면 묶음·카드의 저장 수도
   try{
     if(typeof _profMode==='undefined' || _profMode!=='saved') return;
     if(document.getElementById('s-profile').classList.contains('active')){ _profSavedDirty=false; setProfMode('saved'); }

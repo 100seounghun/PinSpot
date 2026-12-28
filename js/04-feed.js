@@ -494,6 +494,7 @@ function _syncScr(noRender){
   const want=_placeVisible()?'s-place':'s-'+CURTAB, el=document.getElementById(want); if(!el) return;
   if(el.classList.contains('active') && document.querySelectorAll('.scr.active').length===1){ _smSync(); return; }
   document.querySelectorAll('.scr').forEach(x=>x.classList.remove('active')); el.classList.add('active');
+  _sweepSoon();   // 다른 화면에서 바꾼 하트·저장·댓글 수를 지금 뜬 화면에도(12-29)
   if(typeof _resetBars==='function' && el.scrollTop<8) _resetBars();   // 다른 화면으로 바뀌면(장소 화면 열기·닫기) 맨 위에선 로고 줄·탭을 다시 보이게
   _smSync();
   if(want==='s-place'){ _closeMapOpt(); if(!noRender) setTimeout(()=>{ if(_placeCur) _placeRender(); },0); }
