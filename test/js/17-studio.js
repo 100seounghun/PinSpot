@@ -165,7 +165,7 @@ function _stPaint(cv, m, css, cb, editY){
   const at=(o,i)=>i===ei?Object.assign({},o,{y:editY}):o;
   if(m.card){
     const t=m.card.txt||'', o=_stCardOpt(m, ei===0?editY:null), bg=m.card.bg||'#FFFFFF', base=m.card.ink||_tcInk(bg);
-    c.fillStyle=bg; c.fillRect(0,0,W,H);
+    c.fillStyle=bg; c.fillRect(0,0,W,H); if(m.pov) _povPaint(c,W,H,m.pov);
     if(t.trim()) _stDrawTxt(c,W,H,t,Object.assign({},o,{r:m.card.r}),base,false,ei===0);
     more.forEach((x,k)=>{ if((x.t||'').trim()) _stDrawTxt(c,W,H,x.t,at(x,k+1),x.ink||base,false,ei===k+1); });
     if(!_stHasT(m) && css && !(_st.edit && m===_stCur())){   // 빈 카드: 흐린 안내 글
@@ -175,6 +175,7 @@ function _stPaint(cv, m, css, cb, editY){
   _stImg(m, im=>{
     c.clearRect(0,0,W,H);
     if(im) _stPaintPhoto(c,W,H,m,im,css); else { c.fillStyle='#222'; c.fillRect(0,0,W,H); }
+    if(im && m.pov && !(cv.classList.contains('st-cv') && m===_stCur() && _stCropping())) _povPaint(c,W,H,m.pov);   // 1인칭 손 — 자르는 동안엔 사진만 보인다
     const ov=m.st&&m.st.ov; if(ov && (ov.t||'').trim()){ const n=_ovNorm(ov); n.r=ov.r; _stDrawTxt(c,W,H,n.t,at(n,0),n.ink,true,ei===0); }
     more.forEach((x,k)=>{ if((x.t||'').trim()) _stDrawTxt(c,W,H,x.t,at(x,k+1),x.ink||'#FFFFFF',true,ei===k+1); });
     cb&&cb();
@@ -474,7 +475,7 @@ function _stTxtSaved(m){ const o=_stTxtObj(m); if(!o) return; try{ if(m.card) S.
 // ── 작은 사진 줄 ──
 function _stThumbSoon(m){ clearTimeout(m._thT); m._thT=setTimeout(()=>{
   const cv=document.createElement('canvas'); cv.width=120; cv.height=Math.round(120/(_postRatio||1));
-  const raw=Object.assign({}, m, m.card?{}:{more:null, st:Object.assign({}, m.st, {fx:null, ov:null})});
+  const raw=Object.assign({}, m, m.card?{}:{more:null, pov:null, st:Object.assign({}, m.st, {fx:null, ov:null})});
   _stPaint(cv, raw, true, ()=>{ m._th=cv.toDataURL('image/jpeg',0.7);
     if(!m.card){ _stPaint(cv, m, true, ()=>{ m._thF=cv.toDataURL('image/jpeg',0.7); _stStrip(); if(_st.tool==='filter'&&m===_stCur()) _stFxThumbs(m); }); }
     else { m._thF=m._th; _stStrip(); } });
@@ -560,8 +561,8 @@ function onFileIn(e){
   let files=Array.from(e.target.files||[]); e.target.value='';
   if(!files.length) return;
   // 모먼트에 미리 깔린 빈 카드만 있으면 사진이 그 자리를 대신한다
-  let carryStk=null;
-  if(selEdit.length===1 && selEdit[0].card && !_stHasT(selEdit[0])){ carryStk=selEdit[0].stks||null; selEdit=[]; selImgs=[]; }
+  let carryStk=null, carryPov=null;
+  if(selEdit.length===1 && selEdit[0].card && !_stHasT(selEdit[0])){ carryStk=selEdit[0].stks||null; carryPov=selEdit[0].pov||null; selEdit=[]; selImgs=[]; }
   const room=MAX_IMGS-selEdit.length;
   if(room<=0){ toast(`최대 ${MAX_IMGS}장까지예요`); return; }
   files=files.filter(f=>/^image\//.test(f.type||'') && f.size<=15*1024*1024);
@@ -572,7 +573,7 @@ function onFileIn(e){
     const list=res.filter(Boolean); if(!list.length){ toast('사진을 불러오지 못했어요'); _stRender(); return; }
     const first=!selEdit.some(m=>!m.card);
     list.forEach(src=>{ selEdit.push({src, st:{rot:0, fx:_st.look.fx?Object.assign({},_st.look.fx):{p:'none',b:1,c:1,s:1}}}); selImgs.push(src); });
-    if(carryStk && selEdit[base]) selEdit[base].stks=carryStk;
+    if(carryStk && selEdit[base]) selEdit[base].stks=carryStk; if(carryPov && selEdit[base]) selEdit[base].pov=carryPov;
     if(first && base===0){ const im=new Image(); im.onload=()=>{ _postRatio=Math.abs(im.naturalWidth/im.naturalHeight-1)<0.12?1:(im.naturalWidth<im.naturalHeight?0.8:1); _st.i=base; _stRender(); }; im.src=list[0]; }
     _st.i=base; _st.tool=null; _st.sel=false; _stRender(); _updateSubBtn();
   };
