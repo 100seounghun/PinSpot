@@ -14,7 +14,7 @@ SIG = """()=>{
   const extra=['userProf','chatView','mapOptRow','mapOptPanel','mkAddPop','stRoot','imgViewer','locPrompt','srchAc'].map(id=>{const e=document.getElementById(id); return e&&vis(e)&&(e.id!=='userProf'||e.classList.contains('open'))&&(e.id!=='chatView'||e.classList.contains('open'))?id+':'+T(e).slice(0,3000):''}).join('|');
   const ask=document.querySelector('.ui-ask .ua-box');
   const pop=document.querySelector('.mk-pop, .mk-pop-wrap, #mkPop');
-  const flags=document.querySelectorAll('.on,.active,.liked,.saved,.following,.dim,.open').length;
+  const flags=[...document.querySelectorAll('.on,.active,.liked,.saved,.following,.dim,.open')].filter(vis).map(e=>(e.id||'')+(e.className.baseVal??e.className)+(e.innerText||'').slice(0,12)).join('~')+[...document.querySelectorAll('#stTrack .st-stk')].map(e=>e.style.cssText).join(';')+(typeof selEdit!=='undefined'?JSON.stringify(selEdit.map(m=>[m.st,m.pov,(m.stks||[]).length,m.card&&m.card.bg])):'');
   let mc=''; try{ const c=_SM&&_SM.map&&_SM.map.getCenter(); if(c) mc=c.getLat().toFixed(4)+','+c.getLng().toFixed(4)+'/'+_SM.map.getLevel(); }catch(e){}
   let pm=''; try{ const c=profMapObj&&profMapObj.getCenter(); if(c) pm=c.getLat().toFixed(4)+','+c.getLng().toFixed(4); }catch(e){}
   let um=''; try{ const c=uprofMapObj&&uprofMapObj.getCenter(); if(c) um=c.getLat().toFixed(4)+','+c.getLng().toFixed(4); }catch(e){}
@@ -115,11 +115,25 @@ def share(a):
     a.js("()=>{const c=document.querySelector('#feedWrap > [id^=\"pc-\"] .act-share'); c.scrollIntoView({block:'center'})}"); a.wait(400); a.tap('#feedWrap > [id^="pc-"] .act-share',wait=800)
 def hotsub(a):
     a.js("()=>{const s=document.querySelector('#feedWrap .hp-sec[data-hot] .hp-more'); s.scrollIntoView({block:'center'})}"); a.wait(500); a.tap('#feedWrap .hp-sec[data-hot] .hp-more',wait=1400)
+# 12-28에 생긴 화면: 사진을 넣은 꾸미기의 묶음마다, 스티커 종류마다, 올린 글 고치기
+IMG=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','stk','cat.webp')
+def withph(a): mk2(a); a.p.set_input_files('input[type=file][multiple]',[IMG]); a.wait(1600)
+def tool(t): return lambda a:(withph(a), a.tap(f'#stTools button:has-text("{t}")',wait=700))
+def stk(t): return lambda a:(tool('스티커')(a), a.tap(f'.stk-cats button:has-text("{t}")',wait=600))
+def pov(a): stk('1인칭')(a); a.tap('[data-pov=thumb]',wait=600)
+def mypost(a): withph(a); a.tap('#stNextBtn',wait=1500); a.tap('#subBtn',wait=2600)
+def mymenu(a): mypost(a); a.tap('.pc-own',wait=700)
+def edit(a): mymenu(a); a.tap('#pmBody .s-row >> nth=0',wait=1300)
+def edit_ph(a): edit(a); a.tap('.mk-sum-prev',wait=1200)
+def edit_loc(a): edit(a); a.tap('.mk-sum-loc',wait=1200)
+def edit_vis(a): edit(a); a.tap('.mk-opt >> nth=0',wait=700)
 which=sys.argv[1:]
 plan=[('홈(맨 위)',home,None,()),('홈(내린 뒤)',home_scrolled,None,()),('게시물 상세',detail,'#mo-detail',()),('검색 첫 화면',search0,None,()),('검색 목록',search_typed,None,()),('장소 화면',place,None,()),
  ('내 프로필',profile,None,()),('내 프로필 체크인',profile_ck,None,()),('내 프로필 저장',profile_sv,None,()),('다른 사람 프로필',uprof,'#userProf',()),('메시지 목록',messages,None,()),('채팅',chat,'#chatView',()),
  ('알림(주변)',alerts,'#mo-alerts',()),('알림(내 활동)',alerts2,'#mo-alerts',()),('설정',settings,'#mo-settings',('계정 삭제','데이터 초기화')),('+ 팝업',plus,None,()),('글쓰기 ①',mk1,'#s-post',()),('글쓰기 ②',mk2,'#stRoot',()),('글쓰기 ③',mk3,'#s-post',()),
- ('모먼트 ①',mkm1,'#s-post',()),('체크인 창',ckin,'#mo-checkin',()),('지도 점 세 개',mapopt,'#homeMapWrap',()),('지도 설정 창',mappanel,'#mapOptPanel',()),('공유 창',share,'#mo-share',()),('HOT 더보기',hotsub,None,())]
+ ('모먼트 ①',mkm1,'#s-post',()),('체크인 창',ckin,'#mo-checkin',()),('지도 점 세 개',mapopt,'#homeMapWrap',()),('지도 설정 창',mappanel,'#mapOptPanel',()),('공유 창',share,'#mo-share',()),('HOT 더보기',hotsub,None,()),
+ ('꾸미기 필터',tool('필터'),'#stRoot',()),('꾸미기 보정',tool('보정'),'#stRoot',()),('꾸미기 자르기',tool('자르기'),'#stRoot',()),('꾸미기 스티커 그림',tool('스티커'),'#stRoot',()),('꾸미기 스티커 소리',stk('소리'),'#stRoot',()),('꾸미기 스티커 핀스팟',stk('핀스팟'),'#stRoot',()),('꾸미기 스티커 장소',stk('장소'),'#stRoot',()),('꾸미기 1인칭',pov,'#stRoot',()),
+ ('내 글 메뉴',mymenu,'#mo-postmenu',()),('글 고치기',edit,'#s-post',()),('글 고치기 사진',edit_ph,'#stRoot',()),('글 고치기 위치',edit_loc,'#s-post',()),('글 고치기 공개 범위',edit_vis,'#mo-mkopt',())]
 t0=time.time()
 for name,fn,root,skip in plan:
     if which and not any(w in name for w in which): continue

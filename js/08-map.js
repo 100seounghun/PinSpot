@@ -1173,7 +1173,9 @@ function _aptResolve(list, cb){
 }
 //  지금 서 있는 땅의 번지가 그 단지 번지와 같으면 단지 안(0m) — 단지가 아무리 커도, 둘레에 등록된 동이 없어도 맞다(12-28 17:17 사용자)
 let _ckLot='';
-const _aptMine=p=>!!_ckLot && p.address_name===_ckLot && /주거시설/.test(p.category_name||'');
+// 넓은 곳(대학교·큰 병원·공항·궁·큰 공원·전시장·쇼핑몰…)도 가운데에서 100m 넘게 떨어져 있기 쉬워 같은 방법으로 본다
+const _BIG_CAT=/> (대학교|종합병원|대학병원|공항|고궁,궁|테마파크|도시근린공원|국립공원|전시관|박물관|복합쇼핑몰|백화점|기차역|시장|수목원,식물원|골프장|호수|동물원)( >|$)|경기장|야구장/;
+const _aptMine=p=>!!_ckLot && p.address_name===_ckLot && (/주거시설/.test(p.category_name||'') || !!p._big);
 const _aptDist=(lat,lng,p)=>_aptMine(p)?0:Math.min(dist(lat,lng,+p.y,+p.x), ...(p._dongs||[]).map(a=>dist(lat,lng,a[0],a[1])));   // 단지까지 거리 = 가장 가까운 동까지
 const CHECKIN_CATS=['FD6','CE7','CS2','MT1','SW8','CT1','AT4','PS3','SC4','HP8','PM9','AD5']; // 음식점/카페/편의점/마트/지하철역/문화/관광/어린이집/학교/병원/약국/숙박 — 하나씩 따로 묻는 거라 많을수록 늦다
 // 업종 분류가 없는 곳(아파트·건물·공원 등)은 낱말로 한 번 더 찾는다(12-27 사용자 — 아파트에 있는데 아무것도 안 떴다)
@@ -1237,7 +1239,7 @@ function _ckLoadNearby(){
     if(st===kakao.maps.services.Status.OK && data) data.forEach(p=>{ const k=p.id||_nmKey(p.place_name), d0=_aptDist(g.lat,g.lng,p); if(seen[k]){ if(d0<seen[k]._d){ seen[k]._d=d0; } return; }
       if(_CK_SKIP.test(p.category_name||'') || _CK_SKIP_NM.test((p.place_name||'').trim())) return;   // 우체통·화장실 같은 시설물은 근처 목록에서 뺀다(이름으로 찾으면 나온다)
       p._d=d0; if(p._d<=g.r){ seen[k]=p; all.push(p); } });
-    _checkinNearby=all.slice().sort((a,b)=>a._d-b._d).slice(0,10);
+    _checkinNearby=all.slice().sort((a,b)=>(a._d-b._d)||(dist(g.lat,g.lng,+a.y,+a.x)-dist(g.lat,g.lng,+b.y,+b.x))).slice(0,10);
     if(typing()) return;
     if(_checkinNearby.length || left<=0) _renderCheckinPlaces(_checkinNearby);   // 받는 대로 바로(사용자 — '누르자마자'), 다 찾기 전엔 '없어요'를 띄우지 않는다
   };
@@ -1269,6 +1271,8 @@ function _ckLoadAddr(){
     if(_ckNearTake){ const take=_ckNearTake, ps=new kakao.maps.services.Places();
       // 내가 서 있는 단지: 건물 이름과 '아파트'로 넓게 찾아 번지가 같은 것만
       const at=new kakao.maps.LatLng(g.lat,g.lng), lot=(d,st)=>{ if(g===_checkinGps && st===kakao.maps.services.Status.OK && d) _aptResolve(d,d2=>{ const m=d2.filter(_aptMine); if(g===_checkinGps && m.length) take(m); }); };
+      if(_ckLot) ps.keywordSearch(_ckLot,(d,st)=>{ if(g!==_checkinGps || st!==kakao.maps.services.Status.OK || !d) return;   // 지금 땅 번지로 찾아 그 땅의 주인 격인 넓은 곳만(많아야 둘)
+        const m=d.filter(p=>p.address_name===_ckLot && _BIG_CAT.test(p.category_name||'')).slice(0,2); m.forEach(p=>{ p._big=1; }); if(m.length) take(m); },{location:at, radius:3000});
       _ckMineTry(); if(qs[0]) ps.keywordSearch(qs[0],lot,{location:at, radius:1500});   // 빌라·오피스텔은 건물 이름으로
       qs.forEach(q=>_kkAll(ps,'keywordSearch',q,{location:new kakao.maps.LatLng(g.lat,g.lng), radius:Math.max(g.r,20), sort:kakao.maps.services.SortBy.DISTANCE},
         (d,st)=>{ if(g===_checkinGps && st===kakao.maps.services.Status.OK && d) _aptResolve(d,d2=>{ if(g===_checkinGps) take(d2); }); }, 3)); }
