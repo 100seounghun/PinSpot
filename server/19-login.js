@@ -345,7 +345,7 @@ function _auWipe(){ const box=S.g('box',{}), k=S.g('owner',''), id=ME&&ME.id; if
 // 계정 삭제: 진짜 계정이면 서버에서 먼저 지우고, 지워진 것을 확인한 뒤에만 이 휴대폰을 비운다
 { const o=deleteAccount; window.deleteAccount=async()=>{ const a=_auAcct(); if(!a||a.practice) return o();
   if(!await uiAsk('정말 계정을 삭제할까요?\n내 정보가 서버에서 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
-  let ok=false; try{ ok=!(await SB().rpc('delete_me')).error; }catch(e){}
+  let ok=false; try{ ok=await _svWipeFiles() && !(await SB().rpc('delete_me')).error; }catch(e){}   // 사진 창고부터 비운다(server/21-posts.js)
   if(!ok){ toast('서버에 연결하지 못해 아직 지우지 않았어요'); return; }
   try{ await SB().auth.signOut({scope:'local'}); }catch(e){} _auWipe(); toast('계정이 삭제됐어요'); setTimeout(()=>location.reload(),600); }; }
 

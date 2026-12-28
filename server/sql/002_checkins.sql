@@ -1,4 +1,4 @@
--- 체크인 표(12-28, 코드 수정 대화). 001_members.sql 다음에 넣는다. 정한 것: CLAUDE.md '체크인 공개'·'체크인 숫자'.
+-- 체크인 표(12-28, 코드 수정 대화). 001_members.sql·003_posts.sql 다음에 넣는다. 정한 것: CLAUDE.md '체크인 공개'·'체크인 숫자'.
 --  · 표는 아무도 직접 못 본다 — 아래 함수가 볼 수 있는 것만 골라 준다. 시각은 서버가 적는다(휴대폰이 보낸 시각은 안 믿는다).
 --  · 갈 때마다 한 줄씩 쌓고, 남에게는 '같은 곳에서 24시간이 지난 것 중 가장 새 것' 하나만 본다.
 --    그래서 같은 곳에 다시 체크인해도 옛 기록이 24시간 동안 그대로 보여, 지금 거기 있다는 것이 드러나지 않는다.
@@ -21,10 +21,7 @@ revoke all on private.checkins from public, anon, authenticated;
 
 create function private.dist_m(a double precision,b double precision,c double precision,d double precision) returns double precision language sql immutable set search_path='' as $$
   select 12742000*asin(sqrt(least(1,power(sin(radians(c-a)/2),2)+cos(radians(a))*cos(radians(c))*power(sin(radians(d-b)/2),2)))) $$;
--- 팔로우 표가 생기면 이 함수만 바꾼다(지금은 아무도 팔로워가 아니다 = 잠김)
-create function private.is_follower(p_viewer uuid,p_owner uuid) returns boolean language sql stable set search_path='' as $$ select false $$;
--- 차단 표가 생기면 이 함수만 바꾼다. 붙이기 전에는 지인에게 열지 않는다
-create function private.is_blocked(p_a uuid,p_b uuid) returns boolean language sql stable set search_path='' as $$ select false $$;
+-- private.is_follower·private.is_blocked는 003_posts.sql에 있다(003을 먼저 넣는다)
 
 create function private.check_in(p_lat double precision,p_lng double precision,p_place text,p_place_id text,p_area text,p_vis text) returns text language plpgsql security definer set search_path='' as $$
 declare u uuid := auth.uid(); s uuid; n text := btrim(coalesce(p_place,''));
@@ -79,8 +76,7 @@ create function public.checkins_of(p_uid uuid) returns table(lat double precisio
 create function public.checkin_count(p_place_id text) returns integer language sql stable security invoker set search_path='' as $$ select private.checkin_count(p_place_id) $$;
 create function public.del_checkin(p_id uuid) returns text language sql security invoker set search_path='' as $$ select private.del_checkin(p_id) $$;
 
-revoke execute on function private.dist_m(double precision,double precision,double precision,double precision), private.is_follower(uuid,uuid), private.is_blocked(uuid,uuid),
-  private.check_in(double precision,double precision,text,text,text,text), private.my_checkins(), private.checkins_of(uuid), private.checkin_count(text), private.del_checkin(uuid),
+revoke execute on function private.dist_m(double precision,double precision,double precision,double precision), private.check_in(double precision,double precision,text,text,text,text), private.my_checkins(), private.checkins_of(uuid), private.checkin_count(text), private.del_checkin(uuid),
   public.check_in(double precision,double precision,text,text,text,text), public.my_checkins(), public.checkins_of(uuid), public.checkin_count(text), public.del_checkin(uuid) from public, anon, authenticated;
 grant execute on function private.check_in(double precision,double precision,text,text,text,text), private.my_checkins(), private.checkins_of(uuid), private.checkin_count(text), private.del_checkin(uuid),
   public.check_in(double precision,double precision,text,text,text,text), public.my_checkins(), public.checkins_of(uuid), public.checkin_count(text), public.del_checkin(uuid) to authenticated;
