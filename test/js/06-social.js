@@ -106,7 +106,7 @@ function renderCmts(id){
     <div class="cmt-item">
       ${avHtml(c.uid,c.uname,c.col,'s')}
       <div class="cmt-body">
-        <div class="cmt-name">${esc(c.uname)}${c.here?'<span class="here-badge sm">체크인</span>':''}</div>
+        <div class="cmt-name">${esc(c.uname)}${_demoTag(c.uid)}${c.here?'<span class="here-badge sm">체크인</span>':''}</div>
         <div class="cmt-text">${esc(c.txt)}</div>
         <div class="cmt-time">${fmtTime(c.ts)}</div>
       </div>
@@ -1401,7 +1401,7 @@ function _newsRecoBlock(emptyState){
     + cands.map(u=>`
       <div class="news-reco-item" onclick="openUserProf('${u.id}')">
         ${avHtml(u.id,u.name,u.col,'m')}
-        <div class="nr-info"><div class="nr-name">${esc(u.name)}</div><div class="nr-id">${esc(_handleTxt(u.id))}</div></div>
+        <div class="nr-info"><div class="nr-name">${esc(u.name)}${_demoTag(u.id)}</div><div class="nr-id">${esc(_handleTxt(u.id))}</div></div>
         <button class="nr-follow" id="nrf-${u.id}" onclick="event.stopPropagation();newsFollowUser('${u.id}','${escJs(u.name)}')">팔로우</button>
       </div>`).join('');
   return sec;
@@ -1639,8 +1639,7 @@ function _saveFollowing(){ try{ S.s('following',[..._uprofFollowed]); }catch(e){
 function _loadFollowing(){
   const saved=S.g('following',null);
   if(saved && Array.isArray(saved)){ saved.forEach(id=>_uprofFollowed.add(id)); return; }
-  // 최초 실행: 친구 소식 데모용으로 몇 명 팔로우 시드
-  ['d1','d2','d3','d6'].forEach(id=>_uprofFollowed.add(id));
+  // 처음엔 아무도 팔로우하지 않은 채로 시작(12-28 — 새로 가입한 사람은 빈 프로필. 예전엔 데모 사람 넷을 팔로우한 것으로 시작했다)
   _saveFollowing();
 }
 

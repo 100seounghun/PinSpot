@@ -310,7 +310,7 @@ function _auSwap(key){   // key: 로그인하는 사람(''=로그아웃)
 
 // ── 이름은 프로필에서만 · 프로필 편집 · 설정 ──
 //  닉네임이 겹치지 않아 아이디 노릇까지 한다 → 영어 @아이디는 화면 어디에도 없다. 프로필의 체크인 숫자도 뺐다(12-28 사용자)
-const _AU_DEMO_REAL={d8:'김유나',d9:'이도윤',d10:'박서아',d11:'최민재',d12:'정지아'};
+const _AU_DEMO_REAL={d1:'김민준',d2:'이소연',d3:'박지호',d4:'최수아',d5:'정태양',d6:'한가영',d7:'오세진',d8:'김유나',d9:'이도윤',d10:'박서아',d11:'최민재',d12:'정지아'};
 window._handleOf=()=>''; window._handleTxt=()=>'';
 { const f=_pvFillHead; window._pvFillHead=c=>{ f(c); const mine=c.k==='me', nick=mine?ME.name:c.user.uname, real=mine?(_auAcct()?ME.real:''):_AU_DEMO_REAL[c.uid], bio=document.getElementById(c.key+'Bio'); let el=document.getElementById(c.key+'Real'); if(!el&&bio){ bio.insertAdjacentHTML('beforebegin',`<div class="prof-real" id="${c.key}Real"></div>`); el=document.getElementById(c.key+'Real'); } if(el){ const t=real&&real!==nick?real:''; el.textContent=t; el.style.display=t?'':'none'; } }; }
 document.head.insertAdjacentHTML('beforeend',`<style>.prof-cnt[onclick*="'checkin'"]{display:none}.prof-real{font-size:13px;font-weight:600;color:var(--text);margin-top:4px}</style>`);
