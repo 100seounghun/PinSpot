@@ -479,7 +479,7 @@ async function delCheckin(id){
 function _cardHereRefresh(pid){
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
   const cards=[...document.querySelectorAll('[id="pc-'+pid+'"]')];
-  try{ if(typeof _homeFeedKeep!=='undefined' && _homeFeedKeep) cards.push(..._homeFeedKeep.querySelectorAll('[id="pc-'+pid+'"]')); }catch(e){}
+  _keeps.forEach(k=>cards.push(...k.querySelectorAll('[id="pc-'+pid+'"]')));
   cards.forEach(card=>{ const nm=card.querySelector('.pc-name'); if(!nm) return;
     const b=nm.querySelector(':scope > .here-badge');
     if(p.here && !b){ const s=document.createElement('span'); s.className='here-badge sm'; s.textContent='체크인'; const w=nm.querySelector('.with-badge'); if(w) nm.insertBefore(s,w); else nm.appendChild(s); }

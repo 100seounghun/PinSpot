@@ -506,7 +506,7 @@ function _srchSubUI(s){
 let _srchSubG=null;   // 지역 피드 안에서 들어간 묶음(축제·명소·핫플) — 지도가 그 자리를 보여 주고, 위에 뒤로 줄
 function _srchEnterSub(type,key){
   const g=_hotPlaceCache[key]; if(!g||!_srchRegion) return;
-  const rg=_srchRegion, scr0=document.getElementById('s-search'), y0=scr0.scrollTop, f0=document.getElementById('srchRegionFeed'), keep=document.createElement('div');
+  const rg=_srchRegion, scr0=document.getElementById('s-search'), y0=scr0.scrollTop, f0=document.getElementById('srchRegionFeed'), keep=_keepAdd(document.createElement('div'));
   if(f0) while(f0.firstChild) keep.appendChild(f0.firstChild);   // 보던 글 목록은 통째로 맡겨 두었다가 돌아오면 그대로(홈의 더보기와 같게 — 예전엔 다시 그려서 보던 자리가 아니었다)
   pushScreen(()=>{ _srchSubG=null; _srchSubUI(null); const h=document.getElementById('rgHead'); if(h) h.style.display='';
     if(_srchRegion===rg){ const f=document.getElementById('srchRegionFeed'); if(f && keep.firstChild){ f.innerHTML=''; while(keep.firstChild) f.appendChild(keep.firstChild); scr0.scrollTop=y0; try{ _bunRefresh(key); }catch(e){} } else _renderSearchRegionBody(rg); if(srchMapObj){ srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); } } }, {srchSub:1});

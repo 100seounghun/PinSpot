@@ -1480,7 +1480,7 @@ function homeEnterSubMode(type, key){
   const home=document.getElementById('s-home');
   if(!_homeSub){
     _homeScrollBeforeSub = home ? home.scrollTop : 0;   // 뒤로 오면 보던 자리로 돌려놓기 위해 기억(글을 떼어 내기 전에 — 떼면 높이가 줄어 0 근처가 된다)
-    const fw=document.getElementById('feedWrap'); if(fw){ _homeFeedKeep=document.createElement('div'); while(fw.firstChild) _homeFeedKeep.appendChild(fw.firstChild); }
+    const fw=document.getElementById('feedWrap'); if(fw){ _homeFeedKeep=_keepAdd(document.createElement('div')); while(fw.firstChild) _homeFeedKeep.appendChild(fw.firstChild); }
   }
   _homeSub={type, g};
   _pushHistory({type:'homeSub'});

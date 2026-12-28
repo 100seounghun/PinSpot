@@ -120,6 +120,4 @@ _edSend=async(p,v,im,x)=>{ if(!p._sv) return true; if(!_svOn()){ _svBad(); retur
   _svRpc('add_cmt',{p_id:id,p_pid:pid,p_txt:txt}).then(x=>{ if(x.ok&&x.v==='ok') return; const q=_svPost(pid); if(q) q.cmts=q.cmts.filter(y=>y.id!==id); _cardActsRefresh(pid); const mo=document.getElementById('mo-detail'); if(mo.classList.contains('on')&&activeDetailPid===pid){ openDetail(pid,true); const i=document.getElementById('dtCmtInp'); if(i&&!i.value) i.value=txt; }
     toast(x.ok?({many:'오늘은 댓글을 너무 많이 썼어요',none:'지금은 볼 수 없는 게시물이에요'}[x.v]||'댓글을 올리지 못했어요'):'댓글을 올리지 못했어요. 다시 보내 주세요'); }); return r; }; }
 { const f=delCmt; window.delCmt=async(pid,cid)=>{ if(!_svPost(pid)) return f(pid,cid); const r=await _svRpc('del_cmt',{p_id:cid}); if(!r.ok) return _svBad(); f(pid,cid); }; }
-// 진짜 사람에게 보내는 메시지는 아직 서버에 없다 — 데모처럼 저절로 답장이 오면 거짓말이 되므로 막아 둔다
-{ const f=openDM, g=openDMFromProf, no='메시지는 아직 준비하고 있어요'; window.openDM=(id,...a)=>_isUuid(id)?toast(no):f(id,...a); window.openDMFromProf=()=>_curUserProf&&_isUuid(_curUserProf.uid)&&!(dmPartner&&dmPartner.id===_curUserProf.uid)?toast(no):g(); }
 { const f=ensureDemoPosts; window.ensureDemoPosts=()=>{ f(); _svStart(); }; }   // 앱이 켜질 때: 첫 화면을 그리기 전에 받아 둔 글부터 넣고, 이어서 서버에서 새로 받는다

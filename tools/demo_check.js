@@ -66,7 +66,21 @@
   const T = _computeTrending(), nearT = T.filter(g => D(LOC, g) <= Math.max(RADIUS, 1000));
   ok('내 주변 🔥이 있음(글 3개 이상)', nearT.length >= 1 && nearT[0].posts.length >= 3, nearT.map(g => g.name + ' +' + g.act7).join(' '));
   ok('다른 동네 🔥이 있음', T.some(g => D(LOC, g) > 2000), T.filter(g => D(LOC, g) > 2000).map(g => g.name + ' +' + g.act7).join(' '));
-  ok('🔥은 급증한 곳만(최근 7일 활동이 그 전 7일의 1.5배 이상, 4 이상)', T.every(g => g.act7 >= 4 && (g.prev === 0 || g.act7 >= g.prev * 1.5)), T.map(g => g.act7 + '/' + g.prev).join(' '));
+  ok('🔥은 급증한 곳만(오늘 확 늘었거나, 최근 7일 활동이 그 전 7일의 1.5배 이상·4 이상)', T.every(g => g.today || (g.act7 >= 4 && (g.prev === 0 || g.act7 >= g.prev * 1.5))), T.map(g => g.act7 + '/' + g.prev).join(' '));
+  // 오늘 급증이 먼저(12-29) — 다른 글은 빼고, 지어낸 다섯 동네로 계산만 해 본다(저장하지 않음)
+  { const keep = S.visiblePosts, g0 = S.g, H = 3600000, mk = (n, lat, hrs, ppl) => hrs.map((h, i) => ({ id: n + i, uid: n + (i % ppl), kind: 'pin', lat, lng: 128, place: n, txt: n, imgs: [], ts: Date.now() - h * H }));
+    const day = (from, to, per) => { const o = []; for (let d = from; d < to; d++) for (let k = 0; k < per; k++) o.push(d * 24 + 1 + k); return o; };
+    let L = [];
+    try {
+      const P = [].concat(mk('오늘뜸', 36.0, [1, 2, 3, 5], 4), mk('일주일', 36.3, day(1, 6, 2), 5), mk('늘많음', 36.6, day(0, 14, 5), 9), mk('혼자몰아', 36.9, [1, 2, 3, 4, 5], 1), mk('반짝지남', 37.2, [145, 146, 147, 148, 149, 150], 4));
+      S.visiblePosts = () => P; S.g = function (k, d) { return k === 'checkins' ? [] : g0.apply(S, arguments); }; _trendCache = { sig: null, list: [] };
+      L = _computeTrending().map(g => ({ n: g.name, today: g.today, a1: g.act1, a7: g.act7 }));
+    } finally { S.visiblePosts = keep; S.g = g0; _trendCache = { sig: null, list: [] }; _computeTrending(); }
+    ok('🔥 오늘 확 늘어난 곳이 일주일 합이 더 많은 곳보다 앞', L[0] && L[0].n === '오늘뜸' && L[0].today === true && L[1] && L[1].n === '일주일' && !L[1].today, JSON.stringify(L));
+    { const sd = _feedMixSeed; let bad = 0; for (let i = 1; i <= 60; i++) { _feedMixSeed = i * 7919; const h = _mixSecOrder([{ type: 'hot', data: { today: false } }, { type: 'fest', data: {} }, { type: 'popular', data: {} }, { type: 'hot', data: { today: true } }]).filter(x => x.type === 'hot'); if (!h[0].data.today || h.length !== 2) bad++; } _feedMixSeed = sd;
+      ok('🔥 홈에서 묶음을 섞어도 오늘 뜬 곳이 앞(60번)', bad === 0, '어긋남 ' + bad); }
+    ok('🔥 늘 글이 많은 곳·한 사람이 몰아 올린 곳은 오늘 뜬 곳이 아님', !L.some(g => g.n === '늘많음') && !L.some(g => g.n === '혼자몰아' && g.today), JSON.stringify(L.map(g => g.n + (g.today ? '(오늘)' : ''))));
+  }
   ok('🔥 범위끼리 겹치지 않음(가운데가 1.5km 넘게 떨어짐)', T.every((g, i) => T.every((o, j) => i === j || D(g, o) >= 1500)));
 
   // ── 6. POPULAR(인기 명소 — 같은 장소에 글 4개 이상) ──

@@ -4,3 +4,4 @@ js/23-follow.js
 js/20-checkin.js
 js/24-checkin-sync.js
 js/25-saves.js
+js/26-messages.js

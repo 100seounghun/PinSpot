@@ -91,7 +91,7 @@ function _postGone(id){
   try{ if(typeof _myNewPost!=='undefined' && _myNewPost && (_myNewPost===id || _myNewPost.id===id)) _myNewPost=null; }catch(e){}
   // 화면에 있는 카드 + 더보기로 들어가 있는 동안 떼어 맡겨 둔 홈 피드(_homeFeedKeep) 안의 카드까지
   const cards=[...document.querySelectorAll('[id="pc-'+id+'"]')];
-  try{ if(typeof _homeFeedKeep!=='undefined' && _homeFeedKeep) cards.push(..._homeFeedKeep.querySelectorAll('[id="pc-'+id+'"]')); }catch(e){}
+  _keeps.forEach(k=>cards.push(...k.querySelectorAll('[id="pc-'+id+'"]')));
   cards.forEach(c=>{
     if(c.closest('#mo-detail')) return;
     const slide=c.closest('.hp-slide'), sec=c.closest('.hp-sec');

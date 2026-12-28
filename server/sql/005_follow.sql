@@ -4,7 +4,7 @@
 --  · 상태: ok 팔로우 중 / ask 기다림 / no 거절됨(요청한 사람 눈에는 ask) / nx 거절된 뒤 스스로 취소함(요청한 사람 눈에는 없음)
 --  · 차단하면 서로의 팔로우와 요청이 끊긴다. 풀어도 저절로 돌아오지 않는다.
 create table private.follows(uid uuid not null references public.profiles(id) on delete cascade, who uuid not null references public.profiles(id) on delete cascade,
-  st text not null check (st in ('ok','ask','no','nx')), at timestamptz not null default now(), primary key(uid,who), check (uid<>who));
+  st text not null check (st in ('ok','ask','no','nx')), asked boolean not null default false, at timestamptz not null default now(), primary key(uid,who), check (uid<>who));   -- asked: 요청하고 수락받은 팔로우(알림 글이 다르다)
 create index on private.follows(who,st,at desc);
 alter table private.follows enable row level security; revoke all on private.follows from public, anon, authenticated;
 
@@ -23,7 +23,7 @@ begin
   if not o.is_private then n := 'ok'; elsif f.st in ('no','nx') and f.at>now()-interval '30 days' then n := 'no'; else n := 'ask'; end if;
   if f.st is not distinct from n then return case when n='ok' then 'ok' else 'ask' end; end if;
   if f.uid is null and (select count(*) from private.follows where uid=u and at>now()-interval '1 day')>=200 then return 'many'; end if;
-  insert into private.follows(uid,who,st) values(u,p_who,n) on conflict(uid,who) do update set st=excluded.st, at=case when excluded.st='no' then private.follows.at else now() end;
+  insert into private.follows(uid,who,st,asked) values(u,p_who,n,n<>'ok') on conflict(uid,who) do update set st=excluded.st, asked=excluded.asked, at=case when excluded.st='no' then private.follows.at else now() end;
   return case when n='ok' then 'ok' else 'ask' end;
 end $$;
 create function private.unfollow(p_who uuid) returns text language plpgsql security definer set search_path='' as $$

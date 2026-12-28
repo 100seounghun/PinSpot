@@ -228,7 +228,7 @@ async function blockUser(uid_, name){
   if(!await uiAsk(`${name||'이 사용자'}님을 차단할까요?\n이 사람의 글과 댓글이 더 이상 보이지 않아요. 설정에서 언제든 해제할 수 있어요.`,{ok:'차단',danger:true})) return;
   const b=S.g('blocked',[]); if(!b.includes(uid_)) b.push(uid_); S.s('blocked',b);
   toast('차단했어요');
-  _rerenderAfterBlock();
+  _rerenderAfterBlock(true);
 }
 function unblockUser(uid_){
   S.s('blocked', S.g('blocked',[]).filter(u=>u!==uid_));
@@ -236,14 +236,18 @@ function unblockUser(uid_){
   openBlockedList(true);
   _rerenderAfterBlock();
 }
-function _rerenderAfterBlock(){
-  try{ renderFeed(); }catch(e){}
-  try{ if(typeof renderNewsFeed==='function') renderNewsFeed(); }catch(e){}
-  try{ if(homeMapReady) refreshHomeMapPins(); }catch(e){}
-  // 홈이 아닌 곳에 떠 있는 그 사람 글도 바로 치운다(12-27 밤 점검 — 장소 화면·검색 지역 피드에서 차단하면 그 화면엔 글이 그대로 남아 있었다)
-  try{ if(typeof _placeOpen!=='undefined' && _placeOpen && _placeCur){ const sc=document.getElementById('s-place'), y=sc?sc.scrollTop:0; _placeRender(); if(sc) sc.scrollTop=y; } }catch(e){}
-  try{ const bl=new Set(S.g('blocked',[])), by={}; S.posts().forEach(p=>{ by[p.id]=p; });
-    document.querySelectorAll('#s-search [id^="pc-"]').forEach(c=>{ const p=by[c.id.slice(3)]; if(p && bl.has(p.uid)){ (c.closest('.hp-slide')||c).remove(); } }); }catch(e){}
+//  gone=true: 차단했을 때 — 보던 글들의 순서·자리는 그대로 두고 그 사람 글·댓글만 있는 곳마다 치운다(_feedSweep). 풀었을 땐 글이 돌아오도록 다시 그린다.
+function _rerenderAfterBlock(gone){
+  if(!gone){
+    try{ renderFeed(); }catch(e){}
+    try{ if(CURTAB==='search' && _srchRegion && !_srchSubOpen()) _renderSearchRegionBody(_srchRegion); }catch(e){}
+  }
+  _feedSweep();
+  try{ if(homeMapReady) refreshHomeMapPins(true); }catch(e){}
+  try{ if(_placeOpen && _placeCur){ const sc=document.getElementById('s-place'), y=sc?sc.scrollTop:0; _placeRender(); if(sc) sc.scrollTop=y; } }catch(e){}
+  try{ const sp=document.getElementById('s-profile'), y=sp?sp.scrollTop:0; renderProfile(); if(sp) sp.scrollTop=y; }catch(e){}
+  // 떠 있는 글 상세: 그 사람 글이면 닫고, 남의 글이면 댓글만 다시
+  try{ const mo=document.getElementById('mo-detail'); if(mo.classList.contains('on')){ const p=S.posts().find(x=>x.id===activeDetailPid); if(p && isBlocked(p.uid)) history.back(); else if(p) openDetail(p.id,true); } }catch(e){}
 }
 // 설정 > 차단한 사용자 목록
 function openBlockedList(reuse){
