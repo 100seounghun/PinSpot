@@ -111,7 +111,7 @@ function openLegal(kind){
 async function deleteAccount(){
   if(!await uiAsk('정말 계정을 삭제할까요?\n내 글·체크인·저장 기록이 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
   if(!await uiAsk('마지막 확인이에요. 계정을 삭제할게요.',{ok:'계정 삭제',danger:true})) return;
-  localStorage.clear();
+  localStorage.clear(); _rcpWipe();
   toast('계정이 삭제됐어요');
   setTimeout(()=>location.reload(),600);
 }
@@ -140,8 +140,8 @@ function openPostMenu(pid){
   document.getElementById('pmTitle').textContent=own?'내 게시물':(p.uname||'')+'님의 게시물';
   const rows=[];
   if(own){
-    // 수정(12-27 사용자 결정): 핀의 글만 고친다. 모먼트는 글이 카드 그림 안에 있고 24시간 뒤 사라지므로 수정 줄이 없다
-    if(p.kind!=='moment') rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openPostEdit('${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">✏️</div><div class="s-txt"><div class="t">수정</div><div class="sub">글만 고칠 수 있어요</div></div><span class="s-arr">›</span></div>`);
+    // 수정(12-28 사용자): 만들기 화면에서 사진·글·위치·공개 범위를 다 고친다(js/18c-edit.js). 24시간이 지난 모먼트만 없다
+    if(_edCan(p)) rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openPostEdit('${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">✏️</div><div class="s-txt"><div class="t">수정</div><div class="sub">사진·글·위치·공개 범위</div></div><span class="s-arr">›</span></div>`);
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>delPost('${pid}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">삭제</div></div><span class="s-arr">›</span></div>`);
   } else {
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>hidePost('${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🙈</div><div class="s-txt"><div class="t">관심 없음</div><div class="sub">이 글만 숨겨요</div></div><span class="s-arr">›</span></div>`);
