@@ -259,15 +259,15 @@ function _cropWhenFrameSized(cb,tries){
 // ── 필터: CSS filter 기본 함수만 쓴다(밝기→대비→채도→세피아→흑백) — 화면 미리보기와 저장 결과가 같은 계산이 되도록
 const _FX_PRESETS=[
   {k:'none',   n:'원본',   b:1,    c:1,    s:1,    sp:0,   g:0},
-  {k:'hk',     n:'밤거리', b:.9,   c:1.14, s:1.12, sp:0,   g:0, look:1},   // look = 색 바꾸기 뒤에 빛·알갱이를 덧입힌다(17-studio.js의 _fxLook, 12-28 사용자)
-  {k:'sun',    n:'오후 4시', b:1.05, c:.9,   s:.95,  sp:.06, g:0, look:1},
-  {k:'film',   n:'옛 앨범', b:1.03, c:.96,  s:1.06, sp:.2,  g:0, look:1},
-  {k:'shake',  n:'막차', b:.95,  c:1.06, s:.88,  sp:0,   g:0, look:1},
   {k:'vivid',  n:'선명',   b:1.02, c:1.15, s:1.3,  sp:0,   g:0},
+  {k:'hk',     n:'밤거리', b:.9,   c:1.14, s:1.12, sp:0,   g:0, look:1},   // look = 색 바꾸기 뒤에 빛·알갱이를 덧입힌다(17-studio.js의 _fxLook, 12-28 사용자)
   {k:'warm',   n:'따뜻',   b:1.04, c:1.02, s:1.15, sp:.28, g:0},
+  {k:'sun',    n:'오후 4시', b:1.05, c:.9,   s:.95,  sp:.06, g:0, look:1},
   {k:'calm',   n:'차분',   b:1.05, c:.94,  s:.72,  sp:0,   g:0},
+  {k:'film',   n:'옛 앨범', b:1.03, c:.96,  s:1.06, sp:.2,  g:0, look:1},
   {k:'vintage',n:'빈티지', b:1.06, c:.9,   s:.9,   sp:.5,  g:0},
   {k:'deep',   n:'진하게', b:.95,  c:1.28, s:1.1,  sp:0,   g:0},
+  {k:'shake',  n:'막차', b:.95,  c:1.06, s:.88,  sp:0,   g:0, look:1},
   {k:'mono',   n:'흑백',   b:1.02, c:1.12, s:1,    sp:0,   g:1}
 ];
 function _fxParams(fx){ const p=_FX_PRESETS.find(x=>x.k===fx.p)||_FX_PRESETS[0], a=fx.a!=null?fx.a:1, m=(v)=>1+(v-1)*a;   // a = 필터 세기(0~1, 12-23)
