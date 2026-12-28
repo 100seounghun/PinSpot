@@ -1180,7 +1180,7 @@ function popWrite(key){ const g=_hotPlaceCache[key]; if(!g) return;
 function _popAllPosts(g){
   const now=Date.now(), seen=new Set(), all=[];
   let at=[]; try{ at=_postsAtPlace({name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g)}); }catch(e){}
-  (g.posts||[]).concat(at).forEach(p=>{ if(!seen.has(p.id) && !(p.kind==='moment'&&(now-p.ts)>DAY) && !(g.t100&&_isDemoPost(p))){ seen.add(p.id); all.push(p); } });
+  (g.posts||[]).concat(at).forEach(p=>{ if(!seen.has(p.id) && !(p.kind==='moment'&&(now-p.ts)>DAY) && !(!DEMO_REAL&&g.t100&&_isDemoPost(p))){ seen.add(p.id); all.push(p); } });
   return all;
 }
 function _renderSubModeFeed(wrap){
@@ -1244,7 +1244,7 @@ function _computeFestivals(base, radius, opt){
     .sort((a,b)=>(base?dist(base.lat,base.lng,a.lat,a.lng)-dist(base.lat,base.lng,b.lat,b.lng):0)||((a.dday??99)-(b.dday??99)))
     .slice(0,opt.limit||2).map(ev=>{
       const tn=(ev.title||'').replace(/\s+/g,'').toLowerCase();
-      const posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(now-p.ts)>DAY) && (ev._demo||!_isDemoPost(p))   // 진짜 축제엔 견본 글을 붙이지 않는다(12-28 사용자)
+      const posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(now-p.ts)>DAY) && (DEMO_REAL||ev._demo||!_isDemoPost(p))
           && (dist(ev.lat,ev.lng,p.lat,p.lng)<=300 || (tn && ((p.place||'')+(p.txt||'')).replace(/\s+/g,'').toLowerCase().includes(tn))))
         .sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
       const g={key:'fest:'+ev.id, name:ev.title, lat:ev.lat, lng:ev.lng, posts, count:posts.length, ev};
@@ -1258,7 +1258,7 @@ function openFest(id){
   const ev=pool.find(e=>e.id===id); if(!ev || !_validLatLng(ev.lat,ev.lng)) return;
   if(!(ev.dday!=null || ev.typeId==='15')){ openPlacePage({name:ev.title, lat:ev.lat, lng:ev.lng, placeId:ev.placeId||null, cat:ev.cat||'볼거리'}); return; }
   const key='fest:'+ev.id, now=Date.now(), tn=(ev.title||'').replace(/\s+/g,'').toLowerCase();
-  const posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(now-p.ts)>DAY) && (ev._demo||!_isDemoPost(p))
+  const posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&!(p.kind==='moment'&&(now-p.ts)>DAY) && (DEMO_REAL||ev._demo||!_isDemoPost(p))
       && (dist(ev.lat,ev.lng,p.lat,p.lng)<=300 || (tn && ((p.place||'')+(p.txt||'')).replace(/\s+/g,'').toLowerCase().includes(tn))))
     .sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
   _hotPlaceCache[key]={key, name:ev.title, lat:ev.lat, lng:ev.lng, posts, count:posts.length, ev};

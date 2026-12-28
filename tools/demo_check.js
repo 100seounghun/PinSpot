@@ -72,6 +72,16 @@
   ok('내가 핀마크한 곳이 묶음에서도 핀마크한 것으로 보임(같은 장소 판단)', pop && isPlaceSaved({ placeId: null, lat: pop.lat, lng: pop.lng, name: pop.name }), pop ? pop.name : '');
   ok('묶음의 글 수 = 들어간 화면의 글 수', pop && typeof _popAllPosts === 'function' && _popAllPosts(pop).length >= pop.count);
 
+  if (DEMO_REAL) {
+  // ── 7. 직접 고른 명소 ──
+  if (typeof TOUR100 !== 'undefined') {
+    const e = TOUR100.slice().sort((a, b) => D(LOC, a) - D(LOC, b))[0];
+    const inS = posts.filter(q => !isDead(q) && _t100PostOk(e, e, q));
+    const x = posts.find(q => q.id === 'dt_' + e.id + '_x');
+    ok('가장 가까운 명소(' + e.n + ')에 글이 4개 이상 모임(이름 붙은 글 + 600m 안 이름 없는 글)', inS.length >= 4, inS.length + '개');
+    ok('명소 반경 안이어도 다른 장소 이름이 붙은 글은 그 명소 글에 안 섞임', x && D(e, x) <= e.r && !_t100PostOk(e, e, x), x ? x.place : '(없음)');
+  }
+  } else {
   // ── 7. 진짜 장소·축제에는 지어낸 후기가 없다(12-28) ──
   if (typeof TOUR100 !== 'undefined') {
     bad = TOUR100.filter(e => posts.some(q => _isDemoPost(q) && _t100PostOk(e, e, q)));
@@ -80,6 +90,7 @@
   if (_evtSrc && _evtSrc.length) {
     bad = _computeFestivals(null, 0, { limit: 999 }).filter(g => g.posts.some(_isDemoPost));
     ok('진짜 축제 어디에도 견본 글이 붙지 않음', !bad.length && !posts.some(p => p._festDemo), bad.map(g => g.name).slice(0, 5));
+  }
   }
 
   // ── 8. 축제(실제 자료를 못 받았을 때의 견본 축제) ──

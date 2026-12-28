@@ -1001,7 +1001,7 @@ function _t100Data(e){ if(e.tour&&e.tour.cid) return e.tour; const st=S.g('tour1
 // 명소 글로 셀 것(12-25 사용자: 원적산공원 더보기에 1km 넘게 떨어진 '역 앞 광장' 글이 섞였다): 그 명소 이름이 붙은 글은 반경 안이면, 다른 장소 이름이 붙은 글은 빼고,
 //  이름 없는 글(체크인·모먼트)은 국립·도립공원(3km)만 반경 안 전부, 나머지는 600m 안만.
 function _t100PostOk(e,p,q){
-  if(_isDemoPost(q)) return false;   // 직접 고른 명소는 모두 진짜 장소 — 견본 글은 이름·자리가 맞아도 붙이지 않는다(12-28 사용자)
+  if(!DEMO_REAL && _isDemoPost(q)) return false;   // 데모 후기를 껐을 때(js/10-demo.js의 DEMO_REAL)
   if(q.area || !_validLatLng(q.lat,q.lng)) return false;
   const d=dist(p.lat,p.lng,q.lat,q.lng); if(d>e.r) return false;
   const nm=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
