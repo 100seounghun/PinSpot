@@ -594,12 +594,12 @@ function renderEvtLinks(ev, urls){
   let rows='';
   uniq.forEach(u=>{
     const m=_linkMeta(u);
-    rows+=`<a class="ed-link-row" href="${_normUrl(u)}" target="_blank" rel="noopener">
+    rows+=`<a class="ed-link-row" href="${esc(_normUrl(u))}" target="_blank" rel="noopener">
       <div class="ed-info-ico" style="background:var(--primary-l)">${m.ico}</div>
       <div class="ed-link-txt"><div class="ed-link-label">${m.label}</div><div class="ed-link-url">${esc(_shortUrl(u))}</div></div>
       <span class="ed-link-arr">↗</span></a>`;
   });
-  rows+=`<a class="ed-link-row" href="${naver}" target="_blank" rel="noopener">
+  rows+=`<a class="ed-link-row" href="${esc(naver)}" target="_blank" rel="noopener">
     <div class="ed-info-ico" style="background:#EAF7EE">🔍</div>
     <div class="ed-link-txt"><div class="ed-link-label">네이버에서 후기 검색</div><div class="ed-link-url">'${esc(ev.title)}' 블로그 후기</div></div>
     <span class="ed-link-arr">↗</span></a>`;

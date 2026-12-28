@@ -19,7 +19,8 @@ const S = {
 //  화면에 그릴 땐 _imgSrc가 기억해 둔 사진으로 바꿔 준다. 큰 저장소를 못 쓰는 브라우저면 예전처럼 글 안에 그대로 둔다.
 //  서버가 생기면 사진은 서버로 올라가고 이 부분은 없어진다.
 const _IMG={mem:new Map(), db:null, ok:null};
-function _imgSrc(s){ return (typeof s==='string' && s.startsWith('idb:')) ? (_IMG.mem.get(s.slice(4))||'') : s; }
+function _imgSrc(s){ return _urlSafe((typeof s==='string' && s.startsWith('idb:')) ? (_IMG.mem.get(s.slice(4))||'') : s); }
+function _urlSafe(s){ return (typeof s==='string' && /["'<>`]/.test(s)) ? s.replace(/["'<>`]/g,c=>'%'+c.charCodeAt(0).toString(16)) : s; }   // 사진 주소에 숨긴 따옴표가 화면 명령이 되지 않게(12-28)
 // 사진 넣기는 나중에 실패를 알려 온다 — 그때 알리지 않으면 지금은 보이다가 다음에 열면 사진만 사라진다(12-28 점검)
 function _imgPut(x,k){
   const tx=_IMG.db.transaction('i','readwrite');
@@ -730,6 +731,9 @@ function fmtTime(ts){
   const dt=new Date(ts), now=new Date();
   return (dt.getFullYear()!==now.getFullYear()?dt.getFullYear()+'년 ':'')+(dt.getMonth()+1)+'월 '+dt.getDate()+'일';
 }
-function esc(t){ const d=document.createElement('div');d.textContent=t;return d.innerHTML }
+// 남이 적은 글자를 화면에 넣을 때는 반드시 esc(). 따옴표까지 막아야 src="…"·title="…" 자리에서 명령으로 새지 않는다(12-28)
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+// onclick="…('${escJs(이름)}')" 처럼 명령 안에 글자를 넣을 때 — esc()로는 막히지 않는다(브라우저가 되돌린 뒤 실행한다)
+function escJs(t){ return String(t==null?'':t).replace(/[^0-9A-Za-z가-힣 _.-]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')) }
 function ini(n){ return (n||'?').charAt(0).toUpperCase() }
 

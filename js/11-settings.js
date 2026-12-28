@@ -137,7 +137,7 @@ function isBlocked(uid){ return _blockedSet().has(uid); }
 function openPostMenu(pid){
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
   const own=p.uid===ME.id;
-  document.getElementById('pmTitle').textContent=own?'내 게시물':esc(p.uname)+'님의 게시물';
+  document.getElementById('pmTitle').textContent=own?'내 게시물':(p.uname||'')+'님의 게시물';
   const rows=[];
   if(own){
     // 수정(12-27 사용자 결정): 핀의 글만 고친다. 모먼트는 글이 카드 그림 안에 있고 24시간 뒤 사라지므로 수정 줄이 없다
@@ -146,7 +146,7 @@ function openPostMenu(pid){
   } else {
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>hidePost('${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🙈</div><div class="s-txt"><div class="t">관심 없음</div><div class="sub">이 글만 숨겨요</div></div><span class="s-arr">›</span></div>`);
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openReport('post','${pid}','${p.uid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">신고하기</div><div class="sub">스팸·비방·허위 위치 등</div></div><span class="s-arr">›</span></div>`);
-    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>blockUser('${p.uid}','${esc(p.uname)}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div><div class="sub">이 사람의 글이 더 이상 보이지 않아요</div></div><span class="s-arr">›</span></div>`);
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>blockUser('${p.uid}','${escJs(p.uname)}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div><div class="sub">이 사람의 글이 더 이상 보이지 않아요</div></div><span class="s-arr">›</span></div>`);
   }
   document.getElementById('pmBody').innerHTML=rows.join('');
   openM('postmenu');
@@ -154,13 +154,13 @@ function openPostMenu(pid){
 // 타인 프로필 ⋯ 메뉴 — 신고 / 차단. 차단하면 프로필을 닫는다(그 사람 글이 더 이상 안 보이므로).
 function openUserMenu(){
   const u=_curUserProf; if(!u||u.uid===ME.id) return;
-  document.getElementById('pmTitle').textContent=esc(u.uname||u.uid);
+  document.getElementById('pmTitle').textContent=(u.uname||u.uid);
   const already=isBlocked(u.uid);
   const rows=[
     `<div class="s-row" onclick="history.back();setTimeout(()=>openReport('user','${u.uid}','${u.uid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">사용자 신고</div><div class="sub">사칭·스팸·지속적 괴롭힘 등</div></div><span class="s-arr">›</span></div>`,
     already
       ? `<div class="s-row" onclick="history.back();setTimeout(()=>{unblockUser('${u.uid}');history.back();},60)"><div class="s-ico" style="background:var(--surface-1,#F6F6F8)">🙂</div><div class="s-txt"><div class="t">차단 해제</div></div><span class="s-arr">›</span></div>`
-      : `<div class="s-row" onclick="history.back();setTimeout(()=>_blockFromProf('${u.uid}','${esc(u.uname||'')}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div><div class="sub">이 사람의 글·댓글이 더 이상 보이지 않아요</div></div><span class="s-arr">›</span></div>`
+      : `<div class="s-row" onclick="history.back();setTimeout(()=>_blockFromProf('${u.uid}','${escJs(u.uname||'')}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div><div class="sub">이 사람의 글·댓글이 더 이상 보이지 않아요</div></div><span class="s-arr">›</span></div>`
   ];
   document.getElementById('pmBody').innerHTML=rows.join('');
   openM('postmenu');
@@ -176,13 +176,13 @@ function openCmtMenu(pid,cid){
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
   const c=(p.cmts||[]).find(x=>x.id===cid); if(!c) return;
   const own=c.uid===ME.id;
-  document.getElementById('pmTitle').textContent=own?'내 댓글':esc(c.uname)+'님의 댓글';
+  document.getElementById('pmTitle').textContent=own?'내 댓글':(c.uname||'')+'님의 댓글';
   const rows=[];
   if(own){
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>delCmt('${pid}','${cid}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">삭제</div></div><span class="s-arr">›</span></div>`);
   } else {
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openReport('comment','${cid}','${c.uid}','${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">신고하기</div></div><span class="s-arr">›</span></div>`);
-    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>blockUser('${c.uid}','${esc(c.uname)}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div></div><span class="s-arr">›</span></div>`);
+    rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>blockUser('${c.uid}','${escJs(c.uname)}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div></div><span class="s-arr">›</span></div>`);
   }
   document.getElementById('pmBody').innerHTML=rows.join('');
   openM('postmenu');

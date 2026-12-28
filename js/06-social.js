@@ -176,7 +176,7 @@ function _nearbyActivity(){
   const now=Date.now(), out=[];
   const near=(lat,lng,r)=>_validLatLng(lat,lng)&&dist(LOC.lat,LOC.lng,lat,lng)<=r;
   // 🔥 요새 뜨는 곳이 내 주변에
-  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>${_josaP(g.name||'내 주변','이/가')} 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${g.key}');goTab('home')`}); });
+  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>${_josaP(g.name||'내 주변','이/가')} 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${escJs(g.key)}');goTab('home')`}); });
   // 새 글(48h, 3km) — 모먼트는 '지금', 핀은 '새 기록'
   S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&near(p.lat,p.lng,3000)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>b.ts-a.ts).slice(0,12)
     .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(_ntfWhere(p))}에 ${p.kind==='moment'?'지금 모먼트를':'핀을'} 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
@@ -452,7 +452,7 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
       <span class="hp-tag hot">${(!home&&(_hotNearMe(g)||typeof _srchIsNear==='function'&&CURTAB==='search'&&_srchIsNear()))?'내 주변 HOT':(home?'전국 HOT':'HOT')}</span>
       <span class="hp-sec-name">요새 뜨는 곳<small>반경 ${fmtR(g.radius||HOT_RANGE_M)}</small></span>
       <span class="hp-act">활동 <b>+${fmtCount(g.act7||g.count||0)}</b></span>
-      <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('hot','${g.key}')">${IC_MORE}</button>
+      <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('hot','${escJs(g.key)}')">${IC_MORE}</button>
     </div>`;
   } else if(type==='fest'){
     const ev=g.ev||{};
@@ -462,7 +462,7 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
       <span class="hp-tag fest">${g.near?'내 주변 축제':'FESTIVAL'}</span>
       ${ev.img?`<span class="hp-sec-name hp-sec-when">${esc(_festWhen(ev).replace(/^(D-\d+) · .*/,'$1 · 곧 시작'))}</span>`:`<span class="hp-sec-name hp-fest-nm">${esc(g.name||'축제')} <small>${esc(_festWhen(ev))}</small></span>`}
       ${(fGo&&!ev.img)?`<span class="hp-stats"><span>${IC_PM}${fmtCount(fGo)}</span></span>`:''}
-      <button class="hp-more" aria-label="더보기" onclick="homeEnterSubMode('fest','${g.key}')">${IC_MORE}</button>
+      <button class="hp-more" aria-label="더보기" onclick="homeEnterSubMode('fest','${escJs(g.key)}')">${IC_MORE}</button>
     </div>`;
   } else {
     const st=_groupStats(g);
@@ -471,13 +471,13 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
     const hero=!!_useTour || covPs.length>0;   // 사진 있는 인기 명소도 100선처럼 앞 사진 칸 + 그 아래 버튼 줄(12-24 사용자)
     // 사진 없는 인기 명소 묶음(12-23 사용자): 이름 줄에 [공유][핀마크 n][게시물 더보기 +글 수] — '게시물 n개' 글자는 빼고 더보기 옆 +n으로
     const pmSaved=_festIsSaved(g), pmBase=st.saves||0;
-    const acts=hero?'':`<span class="hp-hacts"><button class="act-btn act-share" onclick="event.stopPropagation();popShare('${g.key}')" aria-label="공유">${IC_SHARE}</button>`
-      +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
+    const acts=hero?'':`<span class="hp-hacts"><button class="act-btn act-share" onclick="event.stopPropagation();popShare('${escJs(g.key)}')" aria-label="공유">${IC_SHARE}</button>`
+      +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${escJs(g.key)}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
       <span class="hp-tag pop">POPULAR</span>
       ${hero?(g.t100?'<span class="hp-sec-name"></span>':`<span class="hp-sec-name hp-sec-when">인기 명소</span>`):`<span class="hp-sec-name">${esc(g.name||'인기 명소')}</span>`}
       ${acts}
-      <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${g.key}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
+      <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${escJs(g.key)}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
     </div>`;
   }
   const slides=posts.map(p=>`<div class="hp-slide" data-pid="${p.id}"></div>`).join('');
@@ -1109,9 +1109,9 @@ function _bunActs(type,g){
   const saved=_festIsSaved(g), base=(_groupStats(type==='popular'?Object.assign({},g,{posts:ps}):g).saves||0);
   // 말풍선은 뺐다(12-24 사용자: '묶음 댓글을 누르니 게시물이 뜬다, 여기 댓글 버튼은 필요 없다') — 하트·공유·핀마크만
   return `<div class="pc-acts hp-bacts">`
-   +`<button class="act-btn${liked?' liked':''}" data-n="${nL}" onclick="_bunLike(this,'${g.key}',event)" aria-label="좋아요">${IC_HEART}<span class="act-n">${_cntTxt(nL+(liked?1:0))}</span></button>`
-   +`<button class="act-btn act-share" onclick="event.stopPropagation();${type==='fest'?'festShare':'popShare'}('${g.key}')" aria-label="공유">${IC_SHARE}</button>`
-   +`<button class="act-btn bm-btn${saved?' saved on':''}" data-n="${base}" onclick="event.stopPropagation();${type==='fest'?'festPinmark':'popPinmark'}(this,'${g.key}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(base+(saved?1:0))}</span></button></div>`;
+   +`<button class="act-btn${liked?' liked':''}" data-n="${nL}" onclick="_bunLike(this,'${escJs(g.key)}',event)" aria-label="좋아요">${IC_HEART}<span class="act-n">${_cntTxt(nL+(liked?1:0))}</span></button>`
+   +`<button class="act-btn act-share" onclick="event.stopPropagation();${type==='fest'?'festShare':'popShare'}('${escJs(g.key)}')" aria-label="공유">${IC_SHARE}</button>`
+   +`<button class="act-btn bm-btn${saved?' saved on':''}" data-n="${base}" onclick="event.stopPropagation();${type==='fest'?'festPinmark':'popPinmark'}(this,'${escJs(g.key)}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(base+(saved?1:0))}</span></button></div>`;
 }
 // 더보기에서 돌아왔을 때: 맡겨 둔 홈 피드를 그대로 다시 붙이므로, 그 묶음의 버튼 줄(하트·핀마크 켜짐·숫자)만 지금 상태로 다시 그린다
 //  (12-27 밤 점검 — 들어간 화면에서 핀마크를 끄고 돌아와도 묶음엔 켜진 채로 남아 있었다)
@@ -1149,7 +1149,7 @@ function _festHead(g, count){
   const ev=g.ev||{};
   const id='ih-'+Math.random().toString(36).slice(2,8);
   const html=_infoHead({id, tag:'<span class="hp-tag fest">FESTIVAL</span>', name:g.name||'축제', sub:_festWhen(ev)||ev.date||'', addr:ev.place||'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(g.posts)),
-    stats:_groupStats(g), count, saved:_festIsSaved(g), onSave:`festPinmark(this,'${g.key}')`, onShare:`festShare('${g.key}')`, onWrite:`_festWrite('${g.key}')`, showUrl:true});
+    stats:_groupStats(g), count, saved:_festIsSaved(g), onSave:`festPinmark(this,'${escJs(g.key)}')`, onShare:`festShare('${escJs(g.key)}')`, onWrite:`_festWrite('${escJs(g.key)}')`, showUrl:true});
   const local=(ev.desc && ev.desc!==ev.place && !/공공데이터 기준/.test(ev.desc))?ev.desc:'';
   setTimeout(()=>{
     _infoHeadFill(id,{phone:ev.tel||'', desc:local});
@@ -1164,7 +1164,7 @@ function _popHead(g, posts){
   const pl=_popPl(g), id='ih-'+Math.random().toString(36).slice(2,8);
   const html=_infoHead({id, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),
     stats:_groupStats(Object.assign({},g,{posts})), count:posts.length, saved:isPlaceSaved({placeId:pl.placeId, lat:g.lat, lng:g.lng, name:g.name}),
-    onSave:`popPinmark(this,'${g.key}')`, onShare:`popShare('${g.key}')`, onWrite:`popWrite('${g.key}')`});
+    onSave:`popPinmark(this,'${escJs(g.key)}')`, onShare:`popShare('${escJs(g.key)}')`, onWrite:`popWrite('${escJs(g.key)}')`});
   setTimeout(()=>{
     try{ _placeBasicData(Object.assign({},g,{posts}), d=>_infoHeadFill(id,{sub:d.cat||pl.cat||'', addr:d.addr||'', phone:d.phone, url:d.url, urlLabel:'카카오맵'})); }catch(e){}
     try{ _tourPlaceInfo(pl).then(d=>{ if(d) _infoHeadFill(id,d); }).catch(()=>{}); }catch(e){}
@@ -1197,10 +1197,10 @@ function _renderSubModeFeed(wrap){
   if(sub.type==='popular'){
     posts=_popAllPosts(g).sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);   // 묶음의 글 + 그 장소의 글
     head.innerHTML=_popHead(g, posts); wrap.appendChild(head);
-    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">${IC_EI_PIN}</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="popWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
+    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">${IC_EI_PIN}</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="popWrite('${escJs(g.key)}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
     posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
   if(sub.type==='fest'){ head.innerHTML=_festHead(g, posts.length); wrap.appendChild(head);
-    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">🎪</div><h4>아직 이 축제의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="_festWrite('${g.key}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
+    if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">🎪</div><h4>아직 이 축제의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="_festWrite('${escJs(g.key)}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
     posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
   head.className='hp-sub-head';
   head.innerHTML=`<span class="hp-tag ${sub.type==='hot'?'hot':sub.type==='fest'?'fest':'pop'}">${sub.type==='hot'?'HOT':sub.type==='fest'?'FESTIVAL':'POPULAR'}</span><span>${esc(g.name||(sub.type==='hot'?'요새 뜨는 곳':'인기 명소'))}</span><span class="n">게시물 ${posts.length}개</span>`;
@@ -1382,7 +1382,7 @@ function _newsRecoBlock(emptyState){
       <div class="news-reco-item" onclick="openUserProf('${u.id}')">
         ${avHtml(u.id,u.name,u.col,'m')}
         <div class="nr-info"><div class="nr-name">${esc(u.name)}</div><div class="nr-id">${esc(_handleTxt(u.id))}</div></div>
-        <button class="nr-follow" id="nrf-${u.id}" onclick="event.stopPropagation();newsFollowUser('${u.id}','${esc(u.name)}')">팔로우</button>
+        <button class="nr-follow" id="nrf-${u.id}" onclick="event.stopPropagation();newsFollowUser('${u.id}','${escJs(u.name)}')">팔로우</button>
       </div>`).join('');
   return sec;
 }

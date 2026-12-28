@@ -36,7 +36,7 @@ function renderMessages(){
   wrap.innerHTML=_dmPeople().map(c=>{
     const dm=all[c.id]||{msgs:[],unread:0};
     const last=(dm.msgs||[])[dm.msgs?dm.msgs.length-1:-1];
-    return `<div class="dm-item" onclick="openDM('${c.id}','${esc(c.name).replace(/'/g,'')}','${c.col}')">
+    return `<div class="dm-item" onclick="openDM('${c.id}','${escJs(c.name)}','${c.col}')">
       ${avHtml(c.id,c.name,c.col,'m')}
       <div class="dm-meta">
         <div class="dm-name">${esc(c.name)}</div>

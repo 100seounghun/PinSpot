@@ -618,7 +618,7 @@ function _srchRgPins(rg){
   if(!rg || rg.one || !srchMapObj) return;
   const R=rg.radius||1000, C={lat:rg.lat,lng:rg.lng}, inR=g=>dist(C.lat,C.lng,g.lat,g.lng)<=R, used=[];
   const put=(g,type,kind,o,z)=>{ if(!inR(g) || used.some(u=>dist(u.lat,u.lng,g.lat,g.lng)<60)) return; used.push(g); _srchRgPts.push(g); _hotPlaceCache[g.key]=g;
-    srchMapMarkers.push(_placePin(srchMapObj,g.lat,g.lng,kind,Object.assign({onclick:`homeEnterSubMode('${type}','${g.key}')`,title:esc(g.name||'')},o),z)); };
+    srchMapMarkers.push(_placePin(srchMapObj,g.lat,g.lng,kind,Object.assign({onclick:`homeEnterSubMode('${type}','${escJs(g.key)}')`,title:esc(g.name||'')},o),z)); };
   try{ _computeFestivals(C,R,{limit:30}).forEach(g=>put(g,'fest','festival',{},5)); }catch(e){}
   try{ _computeTrending().forEach(g=>put(g,'hot','pin',{hot:true},6)); }catch(e){}
   try{ _computeHotPlaces().forEach(g=>put(g,'popular','pin',{star:true},4)); }catch(e){}
