@@ -884,3 +884,7 @@ function openWith(pid){
 function _withGo(id){ if(CURTAB==='post') return; _closeOverlaysThen(()=>{ if(id===ME.id) tabTap('profile'); else openUserProf(id); }); }
 // 공개 범위 창에서 친한 친구 목록을 고치면 그 창의 'n명'도 바로 따라간다
 toggleCloseFriend=(function(prev){ return function(id){ prev(id); const ov=document.getElementById('mo-mkopt'), b=document.getElementById('mkOptBody'); if(ov && b && ov.classList.contains('on') && b.querySelector('.mk-pick-link')) b.innerHTML=_mkVisBody(); }; })(toggleCloseFriend);
+// 막대: 아이폰은 안 채워진 쪽이 거의 투명해 끝까지 민 것처럼 보였다(12-28 점검) → 어느 휴대폰에서나 같은 줄 + 흰 동그라미
+document.head.insertAdjacentHTML('beforeend',`<style>#stRoot input[type=range]{-webkit-appearance:none;appearance:none;height:26px;background:none;margin:0;cursor:pointer}
+#stRoot input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.42);box-shadow:0 0 0 .5px rgba(0,0,0,.25)}#stRoot input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border:none;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+#stRoot input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.42)}#stRoot input[type=range]::-moz-range-thumb{width:20px;height:20px;border:none;border-radius:50%;background:#fff}</style>`);
