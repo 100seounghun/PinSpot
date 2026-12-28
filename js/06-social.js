@@ -1341,7 +1341,9 @@ function _mixSecOrder(secs){
     if(k<0) k=0;
     const s=pool.splice(k,1)[0]; out.push(s); last=s.type;
   }
-  return out;
+  // 자리는 섞인 그대로 두고, 🔥끼리만 오늘 뜬 곳이 앞자리에 오게 한다(12-29)
+  const hots=out.filter(s=>s.type==='hot').sort((a,b)=>((b.data||b.g||b).today?1:0)-((a.data||a.g||a).today?1:0));
+  return out.map(s=>s.type==='hot'?hots.shift():s);
 }
 function _mixNewsItems(posts, places, trending, fests, hold){
   // 일반 글(내 주변)이 피드의 중심. 3번째 글 뒤에 🔥 hot, 이후 4개마다 ⭐popular → 🔥hot → ⭐popular 순으로 끼운다.

@@ -77,6 +77,8 @@
       L = _computeTrending().map(g => ({ n: g.name, today: g.today, a1: g.act1, a7: g.act7 }));
     } finally { S.visiblePosts = keep; S.g = g0; _trendCache = { sig: null, list: [] }; _computeTrending(); }
     ok('🔥 오늘 확 늘어난 곳이 일주일 합이 더 많은 곳보다 앞', L[0] && L[0].n === '오늘뜸' && L[0].today === true && L[1] && L[1].n === '일주일' && !L[1].today, JSON.stringify(L));
+    { const sd = _feedMixSeed; let bad = 0; for (let i = 1; i <= 60; i++) { _feedMixSeed = i * 7919; const h = _mixSecOrder([{ type: 'hot', data: { today: false } }, { type: 'fest', data: {} }, { type: 'popular', data: {} }, { type: 'hot', data: { today: true } }]).filter(x => x.type === 'hot'); if (!h[0].data.today || h.length !== 2) bad++; } _feedMixSeed = sd;
+      ok('🔥 홈에서 묶음을 섞어도 오늘 뜬 곳이 앞(60번)', bad === 0, '어긋남 ' + bad); }
     ok('🔥 늘 글이 많은 곳·한 사람이 몰아 올린 곳은 오늘 뜬 곳이 아님', !L.some(g => g.n === '늘많음') && !L.some(g => g.n === '혼자몰아' && g.today), JSON.stringify(L.map(g => g.n + (g.today ? '(오늘)' : ''))));
   }
   ok('🔥 범위끼리 겹치지 않음(가운데가 1.5km 넘게 떨어짐)', T.every((g, i) => T.every((o, j) => i === j || D(g, o) >= 1500)));
