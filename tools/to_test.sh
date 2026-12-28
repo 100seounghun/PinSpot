@@ -10,10 +10,14 @@ cd "$(git rev-parse --show-toplevel)"
 [ "$(git branch --show-current)" = next ] || { echo "next 가지에서 하세요 (이 파일 맨 위 1번)"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "커밋 안 한 것이 있어요"; exit 1; }
 git fetch -q origin
-git merge -q --no-edit origin/next
 # test/ 폴더는 만들어지는 것이라 겹쳐도 상관없다 — 나머지가 겹치면 멈춘다
-git merge -q --no-edit origin/main || { git checkout -q --theirs -- test 2>/dev/null || true; git add -A test; [ -z "$(git diff --name-only --diff-filter=U)" ] || { echo "겹친 파일이 있어요 — 둘 다 살려 고친 뒤 커밋하고 다시:"; git diff --name-only --diff-filter=U; exit 1; }; git commit -qm "main 합치기"; }
+mrg(){ git merge -q --no-edit "$1" && return; git rm -rq --cached --ignore-unmatch test; git add -A test
+  U=$(git diff --name-only --diff-filter=U); [ -z "$U" ] || { echo "겹친 파일이 있어요 — 둘 다 살려 고친 뒤 커밋하고 다시:"; echo "$U"; exit 1; }; git commit -qm "$1 합치기"; }
+git rev-parse -q --verify origin/next >/dev/null && mrg origin/next
+mrg origin/main
 python3 tools/build_test.py
+# 아직 올리면 안 되는 파일(tools/test_hold.txt에 한 줄에 하나)은 지금 올라가 있는 시험용 것을 그대로 둔다
+grep -v '^#' tools/test_hold.txt 2>/dev/null | while read -r f; do [ -n "$f" ] && git show "origin/main:test/$f" > "test/$f" && echo "그대로 둠: $f"; done || true
 git add -A test && { git diff --cached --quiet || git commit -qm "시험용 만들기"; }
 git -c push.negotiate=true push -q origin HEAD:next
 W=$(mktemp -d); git worktree add -q --detach "$W" origin/main
