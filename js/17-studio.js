@@ -94,13 +94,68 @@ function stFit(){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; const 
   if(m.st.fit){ m.st.fit=false; m.st.f=1; } else { m.st.fit=true; m.st.f=lo; }
   m.st.tx=0; m.st.ty=0; _stRedraw(); _stThumbSoon(m); _stPanel(); }
 function _stDrawIm(c, im, g, W, H){ c.save(); c.translate(W/2+g.tx, H/2+g.ty); if(g.th) c.rotate(g.th); if(g.flip) c.scale(-1,1); c.drawImage(im, -g.dW/2, -g.dH/2, g.dW, g.dH); c.restore(); }
+// ── 빛·알갱이를 덧입히는 필터(12-28 사용자 — 홍콩·햇살·필름) ──
+// 색 바꾸기(_fxCss·_fxApply)를 끝낸 그림 위에 그림 겹치기만으로 입힌다 → 화면·작은 사진·올릴 그림이 같은 함수라 똑같이 나온다.
+// 크기는 모두 사진 폭 W에 대한 비율이라 화면(작게)과 올릴 그림(1080)의 알갱이 굵기도 같다. 세기 = fx.a
+let _fxTile=null;
+function _fxNoise(){   // 알갱이 한 장(늘 같은 무늬 — 다시 그려도 지글거리지 않게)
+  if(_fxTile) return _fxTile;
+  const n=360, cv=document.createElement('canvas'); cv.width=cv.height=n; const c=cv.getContext('2d'), im=c.createImageData(n,n), d=im.data; let x=20261228;
+  const rnd=()=>{ x^=x<<13; x^=x>>>17; x^=x<<5; return (x>>>0)/4294967296; };
+  for(let i=0;i<d.length;i+=4){ const v=128+(rnd()+rnd()+rnd()-1.5)*150; d[i]=d[i+1]=d[i+2]=v<0?0:v>255?255:v; d[i+3]=255; }
+  c.putImageData(im,0,0); return _fxTile=cv; }
+function _fxLook(c, W, H, fx){
+  const P=_FX_PRESETS.find(p=>p.k===fx.p), a=fx.a!=null?fx.a:1; if(!P||!P.look||a<=0) return;
+  const D=Math.hypot(W,H), fill=(op,al,st)=>{ c.globalCompositeOperation=op; c.globalAlpha=al*a; c.fillStyle=st; c.fillRect(0,0,W,H); };
+  const rad=(x,y,r,stops)=>{ const g=c.createRadialGradient(x,y,0,x,y,r); stops.forEach(([o,k])=>g.addColorStop(o,k)); return g; };
+  // 밝은 곳만 번지게: 아주 작게 줄인 그림을 어둡게 눌러 밝은 곳만 남기고 크게 늘려 겹친다
+  const bloom=(al,tint,cut)=>{ const w=Math.max(8,Math.round(W>H?40:40*W/H)), h=Math.max(8,Math.round(w*H/W)), m=document.createElement('canvas'), n=document.createElement('canvas');
+    m.width=w*4; m.height=h*4; n.width=w; n.height=h; const x=m.getContext('2d'), y=n.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(c.canvas,0,0,w*4,h*4);
+    x.globalCompositeOperation='multiply'; for(let i=0;i<cut;i++) x.drawImage(m,0,0); if(tint){ x.fillStyle=tint; x.fillRect(0,0,w*4,h*4); }
+    y.imageSmoothingQuality='high'; y.drawImage(m,0,0,w,h); c.globalCompositeOperation='screen'; c.globalAlpha=al*a; c.imageSmoothingQuality='high'; c.drawImage(n,0,0,W,H); };
+  const grain=al=>{ const t=_fxNoise(), z=t.width*W/620; c.globalCompositeOperation='overlay'; c.globalAlpha=al*a; for(let y=0;y<H;y+=z) for(let x=0;x<W;x+=z) c.drawImage(t,x,y,z+1,z+1); };
+  const vig=(al,col)=>fill('multiply',al,rad(W/2,H/2,D*.62,[[0,'#fff'],[.5,'#fff'],[1,col]]));
+  c.save();
+  if(fx.p==='hk'){
+    fill('multiply',.8,'#ffdfb4'); fill('screen',.9,'#071613'); fill('soft-light',.22,'#c2562c');
+    bloom(.8,'#ff9c78',1); vig(.8,'#33291f'); grain(.34);
+  } else if(fx.p==='sun'){
+    fill('screen',.9,'#241a10'); fill('soft-light',.35,'#ffc978'); bloom(.45,'#ffe2b8',1);
+    fill('screen',1,rad(W*.64,-H*.06,D*.95,[[0,'rgba(255,244,218,1)'],[.16,'rgba(255,232,190,.86)'],[.42,'rgba(255,205,140,.42)'],[.75,'rgba(255,190,120,.12)'],[1,'rgba(255,190,120,0)']])); grain(.1);
+  } else if(fx.p==='film'){
+    fill('multiply',.7,'#fff0cf'); fill('screen',.9,'#1f1510'); fill('soft-light',.2,'#c98a3a'); vig(.45,'#6b5844');
+    const leak=c.createLinearGradient(0,0,W*.2,0); leak.addColorStop(0,'rgba(255,74,24,.85)'); leak.addColorStop(.3,'rgba(255,96,40,.4)'); leak.addColorStop(1,'rgba(255,120,60,0)'); fill('screen',.8,leak);
+    fill('screen',.95,rad(0,H*.62,W*.24,[[0,'rgba(255,170,70,.9)'],[.5,'rgba(255,110,40,.4)'],[1,'rgba(255,90,30,0)']]));
+    grain(.4);
+    c.globalCompositeOperation='screen'; c.globalAlpha=.5*a; c.fillStyle='#f6e8cf'; let q=7; const r=()=>{ q=(q*16807)%2147483647; return q/2147483647; };   // 먼지 몇 점
+    for(let i=0;i<26;i++){ const x=r()*W, y=r()*H, z=W*(.0008+r()*.0016); c.beginPath(); c.ellipse(x,y,z*(1+r()*2),z,r()*3,0,7); c.fill(); }
+  }
+  if(fx.p==='shake'){   // 손이 흔들린 사진: 비스듬한 한 방향으로 겹쳐 민다. 반씩 겹치며 거리를 두 배로 늘리면 몇 번만 겹쳐도 매끈하다. 세기 = 미는 길이
+    const L=W*.062*a, th=-13*Math.PI/180, N=6, m=document.createElement('canvas'); m.width=W; m.height=H; const x=m.getContext('2d'), z=1+.05*a;
+    x.imageSmoothingQuality='high'; x.drawImage(c.canvas,-W*(z-1)/2,-H*(z-1)/2,W*z,H*z);   // 가장자리에 덜 흔들린 띠가 남지 않게 조금 키운다
+    const t=document.createElement('canvas'); t.width=W; t.height=H; const y=t.getContext('2d');
+    for(let i=0;i<N;i++){ const d=L*Math.pow(2,i)/Math.pow(2,N), dx=Math.cos(th)*d/2, dy=Math.sin(th)*d/2;
+      y.globalAlpha=1; y.drawImage(m,0,0); y.drawImage(m,-dx,-dy); y.globalAlpha=.5; y.drawImage(m,dx,dy); x.globalAlpha=1; x.drawImage(t,0,0); }
+    c.globalCompositeOperation='source-over'; c.globalAlpha=1; c.drawImage(m,0,0); fill('soft-light',.22,'#23344a'); vig(.35,'#4a4d55'); grain(.14);
+  }
+  c.restore();
+}
 // 사진을 틀(W×H)에 맞춰 그린다. css=true면 화면용(빠른 ctx.filter)
 function _stPaintPhoto(c, W, H, m, im, css){
   const g=_stGeo(m,im,W,H), fx=_stFx((m.st||{}).fx);
   c.imageSmoothingQuality='high';
   if(g.bars){ c.fillStyle=ST_BAR; c.fillRect(0,0,W,H); }
   if(css && ('filter' in c) && !_fxIsNone(fx)){ c.filter=_fxCss(fx); _stDrawIm(c,im,g,W,H); c.filter='none'; }
-  else { _stDrawIm(c,im,g,W,H); if(!_fxIsNone(fx)){ _fxApply(c,W,H,fx); if(g.bars) _stBars(c,g,W,H); } }
+  else { _stDrawIm(c,im,g,W,H); if(!_fxIsNone(fx)) _fxApply(c,W,H,fx); }
+  if(!_fxIsNone(fx)){ _fxLook(c,W,H,fx); if(g.bars) _stBars(c,g,W,H); }
+}
+// 필터 견본 그림: 빛·알갱이 필터는 색만으로는 안 보여서 작은 그림에 실제로 입혀 보여 준다
+function _stFxThumbs(m){
+  const th=m&&m._th; if(!th) return; const L=_FX_PRESETS.filter(p=>p.look), put=()=>document.querySelectorAll('#stPanel .st-fx button').forEach((b,i)=>{ const p=_FX_PRESETS[i], el=b.querySelector('i'); if(!p||!el) return;
+    const u=p.look?(m._thL&&m._thL.of===th&&m._thL[p.k]):th; if(u) el.style.backgroundImage=`url(${u})`; });
+  put(); if(m._thL&&m._thL.of===th) return;
+  const im=new Image(); im.onload=()=>{ const o={of:th}; L.forEach(p=>{ const cv=document.createElement('canvas'); cv.width=im.naturalWidth; cv.height=im.naturalHeight; const c=cv.getContext('2d',{willReadFrequently:true}), fx={p:p.k,a:1,b:1,c:1,s:1};
+    c.drawImage(im,0,0); _fxApply(c,cv.width,cv.height,fx); _fxLook(c,cv.width,cv.height,fx); o[p.k]=cv.toDataURL('image/jpeg',.8); }); m._thL=o; put(); }; im.src=th;
 }
 function _stCardOpt(m, editY){ const c=_stTxtObj(m,0); return {x:c.x, y:editY!=null?editY:c.y, k:c.k, al:c.al, ink:c.ink||undefined}; }
 // 한 장을 캔버스에 그린다(화면·작은 사진·올릴 그림 모두 같은 함수)
@@ -343,13 +398,14 @@ function _stSpecInit(t){
 }
 function _stPanel(){
   { const t=_st.tool; if(_st.spec && !((t==='text' && _st.sub!=='rot' && _st.spec==='ink') || (t==='bg' && _st.spec==='bg'))) _st.spec=null; }
-  const el=document.getElementById('stPanel'), m=_stCur(); el.innerHTML='';
+  const el=document.getElementById('stPanel'), m=_stCur(), old=el.querySelector('.st-fx'), fxX=old?old.scrollLeft:0; el.innerHTML='';
   if(!m || _st.edit || !_st.tool) return;
   const t=_st.tool;
   if(t==='filter'){
     const fx=_stFx(m.st&&m.st.fx), th=m._th||'';
-    el.innerHTML=`<div class="st-fx">${_FX_PRESETS.map(p=>`<button class="${fx.p===p.k?'on':''}" onclick="stFx('${p.k}')"><i style="background-image:url(${th});filter:${_fxCss({p:p.k,b:1,c:1,s:1})}"></i><small>${p.n}</small></button>`).join('')}</div>`
+    el.innerHTML=`<div class="st-fx">${_FX_PRESETS.map(p=>`<button class="${fx.p===p.k?'on':''}" onclick="stFx('${p.k}')"><i style="${p.look?'':`background-image:url(${th});filter:${_fxCss({p:p.k,b:1,c:1,s:1})}`}"></i><small>${p.n}</small></button>`).join('')}</div>`
       +(_st.fxAmt&&fx.p!=='none'?`<div class="st-sl"><small>세기</small><input type="range" min="0" max="100" value="${Math.round((fx.a!=null?fx.a:1)*100)}" oninput="stFxAmt(this.value)"><b>${Math.round((fx.a!=null?fx.a:1)*100)}</b></div>`:'');
+    el.querySelector('.st-fx').scrollLeft=fxX; _stFxThumbs(m);   // 고를 때마다 줄이 맨 앞으로 튀지 않게
   } else if(t==='adjust'){
     const fx=_stFx(m.st&&m.st.fx), a=_ADJ.find(x=>x.k===_st.adjK)||_ADJ[0], u=_adjToUi(a,fx[a.k]);
     el.innerHTML=`<div class="st-adj">${_ADJ.map(x=>`<button class="${x.k===a.k?'on':''}${Math.abs(fx[x.k]-1)>0.004?' chg':''}" onclick="stAdjPick('${x.k}')">${_stIc(x.ic,20)}<small>${x.n}</small></button>`).join('')}</div>
@@ -424,7 +480,7 @@ function _stThumbSoon(m){ clearTimeout(m._thT); m._thT=setTimeout(()=>{
   const cv=document.createElement('canvas'); cv.width=120; cv.height=Math.round(120/(_postRatio||1));
   const raw=Object.assign({}, m, m.card?{}:{more:null, st:Object.assign({}, m.st, {fx:null, ov:null})});
   _stPaint(cv, raw, true, ()=>{ m._th=cv.toDataURL('image/jpeg',0.7);
-    if(!m.card){ _stPaint(cv, m, true, ()=>{ m._thF=cv.toDataURL('image/jpeg',0.7); _stStrip(); if(_st.tool==='filter'&&m===_stCur()) _stPanel(); }); }
+    if(!m.card){ _stPaint(cv, m, true, ()=>{ m._thF=cv.toDataURL('image/jpeg',0.7); _stStrip(); if(_st.tool==='filter'&&m===_stCur()) _stFxThumbs(m); }); }
     else { m._thF=m._th; _stStrip(); } });
 },120); }
 function _stStrip(){
