@@ -1357,6 +1357,8 @@ function confirmCheckinPlace(i){
   history.back();                                  // 모달 닫기(뒤로가기 스택 정리)
   _saveCheckin(lat, lng, p.place_name||null, p.id||null, (la,lo,pl,pid)=>_afterCheckin(mode,la,lo,pl,pid));
 }
+// 창 없이 정해진 장소에 바로 체크인(장소 화면 [글쓰기] › 모먼트). 시험용은 누가 볼지 먼저 묻는다(server/20-checkin.js)
+function _ckThis(o){ _saveCheckin(o.lat,o.lng,o.place,o.placeId,(la,lo,pl,pid)=>_afterCheckin(o.mode,la,lo,pl,pid)); }
 // 목록에 없을 때: 현재 GPS 좌표 + 역지오코딩 이름으로 체크인(place_id 없음). 핀 작성 모드면 이어서 글쓰기.
 function checkinHere(){
   if(_checkinInFlight) return;
@@ -1369,6 +1371,7 @@ function checkinHere(){
 }
 // 체크인 완료 후처리 — 핀 작성 모드면 그 위치를 글 위치로 고정하고 작성 시작
 function _afterCheckin(mode, lat, lng, place, placeId){
+  if(typeof mode==='function'){ mode(); return; }   // 장소 화면 [글쓰기] › 모먼트(_writeAtGo)
   if(mode!=='write') return;
   if(CURTAB!=='post') goTab('post');
   setPostKind(postKind||'moment');           // 종류는 유지(모먼트로 들어왔으면 모먼트 그대로)

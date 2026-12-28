@@ -725,14 +725,38 @@ function tabTap(tab){
   if(tab==='profile'){ _tabFresh(()=>{ goTab('profile'); setProfMode('posts'); const r=document.getElementById('s-profile'); if(r) r.scrollTop=0; }); return; }
   _tabFresh(()=>goTab(tab));
 }
-function onMakeTab(){
+// ── 장소·축제·명소 화면의 [글쓰기] — 한 곳에서(12-29 사용자: '체크인이 됐든 안 됐든 핀만 써진다') ──
+//  그곳에 체크인한 적이 있거나 지금 거기 있으면 [모먼트][핀]을 고르고, 둘 다 아니면(핀만 되는 곳) 고르게 하지 않고 바로 핀.
+//  모먼트를 고르면: 이미 체크인한 곳 = 바로 꾸미기, 지금 거기 있는데 체크인 전 = 그 장소에 체크인부터 하고 이어서 꾸미기.
+let _mkPopAt=null;
+function _ckedAt(l){
+  const at={lat:l.lat,lng:l.lng,place:l.name||'',placeId:l.placeId||null};   // 축제·명소는 카카오 번호가 없고 넓어서 둘레 300m 안 체크인이면 그곳으로 본다
+  return checkinsOf(ME&&ME.id).some(c=>_ckSame(c,at,50) || (!l.placeId && dist(c.lat,c.lng,l.lat,l.lng)<=PIN_CHECKIN_RADIUS));
+}
+function _writeAt(l){
+  const here=!!(LOC && dist(LOC.lat,LOC.lng,l.lat,l.lng)<=CK_PICK_M);
+  if(!_ckedAt(l) && !here){ _writeAtGo('pin',l); return; }
+  const e=window.event, b=e&&e.target&&e.target.closest&&e.target.closest('button');
+  onMakeTab(l,b);
+}
+function _writeAtGo(k,l,ck){
+  if(k==='moment' && !ck && !_ckedAt(l)){ _ckThis({lat:l.lat,lng:l.lng,place:l.name||null,placeId:l.placeId||null,mode:()=>_writeAtGo(k,l,true)}); return; }
+  goTab('post'); setPostKind(k); postScope='spot';
+  postLoc=Object.assign({lat:l.lat,lng:l.lng,name:l.name,placeId:l.placeId||null,fixed:true},k==='moment'?{ck:true}:{}); updateLocTxt(); _mkFixedStart();   // fixed = 이 장소에 대해 쓰는 글(체크인해도 위치가 내 위치로 바뀌지 않음)
+  if(!ck) toast(l.name+' 위치로 설정했어요');
+}
+function onMakeTab(at,btn){
   const pop=document.getElementById('mkPop'); if(!pop) return;
+  at=(at&&at.lat!=null)?at:null;
   if(pop.style.display!=='none'){ pop.style.display='none'; return; }
-  pop.style.display='flex';
+  pop.style.display='flex'; _mkPopAt=at; pop.classList.toggle('at',!!(at&&btn)); pop.style.left=pop.style.top=pop.style.bottom=pop.style.transform='';
+  if(at&&btn){ const r=btn.getBoundingClientRect(), o=(pop.offsetParent||document.body).getBoundingClientRect(), h=pop.offsetHeight, w=pop.offsetWidth;   // 누른 버튼 바로 아래(자리가 없으면 위)
+    const dn=r.bottom+8+h<o.bottom-70; pop.style.bottom='auto'; pop.style.transform='none'; pop.style.top=(dn?r.bottom+8:r.top-8-h)-o.top+'px'; pop.style.left=Math.max(12,Math.min(r.left-o.left,o.width-w-12))+'px'; }
   setTimeout(()=>{ const close=(e)=>{ if(pop.style.display==='none'){ document.removeEventListener('pointerdown',close,true); return; } if(!e.target.closest('#mkPop,#tb-post')){ pop.style.display='none'; document.removeEventListener('pointerdown',close,true); _popShut(e); } }; document.addEventListener('pointerdown',close,true); },0);
 }
 function pickMakeKind(k){
   const pop=document.getElementById('mkPop'); if(pop) pop.style.display='none';
+  if(_mkPopAt){ const l=_mkPopAt; _mkPopAt=null; _writeAtGo(k,l); return; }
   _tabFresh(()=>{ goTab('post'); _mkStep=1; _mkStepUI(); setTimeout(()=>{ setPostKind(k); _mkDefaultToRecentCk(); },0); });
 }
 // ═══ 글쓰기 단계(12-21 사용자 결정): ① 위치 → ② 사진 → ③ 글 ═══
@@ -1678,3 +1702,4 @@ _cropOvPaint=(function(f){ return function(){ f();
 // 미리 보기 창 안에서는 눌러도 글 상세·좋아요가 열리지 않게(넘기기만)
 (function(){ const b=document.getElementById('mkPrevBody'); if(!b) return;
   ['click','dblclick'].forEach(t=>b.addEventListener(t,e=>{ e.stopPropagation(); e.preventDefault(); },true)); })();
+document.head.insertAdjacentHTML('beforeend','<style>.mk-pop.at::after{display:none}</style>');   // 화면 안 [글쓰기]에서 띄운 창엔 +를 가리키는 뾰족한 끝이 없다

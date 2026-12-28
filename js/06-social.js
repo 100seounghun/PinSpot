@@ -803,11 +803,10 @@ function _hpCardsScroll(el){
   clearTimeout(_hpScrollT);
   _hpScrollT=setTimeout(()=>{ if(_homeActive && _homeActive.g && (sec.dataset.hot===_homeActive.g.key||sec.dataset.popular===_homeActive.g.key)){ _homeActiveKey=null; _setHomeActive(_activeFromEl(sec), false); } },120);
 }
-// 축제 섹션 '첫 글 쓰기' — 그 축제 장소를 글 위치로(핀). 모먼트는 체크인이 필요하므로 핀으로 연다.
+// 축제 섹션 '첫 글 쓰기' — 그 축제 장소를 글 위치로(핀). 모먼트·핀은 _writeAt이 정한다.
 function _festWrite(key){
   const g=_hotPlaceCache[key]; if(!g) return;
-  goTab('post'); setPostKind('pin'); postScope='spot';
-  postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:null,fixed:true}; updateLocTxt(); _mkFixedStart();
+  _writeAt({lat:g.lat,lng:g.lng,name:g.name,placeId:null});
 }
 // 장소의 분류·주소·전화·카카오맵 주소를 카카오에서 찾아 돌려준다(없으면 좌표의 주소만)
 function _placeBasicData(g, cb){
@@ -1192,8 +1191,7 @@ function _popHead(g, posts){
 }
 function popPinmark(btn,key){ const g=_hotPlaceCache[key]; if(!g) return; const pl=_popPl(g); _ihPmPaint(btn, togglePlaceSave({placeId:pl.placeId, lat:g.lat, lng:g.lng, name:g.name, cat:pl.cat})); }
 function popShare(key){ const g=_hotPlaceCache[key]; if(g) _sharePlace(g.name,g.lat,g.lng); }
-function popWrite(key){ const g=_hotPlaceCache[key]; if(!g) return;
-  goTab('post'); setPostKind('pin'); postScope='spot'; postLoc={lat:g.lat,lng:g.lng,name:g.name,placeId:_hotPlaceId(g),fixed:true}; updateLocTxt(); _mkFixedStart(); }
+function popWrite(key){ const g=_hotPlaceCache[key]; if(!g) return; _writeAt({lat:g.lat,lng:g.lng,name:g.name,placeId:_hotPlaceId(g)}); }
 // 인기 명소의 글 = 묶음의 글 + 그 장소 화면에 보이는 글(이름 없이 그 자리에 올린 글 포함). 묶음 앞 칸의 '게시물 n개'와
 //  [게시물 더보기]로 들어간 화면의 수가 같아야 한다(12-27 밤 점검 — 묶음엔 6개, 들어가면 7개였다).
 function _popAllPosts(g){

@@ -60,6 +60,7 @@ create or replace function private.file_put(p_name text) returns boolean languag
       and case when split_part(p_name,'/',3) ~ '^r' then p.ready and split_part(p_name,'/',3) ~ ('^r'||e.rev||'-') and substring(p_name from '([0-9])\.jpg$')::int<e.n
         else not p.ready and substring(p_name from '([0-9])\.jpg$')::int<p.n end),false) $$;
 
+-- ★ 차단·신고(004_safety)도 feed를 다시 쓴다. 이 feed가 둘을 합친 것(rev·fz + 차단)이니, 004_safety를 나중에 넣을 땐 그 뒤에 아래 feed를 한 번 더 넣는다
 create or replace function private.feed() returns jsonb language sql stable security definer set search_path='' as $$
   with v as (select auth.uid() u),
   pick as (select p.* from v, private.posts p where p.ready and p.uid=v.u order by p.ts desc limit 100),
@@ -70,9 +71,9 @@ create or replace function private.feed() returns jsonb language sql stable secu
       'place',case when h.f then null else a.place end,'place_id',case when h.f then null else a.place_id end,'area',case when h.f then a.area end,
       'here',a.here,'vis',case when a.uid=v.u then a.vis end,'with',a.with_ids,'ir',a.ir,'tcard',a.tcard,'n',a.n,'rev',a.rev,'fz',case when a.uid=v.u then a.fuzzy end,
       'ts',(extract(epoch from a.ts)*1000)::bigint,'edited',(extract(epoch from a.edited_at)*1000)::bigint,
-      'likes',(select count(*) from private.likes l where l.pid=a.id),'liked',exists(select 1 from private.likes l where l.pid=a.id and l.uid=v.u),
+      'likes',(select count(*) from private.likes l where l.pid=a.id and not private.is_blocked(a.uid,l.uid)),'liked',exists(select 1 from private.likes l where l.pid=a.id and l.uid=v.u),
       'cmts',(select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'uid',c.uid,'me',c.uid=v.u,'nick',c.nick,'txt',c.txt,'ts',(extract(epoch from c.at)*1000)::bigint) order by c.at),'[]')
-         from (select c.*, w.nick from private.cmts c join public.profiles w on w.id=c.uid where c.pid=a.id and not private.is_blocked(v.u,c.uid) order by c.at desc limit 100) c)
+         from (select c.*, w.nick from private.cmts c join public.profiles w on w.id=c.uid where c.pid=a.id and not private.is_blocked(v.u,c.uid) and not private.is_blocked(a.uid,c.uid) order by c.at desc limit 100) c)
     ) order by a.ts desc),'[]')
   from v, a join public.profiles o on o.id=a.uid cross join lateral (select a.fuzzy and a.uid<>(select u from v) as f) h
   where private.is_member(v.u) $$;

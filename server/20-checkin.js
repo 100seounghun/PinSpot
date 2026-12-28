@@ -40,6 +40,7 @@ window.confirmCheckinPlace=i=>{
   const lat=Number(p.y), lng=Number(p.x); if(!_validLatLng(lat,lng)){ toast('이 장소의 위치 정보를 읽을 수 없어요'); return; }
   _ckAskVis({lat,lng,place:p.place_name||null,placeId:p.id||null,mode:_checkinMode});
 };
+window._ckThis=o=>_ckAskVis(o);
 window.checkinHere=()=>{
   const g=_checkinGps; if(!g){ toast('위치를 찾고 있어요. 잠시 뒤에 다시 눌러 주세요'); return; }
   const o={lat:g.lat,lng:g.lng,place:_checkinAddr||null,placeId:null,mode:_checkinMode};
