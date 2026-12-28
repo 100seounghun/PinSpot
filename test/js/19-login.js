@@ -269,6 +269,17 @@ Object.entries({toggleLike:'like',_bunLike:'like',sendCmt:'cmt',sendDetailCmt:'c
 function _auCovers(){ [['s-profile','prof'],['s-messages','msg']].forEach(([id,w])=>{ document.getElementById('auc-'+id).innerHTML=`<div class="au-why">${AU_WHY[w][1]}</div><h3>로그인하면<br>${AU_WHY[w][0]}</h3>${_auBtns()}`; }); }
 _auCovers();
 
+// ── 데모가 만들어 넣은 '내 기록' 없애기(12-28 사용자: '로그인했는데 내가 안 쓴 게시물이 있다') ──
+//  데모(js/10-demo.js)는 내 이름으로 글 9개·체크인 10개·저장·알림을 만들고, 데모 사람 몇 명이 나를 팔로우하고 내가 그들을 팔로우한 것으로 시작한다. 시험용에서는 진짜로 내가 한 것만 남긴다.
+//  데모 표시가 있는 것만 지운다 — 내가 직접 쓴 글·체크인·저장은 표시가 없어 그대로다.
+Object.values(DEMO_FOLLOWS).forEach(l=>{ const i=l.indexOf('me'); if(i>=0) l.splice(i,1); });
+{ const sd=['d1','d2','d3','d6'], fl=S.g('following',null); if(!Array.isArray(fl) || (!S.g('auMine',0) && fl.length===sd.length && sd.every(x=>fl.includes(x)))) S.s('following',[]); S.s('auMine',1); }
+function _auNoMine(){
+  const cut=(k,bad)=>{ const l=S.g(k,[]), n=l.filter(x=>!bad(x)); if(n.length!==l.length){ k==='posts'?S.setPosts(n):S.s(k,n); return true; } return false; }, me=ME&&ME.id;
+  return [cut('posts',p=>p._meDemo), cut('checkins',c=>c._demo&&(!c.uid||c.uid===me)), cut('notifs',x=>x._demo), cut('savedPosts',x=>x._demo), cut('savedPlaces',x=>x._demo)].some(Boolean);
+}
+{ const f=ensureDemoPosts, g=addDemo; window.ensureDemoPosts=()=>{ f(); _auNoMine(); }; window.addDemo=(...a)=>{ g(...a); if(_auNoMine() && !a[0]){ renderFeed(); renderProfile(); try{ updateNtfBadge(); }catch(e){} } }; }
+
 // ── 이름은 프로필에서만 · 프로필 편집 · 설정 ──
 //  닉네임이 겹치지 않아 아이디 노릇까지 한다 → 영어 @아이디는 화면 어디에도 없다. 프로필의 체크인 숫자도 뺐다(12-28 사용자)
 const _AU_DEMO_REAL={d8:'김유나',d9:'이도윤',d10:'박서아',d11:'최민재',d12:'정지아'};
