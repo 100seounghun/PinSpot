@@ -120,7 +120,7 @@ function sendCmt(){
   const posts=S.posts(), p=posts.find(x=>x.id===activePid); if(!p) return;
   if(!p.cmts) p.cmts=[];
   p.cmts.push({id:uid(),uid:ME.id,uname:ME.name,col:ME.col,txt,here:_isHere(p.lat,p.lng),ts:Date.now()});
-  S.setPosts(posts);
+  if(S.setPosts(posts)===false) return false;   // 저장 못 함(안내는 _lsSet이) — 쓴 글은 그대로 둔다
   // (12-27 밤 점검) 남의 글에 댓글을 달면 '내' 알림에 `나님이 내 게시물에 댓글`이 생기고 종 숫자가 올라갔다 — 글쓴이에게 갈 알림을 내 기기에 넣던 옛 코드.
   //  글쓴이 알림은 서버가 생기면 그쪽에서 보낸다. 내가 한 일은 [내 활동]이 글에서 바로 찾아 보여 준다.
   inp.value='';

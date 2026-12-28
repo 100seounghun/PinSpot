@@ -15,7 +15,7 @@ const DMS={
   all:()=>S.g('dms',{}),
   set:v=>S.s('dms',v),
   get:id=>{ const a=DMS.all(); return a[id]||{msgs:[],unread:0}; },
-  save:(id,d)=>{ const a=DMS.all(); a[id]=d; DMS.set(a); }
+  save:(id,d)=>{ const a=DMS.all(); a[id]=d; return DMS.set(a); }
 };
 
 // 메시지 목록 = 대화를 나눈 사람 전부(최근 대화가 위) + 아직 대화가 없는 추천 상대.
@@ -122,7 +122,7 @@ function sendDM(){
   if(!dm.msgs) dm.msgs=[];
   dm.msgs.push({uid:ME.id,txt,ts:Date.now()});
   dm.name=dmPartner.name; dm.col=dmPartner.col;   // 목록에 그릴 이름·색
-  DMS.save(dmPartner.id,dm);
+  if(DMS.save(dmPartner.id,dm)===false) return;   // 저장 못 함 — 쓴 글은 그대로 둔다
   inp.value='';
   renderChat();
   const pid=dmPartner.id;
@@ -147,11 +147,11 @@ function _dedupeMyCheckins(){
   if(keep.length!==mine.length) S.s('checkins', list.filter(c=>c.uid!==me).concat(keep));
 }
 // 직접 고른 위치가 저장돼 있으면 시작 화면 없이 그 위치로 바로 시작
-window.addEventListener('load',()=>{ const m=S.g('manualLoc',null); if(m && _validLatLng(m.lat,m.lng) && !LOC){ LOC={lat:m.lat,lng:m.lng}; _gpsReal=false; boot(); } });
+document.addEventListener('DOMContentLoaded',()=>{ if(window._jsFail) return; const m=S.g('manualLoc',null); if(m && _validLatLng(m.lat,m.lng) && !LOC){ LOC={lat:m.lat,lng:m.lng}; _gpsReal=false; boot(); } });
 // 다시 연 사람은 처음 화면([위치 허용하고 시작하기])을 건너뛴다(12-27 밤 점검 — 앱을 열 때마다 그 버튼을 또 눌러야 했다):
 //  전에 시작한 적이 있고(내 정보가 저장돼 있음) 브라우저가 위치를 이미 허락한 상태일 때만 저절로 위치를 받아 시작한다.
 //  허락을 다시 물어야 하는 상태(처음·거부)면 처음 화면 그대로 — 물어보는 창은 사람이 버튼을 눌렀을 때만 뜨게.
-window.addEventListener('load',()=>{ try{
+document.addEventListener('DOMContentLoaded',()=>{ try{ if(window._jsFail) return;   // (앱 파일을 못 받았으면 시작하지 않는다) 지도 파일이 늦어도 기다리지 않게 load가 아니라 DOMContentLoaded(12-28)
   if(LOC || !S.g('me',null) || S.g('manualLoc',null)) return;
   if(!(navigator.permissions && navigator.permissions.query)) return;
   navigator.permissions.query({name:'geolocation'}).then(r=>{ if(r && r.state==='granted' && !LOC && typeof reqLoc==='function') reqLoc(); }).catch(()=>{});

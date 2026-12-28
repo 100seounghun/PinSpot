@@ -38,40 +38,59 @@ const _kakaoQ = [];
 function _whenKakao(fn){ if(_kakaoReady) fn(); else _kakaoQ.push(fn); }
 
 // 한 번만 켠다. 처음 화면의 [위치 직접 고르기]에서도 부른다(12-27 밤 점검 — 앱을 시작하기 전엔 카카오 찾기가 꺼져 있어 아무리 쳐도 '찾는 곳이 없어요'만 떴다).
+//  지도 파일은 따로 받는다(index.html의 async) — 지도 회사 서버가 느려도 글은 먼저 보이고, 지도는 받는 대로 나타난다
+//  (12-28 고장 수정 — 예전엔 그 파일을 다 받을 때까지 앱 전체가 흰 화면이었다).
+let _kakaoWant = false, _kakaoWaitT = null;
 function _bootKakao(){
   if(_kakaoReady || _kakaoBooting) return;
-  if(typeof kakao === 'undefined' || window._kakaoErr){
-    const reason = window._kakaoErr || 'window.kakao 객체가 없음 (SDK 미로드)';
-    _showKakaoErr(['map','radiusMapEl','locPickMap','evtMapEl'], reason);
-    console.error('[PinSpot] Kakao SDK 로드 실패:', reason);
+  _kakaoWant = true;
+  if(typeof kakao === 'undefined'){
+    if(window._kakaoErr) _showKakaoErr();
+    else if(!_kakaoWaitT) _kakaoWaitT = setTimeout(()=>{ _kakaoWaitT=null; if(!_kakaoReady) _showKakaoErr(); }, 15000);   // 15초 넘게 안 오면 알린다(뒤늦게 오면 그때 저절로 뜬다)
     return;
   }
   try {
     _kakaoBooting = true;
     kakao.maps.load(function(){
+      if(_kakaoReady || typeof kakao === 'undefined') return;   // 다시 받는 사이 옛 파일이 뒤늦게 온 것
       _kakaoReady = true; _kakaoBooting = false;
-      console.log('[PinSpot] Kakao Maps 준비 완료');
+      clearTimeout(_kakaoWaitT); _kakaoWaitT = null;
+      document.querySelectorAll('.kmap-err').forEach(e=>e.remove());
       _kakaoQ.forEach(fn=>{ try{fn();}catch(e){console.error('[PinSpot] kakaoQ 콜백 오류:',e);} });
       _kakaoQ.length = 0;
     });
+    if(!_kakaoReady && !_kakaoWaitT) _kakaoWaitT = setTimeout(()=>{ _kakaoWaitT=null; if(!_kakaoReady){ _kakaoBooting=false; _showKakaoErr(); } }, 15000);   // 둘째 파일이 안 올 때
   } catch(e){
-    _kakaoBooting = false;
-    _showKakaoErr(['map','radiusMapEl','locPickMap','evtMapEl'],
-      'kakao.maps.load() 실패: '+e.message+'\n\n앱키 또는 등록 도메인을 확인하세요.\n현재 URL: '+location.href);
+    _kakaoBooting = false; _showKakaoErr();
     console.error('[PinSpot] kakao.maps.load 오류:', e);
   }
 }
-
-function _showKakaoErr(ids, msg){
-  ids.forEach(function(id){
+function _kakaoLoaded(){ if(_kakaoWant) _bootKakao(); }
+function _kakaoLoadFail(){ if(_kakaoWant && !_kakaoReady) _showKakaoErr(); }
+// 지도를 못 받았을 때 — 지도 자리에 안내 한 줄, 누르면 다시 받는다. 인터넷이 돌아오면 저절로 다시 받는다.
+function _kakaoRetry(){
+  if(_kakaoReady) return;
+  document.querySelectorAll('.kmap-err').forEach(e=>e.remove());
+  clearTimeout(_kakaoWaitT); _kakaoWaitT=null; _kakaoBooting=false;
+  const old=document.querySelector('script[src*="dapi.kakao.com/v2/maps/sdk.js"]');
+  if(!old) return;
+  window._kakaoErr=null; try{ delete window.kakao; }catch(e){}
+  const n=document.createElement('script'); n.src=old.getAttribute('src').replace(/&_r=\d+/,'')+'&_r='+Date.now();
+  n.onload=()=>{ window._kakaoErr=null; _kakaoLoaded(); };
+  n.onerror=()=>{ window._kakaoErr='load'; _kakaoLoadFail(); };
+  old.replaceWith(n); _bootKakao();
+}
+window.addEventListener('online',()=>{ if(_kakaoWant && !_kakaoReady) _kakaoRetry(); });
+function _showKakaoErr(){
+  ['homeMap','srchMap','placeMap','postMap','locPickMap','profMapEl','uprofMapEl'].forEach(function(id){
     const el = document.getElementById(id);
-    if(!el) return;
-    if(el.querySelector('.kmap-err')) return;
+    if(!el || el.querySelector('.kmap-err')) return;
     const div = document.createElement('div');
     div.className = 'kmap-err';
-    div.innerHTML = '<div class="ke-ico">🗺️❌</div>'
-      +'<div class="ke-title">지도를 불러오지 못했어요</div>'
-      +'<div class="ke-msg">'+msg+'</div>';
+    div.style.cssText = 'background:var(--soft,#EFEFF1);pointer-events:auto;cursor:pointer;gap:4px;z-index:1';
+    div.innerHTML = '<div style="font-size:14px;font-weight:700;color:var(--text,#17171A)">지도를 불러오지 못했어요</div>'
+      +'<div style="font-size:13px;color:var(--text2,#6B6B73)">눌러서 다시 불러오기</div>';
+    div.onclick = ev=>{ ev.stopPropagation(); _kakaoRetry(); };
     if(getComputedStyle(el).position==='static') el.style.position='relative';
     el.appendChild(div);
   });

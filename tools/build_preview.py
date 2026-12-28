@@ -21,7 +21,7 @@ def rep(old, new):
 
 rep('<title>PinSpot — 내 주변 SNS</title>', '<title>PinSpot 미리보기</title>\n<meta name="claude:search" content="위치 기반 소셜 앱 PinSpot의 개발 중 미리보기 화면입니다. 홈 피드, 검색, 글쓰기, 프로필 화면을 눌러 볼 수 있습니다. 휴대폰 앱처럼 하단 탭과 카드형 피드로 되어 있습니다.">')
 # 카카오 SDK <script src=...> 태그 → 대역 지도 인라인
-s, n = re.subn(r'<script type="text/javascript"\s+src="https://dapi\.kakao\.com/[^"]*"\s+onerror="[^"]*"></script>',
+s, n = re.subn(r'<script type="text/javascript"\s+src="https://dapi\.kakao\.com/[^"]*"\s+onerror="[^"]*"[^>]*></script>',
                lambda m: '<script>\n' + shim + '\n</script>', s, count=1)
 assert n == 1, 'kakao script tag not found'
 # 데모 사진: picsum URL → 시드별 그림

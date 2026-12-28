@@ -1093,7 +1093,7 @@ function _saveCheckin(lat,lng,place,placeId,cb){
   list=list.filter(x=>!(x.uid===me && ((placeId&&x.placeId===placeId) || (nm&&(x.place||'').replace(/\s+/g,'')===nm&&dist(lat,lng,x.lat,x.lng)<=300) || dist(lat,lng,x.lat,x.lng)<=50)));
   const c={id:'ci_'+uid(), uid:me, lat, lng, place:place||null, placeId:placeId||null, pick:place?1:0, ts:Date.now()};   // pick = 사람이 목록에서 고른 장소(12-25) — 이것만 이름을 보여 준다
   list.push(c);
-  S.s('checkins',list);
+  if(S.s('checkins',list)===false) return;   // 저장 못 함(안내는 _lsSet이) — '체크인했어요'라고 하지 않는다
   if(homeMapObj){ refreshHomeMapPins(); homeMapObj.panTo(kll(lat,lng)); }
   // 핀 작성 자격(최근 30일 체크인)에 방금 위치 반영
   if(typeof _updateSubBtn==='function' && document.getElementById('s-post').classList.contains('active')) _refreshPinEligibility();
