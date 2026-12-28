@@ -53,12 +53,12 @@ const _ckOld=c=>Date.now()-(c.ts||0)>=DAY;
 { const f=checkinsOf; window.checkinsOf=u=>u===(ME&&ME.id)?f(u):S.g('checkins',[]).filter(c=>c.uid===u && _ckOld(c) && (c.vis||'all')==='all' && _validLatLng(c.lat,c.lng)).map(c=>c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null})); }
 //  장소의 '체크인 n명'도 24시간이 지난 것만
 { const f=_placeMeta; window._placeMeta=ps=>Object.assign(f(ps),{visit:new Set((ps||[]).filter(p=>p.here && _ckOld(p)).map(p=>p.uid)).size}); }
-//  지도: 체크인한 지 24시간이 안 된 내 체크인 핀은 살짝 흐리게(12-28 14:41 사용자). 그리는 곳이 여러 군데라 핀 하나를 그리는 _placePin에서 번호로 찾아 정한다
+//  지도: 아직 나만 보는 내 체크인 핀(24시간이 안 됨, 또는 '나만')은 살짝 흐리게 — 진한 핀 = 남도 볼 수 있음(12-28 14:41·14:54 사용자). 그리는 곳이 여러 군데라 핀 하나를 그리는 _placePin에서 번호로 찾아 정한다
 document.head.insertAdjacentHTML('beforeend','<style>.pinmk.ck-new{opacity:.6}</style>');
 { const f=_brandPinHtml, g=_placePin; let fresh=false;
   window._brandPinHtml=(k,o)=>{ const h=f(k,o); return fresh&&typeof h==='string'?h.replace('class="pinmk','class="pinmk ck-new'):h; };
   window._placePin=(m,la,ln,k,o,z)=>{ const id=k==='checkin'&&o&&o.onclick&&(o.onclick.match(/'([^']+)'/)||[])[1], c=id?S.g('checkins',[]).find(x=>x.id===id):null;
-    fresh=!!c && c.uid===(ME&&ME.id) && !_ckOld(c); try{ return g(m,la,ln,k,o,z); }finally{ fresh=false; } }; }
+    fresh=!!c && c.uid===(ME&&ME.id) && (c.vis==='me' || !_ckOld(c)); try{ return g(m,la,ln,k,o,z); }finally{ fresh=false; } }; }
 //  내 목록: 누가 보는지, 남에게 언제부터 보이는지
 function _ckWhen(t){ const d=new Date(t), h=d.getHours(), day=d.toDateString()===new Date().toDateString()?'오늘':'내일'; return `${day} ${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`; }
 { const f=_renderCheckinList; window._renderCheckinList=(tl,u,k)=>{ f(tl,u,k); if(!tl || u!==(ME&&ME.id)) return;
