@@ -17,7 +17,7 @@ async function _ssSync(){
   try{
     let base=S.g('svsBase',null)||{}; if(S.g('savedPosts',null)===null&&S.g('savedPlaces',null)===null) base={};   // 휴대폰 것이 통째로 비워졌으면 '다 지웠다'로 읽지 않는다
     const cur=_ssPack(), put={}; Object.keys(cur).forEach(k=>{ if(!base[k]||!_ssEq(cur[k],base[k])) put[k]=cur[k]; });
-    const r=await _svRpc('sync_saves',{p_put:put,p_del:Object.keys(base).filter(k=>!cur[k])}); if(!r.ok||!r.v||r.v.st==='none'||!_svOn()||_svUid()!==who) return;
+    const r=await _svRpc('sync_saves',{p_put:put,p_del:Object.keys(base).filter(k=>!cur[k])}); if(!r.ok||!r.v||!r.v.rows||r.v.st==='none'||!_svOn()||_svUid()!==who) return;
     const sv=_ssNorm(r.v.rows), now=_ssPack(), m=Object.assign({},sv);   // 보내는 사이에 휴대폰에서 바뀐 것은 그대로 살린다
     Object.keys(now).forEach(k=>{ if(!cur[k]||!_ssEq(now[k],cur[k])) m[k]=now[k]; }); Object.keys(cur).forEach(k=>{ if(!now[k]) delete m[k]; });
     if(r.v.st!=='ok') Object.keys(put).forEach(k=>{ if(!sv[k]) m[k]=now[k]||put[k]; });   // 서버가 안 받은 줄은 휴대폰에 남긴다

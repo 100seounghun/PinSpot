@@ -1,4 +1,4 @@
--- 메시지와 알림(12-29, 로그인·서버 대화). 005 다음.
+-- 메시지와 알림(12-29, 로그인·서버 대화). 005·007_ops 다음.
 --  · 메시지는 보낸 사람과 받는 사람 둘만 본다. 읽었는지는 상대에게 알려 주지 않는다(앱에 그런 표시가 없다).
 --  · 차단한 사이면 서로 보낼 수 없고, 예전 대화도 목록에서 사라진다(풀면 돌아온다). 보내는 사람에게는 '받지 않기'와 똑같은 대답(closed)만 간다.
 --  · '메시지 받기' 설정은 처음 거는 말에만: 내가 한 번이라도 답한(보낸) 사람은 이어서 보낼 수 있다.
@@ -54,7 +54,7 @@ create function private.my_notifs() returns jsonb language sql stable security d
   with v as (select auth.uid() u where private.is_member(auth.uid())),
   a as (
     (select 'like' t,l.uid w,l.pid,null::text txt,l.at from v join private.posts p on p.uid=v.u join private.likes l on l.pid=p.id where l.uid<>v.u and not private.is_blocked(v.u,l.uid) order by l.at desc limit 100) union all
-    (select 'cmt',c.uid,c.pid,left(c.txt,80),c.at from v join private.posts p on p.uid=v.u join private.cmts c on c.pid=p.id where c.uid<>v.u and not private.is_blocked(v.u,c.uid) order by c.at desc limit 100) union all
+    (select 'cmt',c.uid,c.pid,left(c.txt,80),c.at from v join private.posts p on p.uid=v.u join private.cmts c on c.pid=p.id where c.uid<>v.u and c.hidden_at is null and not private.is_blocked(v.u,c.uid) order by c.at desc limit 100) union all
     (select 'follow',f.uid,null,null,f.at from v join private.follows f on f.who=v.u where f.st='ok' and not f.asked order by f.at desc limit 100) union all
     (select 'accept',f.who,null,null,f.at from v join private.follows f on f.uid=v.u where f.st='ok' and f.asked order by f.at desc limit 100))
   select jsonb_build_object('seen',coalesce((select (extract(epoch from p.ntf_seen)*1000)::bigint from private.prefs p join v on p.uid=v.u),0),

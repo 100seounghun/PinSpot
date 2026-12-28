@@ -28,7 +28,7 @@ create function private.check_in(p_lat double precision,p_lng double precision,p
 declare u uuid := auth.uid(); s uuid; k uuid; n text := btrim(coalesce(p_place,''));
 begin
   if u is null then raise exception 'login'; end if;
-  if not exists(select 1 from public.profiles where id=u) then return 'none'; end if;
+  if not private.is_member(u) then return 'none'; end if;
   if p_vis is null or p_vis not in ('all','followers','me') then return 'vis'; end if;
   if p_lat is null or p_lng is null or p_lat not between 33 and 39 or p_lng not between 124 and 132 or char_length(n)>80 or char_length(p_place_id)>40 or char_length(p_area)>40 then return 'bad'; end if;
   perform pg_advisory_xact_lock(hashtextextended(u::text,7));
@@ -55,13 +55,13 @@ create function private.checkins_of(p_uid uuid) returns table(lat double precisi
          case when x.place_id is null then coalesce(x.area||' 근처','') else x.place end, x.place_id, (x.at at time zone 'Asia/Seoul')::date
   from (select distinct on (spot) * from private.checkins where uid=p_uid and at<=now()-interval '24 hours' order by spot,at desc) x
   join public.profiles o on o.id=x.uid
-  where auth.uid() is not null and exists(select 1 from public.profiles where id=auth.uid()) and not private.is_blocked(auth.uid(),p_uid)
+  where private.is_member(auth.uid()) and not private.is_blocked(auth.uid(),p_uid)
     and (x.vis='all' and not o.is_private or x.vis in ('all','followers') and private.is_follower(auth.uid(),p_uid))
   order by x.at desc $$;
 
 -- 장소의 '체크인 n명': 나만까지 세되 24시간이 지난 뒤에
 create function private.checkin_count(p_place_id text) returns integer language sql stable security definer set search_path='' as $$
-  select count(distinct uid)::int from private.checkins where auth.uid() is not null and place_id=p_place_id and at<=now()-interval '24 hours' $$;
+  select count(distinct uid)::int from private.checkins where private.is_member(auth.uid()) and place_id=p_place_id and at<=now()-interval '24 hours' $$;
 
 -- 지우기: 그곳의 내 기록을 모두(옛 줄이 남아 남에게 계속 보이지 않게)
 create function private.del_checkin(p_id uuid) returns text language plpgsql security definer set search_path='' as $$
