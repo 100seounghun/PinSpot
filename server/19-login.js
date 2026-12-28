@@ -383,3 +383,5 @@ if(_auAcct()&&!S.g('owner','')){ const a=_auAcct(); if(a.practice) S.s('owner','
 if(_auAcct()&&!_auAcct().practice) SB().auth.getUser().then(({error})=>{ if(error && (error.status===401||error.status===403||error.name==='AuthSessionMissingError')) _auOut(); }).catch(()=>{});
 _setupKeyboardInset();
 _auRender();
+// 창 두 개를 나란히 켜 두면 '돌아왔다'는 신호가 안 와서 한쪽이 예전 판에 머물렀다(12-28 16:22 사용자 — 두 계정에서 서로 다른 글이 보였다). 그 창을 누를 때와 5분마다도 새 버전을 확인한다(글 쓰는 중·창이 떠 있으면 _verCheck가 알림만)
+{ let last=0; const chk=()=>{ if(document.hidden || Date.now()-last<60000) return; last=Date.now(); _verCheck(); }; window.addEventListener('focus',chk); setInterval(chk,300000); }
