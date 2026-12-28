@@ -788,22 +788,6 @@ window.addEventListener('error', function(ev){
 </div>
 
 <!-- ═══════════ 내 글 고치기(수정) — 핀의 글만 고친다. 여는 곳: 내 글 ⋯ 메뉴의 [수정] (openPostEdit) ═══════════ -->
-<div class="overlay" id="mo-editpost" onclick="if(event.target===this)history.back()">
-  <div class="modal">
-    <div class="m-handle"></div>
-    <div class="m-head">
-      <span class="m-title">글 수정</span>
-      <button class="m-close" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
-    <div class="m-body">
-      <div class="ep-form">
-        <textarea class="field-inp" id="epostTa" placeholder="글을 적어 주세요" maxlength="500" rows="7" style="resize:none;font-family:inherit;line-height:1.5"></textarea>
-        <button class="btn-pri" style="margin-top:14px" onclick="savePostEdit()">저장하기</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ═══════════ REPORT MODAL — UGC 앱 심사 필수(불쾌한 콘텐츠 신고 수단) ═══════════ -->
 <div class="overlay" id="mo-report" onclick="if(event.target===this)history.back()">
   <div class="modal">
@@ -1171,5 +1155,6 @@ window.addEventListener('error', function(ev){
 <script src="js/17-studio.js?v=12281753"></script>
 <script src="js/18-sticker.js?v=12281753"></script>
 <script src="js/18b-pov.js?v=12281753"></script>
+<script src="js/18c-edit.js?v=12281753"></script>
 </body>
 </html>
