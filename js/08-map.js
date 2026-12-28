@@ -1088,9 +1088,9 @@ let _checkinInFlight=false, _checkinPopOv=null;
 // 기존(placeId 없이 저장된) 체크인과의 하위 호환을 위해 항상 ||null 로 정규화해 읽는다.
 function _saveCheckin(lat,lng,place,placeId,cb){
   let list=S.g('checkins',[]);
-  // 같은 곳 체크인은 1개만: 내 체크인 중 같은 장소(장소ID·이름 같거나 50m 안)는 지우고 지금 시각으로 새로 남긴다
-  const me=(ME&&ME.id)||null, nm=(place||'').replace(/\s+/g,'');
-  list=list.filter(x=>!(x.uid===me && ((placeId&&x.placeId===placeId) || (nm&&(x.place||'').replace(/\s+/g,'')===nm&&dist(lat,lng,x.lat,x.lng)<=300) || dist(lat,lng,x.lat,x.lng)<=50)));
+  // 같은 곳 체크인은 1개만: 내 체크인 중 같은 장소(_ckSame — 가까워도 다른 가게면 둘 다 남긴다)는 지우고 지금 시각으로 새로 남긴다
+  const me=(ME&&ME.id)||null, at={lat,lng,place:place||'',placeId:placeId||null};
+  list=list.filter(x=>!(x.uid===me && _ckSame(x.pick?x:{lat:x.lat,lng:x.lng},at,50)));
   const c={id:'ci_'+uid(), uid:me, lat, lng, place:place||null, placeId:placeId||null, pick:place?1:0, ts:Date.now()};   // pick = 사람이 목록에서 고른 장소(12-25) — 이것만 이름을 보여 준다
   list.push(c);
   if(S.s('checkins',list)===false) return;   // 저장 못 함(안내는 _lsSet이) — '체크인했어요'라고 하지 않는다

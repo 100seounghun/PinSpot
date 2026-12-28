@@ -376,14 +376,23 @@ function _ckFromPost(p){
   const ok=!!nm && nm!=='저장한 장소' && nm!=='선택한 장소' && !/근처$/.test(nm);
   return {id:'ckp_'+p.id, uid:p.uid, lat:p.lat, lng:p.lng, place:ok?nm:'', placeId:ok?(p.placeId||null):null, ts:p.ts, _post:p.id};
 }
+// '같은 곳' 체크인인가(12-28 사용자): 가까워도 다른 장소면 다른 체크인이다 — 같은 건물의 카페와 병원은 둘 다 남는다.
+//  장소 번호가 같거나 · 이름이 같고 300m 안이거나 · 한쪽 이름을 모르거나 둘 다 장소 번호가 없으면(주소 체크인) m미터 안. 서버 규칙(002_checkins.sql)과 같게 둔다
+function _ckSame(a,b,m){
+  const nm=x=>(x.place||'').replace(/\s+/g,''), d=dist(a.lat,a.lng,b.lat,b.lng);
+  if(a.placeId && String(a.placeId)===String(b.placeId||'')) return true;
+  if(nm(a) && nm(a)===nm(b) && d<=300) return true;
+  if(nm(a) && nm(b) && (a.placeId||b.placeId)) return false;
+  return d<=m;
+}
 function checkinsOf(userId){
   const myId=ME&&ME.id;
   const out=S.g('checkins',[]).filter(c=>(c.uid||myId)===userId && _validLatLng(c.lat,c.lng)).map(c=>c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null}));
   const near=(a,b)=>dist(a.lat,a.lng,b.lat,b.lng)<80;
   S.posts().filter(p=>p.uid===userId && (p.here||p.kind==='moment') && !p.ckOff && _validLatLng(p.lat,p.lng))   // ckOff = 그 글의 체크인을 내가 지웠다(delCheckin)
     .sort((a,b)=>b.ts-a.ts).forEach(p=>{
-      const c=_ckFromPost(p), same=out.find(o=>near(o,c));
-      if(!same) out.push(c);
+      const c=_ckFromPost(p), same=out.find(o=>near(o,c)&&_ckSame(o,c,80));
+      if(!same){ if(!out.some(o=>!o._post&&near(o,c))) out.push(c); }   // 옆 장소에 저장된 체크인이 있으면 새로 만들어 내지 않는다(다른 이름의 글에 붙은 체크인일 수 있다)
       else{ if(c.ts>same.ts) same.ts=c.ts; if(!same.place && c.place) same.place=c.place; }
     });
   return out;
@@ -450,7 +459,7 @@ async function delCheckin(id){
   const stored=S.g('checkins',[]);
   const rest=stored.filter(x=>x.id!==id && (x.uid||me)===me && _validLatLng(x.lat,x.lng));
   const posts=S.posts();
-  const dep=posts.filter(p=>p.uid===me && (p.here||p.kind==='moment') && !p.ckOff && _validLatLng(p.lat,p.lng) && near(p,c) && !rest.some(o=>near(o,p)));
+  const dep=posts.filter(p=>p.uid===me && (p.here||p.kind==='moment') && !p.ckOff && _validLatLng(p.lat,p.lng) && near(p,c) && !rest.some(o=>near(o,p)&&_ckSame(o,p,80)));
   const msg='이 체크인을 지울까요?'+(dep.length?`\n여기서 체크인하고 쓴 글 ${dep.length}개의 체크인 표시도 같이 사라져요. 글은 그대로 남아요.`:'');
   if(!await uiAsk(msg,{ok:'삭제',danger:true})) return;
   S.s('checkins', stored.filter(x=>x.id!==id));
