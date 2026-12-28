@@ -750,7 +750,7 @@ function refreshHomeMapPins(force){
   } else if(a.type==='popular'){
     // 인기 명소 = 한 위치에 쌓인 곳 → 핀 1개 + ⭐
     const g=a.g;
-    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'pin',{onclick:`openPlaceDetail('${escJs(g.key)}')`,title:esc(g.name||''),star:!String(g.key||'').startsWith('fest:'),active:true},7));   // ⭐는 인기 명소에만(축제 핀엔 X)
+    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,String(g.key||'').startsWith('fest:')?'festival':'pin',{onclick:`openPlaceDetail('${escJs(g.key)}')`,title:esc(g.name||''),star:!String(g.key||'').startsWith('fest:'),active:true},7));   // ⭐는 인기 명소에만(축제 핀엔 X)
     // 인기 명소 [게시물 더보기] 안에서 지도가 보는 글로 갈 때는 그 글 핀도(12-25 고장 수정 — 지도만 움직이고 핀·모먼트가 안 보였다)
     if(a.p && _validLatLng(a.p.lat,a.p.lng) && dist(a.p.lat,a.p.lng,g.lat,g.lng)>25) homeMapMarkers.push(_placePostPin(homeMapObj,a.p,true,`homePostPinTap('${a.p.id}')`,6,{focus:true}));
   }

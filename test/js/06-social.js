@@ -885,6 +885,9 @@ function renderNewsFeed(targetEl, opts){
   // 묶음 안 글 순서(12-19): 사진 먼저·본 글 뒤로·핀/모먼트 섞기. _mkHotSection은 이 순서 그대로 앞 8개를 싣는다.
   const _myNewId=(!RG && _myNewPost && Date.now()-_myNewPost.at<30*60000) ? _myNewPost.id : null;   // 맨 위에 따로 올리는 내 새 글은 묶음 안에 또 나오지 않게
   fests.concat(popular, trending).forEach(g=>{ g.posts=_feedArrange((g.posts||[]).filter(p=>p.id!==_myNewId), g.key, true); });
+  // 한 글은 한 피드에 한 번만(12-29 점검): 가까운 축제끼리·축제와 명소처럼 글이 겹치는 묶음은 앞 묶음에만 싣는다. 뒤 묶음에서는 안 보일 뿐(g.hide) 하트·핀마크 수는 그대로.
+  { const sh=new Set(); fests.concat(popular).forEach(g=>{ g.hide=new Set((g.posts||[]).filter(p=>sh.has(p.id)).map(p=>p.id)); (g.posts||[]).filter(p=>!g.hide.has(p.id)).slice(0,8).forEach(p=>sh.add(p.id)); });
+    trending=trending.map(g=>{ const left=(g.posts||[]).filter(p=>!sh.has(p.id)); return left.length===(g.posts||[]).length?g:Object.assign({},g,{posts:left}); }).filter(g=>g.posts.length>=3); }
   const inSec=new Set();                          // 섹션 캐러셀에 실제로 실리는 글만 일반 글에서 중복 제외
   fests.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   popular.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
@@ -907,7 +910,7 @@ function renderNewsFeed(targetEl, opts){
       for(const o of src){ if(lead.length>=RG_LEAD_N) break; if(o.q.length<=o.keep) continue; const p=o.q.shift(); got=true; if(!lead.some(x=>x.id===p.id)) lead.push(p); } }
   }
   const leadIds=new Set(lead.map(p=>p.id));
-  if(lead.length){ fests=fests.map(g=>Object.assign({},g,{hide:leadIds})); popular=popular.map(g=>Object.assign({},g,{hide:leadIds})); }
+  if(lead.length){ const hd=g=>Object.assign({},g,{hide:new Set([...(g.hide||[]),...leadIds])}); fests=fests.map(hd); popular=popular.map(hd); }
   if(RG) trending=trending.map(g=>Object.assign({},g,{near:!!RG.me, posts:g.posts.filter(p=>!leadIds.has(p.id))})).filter(g=>g.posts.length>=3);   // near: 꼬리표 '내 주변 HOT'
   trending.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
   const nearRecent = localPosts();
@@ -999,19 +1002,34 @@ function _feedMoreSetup(feed, st){
     if(st.RG) secs.sort((a,b)=>dB(a.data)-dB(b.data));
     else { const nh=s=>s.type==='hot' && B && dB(s.data)<=_feedNearM(); secs=_seedShuffle(secs.filter(s=>!nh(s)),'moresec'); }   // 모두 전국 무작위, 내 가까이 🔥은 빼고(검색 탭이 맡는다)
     secs.forEach(s=>{ s.data.posts=_feedArrange(s.data.posts||[], s.data.key, true); });
+    // 곧 나올 묶음에 실릴 글은 낱개로 먼저 내보내지 않는다(12-29 점검 — 낱개로 본 글이 아래 묶음에 또 나왔다)
+    const own=new Set(); secs.forEach(s=>s.data.posts.slice(0,8).forEach(p=>own.add(p.id))); rest=rest.filter(p=>!own.has(p.id));
   }
-  if(st.firstSecs && st.firstSecs.length) secs=st.firstSecs.concat(secs);   // 첫 화면에서 자리가 없어 못 끼운 묶음이 먼저(이미 순서가 정해져 있다)
+  // 다음 묶음 하나: 위에서 이미 보여 준 글은 뺀다. 글로만 된 묶음(뜨는 곳·쌓인 인기 명소)은 남은 글이 모자라면 띄우지 않고 남은 글을 낱개로 돌려준다.
+  const nextSec=()=>{
+    while(secs.length){
+      const s=secs.shift(), g=s.data; if(s.first) return s;
+      const all=g.posts||[], left=all.filter(p=>!st.shown.has(p.id));
+      if(left.length===all.length) return s;
+      if(g.ev||g.t100) return {type:s.type, data:Object.assign({},g,{hide:new Set(all.filter(p=>st.shown.has(p.id)).map(p=>p.id))})};
+      if(left.length>=(s.type==='hot'?3:4)) return {type:s.type, data:Object.assign({},g,{posts:left})};
+      left.forEach(p=>{ if(live(p) && !rest.some(x=>x.id===p.id)) rest.push(p); });
+    }
+    return null;
+  };
+  if(st.firstSecs && st.firstSecs.length) secs=st.firstSecs.map(s=>Object.assign({},s,{first:true})).concat(secs);   // 첫 화면에서 자리가 없어 못 끼운 묶음이 먼저(이미 순서가 정해져 있다)
   const sent=document.createElement('div'); sent.className='feed-more'; sent.innerHTML='<span class="fm-dot"></span>';
   feed.appendChild(sent);
   const addPage=()=>{
     if(!sent.isConnected) return;
     const frag=document.createDocumentFragment(); let n=0;
+    const putSec=()=>{ const s=nextSec(); if(!s) return false; frag.appendChild(_mkHotSection(s.data, s.type, !st.RG)); (s.data.posts||[]).filter(q=>!(s.data.hide&&s.data.hide.has(q.id))).slice(0,8).forEach(q=>st.shown.add(q.id)); return true; };
     while(n<FEED_PAGE && rest.length){
       const p=rest.shift(); if(st.shown.has(p.id)) continue; st.shown.add(p.id);
       frag.appendChild(mkCard(p)); n++;
-      if(n===4 && secs.length){ const s=secs.shift(); frag.appendChild(_mkHotSection(s.data, s.type, !st.RG)); (s.data.posts||[]).slice(0,8).forEach(q=>st.shown.add(q.id)); }
+      if(n===4 && secs.length) putSec();
     }
-    if(n<4 && secs.length){ const s=secs.shift(); frag.appendChild(_mkHotSection(s.data, s.type, !st.RG)); (s.data.posts||[]).slice(0,8).forEach(q=>st.shown.add(q.id)); n++; }
+    if(n<4 && secs.length && putSec()) n++;
     sent.parentNode.insertBefore(frag, sent);
     try{ _seenWatch(feed); }catch(e){}
     if(!rest.length && !secs.length){
