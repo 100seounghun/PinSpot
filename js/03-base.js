@@ -234,6 +234,8 @@ function boot(){
   initHomeMap();           // 홈 상단 지도
   _setupHomePullExpand();  // 당겨서 지도 전체화면 확장
   _setupFeedScrollUX();    // 스크롤 방향 바 숨김 + 새 게시물 버튼(홈·소식)
+  // 전에 '○○아파트 105동'으로 남긴 내 체크인·글 이름에서 동을 뗀다(12-28 사용자)
+  try{ const R=/^(.*\S)\s+\d{3,4}동$/, cut=l=>{ let n=0; l.forEach(x=>{ if(x.uid===ME.id && R.test(x.place||'')){ x.place=x.place.replace(R,'$1'); x.placeId=null; n++; } }); return n; }; const c=S.g('checkins',[]), p=S.posts(); if(cut(c)) S.s('checkins',c); if(cut(p)) S.setPosts(p); }catch(e){}
   // 옛 '다른 사람 새 글이 올라오는 흉내'는 없앴다(12-27 사용자 — 글 카드 없는 모먼트가 같은 글로 몇 분마다 쌓였다). 그때 쌓인 글도 치운다.
   try{ const ps=S.posts(); if(ps.some(p=>String(p.id).startsWith('sim_'))) S.setPosts(ps.filter(p=>!String(p.id).startsWith('sim_'))); }catch(e){}
   renderProfile();
