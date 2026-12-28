@@ -292,7 +292,7 @@ function _stDecor(){
   const keepPan=_st.tool==='ratio' && !m.card;
   sl.querySelectorAll('.st-txh,.st-gv,.st-gh,.st-stk'+(keepPan?'':',.st-pan')).forEach(e=>e.remove());
   _stGhost();
-  if(m.stk){ const s=document.createElement('span'); s.className='st-stk'; s.appendChild(document.createElement('canvas')); sl.appendChild(s); _stStkPlace(s,true); _stStkInit(s); }
+  _stkDecor(sl, m);
   sl.insertAdjacentHTML('beforeend','<i class="st-gv"></i><i class="st-gh"></i>');
   if(keepPan){ if(!sl.querySelector('.st-pan')){ const p=document.createElement('div'); p.className='st-pan'; sl.appendChild(p); _stPanInit(p); } return; }
   if(_st.edit) return;
@@ -322,7 +322,7 @@ function _stTools(){
   const el=document.getElementById('stTools'), m=_stCur();
   if(!m || _st.edit){ el.innerHTML=''; return; }
   const b=(k,ic,nm)=>`<button class="st-tb${_st.tool===k?' on':''}" onclick="stTool('${k}')">${_stIc(ic)}<small>${nm}</small></button>`;
-  const sticker=true?b('sticker','<path d="M12 21.5s7-6.3 7-11.8a7 7 0 1 0-14 0c0 5.5 7 11.8 7 11.8Z"/><circle cx="12" cy="9.7" r="2.2"/>','스티커'):'';
+  const sticker=true?b('sticker','<path d="M20 12.5V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h5.5Z"/><path d="M20 12.5h-4.5a3 3 0 0 0-3 3V20"/>','스티커'):'';
   const txt=b('text','<path d="M5 6h14M12 6v13"/>','글');
   if(m.card) el.innerHTML=txt+b('bg','<rect x="4" y="4" width="16" height="16" rx="3"/>','바탕색')+sticker;
   else el.innerHTML=txt+b('filter','<circle cx="9" cy="10" r="5.5"/><circle cx="15" cy="10" r="5.5"/><circle cx="12" cy="15.5" r="5.5"/>','필터')
@@ -337,7 +337,7 @@ function stTool(k){
     if(!_stHasT(m)){ stEditStart(true); return; }   // 글이 아직 없으면 바로 쓰기
     if(_st.tool==='text'){ _st.tool=null; _st.sel=false; } else { _st.tool='text'; _st.sel=true; }   // 어느 글이 바뀌는지 테두리로 보여 준다
   } else if(k==='sticker'){
-    if(!m.stk){ const L=S.g('stkLast',null)||{}; m.stk={pos:null, rot:0, s:_STK.some(x=>x.k===L.s)?L.s:'pill', k:+L.k||1}; _st.tool='sticker'; } else _st.tool=_st.tool==='sticker'?null:'sticker';
+    _st.tool=_st.tool==='sticker'?null:'sticker';
     _st.sel=false;
   } else { _st.sel=false; _st.tool = _st.tool===k ? null : k; }
   _st.fxAmt=false;
@@ -367,12 +367,6 @@ function _stAngUi(v, snapped, prev){
 function stSnapOff(){ _st.snapTxt=false; _st.snapStk=false; document.querySelectorAll('#stPanel .st-sl b.snap').forEach(e=>e.classList.remove('snap')); document.querySelectorAll('#stRoot .snapr').forEach(e=>e.classList.remove('snapr')); }
 function _stSlLbl(v){ const b=document.querySelector('#stPanel .st-sl b'); if(b) b.textContent=v+'°'; }
 function stTxtRot(v){ const m=_stCur(), o=m&&_stTxtObj(m); if(!o) return; const prev=+o.r||0; o.r=_stSnapR(v); _st.sel=true; _st.snapTxt=o.r%90===0; _stAngUi(o.r, _st.snapTxt, prev); _stRedraw(); }
-function stStkRot(v){ const m=_stCur(), k=m&&m.stk; if(!k) return; const prev=+k.rot||0; k.rot=_stSnapR(v); _st.snapStk=k.rot%90===0; _stAngUi(k.rot, _st.snapStk, prev); const s=document.querySelector(`#stTrack .st-slide[data-i="${_st.i}"] .st-stk`); if(s) _stStkPlace(s); }
-function stStkSize(v){ const m=_stCur(), k=m&&m.stk; if(!k) return; k.k=Math.max(STK_MIN,Math.min(STK_MAX,v/100)); _stkCap(k); _stkUi(k); const s=document.querySelector(`#stTrack .st-slide[data-i="${_st.i}"] .st-stk`); if(s) _stStkPlace(s,true); _stkSave(k); }
-function stStkStyle(id){ const m=_stCur(), k=m&&m.stk; if(!k) return; k.s=id; _stkCap(k); _stkSave(k); _stPanel(); _stDecor(); }
-function _stkSave(k){ S.s('stkLast',{s:k.s, k:k.k}); }
-function _stkUi(k){ const w=document.querySelector('#stPanel .st-sl.siz'); if(!w) return; const v=Math.round((k.k||1)*100); w.querySelector('b').textContent=v; const i=w.querySelector('input'); if(+i.value!==v) i.value=v; }
-function stStkOff(){ const m=_stCur(); if(m) delete m.stk; _st.tool=null; _stTools(); _stPanel(); _stDecor(); }
 // 사진 좌우 반전·기울기(자르기 묶음)
 function stFlip(){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; m.st.flip=!m.st.flip; m.st.tx=-(m.st.tx||0); m.st.ang=-(m.st.ang||0); _stRedraw(); _stThumbSoon(m); _stPanel(); }   // 지금 보이는 그대로를 거울에 비춘 모양(기울기도 반대로)
 function stAng(v){ const m=_stCur(); if(!m||m.card) return; m.st=m.st||{}; const prev=+m.st.ang||0; let a=Math.max(-30,Math.min(30,Math.round(+v||0))); if(Math.abs(a)<=3) a=0; m.st.ang=a; _stClampPan(m); _stAngUi(a, a===0, prev); _stRedraw(); }   // 0도 가까이는 똑바로 붙는다
@@ -428,11 +422,7 @@ function _stPanel(){
     if(sub==='rot'){ const r=Math.round(+o.r||0); el.innerHTML=row+`<div class="st-sl"><small>각도</small><input type="range" min="-180" max="180" value="${r}" oninput="stTxtRot(this.value)" onchange="stSnapOff()"><b>${r}°</b></div>`; }
     else el.innerHTML=row+_stColRow('ink', TC_INK_COLS, _stInk(m));
   } else if(t==='sticker'){
-    const K=m.stk||{}, r=Math.round(+K.rot||0), z=Math.round((+K.k||1)*100), x0=_st.stkX||0;
-    el.innerHTML=`<div class="st-fx st-stks"><button onclick="stStkOff()"><i>${_stIc('<circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/>',22)}</i><small>없음</small></button>${_STK.map(x=>`<button class="${(K.s||'pill')===x.k?'on':''}" onclick="stStkStyle('${x.k}')"><i><canvas data-k="${x.k}"></canvas></i><small>${x.n}</small></button>`).join('')}</div>
-      <div class="st-sl2"><div class="st-sl siz"><small>크기</small><input type="range" min="${STK_MIN*100}" max="${STK_MAX*100}" value="${z}" oninput="stStkSize(this.value)" aria-label="스티커 크기"><b>${z}</b></div><div class="st-sl ang"><small>각도</small><input type="range" min="-180" max="180" value="${r}" oninput="stStkRot(this.value)" onchange="stSnapOff()" aria-label="스티커 각도"><b>${r}°</b></div></div>`;
-    const row=el.querySelector('.st-stks'); row.scrollLeft=x0; row.addEventListener('scroll',()=>{ _st.stkX=row.scrollLeft; },{passive:true});
-    row.querySelectorAll('canvas').forEach(cv=>_stkThumb(cv,cv.dataset.k));
+    _stkPanel(el, m);
   } else if(t==='bg'){
     el.innerHTML=_stColRow('bg', TC_COLORS.map(x=>x.bg), (m.card&&m.card.bg)||'#FFFFFF');
   }
@@ -501,7 +491,7 @@ function _stSetI(i){
   if(_st.edit) stEditEnd();
   _st.i=i; _st.sel=false; _st.fxAmt=false; _st.tiM=null;
   _st.look.fxOwner=null; _st.look.cardOwner=null;   // 다른 장으로 넘어가면 '모두에 적용' 시간은 끝
-  { const m2=_stCur(), t=_st.tool; if(t && m2 && ((m2.card && ['filter','adjust','ratio'].includes(t)) || (!m2.card && t==='bg') || (t==='sticker' && !m2.stk) || (t==='text' && !_stHasT(m2)))) _st.tool=null; }
+  { const m2=_stCur(), t=_st.tool; if(t && m2 && ((m2.card && ['filter','adjust','ratio'].includes(t)) || (!m2.card && t==='bg') || (t==='text' && !_stHasT(m2)))) _st.tool=null; }
   document.querySelectorAll('#stTrack .st-rm').forEach(e=>e.remove());
   const box=document.querySelector(`#stTrack .st-slide[data-i="${i}"] .st-box`); if(box) box.insertAdjacentHTML('beforeend','<button class="st-rm" onclick="stRemove()" aria-label="이 장 빼기">'+_stIc('<path d="M6 6l12 12M18 6 6 18"/>',16)+'</button>');
   document.querySelectorAll('#stTrack .st-txh,#stTrack .st-pan,#stTrack .st-stk').forEach(e=>e.remove());
@@ -571,7 +561,7 @@ function onFileIn(e){
   if(!files.length) return;
   // 모먼트에 미리 깔린 빈 카드만 있으면 사진이 그 자리를 대신한다
   let carryStk=null;
-  if(selEdit.length===1 && selEdit[0].card && !_stHasT(selEdit[0])){ carryStk=selEdit[0].stk||null; selEdit=[]; selImgs=[]; }
+  if(selEdit.length===1 && selEdit[0].card && !_stHasT(selEdit[0])){ carryStk=selEdit[0].stks||null; selEdit=[]; selImgs=[]; }
   const room=MAX_IMGS-selEdit.length;
   if(room<=0){ toast(`최대 ${MAX_IMGS}장까지예요`); return; }
   files=files.filter(f=>/^image\//.test(f.type||'') && f.size<=15*1024*1024);
@@ -582,7 +572,7 @@ function onFileIn(e){
     const list=res.filter(Boolean); if(!list.length){ toast('사진을 불러오지 못했어요'); _stRender(); return; }
     const first=!selEdit.some(m=>!m.card);
     list.forEach(src=>{ selEdit.push({src, st:{rot:0, fx:_st.look.fx?Object.assign({},_st.look.fx):{p:'none',b:1,c:1,s:1}}}); selImgs.push(src); });
-    if(carryStk && selEdit[base]) selEdit[base].stk=carryStk;
+    if(carryStk && selEdit[base]) selEdit[base].stks=carryStk;
     if(first && base===0){ const im=new Image(); im.onload=()=>{ _postRatio=Math.abs(im.naturalWidth/im.naturalHeight-1)<0.12?1:(im.naturalWidth<im.naturalHeight?0.8:1); _st.i=base; _stRender(); }; im.src=list[0]; }
     _st.i=base; _st.tool=null; _st.sel=false; _stRender(); _updateSubBtn();
   };
@@ -648,83 +638,7 @@ function _stTxhInit(h){
     if(s.mode==='tap' && Date.now()-s.t<450) _stTextTap(s.was); else { _stTools(); _stPanel(); _stDecor(); } };
   h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up);
 }
-// ── 장소·시간 스티커: 글처럼 끌어 옮긴다(12-24 사용자 결정 '나'). 가운데 안내선·휴지통(놓으면 스티커 끔)도 글과 같다 ──
-// 스티커는 장마다 따로(12-25 사용자 '두 번째 칸은 스티커가 없네'): m.stk={pos,rot}. 화면의 딱지 크기·자리는 올릴 그림에 그려 넣는 것(_mkStickerDraw — 사진 폭 360 기준)과 같은 비율
-// 스티커 모양(12-28 사용자 '더 다양한 거, 크기도'): 모두 지금 장소·시각으로 저절로 채워진다. 새 모양 = _STK 한 줄(그리는 함수는 사진 폭 360 기준 크기로 그리고 {w,h}를 돌려준다)
-const STK_MIN=.5, STK_MAX=2.8;
-let _stkDong={};
-function _stkWhere(){   // 주소로 체크인한 자리는 동 이름까지만 — 스티커는 사진에 그려져서 나중에 지울 수 없다(집 주소가 새지 않게)
-  const nm=(postLoc&&postLoc.name)||((document.getElementById('locTxt')||{}).textContent||'').replace(/\s*근처$/,'')||'여기';
-  if(!_ADDR_RE.test(nm)) return nm;
-  const l=postLoc||LOC, k=l?(+l.lat).toFixed(4)+','+(+l.lng).toFixed(4):''; if(_stkDong[k]) return _stkDong[k];
-  if(l && _stkDong[k]===undefined){ _stkDong[k]=''; _dongName(l.lat,l.lng,n=>{ if(n){ _stkDong[k]=n; if(_stOn()&&!_st._drag){ _stDecor(); if(_st.tool==='sticker') _stPanel(); } } }); }
-  return '여기'; }
-const _stkF=(c,w,px,f)=>{ c.font=`${w} ${px}px ${f||TC_FONT}`; };
-function _stkFit(c, t, w, px, max){ _stkF(c,w,px); let W=c.measureText(t).width; if(W>max){ px=Math.max(px*.62,px*max/W); _stkF(c,w,px); while(t.length>3 && c.measureText(t).width>max) t=t.replace(/…$/,'').slice(0,-1).trimEnd()+'…'; W=c.measureText(t).width; } return {t,px,w:W}; }   // 긴 이름은 조금 줄이고 그래도 넘치면 …
-const _stkSh=(c,on)=>{ c.shadowColor=on?'rgba(0,0,0,.6)':'transparent'; c.shadowBlur=on?c._u*6:0; c.shadowOffsetY=on?c._u:0; };
-function _stkRR(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
-function _stkPin(c,x,y,h){ const k=h/34; c.save(); c.translate(x,y); c.scale(k,k); c.fillStyle='#A843D7'; c.fill(new Path2D('M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z')); c.fillStyle='#fff'; c.beginPath(); c.arc(13,13.5,4,0,7); c.fill(); c.restore(); }
-function _stkInfo(){ const d=new Date(), h=d.getHours(), p=n=>String(n).padStart(2,'0'); return {at:_stkWhere(), ap:`${h<12?'오전':'오후'} ${h%12||12}:${p(d.getMinutes())}`, hm:`${p(h)}:${p(d.getMinutes())}`, md:`${d.getMonth()+1}.${d.getDate()}`, day:`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`, film:`'${p(d.getFullYear()%100)} ${p(d.getMonth()+1)} ${p(d.getDate())}  ${p(h)}:${p(d.getMinutes())}`}; }
-const _STK=[   // d(c,I,go): go=false면 크기만 잰다. 왼쪽 위가 (0,0)
-  {k:'pill', n:'기본', d(c,I,go){ const f=_stkFit(c,`${I.at} · ${I.ap}`,700,13,290), w=f.w+38, h=27; if(go){ c.fillStyle='rgba(255,255,255,.94)'; _stkRR(c,0,0,w,h,h/2); c.fill(); _stkPin(c,11,7,13); _stkF(c,700,f.px); c.fillStyle='#111'; c.fillText(f.t,27,h/2+.5); } return {w,h}; }},
-  {k:'clock', n:'시계', d(c,I,go){ _stkF(c,800,52); const a=c.measureText(I.hm).width, f=_stkFit(c,`${I.day} · ${I.at}`,700,13,240), w=Math.max(a,f.w)+8, h=74; if(go){ _stkSh(c,1); c.fillStyle='#fff'; c.textAlign='center'; _stkF(c,800,52); c.fillText(I.hm,w/2,28); _stkF(c,700,f.px); c.fillText(f.t,w/2,63); } return {w,h}; }},
-  {k:'film', n:'날짜', d(c,I,go){ const F='"Courier New", Menlo, Consolas, monospace'; _stkF(c,700,21,F); const w=c.measureText(I.film).width+10, h=28; if(go){ c.fillStyle='#FF8A2A'; c.shadowColor='rgba(70,18,0,.85)'; c.shadowBlur=c._u*4; c.fillText(I.film,5,h/2); c.shadowColor='rgba(255,80,0,.75)'; c.shadowBlur=c._u*3; c.fillText(I.film,5,h/2); } return {w,h}; }},
-  {k:'pin', n:'핀', d(c,I,go){ const f=_stkFit(c,I.at,800,19,230), w=Math.max(f.w+8,48), h=84; if(go){ _stkSh(c,1); c.save(); _stkPin(c,w/2-20.6,0,54); c.restore(); _stkF(c,800,f.px); c.fillStyle='#fff'; c.textAlign='center'; c.fillText(f.t,w/2,71); } return {w,h}; }},
-  {k:'seal', n:'도장', d(c,I,go){ const R=48, w=100, h=100; if(go){ c.translate(50,50); c.strokeStyle=c.fillStyle='rgba(255,255,255,.96)'; _stkSh(c,1); c.lineWidth=2.4; c.beginPath(); c.arc(0,0,R,0,7); c.stroke(); c.lineWidth=1.2; c.beginPath(); c.arc(0,0,31,0,7); c.stroke();
-      const arc=(t,px,top)=>{ _stkF(c,800,px); c.textAlign='center'; const r=39.5; let ws=[...t].map(x=>c.measureText(x).width+1.2), S=ws.reduce((a,b)=>a+b,0), a=-S/2/r; [...t].forEach((x,i)=>{ const m=a+ws[i]/2/r; c.save(); c.rotate(top?m:-m); c.fillText(x,0,top?-r:r); c.restore(); a+=ws[i]/r; }); };
-      const f=_stkFit(c,I.at,800,11.5,112); arc(f.t,f.px,true); arc('PINSPOT',8.5,false); c.textAlign='center'; _stkF(c,800,20); c.fillText(I.md,0,-5); _stkF(c,700,11); c.fillText(I.hm,0,13); } return {w,h}; }},
-  {k:'ticket', n:'티켓', d(c,I,go){ const f=_stkFit(c,I.at,800,18,170), L=Math.max(f.w,86)+30, w=L+66, h=66; if(go){ c.fillStyle='#FFF8EA'; c.beginPath(); c.moveTo(6,0); c.lineTo(L-7,0); c.arc(L,0,7,Math.PI,0,true); c.lineTo(w-6,0); c.arcTo(w,0,w,6,6); c.lineTo(w,h-6); c.arcTo(w,h,w-6,h,6); c.lineTo(L+7,h); c.arc(L,h,7,0,Math.PI,true); c.lineTo(6,h); c.arcTo(0,h,0,h-6,6); c.lineTo(0,6); c.arcTo(0,0,6,0,6); c.closePath(); c.fill();
-      c.strokeStyle='#C9BFA8'; c.lineWidth=1.3; c.setLineDash([3.5,3.5]); c.beginPath(); c.moveTo(L,11); c.lineTo(L,h-11); c.stroke(); c.setLineDash([]); _stkPin(c,14,11,12); c.fillStyle='#8A7F6A'; _stkF(c,800,9.5); c.fillText('PINSPOT',27,17.5); c.fillStyle='#1b1b1b'; _stkF(c,800,f.px); c.fillText(f.t,15,42); c.textAlign='center'; _stkF(c,800,18); c.fillText(I.md,L+33,26); _stkF(c,700,12); c.fillStyle='#6b6250'; c.fillText(I.hm,L+33,46); } return {w,h}; }},
-  {k:'sign', n:'표지판', d(c,I,go){ const f=_stkFit(c,I.at,800,20,210), w=f.w+54, h=52; if(go){ c.fillStyle='#1C57B5'; c.beginPath(); c.moveTo(7,0); c.lineTo(w-20,0); c.lineTo(w,h/2); c.lineTo(w-20,h); c.lineTo(7,h); c.arcTo(0,h,0,h-7,7); c.lineTo(0,7); c.arcTo(0,0,7,0,7); c.closePath(); c.fill(); c.strokeStyle='#fff'; c.lineWidth=1.8; c.beginPath(); c.moveTo(8,3.5); c.lineTo(w-22,3.5); c.lineTo(w-4.5,h/2); c.lineTo(w-22,h-3.5); c.lineTo(8,h-3.5); c.arcTo(3.5,h-3.5,3.5,h-8,4.5); c.lineTo(3.5,8); c.arcTo(3.5,3.5,8,3.5,4.5); c.closePath(); c.stroke();
-      c.fillStyle='#fff'; _stkF(c,800,f.px); c.fillText(f.t,16,21); _stkF(c,600,10.5); c.fillText(`${I.md}  ${I.hm}`,16.5,39); } return {w,h}; }},
-  {k:'talk', n:'말풍선', d(c,I,go){ const f=_stkFit(c,I.at,700,12.5,200); _stkF(c,800,21); const a=c.measureText('지금 여기!').width, w=Math.max(a,f.w)+32, h=70; if(go){ c.fillStyle='#fff'; _stkRR(c,0,0,w,60,18); c.fill(); c.beginPath(); c.moveTo(24,56); c.lineTo(22,70); c.lineTo(40,58); c.closePath(); c.fill(); c.fillStyle='#111'; _stkF(c,800,21); c.fillText('지금 여기!',16,23); _stkF(c,700,f.px); c.fillStyle='#6b6b73'; c.fillText(f.t,16,45); } return {w,h}; }}
-];
-const _stkDef=k=>_STK.find(x=>x.k===k)||_STK[0];
-function _stkRun(c, id, u, go){ c.textBaseline='middle'; c.textAlign='left'; c._u=u; return _stkDef(id).d(c,_stkInfo(),go); }
-// 크기·자리: 화면과 올릴 그림이 같은 셈. 돌린 스티커도 틀 밖으로 안 나가고, 틀보다 커지지 않는다
-function _stkGeom(K, W, H){
-  const z=_stkRun(document.createElement('canvas').getContext('2d'),K.s,1,false), b=W/360, mg=4*b, th=(+K.rot||0)*Math.PI/180, ac=Math.abs(Math.cos(th)), as=Math.abs(Math.sin(th));
-  const u=Math.min(b*(+K.k||1), (W-2*mg)/(z.w*ac+z.h*as), (H-2*mg)/(z.w*as+z.h*ac)), w=z.w*u, h=z.h*u, hw=(w*ac+h*as)/2, hh=(w*as+h*ac)/2, P=K.pos;
-  return {u, w, h, th, cx:Math.max(mg+hw,Math.min(W-mg-hw, P?P.x*W:12*b+w/2)), cy:Math.max(mg+hh,Math.min(H-mg-hh, P?P.y*H:H*.87-h/2))}; }   // 처음 자리 = 왼쪽 아래, 고르는 칸에 가리지 않을 만큼 위
-// 틀에 꽉 차면 더 커지지 않으니 막대 숫자도 거기서 멈춘다
-function _stkCap(K){ const b=_st.W/360, g=_stkGeom(Object.assign({},K,{k:STK_MAX}),_st.W,_st.H); K.k=Math.max(STK_MIN,Math.min(+K.k||1, g.u/b)); }
-function _stkPaint(c, W, H, K){ const g=_stkGeom(K,W,H); c.save(); c.translate(g.cx,g.cy); if(g.th) c.rotate(g.th); c.translate(-g.w/2,-g.h/2); c.scale(g.u,g.u); _stkRun(c,K.s,g.u,true); c.restore(); }
-const STK_PAD=8;   // 그림자·번짐이 잘리지 않게 화면 그림에 두르는 여백(사진 폭 360 기준)
-function _stkBlit(cv, id, u, d, w, h){ const p=STK_PAD*u; cv.width=Math.ceil((w+p*2)*d); cv.height=Math.ceil((h+p*2)*d); Object.assign(cv.style,{width:(w+p*2)+'px',height:(h+p*2)+'px',margin:-p+'px',display:'block',pointerEvents:'none'}); const c=cv.getContext('2d'); c.scale(d,d); c.translate(p,p); c.scale(u,u); _stkRun(c,id,u*d,true); }
-function _stkThumb(cv, id){ const z=_stkRun(document.createElement('canvas').getContext('2d'),id,1,false), u=Math.min(50/z.w,40/z.h,.8); _stkBlit(cv,id,u,Math.max(2,window.devicePixelRatio||1),z.w*u,z.h*u); }
-if(!document.getElementById('stkCss')) document.head.insertAdjacentHTML('beforeend',`<style id="stkCss">#stRoot .st-stk{padding:0;background:none;border-radius:6px;gap:0}#stRoot .st-stks i{display:flex;align-items:center;justify-content:center;overflow:hidden;color:#cfcfd4}#stRoot .st-stks canvas{flex:none}#stRoot .st-sl2{display:flex;gap:14px}#stRoot .st-sl2 .st-sl{flex:1;min-width:0}#stRoot .st-sl2 input{min-width:0;width:100%}</style>`);
-function _stStkPlace(s, redraw){
-  const K=(_stCur()||{}).stk||{}, g=_stkGeom(K,_st.W,_st.H);
-  if(redraw || s._u!==g.u){ s._u=g.u; s.style.width=g.w+'px'; s.style.height=g.h+'px'; _stkBlit(s.querySelector('canvas'),K.s,g.u,_stDpr(),g.w,g.h); }
-  s.style.left=(g.cx-g.w/2)+'px'; s.style.top=(g.cy-g.h/2)+'px';
-  s.style.transform=K.rot?`rotate(${K.rot}deg)`:''; s.classList.toggle('snapr', !!_st.snapStk);
-}
-// 한 손가락 = 옮기기, 두 손가락 = 크기·각도(두 번째 손가락은 스티커 밖 아무 데나 대도 된다 — 작은 스티커에 두 손가락이 다 안 들어간다)
-function _stStkInit(s){
-  let st=null; const pts=new Map(), box=s.parentElement;
-  const ctr=()=>{ const g=_stkGeom(_stCur().stk,_st.W,_st.H); return {x:g.cx/_st.W, y:g.cy/_st.H}; }, two=()=>{ const a=[...pts.values()]; return {d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, a:Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)}; };
-  const root=()=>document.getElementById('stRoot'), calm=()=>{ root().classList.remove('dragging'); document.getElementById('stTrash').classList.remove('hot'); box.classList.remove('st-snv','st-snh'); };
-  const down=e=>{ if(!st || pts.has(e.pointerId) || pts.size>=2) return; e.stopPropagation(); e.preventDefault(); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); const K=_stCur().stk; if(!K) return; K.pos=ctr(); calm(); const t=two(); st={mode:'pinch', d0:t.d, a0:t.a, k0:+K.k||1, r0:+K.rot||0};
-    if(_st.tool!=='sticker'){ _st.tool='sticker'; _st.sel=false; _stTools(); _stPanel(); } };
-  const move=e=>{ if(!st || !pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); e.preventDefault(); const K=_stCur().stk; if(!K) return;
-    if(st.mode==='pinch'){ if(pts.size<2) return; const t=two(), prev=+K.rot||0; K.k=Math.max(STK_MIN,Math.min(STK_MAX,st.k0*t.d/st.d0)); K.rot=_stSnapR(st.r0+(t.a-st.a0)*180/Math.PI,5)||0; _stkCap(K); _st.snapStk=K.rot%90===0; _stAngUi(K.rot,_st.snapStk,prev); _stkUi(K); _stStkPlace(s); return; }
-    const dx=e.clientX-st.x0, dy=e.clientY-st.y0;
-    if(st.mode==='tap'){ if(Math.hypot(dx,dy)<6) return; st.mode='drag'; root().classList.add('dragging'); }
-    let nx=st.cx+dx/_st.W, ny=st.cy+dy/_st.H; const SN=0.035, sv=Math.abs(nx-.5)<SN, sh=Math.abs(ny-.5)<SN; if(sv) nx=.5; if(sh) ny=.5;
-    box.classList.toggle('st-snv', sv); box.classList.toggle('st-snh', sh);
-    K.pos={x:Math.max(0,Math.min(1,nx)), y:Math.max(0,Math.min(1,ny))}; _stStkPlace(s);
-    document.getElementById('stTrash').classList.toggle('hot', _stOnTrash(e)); };
-  const up=e=>{ if(!pts.delete(e.pointerId) || !st) return; if(st.mode==='pinch'){ if(pts.size) return; }
-    const q=st, K=_stCur()&&_stCur().stk; st=null; pts.clear(); off();
-    const onTrash=q.mode==='drag' && e.type==='pointerup' && _stOnTrash(e); calm();
-    if(q.mode==='pinch'){ stSnapOff(); if(K) _stkSave(K); return; }
-    if(q.mode==='tap'){ if(_st.tool!=='sticker'){ _st.tool='sticker'; _st.sel=false; _stTools(); _stPanel(); } return; }   // 스티커를 톡 = [스티커] 묶음 열기
-    if(onTrash){ stStkOff(); return; }
-    if(K) K.pos=ctr(); };   // 틀 안으로 눌러 넣은 실제 자리로 적어 둔다
-  const W=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up]], off=()=>W.forEach(([t,f])=>window.removeEventListener(t,f,true));
-  s.addEventListener('pointerdown',e=>{ e.stopPropagation(); if(st) return; try{ s.setPointerCapture(e.pointerId); }catch(_){}
-    const c=ctr(); pts.clear(); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); st={mode:'tap', x0:e.clientX, y0:e.clientY, cx:c.x, cy:c.y}; W.forEach(([t,f])=>window.addEventListener(t,f,{capture:true,passive:false})); });
-}
+// 스티커는 js/18-sticker.js
 function _stOnTrash(e){ const t=document.getElementById('stTrash'); if(!t||!e) return false; const r=t.getBoundingClientRect(); return Math.hypot(e.clientX-(r.left+r.width/2), e.clientY-(r.top+r.height/2))<52; }
 // 자르기 칸이 열려 있을 때: 사진을 끌어 위치, 두 손가락으로 확대
 function _stCropping(){ const m=_stCur(); return _st.tool==='ratio' && !!m && !m.card; }
@@ -835,7 +749,7 @@ function _stCommit(cb){
   if(!selEdit.length){ _postRatio=1; cb(); return; }
   let left=selEdit.length; const r=_postRatio||1;
   selEdit.forEach((m,i)=>{ const cv=document.createElement('canvas'); cv.width=CROP_OUT_W; cv.height=Math.round(CROP_OUT_W/r);
-    _stPaint(cv, m, false, ()=>{ if(m.stk) _stkPaint(cv.getContext('2d'), cv.width, cv.height, m.stk); selImgs[i]=cv.toDataURL('image/jpeg',0.86); if(!m.card){ m.st=Object.assign({},m.st,{rk:undefined}); } if(--left===0) cb(); }); });
+    _stPaint(cv, m, false, ()=>{ (m.stks||[]).forEach(K=>_stkPaint(cv.getContext('2d'), cv.width, cv.height, K)); selImgs[i]=cv.toDataURL('image/jpeg',0.86); if(!m.card){ m.st=Object.assign({},m.st,{rk:undefined}); } if(--left===0) cb(); }); });
 }
 function _stMomentEmpty(){ return !selEdit.some(m=>!m.card||_stHasT(m)); }
 function stNext(){
@@ -876,7 +790,7 @@ function _stEnter(){
 rmImg=(function(prev){ return function(){ prev(); _st.look={fxSet:false, fx:null, fxOwner:null, cardSet:false, card:null, cardOwner:null}; _st.i=0; _st.ti=0; _st.tiM=null; _st.tool=null; _st.sel=false; _mkVis=null; _mkWith=[]; }; })(rmImg);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && _st.edit) stEditEnd(); });
 // 스티커에 적히는 시각은 올리는 순간의 시각: 핀은 꾸미기 뒤 글 단계에서 시간이 가므로, 스티커가 있으면 올리기 직전에 그림을 한 번 더 만든다
-doPost=(function(prev){ return function(){ if(selEdit.some(m=>m&&m.stk) && !_st._rePost && Date.now()-(_st._cmtAt||0)>20000){ _st._rePost=true; _stCommit(()=>{ try{ prev(); } finally{ _st._rePost=false; } }); return; } return prev(); }; })(doPost);
+doPost=(function(prev){ return function(){ if(selEdit.some(m=>m&&(m.stks||[]).some(K=>_stkDef(K.s).t)) && !_st._rePost && Date.now()-(_st._cmtAt||0)>20000){ _st._rePost=true; _stCommit(()=>{ try{ prev(); } finally{ _st._rePost=false; } }); return; } return prev(); }; })(doPost);
 
 // ── ③ 마지막 화면의 고르는 줄: 공개 범위 · 함께한 사람(12-25 사용자 — 틱톡의 올리기 전 화면 참고, '버튼·구조만이라도') ──
 // 모먼트·핀 둘 다 꾸미기 다음에 이 화면을 거쳐 [게시]. 모먼트는 글 칸이 없고 이 줄들만 있다.
