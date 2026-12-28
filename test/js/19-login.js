@@ -340,7 +340,7 @@ function _auOut(){
   location.reload();
 }
 // 이 휴대폰에서 내 것만 비운다 — 같이 쓰던 다른 사람의 것이 있으면 그것은 남긴다
-function _auWipe(){ const box=S.g('box',{}), k=S.g('owner',''), id=ME&&ME.id; if(!Object.keys(box).length){ localStorage.clear(); return; }
+function _auWipe(){ const box=S.g('box',{}), k=S.g('owner',''), id=ME&&ME.id; if(!Object.keys(box).length){ localStorage.clear(); _rcpWipe(); return; }
   S.setPosts(S.posts().filter(p=>p.uid!==id)); _auSwap(''); const b=S.g('box',{}); delete b[k]; S.s('box',b); S.s('acct',null); S.s('guest',0); }
 // 계정 삭제: 진짜 계정이면 서버에서 먼저 지우고, 지워진 것을 확인한 뒤에만 이 휴대폰을 비운다
 { const o=deleteAccount; window.deleteAccount=async()=>{ const a=_auAcct(); if(!a||a.practice) return o();

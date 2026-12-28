@@ -74,6 +74,6 @@ function _ckVisHere(){   // 이 글이 기대는 체크인에서 고른 값
 }
 window._mkVisCur=()=>{ const v=_mkVis||_ckVisHere()||'all'; return MK_VIS.some(x=>x[0]===v)?v:'all'; };
 window._mkVisBody=()=>{ const cur=_mkVisCur(); return MK_VIS.map(([k,t,s])=>`<button class="mk-pick${k===cur?' on':''}" onclick="mkVisSet('${k}')"><span class="tx"><b>${t}</b><small>${s}</small></span>${_mkChk}</button>`).join('')+_ckOpenNote(); };
-{ const f=_mkOptsRender; window._mkOptsRender=()=>{ f(); const n=document.querySelector('#mkOpts .mk-opt-note'); if(n && _ckState()==='done' && _mkVisCur()!=='me') n.insertAdjacentHTML('beforebegin','<p class="mk-opt-note" style="color:var(--text);font-weight:600">글과 장소는 바로 보여요</p>'); }; }
+{ const f=_mkOptsRender; window._mkOptsRender=()=>{ f(); const n=document.querySelector('#mkOpts .mk-opt-note'); if(n && typeof _svOn==='function' && _svOn()) n.textContent='함께한 사람에게 알려 주는 기능은 아직 준비하고 있어요'; if(n && _ckState()==='done' && _mkVisCur()!=='me') n.insertAdjacentHTML('beforebegin','<p class="mk-opt-note" style="color:var(--text);font-weight:600">글과 장소는 바로 보여요</p>'); }; }
 // 설정의 [모먼트][체크인] 공개 범위 줄은 뺀다 — 이제 체크인할 때·글 올릴 때마다 고른다
 ['visMomentSeg','visCheckinSeg'].forEach(id=>{ const r=document.getElementById(id).closest('.s-row'); r.style.display='none'; });
