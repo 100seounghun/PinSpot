@@ -3,3 +3,4 @@ js/21-posts.js
 js/23-follow.js
 js/20-checkin.js
 js/24-checkin-sync.js
+js/25-saves.js
