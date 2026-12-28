@@ -19,17 +19,24 @@ const S = {
 //  화면에 그릴 땐 _imgSrc가 기억해 둔 사진으로 바꿔 준다. 큰 저장소를 못 쓰는 브라우저면 예전처럼 글 안에 그대로 둔다.
 //  서버가 생기면 사진은 서버로 올라가고 이 부분은 없어진다.
 const _IMG={mem:new Map(), db:null, ok:null};
-function _imgSrc(s){ return (typeof s==='string' && s.startsWith('idb:')) ? (_IMG.mem.get(s.slice(4))||'') : s; }
+function _imgSrc(s){ return _urlSafe((typeof s==='string' && s.startsWith('idb:')) ? (_IMG.mem.get(s.slice(4))||'') : s); }
+function _urlSafe(s){ return (typeof s==='string' && /["'<>`]/.test(s)) ? s.replace(/["'<>`]/g,c=>'%'+c.charCodeAt(0).toString(16)) : s; }   // 사진 주소에 숨긴 따옴표가 화면 명령이 되지 않게(12-28)
+// 사진 넣기는 나중에 실패를 알려 온다 — 그때 알리지 않으면 지금은 보이다가 다음에 열면 사진만 사라진다(12-28 점검)
+function _imgPut(x,k){
+  const tx=_IMG.db.transaction('i','readwrite');
+  tx.onabort=()=>{ try{ toast('사진을 저장하지 못했어요. 휴대폰 저장 공간을 비운 뒤 다시 올려 주세요'); }catch(e){} };
+  tx.objectStore('i').put(x,k);
+}
 function _imgMoveOut(posts){
   if(!_IMG.db || !Array.isArray(posts)) return;
   posts.forEach(p=>{ if(!p) return;
     ['imgs'].forEach(f=>{ if(!Array.isArray(p[f])) return;
       p[f]=p[f].map(x=>{ if(typeof x!=='string' || !x.startsWith('data:') || x.length<3000) return x;
         const k='i'+uid(); _IMG.mem.set(k,x);
-        try{ _IMG.db.transaction('i','readwrite').objectStore('i').put(x,k); }catch(e){ _IMG.mem.delete(k); return x; }
+        try{ _imgPut(x,k); }catch(e){ _IMG.mem.delete(k); return x; }
         return 'idb:'+k; }); });
     if(typeof p.img==='string' && p.img.startsWith('data:') && p.img.length>=3000){ const k='i'+uid(); _IMG.mem.set(k,p.img);
-      try{ _IMG.db.transaction('i','readwrite').objectStore('i').put(p.img,k); p.img='idb:'+k; }catch(e){ _IMG.mem.delete(k); } }
+      try{ _imgPut(p.img,k); p.img='idb:'+k; }catch(e){ _IMG.mem.delete(k); } }
   });
 }
 // 앱을 열 때 넣어 둔 사진을 모두 읽어 온다(읽기 전에 그린 화면은 읽은 뒤 다시 그린다). 어느 글도 쓰지 않는 사진은 지운다.
@@ -724,6 +731,9 @@ function fmtTime(ts){
   const dt=new Date(ts), now=new Date();
   return (dt.getFullYear()!==now.getFullYear()?dt.getFullYear()+'년 ':'')+(dt.getMonth()+1)+'월 '+dt.getDate()+'일';
 }
-function esc(t){ const d=document.createElement('div');d.textContent=t;return d.innerHTML }
+// 남이 적은 글자를 화면에 넣을 때는 반드시 esc(). 따옴표까지 막아야 src="…"·title="…" 자리에서 명령으로 새지 않는다(12-28)
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+// onclick="…('${escJs(이름)}')" 처럼 명령 안에 글자를 넣을 때 — esc()로는 막히지 않는다(브라우저가 되돌린 뒤 실행한다)
+function escJs(t){ return String(t==null?'':t).replace(/[^0-9A-Za-z가-힣 _.-]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')) }
 function ini(n){ return (n||'?').charAt(0).toUpperCase() }
 

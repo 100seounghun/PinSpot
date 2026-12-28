@@ -255,7 +255,7 @@ function addDemo(silent){
   S.s('demoSeedAt',now);
   _seedDemoCheckins(now, H, add);
   addFestivalStoryDemos();
-  _addTour100Demos();
+  if(DEMO_REAL) _addTour100Demos();
   setTimeout(()=>{ try{ _demoCardsFill(); }catch(e){} }, 300);
   _demoAddrFill();
   renderFeed(); renderProfile();
@@ -318,6 +318,7 @@ function _demoNearFest(){
 //  실제 축제가 늦게 받아지면 그때 다시 불린다(같은 번호라 겹치지 않음).
 function addFestivalStoryDemos(){
   if(!LOC) return;
+  if(!DEMO_REAL && ((_evtSrc&&_evtSrc.length) || !(window.kakao&&kakao.__pv))){ const all=S.posts(), kp=all.filter(p=>!p._festDemo); if(kp.length!==all.length) S.setPosts(kp); return; }
   const src=(typeof _evtSrc!=='undefined'&&_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:(typeof EVENTS!=='undefined'?EVENTS:[]));
   if(!src||!src.length) return;
   const keep=S.posts().filter(p=>!p._festDemo);
@@ -401,7 +402,10 @@ function _addTour100Demos(){
   S.s('checkins',ck);
 }
 
-const DEMO_VER='v25';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v25: 12-27 — 인기 명소 데모에서 '○○ 골목' 이름 뺌. v24: 12-27 밤 — 체크인은 고른 장소(이름)·주소로, 체크인한 글엔 장소 이름, 팔로우 표, 규칙을 하나씩 보여 주는 글들)
+// 진짜 축제·직접 고른 명소에 붙는 지어낸 후기 스위치(12-28 사용자: 만드는 동안엔 켜 두고, 지인에게 보여 주기 전·출시 전에 끈다).
+//  false로 바꾸고 올리기만 하면 된다 — 이미 만들어 둔 후기도 휴대폰마다 저절로 지워진다(DEMO_VER가 같이 바뀜). 내가 쓴 글은 남는다.
+const DEMO_REAL=true;
+const DEMO_VER=DEMO_REAL?'v27':'v27-off';  // 견본 데이터 버전 — 바뀌면 예전 견본을 모두 지우고 새로 만든다(v27: 12-28 — 축제·명소 후기를 스위치로. v25: 12-27 — 인기 명소 데모에서 '○○ 골목' 이름 뺌. v24: 12-27 밤 — 체크인은 고른 장소(이름)·주소로, 체크인한 글엔 장소 이름, 팔로우 표, 규칙을 하나씩 보여 주는 글들)
 const _DEMO_CARD_COLS=['#FFD43B','#FF6B4A','#3DD6A3','#4DA8FF','#FF8FB8','#141416'];
 
 function _demoMarkCard(p, i){

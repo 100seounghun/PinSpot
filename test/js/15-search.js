@@ -537,38 +537,15 @@ function _srchRegionContinue(feed, rg, o){
   feed.appendChild(h);
   while(tmp.firstChild) feed.appendChild(tmp.firstChild);
 }
-// 검색 탭의 지역 화면은 모두 같은 규칙(12-27 밤 사용자 결정 — '내 주변'·'강남 둘러보기' 모두):
-//  맨 위에 그 범위의 🎪 축제 → ⭐ 명소 → 🔥 요새 뜨는 곳 묶음을 모아 보여 주고, 그 아래로 그 범위의 게시물이 끝없이 이어진다(묶음은 다시 끼우지 않음).
-//  묶음은 축제 5 · 명소 8(쌓인 인기 명소 + 직접 고른 명소, 가까운 순) · 뜨는 곳 3까지. 묶음 안에서 보여 준 글(묶음마다 앞 8개)은 아래 글에서 뺀다.
-//  축제는 범위 1.5배 안 + 이름으로 찾은 지역이면 주소가 그 지역인 축제(_festByName — 내 주변은 범위 안만).
+// 검색 탭의 지역 화면은 모두 같은 규칙('내 주변'·'강남 둘러보기' 모두). 12-28 사용자 결정: 홈과 똑같이 섞는다 — 홈은 전국, 검색은 그 범위 안.
+//  글 2~4개 뒤에 첫 묶음, 그다음은 글 2~6개마다 하나씩(_mixNewsItems), 아래로 끝없이. 글이 없으면 묶음만 나온다.
+//  묶음은 축제 5 · 명소 8(쌓인 인기 명소 + 직접 고른 명소, 가까운 순) · 뜨는 곳 3까지. 고르는 일은 renderNewsFeed의 RG 갈래가 한다.
 function _renderAreaBody(feed, rg){
-  const R=rg.radius||10000, C={lat:rg.lat,lng:rg.lng}, inR=g=>dist(C.lat,C.lng,g.lat,g.lng)<=R;
-  let fests=[], hots=[], pops=[];
-  try{ fests=rg.me ? _computeFestivals(C,R,{limit:5}).filter(inR) : _computeFestivals(C,R*1.5,{name:rg.name, limit:5}); if(rg.me) fests.forEach(g=>{ g.near=true; }); }catch(e){}
-  const nearF=g=>fests.some(f=>dist(f.lat,f.lng,g.lat,g.lng)<=300);
-  try{ pops=_computeHotPlaces().filter(g=>inR(g)&&!nearF(g)).slice(0,4); }catch(e){}
-  try{ pops=pops.concat(_t100Groups(C, 40, R, g=>nearF(g)||pops.some(o=>dist(o.lat,o.lng,g.lat,g.lng)<=Math.max(g.r||0,300)), 0).filter(inR)); }catch(e){}
-  pops=pops.sort((a,b)=>dist(C.lat,C.lng,a.lat,a.lng)-dist(C.lat,C.lng,b.lat,b.lng)).slice(0,8);   // 명소는 가까운 순
-  try{ hots=_computeTrending().filter(g=>inR(g)&&!nearF(g)).slice(0,3); }catch(e){}
-  feed.innerHTML='';
-  [[fests,'fest'],[pops,'popular'],[hots,'hot']].forEach(([l,t])=>l.forEach(g=>{ try{ g.posts=_feedArrange(g.posts||[], g.key, true); }catch(e){} feed.appendChild(_mkHotSection(g,t)); }));
-  const seen=new Set(); fests.concat(pops,hots).forEach(g=>(g.posts||[]).slice(0,8).forEach(p=>seen.add(p.id)));
-  const nSec=feed.children.length;
-  const tmp=document.createElement('div');
-  renderNewsFeed(tmp,{region:Object.assign({},rg,{cat:null,mode:null,one:null}), noEmpty:true, noFest:true, noSecs:true, exclude:seen});
-  if(tmp.querySelector('.post-card')){
-    if(nSec){ const h=document.createElement('div'); h.className='rg-more-h'; h.textContent=rg.me?'내 주변 게시물':`${rg.name} 게시물`; feed.appendChild(h); }
-    while(tmp.firstChild) feed.appendChild(tmp.firstChild);
-  } else if(!nSec){
-    const nr=RADIUS_OPTS.find(o=>o.v>R);
-    feed.innerHTML=`<div class="empty"><div class="ei">${IC_EI_PIN}</div><h4>${rg.me?'내 주변':esc(rg.name)} ${fmtR(R)} 안에 아직 글이 없어요</h4><p>범위를 넓히거나<br>첫 글을 올려 보세요</p><div class="eacts">${nr?`<button class="ebtn" onclick="setRegionRadius(${nr.v})">${fmtR(nr.v)}로 넓히기</button>`:''}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div></div>`;
-    return;
-  } else {
-    const end=document.createElement('div'); end.className='feed-end empty';
-    end.innerHTML=`<p>${rg.me?'내 주변':esc(rg.name)}은 여기까지예요</p><div class="eacts"><button class="ebtn" onclick="_feedToTop(this)">맨 위로</button></div>`;
-    feed.appendChild(end);
-  }
-  try{ _seenWatch(feed); }catch(e){}
+  const R=rg.radius||10000;
+  renderNewsFeed(feed,{region:Object.assign({},rg,{radius:R,cat:null,mode:null,one:null}), noEmpty:true});
+  if(feed.children.length) return;
+  const nr=RADIUS_OPTS.find(o=>o.v>R);
+  feed.innerHTML=`<div class="empty"><div class="ei">${IC_EI_PIN}</div><h4>${rg.me?'내 주변':esc(rg.name)} ${fmtR(R)} 안에 아직 글이 없어요</h4><p>범위를 넓히거나<br>첫 글을 올려 보세요</p><div class="eacts">${nr?`<button class="ebtn" onclick="setRegionRadius(${nr.v})">${fmtR(nr.v)}로 넓히기</button>`:''}<button class="ebtn pri" onclick="goTab('post')">+ 첫 글 쓰기</button></div></div>`;
 }
 function _renderSearchRegionBody(rg, first){
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
@@ -618,7 +595,7 @@ function _srchRgPins(rg){
   if(!rg || rg.one || !srchMapObj) return;
   const R=rg.radius||1000, C={lat:rg.lat,lng:rg.lng}, inR=g=>dist(C.lat,C.lng,g.lat,g.lng)<=R, used=[];
   const put=(g,type,kind,o,z)=>{ if(!inR(g) || used.some(u=>dist(u.lat,u.lng,g.lat,g.lng)<60)) return; used.push(g); _srchRgPts.push(g); _hotPlaceCache[g.key]=g;
-    srchMapMarkers.push(_placePin(srchMapObj,g.lat,g.lng,kind,Object.assign({onclick:`homeEnterSubMode('${type}','${g.key}')`,title:esc(g.name||'')},o),z)); };
+    srchMapMarkers.push(_placePin(srchMapObj,g.lat,g.lng,kind,Object.assign({onclick:`homeEnterSubMode('${type}','${escJs(g.key)}')`,title:esc(g.name||'')},o),z)); };
   try{ _computeFestivals(C,R,{limit:30}).forEach(g=>put(g,'fest','festival',{},5)); }catch(e){}
   try{ _computeTrending().forEach(g=>put(g,'hot','pin',{hot:true},6)); }catch(e){}
   try{ _computeHotPlaces().forEach(g=>put(g,'popular','pin',{star:true},4)); }catch(e){}

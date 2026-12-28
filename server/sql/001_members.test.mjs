@@ -1,0 +1,42 @@
+// 회원 표가 규칙대로인지·남의 정보가 새는지 시험(서버에 넣기 전에 일터에서): npm i @electric-sql/pglite 한 폴더에 001_members.sql과 같이 두고 node 001_members.test.mjs
+import {PGlite} from '@electric-sql/pglite'; import fs from 'fs';
+const db=new PGlite();
+await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+ create schema auth; create table auth.users(id uuid primary key); grant usage on schema auth to anon,authenticated;
+ create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub',true),'')::uuid $$; grant execute on function auth.uid() to anon,authenticated;
+ grant usage on schema public to anon,authenticated;
+ alter default privileges in schema public grant all on tables to anon,authenticated,service_role; alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`);
+await db.exec(fs.readFileSync(new URL('./001_members.sql',import.meta.url),'utf8'));
+const A='00000000-0000-4000-8000-00000000000a',B='00000000-0000-4000-8000-00000000000b',C='00000000-0000-4000-8000-00000000000c';
+await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}')`);
+let bad=0;
+async function as(role,uid,sql){ return db.transaction(async tx=>{ await tx.exec(`set local role ${role}; set local "request.jwt.sub"='${uid||''}'`); try{ const r=await tx.query(sql); return JSON.stringify(r.rows.length===1&&Object.keys(r.rows[0]).length===1?Object.values(r.rows[0])[0]:r.rows); }catch(e){ await tx.rollback(); return '막힘: '+e.message.slice(0,60); } }).catch(e=>'막힘: '+e.message.slice(0,60)); }
+async function ck(t,role,uid,sql,want){ const g=await as(role,uid,sql)??'', ok=want instanceof RegExp?want.test(g):g===want; if(!ok) bad++; console.log(ok?'맞음':'★틀림',t,'→',g); }
+const su=(n,r,a="array['age','terms','privacy','location']")=>`select public.sign_up('${n}','${r}',${a},'2026-12-28')`;
+const no=/^막힘/;
+await ck('로그인 안 한 사람이 가입','anon','',su('몰래','몰래'),no);
+await ck('나이 확인을 빼고 가입','authenticated',A,su('동네산책러','김산책',"array['terms','privacy','location']"),'"agree"');
+for(const n of ['★민지','동네 산책','ㅋㅋ','a','PinSpot팀','<b>x']) await ck('못 쓰는 닉네임 '+n,'authenticated',A,su(n,'김산책'),'"bad"');
+for(const n of ['😀','핀스팟 운영자','<b>','']) await ck('못 쓰는 이름 '+n,'authenticated',A,su('동네산책러',n),'"badname"');
+await ck('A 가입','authenticated',A,su('Minji07','김 산책'),'"ok"');
+await ck('A 두 번 가입','authenticated',A,su('다른이름','김산책'),'"exists"');
+await ck('B 대소문자만 바꾼 닉네임','authenticated',B,su('minji07','이비'),'"taken"');
+await ck('B 닉네임 묻기','authenticated',B,`select public.nick_state('MINJI07')`,'"taken"');
+await ck('A 자기 닉네임 묻기','authenticated',A,`select public.nick_state('minji07')`,'"ok"');
+await ck('B 가입','authenticated',B,su('둘째사람','비'),'"ok"');
+await ck('A가 보는 회원 줄 수','authenticated',A,'select count(*)::int from public.profiles','1');
+await ck('B가 A 이름 찾기','authenticated',B,`select name from public.profiles where id='${A}'`,'[]');
+await ck('로그인 안 한 사람이 회원 보기','anon','','select * from public.profiles',no);
+await ck('로그인 안 한 사람이 닉네임 묻기','anon','',`select public.nick_state('abc')`,no);
+await ck('B가 A를 직접 고치기','authenticated',B,`update public.profiles set name='x' where id='${A}'`,no);
+await ck('A가 표를 직접 고치기','authenticated',A,`update public.profiles set nick='운영자'`,no);
+await ck('A가 직접 넣기','authenticated',C,`insert into public.profiles(id,nick,name) values('${C}','씨씨','씨')`,no);
+await ck('동의 기록 엿보기','authenticated',A,'select * from private.consents',no);
+await ck('A를 B 닉네임으로 바꾸기','authenticated',A,`select public.save_profile('둘째사람','김','')`,'"taken"');
+await ck('A 고치기','authenticated',A,`select public.save_profile('산책왕','김활동','안녕')`,'"ok"');
+await ck('가입 안 한 C가 고치기','authenticated',C,`select public.save_profile('씨씨','씨','')`,'"none"');
+console.log('동의 기록',(await db.query('select uid,count(*)::int n from private.consents group by 1')).rows.length,'명');
+await ck('A 탈퇴','authenticated',A,'select public.delete_me()',/.*/);
+const l=(await db.query(`select (select count(*)::int from auth.users) u,(select count(*)::int from public.profiles) p,(select count(*)::int from private.consents where uid='${A}') c`)).rows[0]; console.log('탈퇴 뒤 남은 것',l); if(l.u!==2||l.p!==1||l.c!==0) bad++;
+await db.exec('create table public.later(x int)'); await ck('나중에 만든 표는 저절로 안 열림','authenticated',B,'select * from public.later',no);
+console.log('틀린 것',bad);

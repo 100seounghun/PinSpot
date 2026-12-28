@@ -1,8 +1,8 @@
 # 시험용 주소(https://100seounghun.github.io/PinSpot/test/) 만들기 — 지금 앱을 그대로 복사해 test/ 폴더에 넣는다. 실제 앱 파일은 읽기만 한다.
 #  · test/ 안의 파일은 직접 고치지 말 것(다시 만들면 덮어쓴다). 앱은 원래 파일에서, 서버 쪽은 server/ 폴더에서 고친 뒤 이것을 다시 돌린다.
 #  · 같은 주소(github.io) 아래라 휴대폰 저장 공간을 실제 앱과 같이 쓴다 → 이름 앞에 'TEST:'를 붙여 따로 쓰고, '전부 지우기'도 TEST: 것만 지운다.
-#  사용: python3 tools/stamp.py 다음에 python3 tools/build_test.py
-import os, re, shutil
+#  사용: python3 tools/build_test.py  (버전 시각은 시험용에만 지금 시각으로 찍는다 — 실제 앱의 index.html은 건드리지 않는다)
+import os, re, shutil, subprocess, sys
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); T=os.path.join(R,'test')
 rd=lambda p: open(os.path.join(R,p),encoding='utf-8').read()
 def wr(p,s):
@@ -41,8 +41,10 @@ for f in sorted(os.listdir(os.path.join(R,'js'))):
     s=rd('js/'+f)
     if f=='03-base.js': s=rep(s,"indexedDB.open('ps_img',1)","indexedDB.open('TEST_ps_img',1)")
     if f=='06-social.js': s=rep(rep(s,"fetch('data/spot-imgs","fetch('../data/spot-imgs"),"fetch('data/spot-intro","fetch('../data/spot-intro")
+    if f=='16-messages.js': s=rep(s,"document.querySelector('.overlay.on');\n      if(busy)","document.querySelector('.overlay.on,#au.on:not([data-v=wel])');\n      if(busy)")   # 가입하는 중에 새 버전으로 다시 열리지 않게
     assert "indexedDB.open('ps_img'" not in s and "fetch('data/" not in s, f
     wr('js/'+f,s)
 for f in sorted(os.listdir(os.path.join(R,'server'))):
     if f.endswith('.js'): wr('js/'+f,rd('server/'+f))
+subprocess.run([sys.executable,os.path.join(R,'tools','stamp.py'),os.path.join('test','index.html')],check=True)
 print('test/ 만듦')

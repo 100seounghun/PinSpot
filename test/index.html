@@ -43,7 +43,13 @@ window._kakaoErr = null;
       return Object.prototype.hasOwnProperty.call(_mem,k)?_mem[k]:null;
     },
     setItem(k,v){
-      try{ _real.setItem(k,v); } catch(e){}
+      try{ _real.setItem(k,v); }
+      catch(e){
+        // 휴대폰 저장 공간이 꽉 찬 것은 숨기지 않고 알린다(12-28 고장 수정 — 여기서 삼켜서 '올라갔어요'라고 뜨고 글은 사라졌다).
+        //  저장소를 아예 못 쓰는 브라우저(넣어 둔 것이 하나도 없음)는 예전처럼 메모리에만 둔다.
+        let full=false; try{ full=(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22) && _real.length>0; }catch(_){}
+        if(full && String(k).startsWith('ps_')) throw e;
+      }
       _mem[String(k)]=String(v);
     },
     removeItem(k){
@@ -65,11 +71,35 @@ window.addEventListener('error', function(ev){
     window._kakaoErr = ev.message;
   }
 });
+// ── 앱 파일을 다 받기 전에 누른 [시작하기]는 다 받은 뒤에 눌러 준다(12-28 고장 수정) ──
+//  느린 인터넷에서 일찍 누르면 앞쪽 파일만으로 시작하다 멈춰 홈이 끝까지 비어 있었다. 파일을 하나라도 못 받았으면 시작하지 않고 [다시 불러오기].
+(function(){
+  let want=null, wantTxt='', fail=false, ready=false;
+  window.addEventListener('error',function(ev){ const t=ev.target; if(t&&t.tagName==='SCRIPT'&&/(^|\/)js\//.test(t.getAttribute('src')||'')) fail=true; },true);
+  document.addEventListener('click',function(ev){
+    if(ready) return;
+    const b=ev.target.closest&&ev.target.closest('#locPrompt button'); if(!b) return;
+    ev.stopPropagation(); ev.preventDefault();
+    if(want) return;
+    want=b; wantTxt=b.textContent; b.textContent='불러오는 중…';
+  },true);
+  document.addEventListener('DOMContentLoaded',function(){
+    if(fail){
+      window._jsFail=true;
+      const lp=document.getElementById('locPrompt'); if(!lp) return;
+      const p=lp.querySelector('p'); if(p) p.textContent='인터넷이 느리거나 끊겨서 다 불러오지 못했어요.';
+      lp.querySelectorAll('button').forEach(function(b,i){ if(i){ b.style.display='none'; return; } b.textContent='다시 불러오기'; b.setAttribute('onclick','location.reload()'); });
+      ready=true; return;
+    }
+    ready=true;
+    if(want && document.contains(want)){ want.textContent=wantTxt; want.click(); }
+  });
+})();
 </script>
 <script type="text/javascript"
   src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a332b7225ab4479b33ca81a14a2a20fb&libraries=services,clusterer&autoload=false"
-  onerror="window._kakaoErr='SDK 스크립트 로드 실패 — 네트워크 오류이거나 브라우저가 차단했습니다.'"></script>
-<link rel="stylesheet" href="css/app.css?v=12280119">
+  onerror="window._kakaoErr='load'; if(window._kakaoLoadFail) _kakaoLoadFail()" onload="window._kakaoErr=null; if(window._kakaoLoaded) _kakaoLoaded()" async></script>
+<link rel="stylesheet" href="css/app.css?v=12281413">
 <style>
 /* SVG 그라데이션을 가리키는 규칙만 여기 둔다(바깥 CSS 파일에 두면 url(#…) 주소가 틀어짐) */
 .act-btn.share-anim .ic-share{stroke:url(#sunsetGrad);animation:sharePulse .5s ease}
@@ -707,7 +737,7 @@ window.addEventListener('error', function(ev){
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-28 01:19</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-28 14:13</div>
         <div id="srvState" style="text-align:center;font-size:11px;color:var(--text3);padding:0 0 4px">시험용 핀스팟</div>
 
         <!-- 앱 정보 -->
@@ -1142,24 +1172,25 @@ window.addEventListener('error', function(ev){
   </div>
 </div>
 
-<script src="js/01-core.js?v=12280119"></script>
-<script src="js/02-festival-data.js?v=12280119"></script>
-<script src="js/03-base.js?v=12280119"></script>
-<script src="js/04-feed.js?v=12280119"></script>
-<script src="js/05-write.js?v=12280119"></script>
-<script src="js/06-social.js?v=12280119"></script>
-<script src="js/07-profile.js?v=12280119"></script>
-<script src="js/08-map.js?v=12280119"></script>
-<script src="js/09-locpick-festival.js?v=12280119"></script>
-<script src="js/10-demo.js?v=12280119"></script>
-<script src="js/11-settings.js?v=12280119"></script>
-<script src="js/12-festival-screen.js?v=12280119"></script>
-<script src="js/13-people.js?v=12280119"></script>
-<script src="js/14-helpers.js?v=12280119"></script>
-<script src="js/15-search.js?v=12280119"></script>
-<script src="js/16-messages.js?v=12280119"></script>
-<script src="js/17-studio.js?v=12280119"></script>
-<script src="js/18-server.js?v=12280119"></script>
-<script src="js/19-login.js?v=12280119"></script>
+<script src="js/01-core.js?v=12281413"></script>
+<script src="js/02-festival-data.js?v=12281413"></script>
+<script src="js/03-base.js?v=12281413"></script>
+<script src="js/04-feed.js?v=12281413"></script>
+<script src="js/05-write.js?v=12281413"></script>
+<script src="js/06-social.js?v=12281413"></script>
+<script src="js/07-profile.js?v=12281413"></script>
+<script src="js/08-map.js?v=12281413"></script>
+<script src="js/09-locpick-festival.js?v=12281413"></script>
+<script src="js/10-demo.js?v=12281413"></script>
+<script src="js/11-settings.js?v=12281413"></script>
+<script src="js/12-festival-screen.js?v=12281413"></script>
+<script src="js/13-people.js?v=12281413"></script>
+<script src="js/14-helpers.js?v=12281413"></script>
+<script src="js/15-search.js?v=12281413"></script>
+<script src="js/16-messages.js?v=12281413"></script>
+<script src="js/17-studio.js?v=12281413"></script>
+<script src="js/18-0-supabase.js?v=12281413"></script>
+<script src="js/18-server.js?v=12281413"></script>
+<script src="js/19-login.js?v=12281413"></script>
 </body>
 </html>

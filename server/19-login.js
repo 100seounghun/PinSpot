@@ -1,16 +1,18 @@
 // 시험용 주소에만 들어가는 로그인 화면(12-28, 로그인·서버 대화). 실제 앱에는 넣지 않는다.
-//  순서: 처음 화면(카카오·구글·이메일·먼저 둘러볼게요) → 약관 동의 → 닉네임 → 위치 허용 → 홈. 다시 온 사람은 바로 홈.
-//  아직 카카오·구글·메일과 연결하기 전이라 `ready:false`인 방법은 '연습'으로 넘어간다(물어보고 넘어감). 연결되면 _auReal에서 진짜 로그인을 부르고 ready를 true로.
+//  순서: 처음 화면(카카오·구글·먼저 둘러볼게요) → 약관 동의 → 닉네임·이름 → 위치 허용 → 홈. 다시 온 사람은 바로 홈.
+//  `ready:false`인 방법은 아직 연결 전이라 '연습'으로 넘어간다(물어보고 넘어감). 카카오는 KAKAO_KEY(REST API 키 — 로그인 주소에 원래 보이는 값, 비밀 아님)를 적으면 진짜가 된다.
+//  닉네임(a.name) = 글·댓글·프로필 맨 위, 한글·영어·숫자, 중복 안 됨 / 이름(a.real) = 프로필에 들어갔을 때만, 실명이든 활동명이든 자유(12-28 사용자)
 //  저장: S 'acct'(지금 로그인) · 'acctSaved'(연습용 — 방법마다 가입해 둔 것) · 'lastLogin'(지난번 방법, 로그아웃해도 남음) · 'guest'(둘러보는 중)
+const KAKAO_KEY='', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-28';   // AU_VER: 동의받은 약관 판
 const AU_ICO={
   kakao:'<svg width="19" height="18" viewBox="0 0 24 22" aria-hidden="true"><path fill="#000" d="M12 1C5.600 1 .5 5 .5 9.900c0 3.200 2.100 6 5.400 7.600l-1.100 4c-.1.4.3.7.7.4l4.700-3.100c.6.1 1.200.1 1.800.1 6.400 0 11.500-4 11.500-9S18.400 1 12 1z"/></svg>',
   google:'<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 32 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>'
 };
 // 로그인 방법 목록 — 애플은 여기에 한 줄 더하면 된다. style: 'btn'=버튼, 'txt'=아래 작은 글자
 const AU_KINDS=[
-  {k:'kakao',  name:'카카오', label:'카카오 로그인', style:'btn', ready:false},
+  {k:'kakao',  name:'카카오', label:'카카오 로그인', style:'btn', ready:!!KAKAO_KEY},
   {k:'google', name:'구글',   label:'Google 계정으로 로그인', style:'btn', ready:false, hide:()=>/KAKAOTALK/i.test(navigator.userAgent)},   // 카카오톡 안에서는 구글 로그인이 막혀 있다
-  {k:'email',  name:'이메일', label:'이메일로 시작하기', style:'txt', ready:false},
+  {k:'email',  name:'이메일', label:'이메일로 시작하기', style:'txt', ready:false, hide:()=>true},   // 12-28 사용자: 로그인은 카카오와 구글만 — 숨겨 둔다
 ];
 // 둘러보는 사람이 누르면 로그인 창이 뜨는 일들: [안내 글, 그림]
 const _auP=d=>`<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -27,6 +29,7 @@ const AU_WHY={
 };
 const _auAcct=()=>S.g('acct',null);
 const _auNeedWel=()=>!_auAcct() && !S.g('guest',0);
+{ const a=S.g('acct',null); if(a&&a.practice&&!a.real){ S.s('acct',null); S.s('acctSaved',{}); } }   // 이름 칸이 없던 때의 연습 계정은 다시 가입
 let _auSt=[], _auD={agree:{}}, _auPend=null, _auBusy=false;   // _auSt: 쌓인 단계, _auPend: 처음 화면이 끝난 뒤 이어서 할 시작 동작
 
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -95,7 +98,7 @@ const _auCkSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stro
 const AU_AGREE=[['age','만 14세 이상이에요'],['terms','이용약관'],['privacy','개인정보 처리방침'],['location','위치기반서비스 이용약관']];
 const _auTop=t=>`<div class="au-top"><button type="button" onclick="history.back()" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${t}</div>`;
 const AU_VIEW={
-  wel:()=>`<div class="au-mid">${document.querySelector('#locPrompt .loc-logo').outerHTML.replace(/locPinG/g,'auPinG')}<h2>${S.g('lastLogin','')?'다시 오셨네요':'지금 내 주변에서<br>무슨 일이 있는지 보여 드려요'}</h2></div>
+  wel:()=>`<div class="au-mid">${document.querySelector('#locPrompt .loc-logo').outerHTML.replace(/locPinG/g,'auPinG')}<h2>${S.g('lastLogin','')?'다시 오셨네요':'지금 거기는<br>무슨 일이 있을까요?'}</h2></div>
     <div class="au-foot">${_auBtns('<button type="button" class="au-t gray" onclick="auGuest()">먼저 둘러볼게요</button>')}</div>`,
   email:()=>`${_auTop('이메일')}<div class="au-main"><h3>이메일로<br>인증번호를 보내 드려요</h3>
     <input class="au-in" id="auEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="이메일 주소" value="${esc(_auD.email||'')}" oninput="_auD.email=this.value;_auPaint()" onkeydown="if(event.key==='Enter')auSendCode()">
@@ -107,12 +110,16 @@ const AU_VIEW={
     <button type="button" class="au-ck all" role="checkbox" data-a="all" onclick="auAgree('all')"><i>${_auCkSvg}</i>모두 동의해요</button>
     ${AU_AGREE.map(([k,t])=>`<div class="au-row"><button type="button" class="au-ck" role="checkbox" data-a="${k}" onclick="auAgree('${k}')"><i>${_auCkSvg}</i>${t}<small>(필수)</small></button>${k==='age'?'':`<button type="button" class="au-go" onclick="openLegal('${k}')" aria-label="${t} 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`}</div>`).join('')}
     </div><div class="au-foot"><button type="button" class="au-ok" id="auOk" onclick="auAgreeNext()">다음</button></div>`,
-  nick:()=>`${_auTop('닉네임')}<div class="au-main"><h3>핀스팟에서 쓸<br>이름을 정해 주세요</h3>
+  nick:()=>`${_auTop('프로필')}<div class="au-main"><h3>핀스팟에서 쓸<br>닉네임을 정해 주세요</h3>
     <div class="au-av"><button type="button" class="av l c0" id="auAv" onclick="document.getElementById('auPicIn').click()" aria-label="프로필 사진 고르기"></button><div><button type="button" class="au-t" id="auPicBtn" onclick="document.getElementById('auPicIn').click()"></button><button type="button" class="au-t gray" id="auPicRm" onclick="_auD.pic=null;_auPaint()">빼기</button></div>
     <input type="file" id="auPicIn" accept="image/*" style="display:none" onchange="auPic(event)"></div>
-    <div class="au-lb"><span>2~20자</span><span id="auCnt"></span></div>
-    <input class="au-in" id="auName" maxlength="20" autocomplete="off" placeholder="닉네임" value="${esc(_auD.name||'')}" oninput="_auD.name=this.value;_auPaint()" onkeydown="if(event.key==='Enter'&&!event.isComposing)auNickDone()">
-    <p class="au-msg" id="auMsg"></p></div><div class="au-foot"><button type="button" class="au-ok" id="auOk" onclick="auNickDone()">핀스팟 시작하기</button></div>`,
+    <div class="au-lb"><label for="auName">닉네임</label><span id="auCnt"></span></div>
+    <input class="au-in" id="auName" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="글과 댓글에 보여요" value="${esc(_auD.name||'')}" oninput="_auD.name=this.value;_auNickAsk();_auPaint()" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();document.getElementById('auReal').focus()}">
+    <p class="au-msg" id="auMsg"></p>
+    <div class="au-lb" style="margin-top:20px"><label for="auReal">이름</label></div>
+    <input class="au-in" id="auReal" maxlength="20" autocomplete="off" placeholder="친구가 알아볼 이름" value="${esc(_auD.real||'')}" oninput="_auD.real=this.value;_auPaint()" onkeydown="if(event.key==='Enter'&&!event.isComposing)auNickDone()">
+    <p class="au-msg" id="auMsg2"></p></div><div class="au-foot"><button type="button" class="au-ok" id="auOk" onclick="auNickDone()">핀스팟 시작하기</button></div>`,
+  wait:()=>`<div class="au-mid"><h2>로그인하고 있어요</h2></div>`,
 };
 function _auCur(){ return _auSt.length?_auSt[_auSt.length-1]:(_auNeedWel()?'wel':''); }
 function _auRender(){
@@ -122,55 +129,100 @@ function _auRender(){
   el.style.zIndex=document.querySelector('.overlay.on')?++_moZ:1001;
   el.innerHTML=AU_VIEW[v](); el.dataset.v=v; _auPaint();
 }
-function _auPush(v){ _auSt.push(v); pushScreen(()=>{ _auSt.pop(); _auRender(); }); _auRender(); }
+function _auPush(v){ _auSt.push(v); pushScreen(()=>{ _auSt.pop(); _auRender(); _auIdle(); }); _auRender(); }
+function _auIdle(){ if(!_auSt.length && !_auNeedWel() && _auPend){ const go=_auPend; _auPend=null; go(); } }   // 둘러보던 사람이 카카오에서 돌아와 그만두면 미뤄 둔 앱 시작을 이어서
 const _auEmailOk=()=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((_auD.email||'').trim());
 const _auAllOk=()=>AU_AGREE.every(([k])=>_auD.agree[k]);
-// 이름 규칙: 2~20자, 운영자로 헷갈릴 이름은 못 씀
-function _auNameBad(n){ n=(n||'').trim();
+// 닉네임 규칙(12-28 사용자): 한글·영어·숫자 2~20자, 띄어쓰기·특수기호·이모지 없음. 서버(server/sql/001_members.sql)도 같은 규칙으로 한 번 더 본다
+const _auN=n=>(n||'').normalize('NFC').trim(), _AU_ADM=/핀스팟|pinspot|운영자|관리자|admin/i;
+function _auNickBad(n){ n=_auN(n);
+  if(/\s/.test(n)) return '띄어쓰기 없이 적어 주세요';
+  if(/[ㄱ-ㅎㅏ-ㅣ]/.test(n)) return 'ㅋㅋ처럼 자음이나 모음만은 쓸 수 없어요';
+  if(/[^0-9A-Za-z가-힣]/.test(n)) return '한글, 영어, 숫자만 쓸 수 있어요';
   if(n.length<2) return '두 글자 이상 적어 주세요';
   if(n.length>20) return '스무 글자까지 쓸 수 있어요';
-  if(/핀스팟|pinspot|운영자|관리자/i.test(n.replace(/\s/g,''))) return '운영자로 헷갈릴 수 있는 이름은 쓸 수 없어요';
+  if(_AU_ADM.test(n)) return '운영자로 헷갈릴 수 있는 닉네임은 쓸 수 없어요';
   return ''; }
-function _auHandleBad(h){
-  if(!/^[a-z0-9_]{3,20}$/.test(h)) return '아이디는 영어 소문자·숫자·_ 로 3~20자예요';
-  if(/pinspot|admin/.test(h)) return '운영자로 헷갈릴 수 있는 아이디는 쓸 수 없어요';
-  if(Object.keys(DEMO_PEOPLE).some(k=>DEMO_PEOPLE[k].h===h)) return '이미 다른 사람이 쓰는 아이디예요';
+// 이름 규칙: 실명이든 활동명이든 1~20자
+function _auRealBad(n){ n=_auN(n);
+  if(!n) return '이름을 적어 주세요';
+  if(n.length>20) return '스무 글자까지 쓸 수 있어요';
+  if(/[^\p{L}\p{N} .'·-]/u.test(n) || !/[\p{L}\p{N}]/u.test(n)) return '이름에는 기호나 이모지를 쓸 수 없어요';
+  if(_AU_ADM.test(n.replace(/ /g,''))) return '운영자로 헷갈릴 수 있는 이름은 쓸 수 없어요';
   return ''; }
-function _auNewHandle(){ let h; do{ h='pin_'+Math.random().toString(36).slice(2,8).padEnd(6,'0'); }while(_auHandleBad(h)); return h; }
+// 닉네임이 비어 있는지: 데모 사람 + (진짜 로그인이면) 서버에 묻는다. _auNk={n,st:'ok'|'taken'|'wait'|'err'}
+let _auNk={}, _auNkT=0;
+const _auDemoTaken=n=>Object.values(DEMO_PEOPLE).some(d=>d.name.toLowerCase()===_auN(n).toLowerCase());
+function _auNickAsk(mine){
+  const n=_auN(_auD.name); clearTimeout(_auNkT);
+  if(_auNickBad(n)){ _auNk={}; return; }
+  if(_auDemoTaken(n)){ _auNk={n,st:'taken'}; return; }
+  if(!_auD.live){ _auNk={n,st:'ok'}; return; }
+  _auNk={n,st:'wait'};
+  _auNkT=setTimeout(async()=>{ let st='err'; try{ const r=await SB().rpc('nick_state',{p_nick:n}); if(!r.error) st=r.data; }catch(e){}
+    if(_auNk.n===n){ _auNk.st=st; if(_auCur()==='nick') _auPaint(); } },350);
+}
 function _auPaint(){
   const v=_auCur(), ok=document.getElementById('auOk'), m=document.getElementById('auMsg'), dim=b=>ok&&ok.classList.toggle('dim',!b);
   if(v==='email') dim(_auEmailOk());
   if(v==='code'){ dim((_auD.code||'').length===6); m.className='au-msg'; m.textContent='시험용이라 아직 메일은 안 가요 · 연습 번호 123456'; }
   if(v==='agree'){ document.querySelectorAll('#au .au-ck').forEach(b=>b.setAttribute('aria-checked', String(b.dataset.a==='all'?_auAllOk():!!_auD.agree[b.dataset.a]))); dim(_auAllOk()); }
   if(v==='nick'){
-    const n=(_auD.name||'').trim(), bad=_auNameBad(n), av=document.getElementById('auAv');
+    const raw=_auD.name||'', n=_auN(raw), typing=document.activeElement&&document.activeElement.id==='auName'&&/[ㄱ-ㅎㅏ-ㅣ]$/.test(n), av=document.getElementById('auAv');   // typing: 한글을 치는 도중의 마지막 자음은 아직 틀린 게 아니다
+    const bad=_auNickBad(raw), soft=typing&&!_auNickBad(n.slice(0,-1)+'가'), st=_auNk.n===n?_auNk.st:'', rb=_auRealBad(_auD.real), m2=document.getElementById('auMsg2');
     document.getElementById('auCnt').textContent=n.length+'/20';
-    if(_auD.pic) av.innerHTML=`<img src="${_auD.pic}" alt="">`; else av.textContent=n?ini(n):'?';
+    if(_auD.pic) av.innerHTML=`<img src="${esc(_auD.pic)}" alt="">`; else av.textContent=n?ini(n):'?';
     document.getElementById('auPicBtn').textContent=_auD.pic?'사진 바꾸기':'사진 넣기'; document.getElementById('auPicRm').style.display=_auD.pic?'':'none';
-    m.textContent=!n?'나중에 프로필 편집에서 바꿀 수 있어요':(bad||'쓸 수 있는 이름이에요 · 나중에 바꿀 수 있어요'); m.className='au-msg'+(n&&bad?' bad':''); dim(!bad);
+    const red=n&&(bad&&!soft&&!(n.length<2)||st==='taken');
+    m.textContent=!n||soft||(bad&&n.length<2)?'한글, 영어, 숫자로 2~20자':bad?bad:st==='taken'?'이미 다른 사람이 쓰고 있어요':st==='wait'?'확인하고 있어요':st==='err'?'인터넷이 불안해서 아직 확인하지 못했어요':'쓸 수 있는 닉네임이에요';
+    m.className='au-msg'+(red?' bad':'');
+    m2.textContent=_auD.real&&_auN(_auD.real)&&rb?rb:'프로필에서만 보여요 · 활동명도 괜찮아요'; m2.className='au-msg'+(_auN(_auD.real)&&rb?' bad':'');
+    ok.textContent=_auD.busy?'잠시만요':'핀스팟 시작하기'; dim(!bad&&st!=='taken'&&!rb&&!_auD.busy);
   }
 }
-function _auSay(t){ const m=document.getElementById('auMsg'); if(m){ m.textContent=t; m.className='au-msg bad'; } }
+function _auSay(t,id){ const m=document.getElementById(id||'auMsg'); if(m){ m.textContent=t; m.className='au-msg bad'; } }
 
 // ── 누르는 일 ──
 async function auPick(k){
   const x=AU_KINDS.find(y=>y.k===k); if(!x || _auBusy) return;
   _auD={kind:k, agree:{}};
   if(k==='email'){ _auPush('email'); return; }
+  if(x.ready && k==='kakao'){ _auKakaoGo(); return; }
   if(!x.ready){ if(!await uiAsk(`아직 ${x.name}${_josaP(x.name,'과/와')} 연결하기 전이에요.\n${x.name}로 로그인한 것처럼 넘어가 볼까요?`,{ok:'연습으로 넘어가기'})) return; }
   _auSigned();
 }
 function auSendCode(){ if(!_auEmailOk()){ _auSay('이메일 주소를 다시 확인해 주세요'); return; } _auD.code=''; _auPush('code'); }
 function auCheckCode(){ if((_auD.code||'').length!==6){ _auSay('숫자 6자리를 적어 주세요'); return; } if(_auD.code!=='123456'){ _auSay('번호가 맞지 않아요. 연습 번호는 123456이에요'); return; } _auSigned(); }
 // 로그인됨 → 가입한 적이 있으면 바로 시작, 처음이면 약관·닉네임
-function _auSigned(){ const old=S.g('acctSaved',{})[_auD.kind]; if(old) _auFinish(old,true); else _auPush('agree'); }
+async function _auSigned(){
+  if(_auD.live){ let r=null; try{ r=await SB().from('profiles').select('nick,name,bio').maybeSingle(); }catch(e){}
+    if(!r||r.error){ toast('서버에 연결하지 못했어요. 다시 눌러 주세요'); return false; }
+    if(r.data) _auFinish({kind:_auD.kind,name:r.data.nick,real:r.data.name,bio:r.data.bio,pic:S.g('acctPic',null)},true); else _auPush('agree');
+    return true; }
+  const old=S.g('acctSaved',{})[_auD.kind]; if(old) _auFinish(old,true); else _auPush('agree'); return true;
+}
 function auAgree(k){ if(k==='all'){ const on=!_auAllOk(); AU_AGREE.forEach(([a])=>_auD.agree[a]=on); } else _auD.agree[k]=!_auD.agree[k]; _auPaint(); }
-function auAgreeNext(){ if(!_auAllOk()){ toast('필수 항목에 모두 동의해야 시작할 수 있어요'); return; } _auD.agreedAt=Date.now(); _auPush('nick'); }
+function auAgreeNext(){ if(!_auAllOk()){ toast('필수 항목에 모두 동의해야 시작할 수 있어요'); return; } _auD.agreedAt=Date.now(); _auNickAsk(); _auPush('nick'); }
 function auPic(e){ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return; if(!/^image\//.test(f.type)){ toast('사진만 넣을 수 있어요'); return; } _resizeImg(f,200,u=>{ _auD.pic=u; if(_auCur()==='nick') _auPaint(); }); }
-function auNickDone(){ const bad=_auNameBad(_auD.name); if(bad){ _auSay(bad); return; } _auFinish({kind:_auD.kind, name:_auD.name.trim(), handle:_auNewHandle(), pic:_auD.pic||null, agreedAt:_auD.agreedAt, practice:true}, false); }
+async function auNickDone(){
+  if(_auD.busy) return;
+  const bad=_auNickBad(_auD.name), rb=_auRealBad(_auD.real), n=_auN(_auD.name), real=_auN(_auD.real);
+  if(bad||_auDemoTaken(n)){ _auSay(bad||'이미 다른 사람이 쓰고 있어요'); document.getElementById('auName').focus(); return; }
+  if(rb){ _auSay(rb,'auMsg2'); document.getElementById('auReal').focus(); return; }
+  const a={kind:_auD.kind, name:n, real, pic:_auD.pic||null, agreedAt:_auD.agreedAt, practice:!_auD.live};
+  if(_auD.live){   // 진짜 가입은 서버가 정한다 — 실패해도 적은 것은 그대로 남는다
+    _auD.busy=true; _auPaint(); let st='err';
+    try{ const r=await SB().rpc('sign_up',{p_nick:n,p_name:real,p_agreed:AU_AGREE.map(x=>x[0]).filter(k=>_auD.agree[k]),p_ver:AU_VER}); if(!r.error) st=r.data; }catch(e){}
+    _auD.busy=false; if(st==='taken') _auNk={n,st}; if(_auCur()!=='nick') return; _auPaint();
+    if(st==='exists'){ _auSigned(); return; }
+    if(st!=='ok'){ const w={taken:'이미 다른 사람이 쓰고 있어요',bad:'쓸 수 없는 닉네임이에요',agree:'약관 동의를 다시 확인해 주세요'}[st]; if(st==='badname') _auSay('쓸 수 없는 이름이에요','auMsg2'); else _auSay(w||'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; }
+  }
+  _auFinish(a,false);
+}
 function _auFinish(a, again){
   if(_auBusy) return; _auBusy=true;
-  const all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); S.s('acct',a); S.s('lastLogin',a.kind); S.s('guest',0);
+  if(a.practice){ const all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); } else S.s('acctPic',a.pic||null);   // 사진은 '글과 사진' 단계에서 서버로 옮긴다
+  S.s('acct',a); S.s('lastLogin',a.kind); S.s('guest',0);
   _auSetMe(a);
   // 쌓인 단계와 로그인 창을 뒤로가기 기록까지 함께 걷는다 → 보던 화면 그대로
   let n=_auSt.length; _backStack.length-=n; _auSt=[];
@@ -182,7 +234,7 @@ function _auFinish(a, again){
 // 앱이 쓰는 내 정보(ME)에 이름·사진·아이디를 넣고, 화면에 있는 내 글·댓글의 이름도 맞춘다
 function _auSetMe(a){
   const me=ME||S.g('me',null)||{id:'u_'+uid(), col:COLORS[Math.floor(Math.random()*COLORS.length)]};
-  me.name=a.name; me.pic=a.pic||null; me.handle=a.handle||''; me.bio=a.bio||''; S.s('me',me); if(ME) ME=me;
+  me.name=a.name; me.pic=a.pic||null; me.real=a.real||''; me.bio=a.bio||''; S.s('me',me); if(ME) ME=me;
   const ps=S.posts(); let ch=false; ps.forEach(p=>{ if(p.uid===me.id&&p.uname!==a.name){ p.uname=a.name; ch=true; } (p.cmts||[]).forEach(c=>{ if(c.uid===me.id&&c.uname!==a.name){ c.uname=a.name; ch=true; } }); }); if(ch) S.setPosts(ps);
   if(!ME || !LOC) return;
   ps.filter(p=>p.uid===me.id).forEach(p=>document.querySelectorAll('[id="pc-'+p.id+'"]').forEach(c=>{ const nm=c.querySelector('.pc-nm'); if(nm) nm.textContent=a.name; const av=c.querySelector('.av'); if(av) av.outerHTML=avHtml(me.id,a.name,me.col,'m'); }));
@@ -214,23 +266,69 @@ Object.entries({toggleLike:'like',_bunLike:'like',sendCmt:'cmt',sendDetailCmt:'c
 function _auCovers(){ [['s-profile','prof'],['s-messages','msg']].forEach(([id,w])=>{ document.getElementById('auc-'+id).innerHTML=`<div class="au-why">${AU_WHY[w][1]}</div><h3>로그인하면<br>${AU_WHY[w][0]}</h3>${_auBtns()}`; }); }
 _auCovers();
 
-// ── 아이디(@) · 프로필 편집 · 설정 ──
-{ const h=_handleOf; window._handleOf=u=>(ME&&u===ME.id&&ME.handle)||h(u); window._handleTxt=u=>{ if(ME&&u===ME.id) return ME.handle&&_auAcct()?'@'+ME.handle:''; const x=_handleOf(u); return x?'@'+x:''; }; }
-document.getElementById('epName').insertAdjacentHTML('afterend','<div class="field-label" style="margin-top:14px">아이디</div><input type="text" class="field-inp" id="epHandle" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="영어 소문자·숫자·_ 3~20자">');
-{ const o=openEditProf, s=saveProf;
-  window.openEditProf=()=>{ if(auNeed('prof')) return; document.getElementById('epHandle').value=ME.handle||''; o(); };
-  window.saveProf=()=>{ const n=document.getElementById('epName').value, h=document.getElementById('epHandle').value.trim().replace(/^@/,'').toLowerCase(), bad=_auNameBad(n)||_auHandleBad(h);
-    if(bad){ toast(bad); return; } ME.handle=h; s();
-    const a=Object.assign(_auAcct(),{name:ME.name,handle:h,pic:ME.pic||null,bio:ME.bio||''}), all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); S.s('acct',a); }; }
+// ── 이름은 프로필에서만 · 프로필 편집 · 설정 ──
+//  닉네임이 겹치지 않아 아이디 노릇까지 한다 → 영어 @아이디는 화면 어디에도 없다. 프로필의 체크인 숫자도 뺐다(12-28 사용자)
+const _AU_DEMO_REAL={d8:'김유나',d9:'이도윤',d10:'박서아',d11:'최민재',d12:'정지아'};
+window._handleOf=()=>''; window._handleTxt=()=>'';
+{ const f=_pvFillHead; window._pvFillHead=c=>{ f(c); const mine=c.k==='me', nick=mine?ME.name:c.user.uname, real=mine?(_auAcct()?ME.real:''):_AU_DEMO_REAL[c.uid], bio=document.getElementById(c.key+'Bio'); let el=document.getElementById(c.key+'Real'); if(!el&&bio){ bio.insertAdjacentHTML('beforebegin',`<div class="prof-real" id="${c.key}Real"></div>`); el=document.getElementById(c.key+'Real'); } if(el){ const t=real&&real!==nick?real:''; el.textContent=t; el.style.display=t?'':'none'; } }; }
+document.head.insertAdjacentHTML('beforeend',`<style>.prof-cnt[onclick*="'checkin'"]{display:none}.prof-real{font-size:13px;font-weight:600;color:var(--text);margin-top:4px}</style>`);
+{ const n=document.getElementById('epName'); n.previousElementSibling.textContent='닉네임'; n.placeholder='한글, 영어, 숫자 2~20자';
+  n.insertAdjacentHTML('afterend','<div class="field-label" style="margin-top:14px">이름</div><input type="text" class="field-inp" id="epReal" maxlength="20" autocomplete="off" placeholder="친구가 알아볼 이름">'); }
+{ const o=openEditProf, s=saveProf; let busy=false;
+  window.openEditProf=()=>{ if(auNeed('prof')) return; document.getElementById('epReal').value=ME.real||''; o(); };
+  window.saveProf=async()=>{ if(busy) return;
+    const el=document.getElementById('epName'), n=_auN(el.value), real=_auN(document.getElementById('epReal').value), bio=document.getElementById('epBio').value.trim(), a=_auAcct();
+    const bad=_auNickBad(el.value)||(_auDemoTaken(n)?'이미 다른 사람이 쓰는 닉네임이에요':'')||_auRealBad(real); if(bad){ toast(bad); return; }
+    if(!a.practice){ busy=true; let st='err'; try{ const r=await SB().rpc('save_profile',{p_nick:n,p_name:real,p_bio:bio}); if(!r.error) st=r.data; }catch(e){} busy=false;
+      if(st!=='ok'){ toast({taken:'이미 다른 사람이 쓰는 닉네임이에요',bad:'쓸 수 없는 닉네임이에요',badname:'쓸 수 없는 이름이에요'}[st]||'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; } }
+    el.value=n; ME.real=real; s();
+    Object.assign(a,{name:ME.name,real,pic:ME.pic||null,bio:ME.bio||''}); if(a.practice){ const all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); } else S.s('acctPic',a.pic); S.s('acct',a); }; }
 { const row=[...document.querySelectorAll('#mo-settings .s-row')].find(r=>/로그아웃/.test(r.textContent)); row.id='auSetRow'; row.setAttribute('onclick','auSetTap()');
   document.querySelector('#mo-settings [onclick="deleteAccount()"]').classList.add('au-mine'); document.querySelector('#mo-settings [onclick="openEditProf()"]').classList.add('au-mine');
-  const o=openSettingsModal; window.openSettingsModal=()=>{ const a=_auAcct(); row.querySelector('.t').textContent=a?'로그아웃':'로그인'; row.querySelector('.sub').textContent=a?`${AU_KINDS.find(x=>x.k===a.kind).name}로 로그인했어요`:'카카오 · 구글 · 이메일'; o(); if(!a) document.getElementById('setAcctName').textContent='둘러보는 중'; }; }
+  const o=openSettingsModal; window.openSettingsModal=()=>{ const a=_auAcct(); row.querySelector('.t').textContent=a?'로그아웃':'로그인'; row.querySelector('.sub').textContent=a?`${AU_KINDS.find(x=>x.k===a.kind).name}로 로그인했어요`:'카카오 · 구글'; o(); if(!a) document.getElementById('setAcctName').textContent='둘러보는 중'; }; }
 async function auSetTap(){
   if(!_auAcct()){ _closeOverlaysThen(()=>auNeed('prof')); return; }
   if(!await uiAsk('로그아웃할까요?\n쓴 글과 저장한 것은 그대로 남아요.',{ok:'로그아웃'})) return;
-  S.s('acct',null); S.s('guest',0);
-  const me=S.g('me',null); if(me){ me.name='나'; me.pic=null; me.handle=''; me.bio=''; S.s('me',me); }
+  if(!_auAcct().practice) try{ await SB().auth.signOut({scope:'local'}); }catch(e){}
+  _auOut();
+}
+function _auOut(){
+  S.s('acct',null); S.s('guest',0); S.s('acctPic',null);
+  const me=S.g('me',null); if(me){ me.name='나'; me.pic=null; me.real=''; me.bio=''; S.s('me',me); }
   location.reload();
 }
+// 계정 삭제: 진짜 계정이면 서버에서 먼저 지우고, 지워진 것을 확인한 뒤에만 이 휴대폰을 비운다
+{ const o=deleteAccount; window.deleteAccount=async()=>{ const a=_auAcct(); if(!a||a.practice) return o();
+  if(!await uiAsk('정말 계정을 삭제할까요?\n내 정보가 서버에서 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
+  let ok=false; try{ ok=!(await SB().rpc('delete_me')).error; }catch(e){}
+  if(!ok){ toast('서버에 연결하지 못해 아직 지우지 않았어요'); return; }
+  try{ await SB().auth.signOut({scope:'local'}); }catch(e){} localStorage.clear(); toast('계정이 삭제됐어요'); setTimeout(()=>location.reload(),600); }; }
+
+// ── 진짜 로그인 ──
+//  카카오로 갔다가 ?code=…&state=… 로 돌아온다. state = 내가 보낸 사람이 맞는지, nonce = 그때 받은 확인서가 맞는지.
+let _sb=null; const SB=()=>_sb||(_sb=supabase.createClient(SRV.url,SRV.key,{auth:{detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}}));
+const _auRnd=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function _auKakaoGo(){
+  _auD.live=true;
+  try{ const {data}=await SB().auth.getSession(); if(data.session && await _auSigned()) return; }catch(e){}   // 카카오는 끝냈는데 가입을 마치지 않은 사람
+  const state=_auRnd(), nonce=_auRnd(), h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  S.s('auGo',{state,nonce,ts:Date.now()});
+  location.href='https://kauth.kakao.com/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id:KAKAO_KEY,redirect_uri:KAKAO_BACK,scope:'openid,profile_nickname,profile_image',state,nonce:h});
+}
+async function _auKakaoBack(code,go){
+  _auD={kind:'kakao',agree:{},live:true}; _auSt=['wait']; _auRender();
+  const end=t=>{ _auSt=[]; _auRender(); _auIdle(); if(t) toast(t); };
+  try{
+    const r=await fetch(SRV.url+'/functions/v1/kakao-login',{method:'POST',headers:{apikey:SRV.key,'Content-Type':'application/json'},body:JSON.stringify({code})}), j=await r.json();
+    if(!r.ok||!j.id_token) throw 0;
+    const x=await SB().auth.signInWithIdToken({provider:'kakao',token:j.id_token,nonce:go.nonce}); if(x.error) throw 0;
+  }catch(e){ end('카카오 로그인을 마치지 못했어요. 다시 눌러 주세요'); return; }
+  _auSt=[]; if(!await _auSigned()) end();
+}
+{ const q=new URLSearchParams(location.search), st=q.get('state'), go=S.g('auGo',null);
+  if(st && (q.has('code')||q.has('error'))){ history.replaceState(history.state,'',location.pathname); S.s('auGo',null);   // 주소에 남은 1회용 코드를 바로 지운다
+    if(go && go.state===st && Date.now()-go.ts<600000 && !_auAcct()){ if(q.has('code')) _auKakaoBack(q.get('code'),go); else setTimeout(()=>toast('카카오 로그인을 그만뒀어요'),300); } } }
+// 다시 연 진짜 회원: 서버에서 계정이 없어졌으면 로그아웃(인터넷이 끊긴 것뿐이면 그대로 둔다)
+if(_auAcct()&&!_auAcct().practice) SB().auth.getUser().then(({error})=>{ if(error && (error.status===401||error.status===403||error.name==='AuthSessionMissingError')) _auOut(); }).catch(()=>{});
 _setupKeyboardInset();
 _auRender();

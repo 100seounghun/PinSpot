@@ -745,12 +745,12 @@ function refreshHomeMapPins(force){
     // 🎪 축제 피드(축제 [더보기]로 들어간 화면) = 축제 자리에 축제 핀(보라 + 흰 깃발) 1개.
     //  지금 보는 글이 축제 자리에서 떨어져 있으면 그 글 핀도 또렷하게(12-21 고장 수정: 이 종류를 그리는 줄이 없어 지도에 핀이 하나도 안 보였다)
     const g=a.g;
-    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'festival',{onclick:`openFest('${String(g.key||'').replace(/^fest:/,'')}')`,title:esc(g.name||''),active:true},7));
+    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'festival',{onclick:`openFest('${escJs(String(g.key||'').replace(/^fest:/,''))}')`,title:esc(g.name||''),active:true},7));
     if(a.p && _validLatLng(a.p.lat,a.p.lng) && dist(a.p.lat,a.p.lng,g.lat,g.lng)>25) homeMapMarkers.push(_placePostPin(homeMapObj,a.p,true,`homePostPinTap('${a.p.id}')`,6,{focus:true}));
   } else if(a.type==='popular'){
     // 인기 명소 = 한 위치에 쌓인 곳 → 핀 1개 + ⭐
     const g=a.g;
-    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'pin',{onclick:`openPlaceDetail('${g.key}')`,title:esc(g.name||''),star:!String(g.key||'').startsWith('fest:'),active:true},7));   // ⭐는 인기 명소에만(축제 핀엔 X)
+    homeMapMarkers.push(_placePin(homeMapObj,g.lat,g.lng,'pin',{onclick:`openPlaceDetail('${escJs(g.key)}')`,title:esc(g.name||''),star:!String(g.key||'').startsWith('fest:'),active:true},7));   // ⭐는 인기 명소에만(축제 핀엔 X)
     // 인기 명소 [게시물 더보기] 안에서 지도가 보는 글로 갈 때는 그 글 핀도(12-25 고장 수정 — 지도만 움직이고 핀·모먼트가 안 보였다)
     if(a.p && _validLatLng(a.p.lat,a.p.lng) && dist(a.p.lat,a.p.lng,g.lat,g.lng)>25) homeMapMarkers.push(_placePostPin(homeMapObj,a.p,true,`homePostPinTap('${a.p.id}')`,6,{focus:true}));
   }
@@ -1093,7 +1093,7 @@ function _saveCheckin(lat,lng,place,placeId,cb){
   list=list.filter(x=>!(x.uid===me && ((placeId&&x.placeId===placeId) || (nm&&(x.place||'').replace(/\s+/g,'')===nm&&dist(lat,lng,x.lat,x.lng)<=300) || dist(lat,lng,x.lat,x.lng)<=50)));
   const c={id:'ci_'+uid(), uid:me, lat, lng, place:place||null, placeId:placeId||null, pick:place?1:0, ts:Date.now()};   // pick = 사람이 목록에서 고른 장소(12-25) — 이것만 이름을 보여 준다
   list.push(c);
-  S.s('checkins',list);
+  if(S.s('checkins',list)===false) return;   // 저장 못 함(안내는 _lsSet이) — '체크인했어요'라고 하지 않는다
   if(homeMapObj){ refreshHomeMapPins(); homeMapObj.panTo(kll(lat,lng)); }
   // 핀 작성 자격(최근 30일 체크인)에 방금 위치 반영
   if(typeof _updateSubBtn==='function' && document.getElementById('s-post').classList.contains('active')) _refreshPinEligibility();
