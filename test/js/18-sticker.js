@@ -1,7 +1,7 @@
 // 스티커(12-28 사용자): 그림 / 글자 / 소리 / 영어 / 핀스팟 / 장소·시간 — 한 장에 여러 개. 자료는 m.stks=[{s:모양, pos:{x,y}, rot, k}]
 //  · 화면과 올릴 그림이 같은 함수(_stkRun)로 그린다. 크기는 모두 사진 폭 360 기준. 새 스티커 = 아래 표에 한 줄.
 //  · 그림 스티커 = data/stk/*.webp (Microsoft Fluent Emoji, MIT — 저작권 글은 data/stk/LICENSE.txt). 캐릭터·남의 앱 스티커·아이폰 이모지 그림은 넣지 않는다.
-const STK_MIN=.4, STK_MAX=3.2, STK_MAXN=12, STK_DIR='../data/stk/';
+const STK_MIN=.4, STK_MAX=3.2, STK_MAXN=12, STK_DIR='data/stk/';
 let _stkDong={};
 function _stkWhere(){   // 주소로 체크인한 자리는 동 이름까지만 — 스티커는 사진에 그려져서 나중에 지울 수 없다(집 주소가 새지 않게)
   const nm=(postLoc&&postLoc.name)||((document.getElementById('locTxt')||{}).textContent||'').replace(/\s*근처$/,'')||'여기';
