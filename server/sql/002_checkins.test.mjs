@@ -1,12 +1,13 @@
-// 체크인이 새는지 시험(서버에 넣기 전에 일터에서): npm i @electric-sql/pglite 한 폴더에 001·002 .sql과 같이 두고 node 002_checkins.test.mjs
+// 체크인이 새는지 시험(서버에 넣기 전에 일터에서): npm i @electric-sql/pglite 한 폴더에 001·002·003 .sql과 같이 두고 node 002_checkins.test.mjs
 import {PGlite} from '@electric-sql/pglite'; import fs from 'fs';
 const db=new PGlite();
 await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
  create schema auth; create table auth.users(id uuid primary key); grant usage on schema auth to anon,authenticated;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub',true),'')::uuid $$; grant execute on function auth.uid() to anon,authenticated;
  grant usage on schema public to anon,authenticated;
+ create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(id uuid,bucket_id text,name text); alter table storage.objects enable row level security;
  alter default privileges in schema public grant all on tables to anon,authenticated,service_role; alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`);
-for(const f of ['001_members.sql','002_checkins.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
+for(const f of ['001_members.sql','003_posts.sql','002_checkins.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
 const id=n=>`00000000-0000-4000-8000-00000000000${n}`, A=id('a'),B=id('b'),C=id('c'),D=id('d');
 await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}'),('${D}')`);
 let bad=0;
