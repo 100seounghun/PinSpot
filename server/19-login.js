@@ -29,7 +29,10 @@ const AU_WHY={
 };
 const _auAcct=()=>S.g('acct',null);
 const _auNeedWel=()=>!_auAcct() && !S.g('guest',0);
-{ const a=S.g('acct',null); if(a&&a.practice&&!a.real){ S.s('acct',null); S.s('acctSaved',{}); } }   // 이름 칸이 없던 때의 연습 계정은 다시 가입
+{ // 진짜 로그인이 된 방법의 연습 계정은 치우고 처음 화면부터 다시(쓴 글은 그대로). 진짜로 바뀐 뒤 처음 한 번은 '둘러보기' 기억도 지운다
+  const a=S.g('acct',null), k=a&&AU_KINDS.find(x=>x.k===a.kind);
+  if(a&&a.practice&&(!a.real||!k||k.ready)){ S.s('acct',null); S.s('acctSaved',{}); S.s('guest',0); const me=S.g('me',null); if(me){ me.name='나'; me.pic=null; me.real=''; me.bio=''; S.s('me',me); } }
+  if(KAKAO_KEY&&!S.g('auLive',0)){ S.s('guest',0); S.s('auLive',1); } }
 let _auSt=[], _auD={agree:{}}, _auPend=null, _auBusy=false;   // _auSt: 쌓인 단계, _auPend: 처음 화면이 끝난 뒤 이어서 할 시작 동작
 
 document.head.insertAdjacentHTML('beforeend',`<style>
