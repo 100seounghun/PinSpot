@@ -1,5 +1,5 @@
-# 지역 이름 여러 개로 '○○ 지역 피드'·'○○ 축제·행사·명소·핫플' 두 화면을 열어, 나온 묶음·글이 그 지역 범위 밖인지 잰다(CLAUDE.md 점검 방법 ⑨).
-#  쓰는 법: python3 tools/qa_region.py [대구,부산,…]   (실제 카카오로 연다, 12분쯤)
+# 지역 이름 여러 개로 `○○ 둘러보기` 화면을 끝까지 내려, 나온 묶음·글이 그 지역 범위 밖인지 잰다(CLAUDE.md 점검 방법 ⑨).
+#  쓰는 법: python3 tools/qa_region.py [대구,부산,…]   (실제 카카오로 연다, 6분쯤)
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from qa_user import *
 RGS=sys.argv[1].split(',') if len(sys.argv)>1 else '대구,부산,서울,인천,광주,대전,울산,세종,수원,춘천,강릉,전주,제주,서귀포,경주,여수,부평,홍대,강남,성수,해운대,중구,동구,고성,화천,평창,보령,거제,포천,횡성,양평,가평,속초,안동,대천,남구,북구,서구,강서,송도'.split(',')
@@ -19,11 +19,14 @@ def typeq(q):
 bad=0
 for q in RGS:
     typeq(q)
-    rows=a.js("()=>[...document.querySelectorAll('#srchAc > *')].slice(0,3).map(r=>r.innerText.split('\\n')[0])")
-    if not rows or '지역 피드' not in rows[0]: print(f'■ {q}: 지역 줄 없음 → {rows[:2]}'); a.tap('#srchClear',quiet=True); continue
-    for nth,label in ((1,'축제·행사·명소·핫플'),(0,'지역 피드')):
-        if nth==0: typeq(q)
+    rows=a.js("()=>[...document.querySelectorAll('#srchAc .sac-item')].slice(0,4).map(r=>r.innerText)")
+    nth=next((i for i,x in enumerate(rows) if '둘러보기' in x),-1)
+    if nth<0: print(f'■ {q}: 지역 줄 없음 → {[x[:24] for x in rows[:2]]}'); a.tap('#srchClear',quiet=True); continue
+    for label in ('둘러보기',):
         a.tap('#srchAc .sac-item',nth=nth,wait=2500,quiet=True)
+        for _ in range(30):   # 아래로 끝까지 이어 붙인다
+            if a.js("()=>!!document.querySelector('#srchRegionFeed .feed-end')"): break
+            a.p.mouse.move(200,600); a.p.mouse.wheel(0,1800); a.wait(220)
         r=a.js(JS)
         if not r: print(f'■ {q} {label}: 안 열림'); continue
         B=[x for x in r['items'] if x['k']=='B']; P=[x for x in r['items'] if x['k']=='P']
