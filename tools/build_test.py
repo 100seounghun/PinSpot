@@ -46,5 +46,6 @@ for f in sorted(os.listdir(os.path.join(R,'js'))):
     wr('js/'+f,s)
 for f in sorted(os.listdir(os.path.join(R,'server'))):
     if f.endswith('.js'): wr('js/'+f,rd('server/'+f))
+shutil.copytree(os.path.join(R,'data','stk'),os.path.join(T,'data','stk'))   # 스티커 그림은 시험용에도 같이 둔다 — 실제 앱에 옮기기 전엔 바깥 data/에 없다
 subprocess.run([sys.executable,os.path.join(R,'tools','stamp.py'),os.path.join('test','index.html')],check=True)
 print('test/ 만듦')
