@@ -14,10 +14,14 @@ let _ckPick=null, _ckBusy=false;
 const _ckOpenNote=()=>getVis('account')==='all'?'<p style="font-size:12.5px;color:var(--text2);margin:12px 2px 0">공개 계정이라 팔로워만은 누구나 팔로우하면 볼 수 있어요</p>':'';
 function _ckAskVis(o){
   _ckPick=o; _ckWatchStop();
-  document.getElementById('ckVisBody').innerHTML=`<div style="font-size:14px;color:var(--text2);padding:12px 2px 6px">${esc(o.place||'지금 이 자리')}</div>`
+  // 위 = 내 명소에 넣기(켜고 끄기), 회색 띠 아래 = 누가 볼지(누르면 바로 끝) — 서로 다른 일이라 나눈다(12-29 21:12 사용자). 집·주소로 하는 체크인엔 명소 줄이 없다
+  const mp=o.placeId && _mpOk({name:o.place,lat:o.lat,lng:o.lng,placeId:o.placeId,cat:o.cat}); o.on=!!mp && (!!o.mine || mpHas({name:o.place,lat:o.lat,lng:o.lng,placeId:o.placeId}));
+  document.querySelector('#mo-ckvis .m-title').textContent=(mp?o.place:'')?o.place+'에 체크인':'누가 볼 수 있나요?';
+  document.getElementById('ckVisBody').innerHTML=(mp?`<button type="button" class="ck-mp${o.on?' on':''}" role="switch" aria-checked="${o.on}" onclick="ckMpTog(this)"><span class="tx"><b>내 명소에 넣기</b><small>추천하는 곳으로 내 프로필에 남겨요</small></span><i></i></button><div class="ck-band"></div><div class="ck-q">누가 볼 수 있나요?</div>`:`<div style="font-size:14px;color:var(--text2);padding:12px 2px 6px">${esc(o.place||'지금 이 자리')}</div>`)
     +CK_VIS.map(([k,t,s])=>`<button class="mk-pick" onclick="ckVisPick('${k}')"><span class="tx"><b>${t}</b><small>${k!=='me'&&!o.placeId?s.replace('보여요','동 이름까지만 보여요'):s}</small></span><svg class="go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')+_ckOpenNote();
   openM('ckvis');
 }
+function ckMpTog(b){ if(!_ckPick) return; _ckPick.on=!_ckPick.on; b.classList.toggle('on',_ckPick.on); b.setAttribute('aria-checked',_ckPick.on); }
 async function ckVisPick(vis){
   const o=_ckPick; if(!o || _ckBusy) return;
   let sid=null;
@@ -30,7 +34,8 @@ async function ckVisPick(vis){
   _closeOverlaysThen(()=>{ const u=uid; if(sid) window.uid=()=>sid; try{ _saveCheckin(o.lat,o.lng,o.place||null,o.placeId||null,(la,lo,pl,pid)=>{ window.uid=u;
     const l=S.g('checkins',[]), c=l[l.length-1];
     if(c){ c.vis=vis; if(sid) c.sv=1; S.s('checkins',l); }
-    toast(`체크인했어요 · ${vis==='me'?'나만 봐요':vis==='followers'?'팔로워에게는 24시간 뒤에':'남에게는 24시간 뒤에'}`);   // 장소 이름까지 넣으면 한 줄을 넘쳐 잘린다
+    const mo={name:pl,lat:la,lng:lo,placeId:pid}; if(o.on) mpAdd(mo,true); else if(pl&&mpHas(mo)) mpDel(mo,true);
+    toast(o.on?'체크인하고 내 명소에 넣었어요':`체크인했어요 · ${vis==='me'?'나만 봐요':vis==='followers'?'팔로워에게는 24시간 뒤에':'남에게는 24시간 뒤에'}`);   // 장소 이름까지 넣으면 한 줄을 넘쳐 잘린다
     _afterCheckin(o.mode,la,lo,pl,pid);
   }); }finally{ window.uid=u; } });
 }
@@ -38,7 +43,7 @@ window.confirmCheckinPlace=i=>{
   const p=_checkinCand[i], g=_checkinGps; if(!p) return;
   if(g && p._d!=null && p._d>g.r){ toast('여기서 너무 멀어서 체크인할 수 없어요'); return; }
   const lat=Number(p.y), lng=Number(p.x); if(!_validLatLng(lat,lng)){ toast('이 장소의 위치 정보를 읽을 수 없어요'); return; }
-  _ckAskVis({lat,lng,place:p.place_name||null,placeId:p.id||null,mode:_checkinMode});
+  _ckAskVis({lat,lng,place:p.place_name||null,placeId:p.id||null,cat:p.category_name||'',mode:_checkinMode});
 };
 window._ckThis=o=>_ckAskVis(o);
 window.checkinHere=()=>{

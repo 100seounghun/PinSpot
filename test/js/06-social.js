@@ -141,7 +141,7 @@ function _feedSweep(){
     if(!by.has(id) || !ok.has(id)){ const sl=c.closest('.hp-slide'), sec=c.closest('.hp-sec'); (sl||c).remove(); gone=1; if(sec){ if(!sec.querySelector('[id^="pc-"],.hp-fest-hero')) sec.remove(); else try{ _hpFitH(sec); }catch(e){} } return; }
     const el=c.querySelector('.pc-acts'); if(!el) return; const p=by.get(id), t=document.createElement('div'); t.innerHTML=_postActionsHtml(p,true);
     if(t.textContent!==el.textContent || t.querySelectorAll('.liked,.saved').length!==el.querySelectorAll('.liked,.saved').length) el.innerHTML=t.innerHTML; }));
-  [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync));
+  [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync)); _mpSync();
   if(gone) _mapAfterGone();
 }
 // 치운 글의 핀이 지도에 남아 있지 않게 — 지금 보이는 글로 다시(12-29 점검: 숨긴 글의 핀이 남아 누르면 그 글이 열렸다)
@@ -199,7 +199,7 @@ function _nearbyActivity(){
   const now=Date.now(), out=[];
   const near=(lat,lng,r)=>_validLatLng(lat,lng)&&dist(LOC.lat,LOC.lng,lat,lng)<=r;
   // 🔥 요새 뜨는 곳이 내 주변에
-  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>${_josaP(g.name||'내 주변','이/가')} 요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`, onclick:`homeEnterSubMode('hot','${escJs(g.key)}');goTab('home')`}); });
+  _computeTrending().forEach(g=>{ if(near(g.lat,g.lng,5000)) out.push({t:'hot', ico:'🔥', cls:'ntf-ico-red', ts:g.posts.reduce((m,p)=>Math.max(m,p.ts||0),0)||now, txt:`<strong>${esc(g.name||'내 주변')}</strong>${_josaP(g.name||'내 주변','이/가')} ${g.today?`오늘 뜨고 있어요 · 새 글 +${g.act1}`:`요새 뜨고 있어요 · 일주일 새 활동 +${g.act7}`}`, onclick:`homeEnterSubMode('hot','${escJs(g.key)}');goTab('home')`}); });
   // 새 글(48h, 3km) — 모먼트는 '지금', 핀은 '새 기록'
   S.visiblePosts().filter(p=>!p.area&&p.uid!==ME.id&&(now-p.ts)<=2*DAY&&near(p.lat,p.lng,3000)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>b.ts-a.ts).slice(0,12)
     .forEach(p=>out.push({t:'post', ico:p.kind==='moment'?'⚡':'📌', cls:'ntf-ico-grad', ts:p.ts, txt:`<strong>${esc(p.uname)}</strong>님이 ${esc(_ntfWhere(p))}에 ${p.kind==='moment'?'지금 모먼트를':'핀을'} 남겼어요${p.txt?` · "${esc(p.txt.slice(0,22))}${p.txt.length>22?'…':''}"`:''}`, onclick:`openDetail('${p.id}')`}));
@@ -357,9 +357,42 @@ function _hotPosts(excludeIds, keepFn){
       && (!keepFn || keepFn(p)))
     .sort((a,b)=>(1+_newsScore(b))*_ckBonus(b)-(1+_newsScore(a))*_ckBonus(a)||b.ts-a.ts);   // 자르기는 섞은 뒤(renderNewsFeed) — 모먼트가 점수로 미리 걸러지지 않게
 }
-// 게시물이 많이 쌓인 장소(핫플레이스) — 장소명(p.place) 기준으로 묶어 N개 이상만
+// ── 집은 명소가 아니다(12-29 17:37 사용자) ── 사는 곳이 드러나지 않게, 아파트·빌라·오피스텔·기숙사와 주소로 올린 글은 ⭐로 묶지 않는다.
+//  이름으로 먼저 보고(○○아파트), 이름만으로 모르는 곳(부평금호타운)은 카카오에 장소 종류를 한 번 물어 기기에 적어 둔다.
+//  날마다 다니는 곳(회사·관공서, 초중고·유치원·학원·도장, 병원·약국, 은행, 편의점, 역·터미널)도 명소가 아니다(12-29 20:50 사용자) — 일부러 찾아가는 곳이 아닌데 매일 오는 사람이 많아 금방 4명을 넘는다. 대학교는 둔다.
+//  _plKind: 'home'=집 / 'daily'=날마다 다니는 곳 / 'ok'=명소가 될 수 있음 / null=아직 모름(모르는 동안엔 띄우지 않는다 — 집을 잠깐이라도 띄우는 것보다 낫다)
+const _DAILY_CAT=/^서비스,산업(?!.*(주류제조|체험))|^사회,공공기관|유아교육|학교 > (초등학교|중학교|고등학교)|^교육,학문 > 학원|무예|^의료,건강|^금융,보험|편의점|지하철,전철|기차역|터미널|정류장|입출구|주차장|주유소|충전소/;
+const _catKind=c=>_HOME_CAT.test(c||'')?'home':_DAILY_CAT.test(c||'')?'daily':'ok';
+const _HOME_CAT=/주거시설|기숙사|고시원|원룸|하숙/, _HOME_NM=/(아파트|오피스텔|주공|기숙사|고시원|고시텔)(\s*\d+\s*(단지|차))?$|\d{3,4}동$/;
+const _homeQ=[], _homeAsked=new Set(); let _homeBusy=false;
+function _isHomePlace(...a){ const k=_plKind(...a); return k===null?null:k==='home'; }
+function _plKind(name, placeId, lat, lng, demo){
+  const nm=(name||'').trim();
+  if(_isAddrName(nm) || _HOME_NM.test(nm)) return 'home';
+  if(demo) return 'ok';                                   // 데모 장소는 카카오에 없는 지어낸 이름
+  const key=placeId?'p'+placeId:'n'+_nmKey(nm)+'|'+(+lat).toFixed(2)+','+(+lng).toFixed(2), v=S.g('plKind',{})[key];
+  if(v) return v;
+  if(!_homeAsked.has(key)){ _homeAsked.add(key); _homeQ.push({key,nm,placeId,lat,lng}); _homeAsk(); }
+  return null;
+}
+function _homeAsk(){
+  if(_homeBusy || !_homeQ.length) return;
+  if(!(window.kakao&&kakao.maps&&kakao.maps.services&&kakao.maps.services.Places)){ setTimeout(_homeAsk,1500); return; }
+  const q=_homeQ.shift(); _homeBusy=true; let done=false;
+  const next=()=>{ if(done) return; done=true; _homeBusy=false; setTimeout(_homeAsk,60); };
+  setTimeout(next,6000);
+  try{ new kakao.maps.services.Places().keywordSearch(q.nm,(d,st)=>{ const T=kakao.maps.services.Status;
+    if(st===T.OK && d){
+      const near=x=>dist(+x.y,+x.x,+q.lat,+q.lng)<=1500, same=x=>_nmKey(x.place_name)===_nmKey(q.nm);
+      const hit=(q.placeId&&d.find(x=>String(x.id)===String(q.placeId))) || d.find(x=>same(x)&&near(x)&&_HOME_CAT.test(x.category_name||'')) || d.find(x=>same(x)&&near(x));
+      if(hit){ const m=S.g('plKind',{}), ks=Object.keys(m); if(ks.length>400) ks.slice(0,100).forEach(k=>delete m[k]); m[q.key]=_catKind(hit.category_name); S.s('plKind',m); try{ _hotMemo.sig=null; _trendCache.sig=null; }catch(e){} }
+    }
+    next(); },{location:new kakao.maps.LatLng(+q.lat,+q.lng), radius:2000}); }catch(e){ next(); }
+}
+// 사람들 글이 쌓인 장소(⭐ 인기 명소) — 서로 다른 사람 HOT_PPL명 이상이 글을 남긴 곳(12-29 사용자 — 글 수로 세면 한 사람이 네 번 써도 명소가 됐다). 집과 날마다 다니는 곳은 뺀다.
+const HOT_PPL=4;
 function _computeHotPlaces(){
-  const now=Date.now(), HOT_MIN=4, groups={};
+  const now=Date.now(), groups={};
   // place_id 기준으로 같은 장소를 하나로 묶는다(이름이 조금 달라도 동일 장소로 인식).
   //   • place_id가 있으면 place_id로 묶음, 없는 옛날 데이터는 이름으로 묶음(하위 호환).
   //   • 게시물·체크인에서 place_id→대표이름, 이름→place_id 매핑을 학습해:
@@ -391,8 +424,8 @@ function _computeHotPlaces(){
     ps.sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
     const lat=ps.reduce((s,p)=>s+p.lat,0)/ps.length;
     const lng=ps.reduce((s,p)=>s+p.lng,0)/ps.length;
-    return {key:k, name:groups[k].name, lat, lng, count:ps.length, posts:ps};
-  }).filter(g=>g.count>=HOT_MIN).sort((a,b)=>b.count-a.count);
+    return {key:k, name:groups[k].name, lat, lng, count:ps.length, ppl:new Set(ps.map(p=>p.uid)).size, posts:ps};
+  }).filter(g=>g.ppl>=HOT_PPL && _plKind(g.name, g.key.startsWith('pid:')?g.key.slice(4):null, g.lat, g.lng, g.posts.every(_isDemoPost))==='ok').sort((a,b)=>b.ppl-a.ppl||b.count-a.count);
   // 캐시 갱신 — 인기 명소(pid:/nm:) 항목만 교체. 핫플레이스(hot:) 항목은 _computeTrending이 관리.
   Object.keys(_hotPlaceCache).forEach(k=>{ if(!k.startsWith('hot:')&&!k.startsWith('fest:')&&!k.startsWith('t100:')) delete _hotPlaceCache[k]; });
   list.forEach(g=>_hotPlaceCache[g.key]=g);
@@ -404,6 +437,10 @@ function _computeHotPlaces(){
 //    활동은 핀이나 모먼트, 체크인 등 최근 일주일 이내 몇 개 증가했는지 숫자로."
 //   구현: 최근 14일 게시물을 1km 반경으로 탐욕 군집 → 최근 7일 활동(글+체크인) vs 그 전 7일. 급증(또는 전주 0)인 상위 3곳.
 //   고정 임계치 대신 상대 기준(보이는 것 중 상위) — 0/1/1000 모두 안 깨지게.
+//   (12-29 사용자: '갑자기 그날 게시물이 많아지는 곳 아니었나') 오늘(24시간) 글이 평소보다 확 늘어난 곳(today)이 먼저, 그런 곳이 모자랄 때만 최근 7일 급증.
+//    오늘 = 글 3개 이상 + 두 사람 이상(한 사람이 몰아 올린 것은 빼려고) + 그 전 7일 하루 평균의 3배 이상.
+//    오늘 수에 체크인은 세지 않는다 — 체크인은 24시간이 지나야 남에게 보이는 규칙이라, 숫자로 '지금 거기 사람이 있다'가 새면 안 된다.
+const HOT_DAY_MIN=3, HOT_DAY_UP=3, HOT_DAY_PPL=2;
 let _trendCache={sig:null, list:[]};
 function _computeTrending(){
   const now=Date.now(), W=7*DAY;
@@ -421,17 +458,21 @@ function _computeTrending(){
     const recentP=members.filter(p=>(now-p.ts)<=W), prevP=members.filter(p=>(now-p.ts)>W);
     const recentC=cks.filter(c=>(now-c.ts)<=W && inR(c)), prevC=cks.filter(c=>(now-c.ts)>W && inR(c));
     const act7=recentP.length+recentC.length, prev=prevP.length+prevC.length;
+    const dayP=members.filter(p=>(now-p.ts)<=DAY), act1=dayP.length, avg1=members.filter(p=>(now-p.ts)>DAY && (now-p.ts)<=8*DAY).length/7;
+    const today=act1>=HOT_DAY_MIN && act1>=avg1*HOT_DAY_UP && new Set(dayP.map(p=>p.uid)).size>=HOT_DAY_PPL;
     // 대표 이름: 글의 장소명 다수결 → 없으면 글 첫 단어(동네명이 보통 첫 단어) 다수결
     //  (12-27: 둘을 한데 세어서, 장소 이름이 갈린 범위에선 글 첫 낱말 '아이랑'이 이름이 됐다 — 장소 이름이 하나라도 있으면 장소 이름끼리만 센다)
-    const tally=f=>{ const c={}; members.forEach(p=>{ const k=f(p); if(k&&k.length<=14) c[k]=(c[k]||0)+1; }); return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''; };
-    const name=tally(p=>{ const n=(p.place||'').trim(); return (n && !_isAddrName(n))?n:''; }) || tally(p=>(p.txt||'').trim().split(/\s+/)[0]||'');
+    const cnt=f=>{ const c={}; members.forEach(p=>{ const k=f(p); if(k&&k.length<=14) c[k]=(c[k]||0)+1; }); return Object.keys(c).sort((a,b)=>c[b]-c[a]); };
+    let name=''; const pls=cnt(p=>(p.place||'').trim());
+    for(const n of pls.slice(0,5)){ const p=members.find(x=>(x.place||'').trim()===n), h=_isHomePlace(n,p.placeId,p.lat,p.lng,_isDemoPost(p)); if(h===false) name=n; if(h!==true) break; }   // 집 이름은 뜨는 곳 이름으로 쓰지 않는다(12-29). 아직 모르면 이름 없이 '내 주변'
+    if(!pls.length) name=cnt(p=>(p.txt||'').trim().split(/\s+/)[0]||'')[0]||'';
     // 보여 줄 글 = 24시간 지난 모먼트를 뺀 것(활동 수 act7·prev는 지난 모먼트까지 세지만, 묶음·지도 핀에는 싣지 않는다 — 12-27 밤 점검)
     const shown=members.filter(p=>!(p.kind==='moment' && (now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
-    clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:shown, count:shown.length, act7, prev, delta:act7-prev});
+    clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:shown, count:shown.length, act7, prev, delta:act7-prev, act1, today});
   });
   const list=clusters
-    .filter(c=>c.act7>=4 && c.posts.length>=3 && (c.prev===0 || c.act7>=c.prev*1.5))   // 급증 또는 새로 생긴 활동(묶음에 넘길 글이 3개는 있어야)
-    .sort((a,b)=>b.act7-a.act7)
+    .filter(c=>c.posts.length>=3 && (c.today || (c.act7>=4 && (c.prev===0 || c.act7>=c.prev*1.5))))   // 오늘 급증, 또는 7일 급증·새로 생긴 활동(묶음에 넘길 글이 3개는 있어야)
+    .sort((a,b)=>(b.today-a.today) || (a.today ? b.act1-a.act1 : 0) || b.act7-a.act7)   // 오늘 뜬 곳이 먼저
     .filter((c,i,a)=>!a.slice(0,i).some(o=>dist(o.lat,o.lng,c.lat,c.lng)<HOT_RANGE_M*1.5))   // 겹치는 범위는 큰 쪽 하나만(12-23 밤 점검: 바로 옆에 '요새 뜨는 곳'이 둘 나왔다)
     .slice(0,3);
   list.forEach(g=>_hotPlaceCache[g.key]=g);
@@ -476,7 +517,7 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
     head=`<div class="hp-sec-head">
       <span class="hp-tag hot">${(!home&&(g.near||_hotNearMe(g)||typeof _srchIsNear==='function'&&CURTAB==='search'&&_srchIsNear()))?'내 주변 HOT':(home?'전국 HOT':'HOT')}</span>
       <span class="hp-sec-name">요새 뜨는 곳<small>반경 ${fmtR(g.radius||HOT_RANGE_M)}</small></span>
-      <span class="hp-act">활동 <b>+${fmtCount(g.act7||g.count||0)}</b></span>
+      <span class="hp-act">${g.today?'오늘':'활동'} <b>+${fmtCount(g.today?g.act1:(g.act7||g.count||0))}</b></span>
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('hot','${escJs(g.key)}')">${IC_MORE}</button>
     </div>`;
   } else if(type==='fest'){
@@ -499,7 +540,7 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
     const acts=hero?'':`<span class="hp-hacts"><button class="act-btn act-share" onclick="event.stopPropagation();popShare('${escJs(g.key)}')" aria-label="공유">${IC_SHARE}</button>`
       +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${escJs(g.key)}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
-      <span class="hp-tag pop">POPULAR</span>
+      <span class="hp-tag pop">POPULAR</span>${_mpTag(g)}
       ${hero?(g.t100?'<span class="hp-sec-name"></span>':`<span class="hp-sec-name hp-sec-when">인기 명소</span>`):`<span class="hp-sec-name">${esc(g.name||'인기 명소')}</span>`}
       ${acts}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${escJs(g.key)}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
@@ -879,7 +920,7 @@ function renderNewsFeed(targetEl, opts){
   const farM=_feedNearM(), isFar=g=>!hBase || dist(hBase.lat,hBase.lng,g.lat,g.lng)>farM;   // '전국' 글·핫스팟 = 내 가까이(검색의 내 주변이 맡는 거리) 밖
   const randAll=(list,salt)=>{ if(RG) return list; const a=_seedShuffle(list,salt); a.forEach(g=>{ g.inRad=false; }); return a; };   // 전국 무작위(새로고침마다 바뀜) — 글 사이에 끼울 때도 앞자리를 주지 않는다
   let popular=(catKeep||noSecs)?[]:randAll(_computeHotPlaces().filter(inRegionG),'pop').slice(0,RG?4:2);   // ⭐ 인기 명소(누적, 지점)
-  const _hotFar=list=>{ if(RG) return list; return randAll(list,'hot').filter(isFar); };
+  const _hotFar=list=>{ if(RG) return list; return randAll(list,'hot').filter(isFar).sort((a,b)=>(b.today?1:0)-(a.today?1:0)); };   // 무작위로 섞되 오늘 뜬 곳이 먼저
   let trending=(catKeep||noSecs)?[]:_hotFar(_computeTrending().filter(inRegionG)).slice(0,RG?3:2);   // 🔥 핫플레이스(급증, 범위)
   // 🎪 축제(12-17 사용자 결정): 축제 하나 = 묶음 하나, 최대 2개를 글 사이에 떨어뜨려 넣는다.
   //   홈: 전국에서 무작위(12-27 사용자 결정). 뽑힌 축제가 마침 내 반경 안이면 꼬리표만 '내 주변 축제'.
@@ -1093,7 +1134,7 @@ function _placeShared(n){ const k=_shKey(n), o=S.g('placeShares',{}); o[k]=(+o[k
   document.querySelectorAll('.ih-st[data-sh]').forEach(b=>{ if(b.dataset.sh!==k) return; const sp=b.querySelector('span'); if(sp) sp.textContent=_cntTxt((+b.dataset.n0||0)+o[k]); }); }
 function _infoHead(o){
   const st=o.stats||{saves:0,shares:0,likes:0};
-  _ihData[o.id]={showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
+  _ihData[o.id]={mp:_mpOk(o.mp)?o.mp:null, showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
   // 모양(12-16 사용자 결정): 이름 옆에 핀마크(숫자)·공유 / 한 줄(분류 · 게시물 수) / [글쓰기][정보 더보기] — 주소·전화·홈페이지·소개는 '정보 더보기' 안에. 하트·거리는 없음.
   // 지역(plain)은 장소가 아니라서 이름만(12-23 사용자: '주변 10km · 게시물 n개' 줄은 지저분해서 뺌).
   const sub=o.plain ? [o.sub, `게시물 ${o.count||0}개`, o.week?`이번 주 ${fmtCount(o.week)}개`:''].filter(Boolean).join(' · ')
@@ -1101,7 +1142,7 @@ function _infoHead(o){
   return `<div class="ih" id="${o.id}">
     <div class="ih-top">
       <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
-      ${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM.replace('class="pm-h"','class="pm-h" style="stroke:currentColor"')}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
+      ${_mpOk(o.mp)?_mpBtn(o.mp,o.id):''}${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM.replace('class="pm-h"','class="pm-h" style="stroke:currentColor"')}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유"${o.plain?'':` data-n0="${st.shares||0}" data-sh="${esc(_shKey(o.name))}"`}>${IC_SHARE}${o.plain?'':`<span>${_cntTxt((st.shares||0)+_myShares(o.name))}</span>`}</button>`}
     </div>
     ${o.plain?'':`<div class="ih-sub">${esc(sub)}</div>`}
@@ -1228,7 +1269,7 @@ function _festHead(g, count){
 function _popPl(g){ return {name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g), r:g.t100?g.r:0, tour:g.tour||null, cat:null}; }
 function _popHead(g, posts){
   const pl=_popPl(g), id='ih-'+Math.random().toString(36).slice(2,8);
-  const html=_infoHead({id, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),
+  const html=_infoHead({id, mp:pl, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),
     stats:_groupStats(Object.assign({},g,{posts})), count:posts.length, saved:isPlaceSaved({placeId:pl.placeId, lat:g.lat, lng:g.lng, name:g.name}),
     onSave:`popPinmark(this,'${escJs(g.key)}')`, onShare:`popShare('${escJs(g.key)}')`, onWrite:`popWrite('${escJs(g.key)}')`});
   setTimeout(()=>{
@@ -1366,7 +1407,9 @@ function _mixSecOrder(secs){
     if(k<0) k=0;
     const s=pool.splice(k,1)[0]; out.push(s); last=s.type;
   }
-  return out;
+  // 자리는 섞인 그대로 두고, 🔥끼리만 오늘 뜬 곳이 앞자리에 오게 한다(12-29)
+  const hots=out.filter(s=>s.type==='hot').sort((a,b)=>((b.data||b.g||b).today?1:0)-((a.data||a.g||a).today?1:0));
+  return out.map(s=>s.type==='hot'?hots.shift():s);
 }
 function _mixNewsItems(posts, places, trending, fests, hold){
   // 일반 글(내 주변)이 피드의 중심. 3번째 글 뒤에 🔥 hot, 이후 4개마다 ⭐popular → 🔥hot → ⭐popular 순으로 끼운다.
