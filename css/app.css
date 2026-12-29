@@ -2318,7 +2318,8 @@ body.place-top #chatView{visibility:hidden}
 .rc-nm b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .rc-real{padding:0 12px;font-size:13px;line-height:1.35;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc-fw.rc-fw{height:34px;margin:auto 12px 12px;border-radius:17px;background:var(--primary);color:#fff}
-.rc-real+.rc-fw,.rc-nm+.rc-fw{margin-top:10px}
+/* 이름 줄이 있는 카드와 없는 카드가 섞여도 [팔로우]는 같은 높이(카드 맨 아래)에 — 버튼 위 10은 앞 줄의 아래 여백으로(12-30 밤 점검: 이름 없는 카드만 버튼이 위로 올라가 있었다) */
+.rc-real,.rc-nm:has(+.rc-fw){padding-bottom:10px}
 .pc-fw.rc-fw.on{background:var(--soft);color:var(--text);padding:0 13px}
 .rc-row>.rc-more{flex-basis:150px;border:none;border-radius:18px;background:var(--soft);color:var(--text);font:inherit;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer}
 .rc-more span{width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
