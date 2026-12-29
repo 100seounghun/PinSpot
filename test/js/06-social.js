@@ -491,6 +491,22 @@ function _groupStats(g){
 // 섹션 DOM — type:'hot'(🔥 범위) | 'popular'(⭐ 지점). 아래 캐러셀은 그 범위 안 게시물 카드(사진 바깥 스와이프 = 다른 게시물).
 // 🔥 꼬리표(12-27 낮 사용자: '처음엔 이 동네 HOT, 그다음 전국 HOT — 위에 다르게 표시'): 내가 정한 반경 안이면 `내 주변 HOT`, 홈에서 그 밖이면 `전국 HOT`, 검색 지역 화면에서는 `HOT`.
 function _hotNearMe(g){ const b=(typeof FEED_LOC!=='undefined'&&FEED_LOC)||LOC; return !!(b && g && _validLatLng(g.lat,g.lng) && dist(b.lat,b.lng,g.lat,g.lng)<=RADIUS); }
+// 묶음이 '실제로' 싣는 글(12-30 밤 점검): 그리는 쪽(_mkHotSection)과 '이미 실린 글'을 세는 쪽(renderNewsFeed·_feedMoreSetup)이 같은 셈을 쓴다.
+//  예전엔 세는 쪽이 g.posts의 앞 8개로만 쳤다. 그리는 쪽은 24시간 지난 모먼트·감춘 글을 빼고, 앞 사진 칸에 쓴 글(3개)은 따로 치고, 사진 있는 글을 앞으로 당겨 싣기 때문에
+//  낱개로 이미 나온 글이 묶음 안에 또 나올 수 있었다(검색 첫 화면에서 같은 글이 두 번 — 미뤄 둔 묶음을 나중에 그릴 때, 그 사이 견본 모먼트의 카드 그림이 생겨 차례가 바뀜).
+let _secBy=null;   // 지금 글 표(한 번 그리는 동안만 쓰고 버린다)
+function _secParts(g, type){
+  // 계산해 둔 묶음(_hotMemo)의 글은 옛 자료일 수 있다(그 사이 견본 모먼트의 카드 그림이 생기거나 글이 고쳐짐) — 사진이 있는지로 차례가 갈리므로 늘 '지금 글'로 바꿔서 센다.
+  //  그리는 쪽은 지금 글로 바꿔 끼우는데 세는 쪽은 옛 글로 세서, 서로 다른 8개를 고르고 있었다(같은 글이 두 번 나오던 진짜 까닭)
+  if(!_secBy){ _secBy=new Map(S.visiblePosts().map(p=>[p.id,p])); Promise.resolve().then(()=>{ _secBy=null; }); }
+  const all=(g.posts||[]).map(p=>_secBy.get(p.id)).filter(Boolean).filter(p=>!(p.kind==='moment' && (Date.now()-p.ts)>DAY) && !(g.hide&&g.hide.has(p.id)));   // hide: 지역 화면 맨 앞에 따로 놓은 글·이미 나온 글
+  const cov = type==='popular' ? _popCoverPosts(g,all) : [];
+  const useTour = type==='popular' && g.t100 && g.tour && g.tour.img && !cov.length;
+  const hero = (type==='fest' && g.ev && g.ev.img) ? g.ev.img : (useTour ? g.tour.img : (cov.length?'app':''));
+  const rest=all.filter(p=>!cov.includes(p));
+  return {all, cov, useTour, hero, posts:rest.filter(p=>_postImgs(p).length).concat(rest.filter(p=>!_postImgs(p).length)).slice(0,hero?4:8)};
+}
+const _secUsed=(g,type)=>{ const x=_secParts(g,type); return x.cov.concat(x.posts); };   // 카드로 싣는 글 + 앞 사진 칸에 쓴 글
 function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인가(🔥 꼬리표 '전국 HOT'에만 쓴다)
   // 묶음은 계산해 둔 것을 다시 쓸 때가 있어(_hotMemo) 안의 글이 옛 자료일 수 있다 — 그릴 때 지금 글로 바꿔 끼운다(12-29 점검: 새로고침해도 HOT 안 글의 하트 수가 옛 수)
   if(g.posts){ const by=new Map(S.visiblePosts().map(p=>[p.id,p])); g.posts=g.posts.map(p=>by.get(p.id)).filter(Boolean); }
@@ -502,15 +518,11 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
   //  줄었다 늘었다 해서 아래 글이 오르내린다. 사진 있는 글끼리·없는 글끼리의 순서(인기·최신)는 그대로 둔다.
   // 24시간 지난 모먼트는 묶음에 싣지 않는다(12-27 밤 점검 — 🔥 범위는 2주 치 글로 셈하는데, 그 글들을 그대로 실어서
   //  사라졌어야 할 남의 지난 모먼트가 '요새 뜨는 곳' 묶음 안에 나왔다. 견본 규칙 검사가 다른 동네에서 잡아냄)
-  const _all=(g.posts||[]).filter(p=>!(p.kind==='moment' && (Date.now()-p.ts)>DAY) && !(g.hide&&g.hide.has(p.id)));   // hide: 지역 화면 맨 앞에 따로 놓은 글
+  const _sp=_secParts(g,type), _all=_sp.all;   // hide: 지역 화면 맨 앞에 따로 놓은 글
   // 축제·100선은 관광공사 사진을 맨 앞에 두고(글이 있어도) 그 뒤에 글 4개까지, 끝에 [홈페이지 열기](12-23 사용자 결정)
   // 인기 명소 앞 사진 칸(12-24 사용자): 그 장소 글 중 하트가 많은 글의 사진 몇 장. 그 글들은 넘겨 보는 글에서 빼서 같은 사진이 두 번 안 나오게.
   //  직접 고른 명소도 사진 있는 글이 POP_APP_MIN개 쌓이면 관광공사 사진 대신 앱 글 사진으로 바뀐다(같은 규칙).
-  const covPs = type==='popular' ? _popCoverPosts(g,_all) : [];
-  const _useTour = type==='popular' && g.t100 && g.tour && g.tour.img && !covPs.length;
-  const _heroImg = (type==='fest' && g.ev && g.ev.img) ? g.ev.img : (_useTour ? g.tour.img : (covPs.length?'app':''));
-  const _rest=_all.filter(p=>!covPs.includes(p));
-  const posts=_rest.filter(p=>_postImgs(p).length).concat(_rest.filter(p=>!_postImgs(p).length)).slice(0,_heroImg?4:8);
+  const covPs=_sp.cov, _useTour=_sp.useTour, _heroImg=_sp.hero, posts=_sp.posts;   // 무엇을 싣는지는 _secParts 하나가 정한다(세는 쪽과 같게)
   if(posts[0]) sec.dataset.curPid=posts[0].id;
   let head;
   if(type==='hot'){
@@ -952,7 +964,8 @@ function renderNewsFeed(targetEl, opts){
   const _myNewId=(!RG && _myNewPost && Date.now()-_myNewPost.at<30*60000) ? _myNewPost.id : null;   // 맨 위에 따로 올리는 내 새 글은 묶음 안에 또 나오지 않게
   fests.concat(popular, trending).forEach(g=>{ g.posts=_feedArrange((g.posts||[]).filter(p=>p.id!==_myNewId), g.key, true); });
   // 한 글은 한 피드에 한 번만(12-29 점검): 가까운 축제끼리·축제와 명소처럼 글이 겹치는 묶음은 앞 묶음에만 싣는다. 뒤 묶음에서는 안 보일 뿐(g.hide) 하트·핀마크 수는 그대로.
-  { const sh=new Set(); fests.concat(popular).forEach(g=>{ g.hide=new Set((g.posts||[]).filter(p=>sh.has(p.id)).map(p=>p.id)); (g.posts||[]).filter(p=>!g.hide.has(p.id)).slice(0,8).forEach(p=>sh.add(p.id)); });
+  { const sh=new Set(), one=(g,t)=>{ g.hide=new Set((g.posts||[]).filter(p=>sh.has(p.id)).map(p=>p.id)); (g.posts||[]).filter(p=>!g.hide.has(p.id)).slice(0,8).forEach(p=>sh.add(p.id)); _secUsed(g,t).forEach(p=>sh.add(p.id)); };
+    fests.forEach(g=>one(g,'fest')); popular.forEach(g=>one(g,'popular'));
     trending=trending.map(g=>{ const left=(g.posts||[]).filter(p=>!sh.has(p.id)); return left.length===(g.posts||[]).length?g:Object.assign({},g,{posts:left}); }).filter(g=>g.posts.length>=3); }
   const inSec=new Set();                          // 섹션 캐러셀에 실제로 실리는 글만 일반 글에서 중복 제외
   fests.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
@@ -979,6 +992,8 @@ function renderNewsFeed(targetEl, opts){
   if(lead.length){ const hd=g=>Object.assign({},g,{hide:new Set([...(g.hide||[]),...leadIds])}); fests=fests.map(hd); popular=popular.map(hd); }
   if(RG) trending=trending.map(g=>Object.assign({},g,{near:!!RG.me, posts:g.posts.filter(p=>!leadIds.has(p.id))})).filter(g=>g.posts.length>=3);   // near: 꼬리표 '내 주변 HOT'
   trending.forEach(g=>g.posts.slice(0,8).forEach(p=>inSec.add(p.id)));
+  // 묶음이 실제로 싣는 글도 넣는다(_secUsed — 앞 8개 밖에서 당겨져 들어오는 글·앞 사진 칸에 쓴 글). 맨 앞에 놓을 글을 다 정한 뒤에 센다
+  fests.forEach(g=>_secUsed(g,'fest').forEach(p=>inSec.add(p.id))); popular.forEach(g=>_secUsed(g,'popular').forEach(p=>inSec.add(p.id))); trending.forEach(g=>_secUsed(g,'hot').forEach(p=>inSec.add(p.id)));
   const nearRecent = localPosts();
   // 홈(12-27 저녁 사용자 결정): 내 주변 글은 맨 앞에 조금만(HOME_NEAR_N) → 그다음은 팔로우한 사람 글 + 전국 인기 글을 섞어서. 내 주변 것은 검색 첫 화면이 맡는다.
   //  지역 피드는 예전 그대로 그 범위 글(최근·인기)만.
@@ -1036,8 +1051,10 @@ function renderNewsFeed(targetEl, opts){
   // 끝없이 내리기(12-21 사용자: '피드가 금방 끝난다 — 무한 스크롤'): 처음 화면 아래로 남은 글·묶음을 조금씩 이어 붙인다.
   if(!(opts&&opts.noMore)){
     const allShown=new Set([...shownIds, ...inSec]);
+    // 이 피드에 실제로 카드로 나온 글(낱개 + 첫 화면에 그린 묶음이 실은 글) — 나중에 그리는 묶음이 이것과 겹치지 않게
+    const cards=new Set(shownIds); items.forEach(it=>{ if(it.type==='hot'||it.type==='popular'||it.type==='fest') _secUsed(it.data,it.type).forEach(q=>cards.add(q.id)); });
     const usedSec=new Set(fests.concat(popular, trending).map(g=>g.key));
-    _feedMoreSetup(feed, {RG, catKeep, base, inLocal, shown:allShown, usedSec, inRegionG, fBase, noFest:!!(opts&&opts.noFest), noSecs, firstSecs:leftSecs});
+    _feedMoreSetup(feed, {RG, catKeep, base, inLocal, shown:allShown, cards, usedSec, inRegionG, fBase, noFest:!!(opts&&opts.noFest), noSecs, firstSecs:leftSecs});
   }
   return shownIds;
 }
@@ -1069,7 +1086,7 @@ function _feedMoreSetup(feed, st){
     else { const nh=s=>s.type==='hot' && B && dB(s.data)<=_feedNearM(); secs=_seedShuffle(secs.filter(s=>!nh(s)),'moresec'); }   // 모두 전국 무작위, 내 가까이 🔥은 빼고(검색 탭이 맡는다)
     secs.forEach(s=>{ s.data.posts=_feedArrange(s.data.posts||[], s.data.key, true); });
     // 곧 나올 묶음에 실릴 글은 낱개로 먼저 내보내지 않는다(12-29 점검 — 낱개로 본 글이 아래 묶음에 또 나왔다)
-    const own=new Set(); secs.forEach(s=>s.data.posts.slice(0,8).forEach(p=>own.add(p.id))); rest=rest.filter(p=>!own.has(p.id));
+    const own=new Set(); secs.forEach(s=>{ s.data.posts.slice(0,8).forEach(p=>own.add(p.id)); _secUsed(s.data,s.type).forEach(p=>own.add(p.id)); }); rest=rest.filter(p=>!own.has(p.id));
   }
   // 다음 묶음 하나: 위에서 이미 보여 준 글은 뺀다. 글로만 된 묶음(뜨는 곳·쌓인 인기 명소)은 남은 글이 모자라면 띄우지 않고 남은 글을 낱개로 돌려준다.
   const nextSec=()=>{
@@ -1093,9 +1110,18 @@ function _feedMoreSetup(feed, st){
     rest=now2(rest); secs.forEach(s=>{ if(s.data.posts) s.data=Object.assign({},s.data,{posts:now2(s.data.posts)}); });
     secs=secs.filter(s=>s.data.ev||s.data.t100||s.data.posts===undefined||s.data.posts.length);
     const frag=document.createDocumentFragment(); let n=0;
-    const putSec=()=>{ const s=nextSec(); if(!s) return false; frag.appendChild(_mkHotSection(s.data, s.type, !st.RG)); (s.data.posts||[]).filter(q=>!(s.data.hide&&s.data.hide.has(q.id))).slice(0,8).forEach(q=>st.shown.add(q.id)); return true; };
+    // 묶음은 그리는 순간에 한 번 더 견준다(12-30 밤 점검): 이 피드에 이미 카드로 나온 글은 빼고 싣는다 — 첫 화면에서 미뤄 둔 묶음은 그 사이 차례가 바뀌어
+    //  (견본 모먼트의 카드 그림이 늦게 생김·24시간이 지남) 낱개로 나온 글을 다시 실을 수 있었다. 글로만 된 묶음이 그래서 모자라지면 띄우지 않고 남은 글을 낱개로 돌려준다.
+    const cards=st.cards||(st.cards=new Set());
+    const putSec=()=>{ for(;;){ let s=nextSec(); if(!s) return false;
+      const g=s.data, dup=(g.posts||[]).filter(q=>cards.has(q.id));
+      if(dup.length) s={type:s.type, data:Object.assign({},g,{hide:new Set([...(g.hide||[]), ...dup.map(q=>q.id)])})};
+      const used=_secUsed(s.data, s.type);
+      if(dup.length && !(g.ev||g.t100) && used.length<(s.type==='hot'?3:4)){ used.forEach(q=>{ if(live(q) && !rest.some(x=>x.id===q.id)) rest.push(q); }); continue; }
+      frag.appendChild(_mkHotSection(s.data, s.type, !st.RG));
+      (s.data.posts||[]).filter(q=>!(s.data.hide&&s.data.hide.has(q.id))).slice(0,8).forEach(q=>st.shown.add(q.id)); used.forEach(q=>{ st.shown.add(q.id); cards.add(q.id); }); return true; } };
     while(n<FEED_PAGE && rest.length){
-      const p=rest.shift(); if(st.shown.has(p.id)) continue; st.shown.add(p.id);
+      const p=rest.shift(); if(st.shown.has(p.id)) continue; st.shown.add(p.id); cards.add(p.id);
       frag.appendChild(mkCard(p)); n++;
       if(n===4 && secs.length) putSec();
     }
