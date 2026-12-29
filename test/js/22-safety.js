@@ -14,10 +14,8 @@ async function _sfLoad(){ if(!_svOn()) return; const who=_svUid(), r=await _svRp
   _sfBusy=true; const r=await _svRpc('block_user',{p_who:u}); _sfBusy=false;
   if(!r.ok) return _svBad(); if(r.v!=='ok') return toast(r.v==='many'?'차단은 2,000명까지 할 수 있어요':'지금은 없는 사용자예요');
   const n=S.g('blkNames',{}); n[u]=name||''; S.s('blkNames',n); const b=S.g('blocked',[]); if(!b.includes(u)) b.push(u); S.s('blocked',b);
-  const mo=document.getElementById('mo-detail'), p=mo.classList.contains('on')&&_svPost(activeDetailPid);   // 그 사람 글을 열어 둔 채였으면 닫고, 댓글이었으면 그 댓글만 뺀다
-  if(p) p.uid===u?history.back():openDetail(p.id,true);
-  const gone=_sv.filter(x=>x.uid===u).map(x=>x.id), cm=_sv.filter(x=>x.uid!==u&&(x.cmts||[]).some(c=>c.uid===u)).map(x=>x.id);
-  _sv=_sv.filter(x=>x.uid!==u); gone.forEach(_postGone); cm.forEach(_cardActsRefresh); toast('차단했어요'); _svLoad(); }; }
+  _rerenderAfterBlock(true);   // 그 사람 글·댓글·프로필·상세 창을 있는 곳마다 치우는 일은 앱의 것을 그대로 쓴다(js/11-settings.js)
+  _sv=_sv.filter(x=>x.uid!==u); toast('차단했어요'); _svLoad(); }; }
 { const f=unblockUser; window.unblockUser=async u=>{ if(!_isUuid(u)||!_svOn()) return f(u); if(_sfBusy) return;
   _sfBusy=true; const r=await _svRpc('unblock_user',{p_who:u}); _sfBusy=false; if(!r.ok) return _svBad();
   S.s('blocked',S.g('blocked',[]).filter(x=>x!==u)); toast('차단을 해제했어요'); if(document.getElementById('mo-blocked').classList.contains('on')) openBlockedList(true);
