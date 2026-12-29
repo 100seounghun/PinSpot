@@ -96,6 +96,10 @@ window.addEventListener('error', function(ev){
   <!-- 지도 표시(B안 꽉 찬 물방울) 색 — 보라(psP)·모먼트 노랑(psY). 여기 한 곳에만 둔다(js/08-map.js _pinShape, 12-20) -->
   <linearGradient id="psP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C359E5"/><stop offset="1" stop-color="#8E2FC9"/></linearGradient>
   <linearGradient id="psY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#F5A300"/></linearGradient>
+  <!-- 명소 핀(해돋이, 12-29 사용자 결정) — 하늘 psS, 땅 psG, 핀 모양으로 자르기 psK (js/08-map.js의 'spot') -->
+  <linearGradient id="psS" gradientUnits="userSpaceOnUse" x1="0" y1="2.5" x2="0" y2="18"><stop offset="0" stop-color="#FFDA55"/><stop offset=".55" stop-color="#FFC22E"/><stop offset="1" stop-color="#FFA32A"/></linearGradient>
+  <linearGradient id="psG" gradientUnits="userSpaceOnUse" x1="0" y1="17" x2="0" y2="31"><stop offset="0" stop-color="#F86C36"/><stop offset="1" stop-color="#DF3A30"/></linearGradient>
+  <clipPath id="psK"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z"/></clipPath>
   <linearGradient id="psC1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B6B"/><stop offset="1" stop-color="#E03131"/></linearGradient>
   <linearGradient id="psC2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA94D"/><stop offset="1" stop-color="#F76707"/></linearGradient>
   <linearGradient id="psC3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#51CF66"/><stop offset="1" stop-color="#2B8A3E"/></linearGradient>
@@ -1156,5 +1160,6 @@ window.addEventListener('error', function(ev){
 <script src="js/18-sticker.js?v=12300015"></script>
 <script src="js/18b-pov.js?v=12300015"></script>
 <script src="js/18c-edit.js?v=12300015"></script>
+<script src="js/18d-mine.js?v=12300015"></script>
 </body>
 </html>

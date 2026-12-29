@@ -97,6 +97,13 @@
     } finally { S.visiblePosts = k1; S.posts = k2; S.g = g0; _homeQ.length = 0; _computeHotPlaces(); }
     ok('⭐에 집(아파트·주소)·날마다 다니는 곳(역)·한 사람이 여러 번 쓴 곳·무슨 곳인지 모르는 곳은 안 나옴', L.join() === '참나무 카페', L.join(' / '));
   }
+  // 내 명소(12-30, js/18d-mine.js): 체크인한 곳만 · 집·주소는 안 됨 · 수 = 넣은 사람 수
+  { const U = Object.keys(DEMO_PEOPLE), all = U.flatMap(u => mpOf(u).map(m => [u, m]));
+    ok('데모 사람의 명소는 모두 그 사람이 체크인한 곳', all.length && all.every(([u, m]) => checkinsOf(u).some(c => _mpSame(m, c))), all.length + '곳');
+    ok('집·주소·이름 없는 자리는 명소에 못 넣음', !_mpOk({ name: '부평금호타운아파트', lat: 37.5, lng: 126.7, demo: 1 }) && !_mpOk({ name: '인천 부평구 마장로 334', lat: 37.5, lng: 126.7, demo: 1 }) && !_mpOk({ name: '산곡동 근처', lat: 37.5, lng: 126.7, demo: 1 }));
+    const m0 = all[0][1], n0 = mpCount(m0), was = myPlaces(); S.s('myPlaces', [...was, { id: 'mp_t', name: m0.name, lat: m0.lat, lng: m0.lng, placeId: m0.placeId, ts: now }]); const n1 = mpCount(m0); S.s('myPlaces', was);
+    ok('내가 넣으면 명소 수가 1 늘어남', n1 === n0 + 1, n0 + '→' + n1);
+    ok('명소 핀은 해돋이 핀 하나(⭐ 딱지 없음)', !/mk-star/.test(_brandPinHtml('pin', { star: true })) && /psK/.test(_brandPinHtml('pin', { star: true }))); }
   ok('⭐은 모두 서로 다른 사람 4명 이상', Pp.every(g => g.ppl >= 4), Pp.map(g => g.name + ' ' + g.ppl + '명').join(' / '));
   const t100names = new Set((typeof TOUR100 !== 'undefined' ? TOUR100 : []).map(e => e.n.replace(/\s+/g, '')));
   const festNames = new Set(((_evtSrc && _evtSrc.length) ? _evtSrc : _EVENTS_DEMO).map(e => (e.title || '').replace(/\s+/g, '')));

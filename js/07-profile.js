@@ -98,6 +98,7 @@ function _pvBuild(c){
   <div class="prof-seg" id="${c.key}Seg">
     <button class="ps-opt active" data-mode="posts" onclick="pvSetMode('${k}','posts')" aria-label="게시물" title="게시물"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="9" cy="9.5" r="1.7"/><path d="M20.5 15.5l-5-5-9 9.5"/></svg></button>
     <button class="ps-opt" data-mode="checkin" onclick="pvSetMode('${k}','checkin')" aria-label="체크인" title="체크인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M9.3 10.2l1.9 1.9 3.6-3.7"/></svg></button>
+    <button class="ps-opt" data-mode="mine" onclick="pvSetMode('${k}','mine')" aria-label="${mine?'내 명소':'명소'}" title="${mine?'내 명소':'명소'}">${IC_MP}</button>
     ${mine?`<button class="ps-opt" data-mode="saved" onclick="pvSetMode('${k}','saved')" aria-label="저장" title="저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg></button>`:''}
   </div>
   <div id="${c.key}Timeline"></div>`);
@@ -145,7 +146,7 @@ function pvSetMode(k, mode){
   const c=_pvC(k);
   if(mode==='moment'||mode==='pin'||mode==='all') mode='posts';
   if(mode==='saved' && !_pvMine(c)) mode='posts';
-  if(!['posts','checkin','saved'].includes(mode)) mode='posts';
+  if(!['posts','checkin','mine','saved'].includes(mode)) mode='posts';
   c.mode=mode; if(_pvMine(c)) _profMode=mode;
   if(c.feedOn){ c.feedOn=false; try{ history.back(); }catch(e){} }   // 글을 이어 보다가 다른 칸을 누르면 쌓아둔 뒤로가기 한 칸 정리
   const seg=_pvEl(c,'Seg'); if(seg) seg.querySelectorAll('.ps-opt').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
@@ -154,6 +155,7 @@ function pvSetMode(k, mode){
   c.list=_pvPosts(c); _pvCounts(c);
   tl.style.display='block';
   if(mode==='checkin') _renderCheckinList(tl, c.uid, c.key);
+  else if(mode==='mine') _mpRenderList(tl, c);
   else if(mode==='saved') renderProfSaved(tl);
   else { if(_pvView()==='grid') _pvGrid(c); else _pvFeed(c); _pvViewBar(c); }   // 게시물 칸: 글 이어보기가 기본, 위 작은 버튼으로 격자(12-21 사용자 결정)
   pvInitMap(k);
@@ -233,6 +235,7 @@ function pvInitMap(k){
       arr.push({ov,pid:p.id,lat:+p.lat,lng:+p.lng,p});
     });
     const ckOn = mine ? _mapShow.checkins!==false : _uprofCkShow;
+    if(c.mode==='mine') mpOf(c.uid).forEach(x=>arr.push({ov:_placePin(m,x.lat,x.lng,'spot',{active:true,onclick:`mpOpen('${c.k}','${x.id}')`,title:esc(x.name)},6),pid:null,lat:x.lat,lng:x.lng}));   // [내 명소] 칸에선 그 사람 명소를 모두 위에
     if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, posts);
     if(mine){
       if(c.mode==='saved' && _svTab==='post') _drawMyMarks(m, arr, {checkins:false, saved:false, bookmarks:true, wrap:(ov,lat,lng)=>({ov,pid:null,lat,lng})});
@@ -241,6 +244,7 @@ function pvInitMap(k){
     // 처음 보이는 곳: 지금 보는 칸의 가장 최근 것
     let pts=posts.map(p=>({lat:+p.lat,lng:+p.lng}));
     if(c.mode==='checkin') pts=checkinsOf(c.uid).slice().sort((a,b)=>b.ts-a.ts).map(x=>({lat:+x.lat,lng:+x.lng}));
+    else if(c.mode==='mine') pts=mpOf(c.uid).map(x=>({lat:+x.lat,lng:+x.lng}));
     else if(c.mode==='saved') pts=(_svTab==='post'?_myBookmarkPosts():savedPlaces()).filter(x=>_validLatLng(x.lat,x.lng)).map(x=>({lat:+x.lat,lng:+x.lng}));
     if(mine) _profFitPts=pts;
     centerMapOnRecent(m, pts, {level:_profMapLevel, fallback:LOC, emptyLevel:Math.max(_profMapLevel,6), label:mine?'내 프로필':'상대 프로필'});
@@ -292,7 +296,7 @@ function renderProfile(){
   const c=_PV.me; c.uid=ME.id;
   _pvBuild(c); _pvFillHead(c);
   const settREl=document.getElementById('settR'); if(settREl) settREl.textContent=fmtR(RADIUS);
-  pvSetMode('me', c.mode==='saved'||c.mode==='checkin' ? c.mode : 'posts');
+  pvSetMode('me', c.mode==='saved'||c.mode==='checkin'||c.mode==='mine' ? c.mode : 'posts');
 }
 // 다른 사람 프로필(옆에서 들어오는 판). fallback = {uname, col} — 글이 없는 상대(예: 채팅 상대)도 열 수 있게.
 function openUserProf(uid, fallback){
@@ -387,7 +391,7 @@ function _drawMyMarks(mapObj, arr, o){
   if(!mapObj) return; o=o||{};
   const ok=(lat,lng)=>_validLatLng(lat,lng)&&(!o.ok||o.ok(+lat,+lng)), put=(ov,lat,lng)=>arr.push(o.wrap?o.wrap(ov,+lat,+lng):ov);
   if(o.checkins!==false && _mapShow.checkins!==false) S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&ok(c.lat,c.lng)).slice(-15)
-    .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
+    .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,mpHas(c)?'spot':'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
   if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng)).slice(0,15)
     .forEach(s=>put(_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2),s.lat,s.lng));
   if(o.bookmarks===true) _myBookmarkPosts()   // 북마크한 글은 프로필 저장 탭의 '북마크' 칸을 볼 때만 지도에 표시
