@@ -141,7 +141,7 @@ function _feedSweep(){
     if(!by.has(id) || !ok.has(id)){ const sl=c.closest('.hp-slide'), sec=c.closest('.hp-sec'); (sl||c).remove(); gone=1; if(sec){ if(!sec.querySelector('[id^="pc-"],.hp-fest-hero')) sec.remove(); else try{ _hpFitH(sec); }catch(e){} } return; }
     const el=c.querySelector('.pc-acts'); if(!el) return; const p=by.get(id), t=document.createElement('div'); t.innerHTML=_postActionsHtml(p,true);
     if(t.textContent!==el.textContent || t.querySelectorAll('.liked,.saved').length!==el.querySelectorAll('.liked,.saved').length) el.innerHTML=t.innerHTML; }));
-  [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync));
+  [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync)); _mpSync();
   if(gone) _mapAfterGone();
 }
 // 치운 글의 핀이 지도에 남아 있지 않게 — 지금 보이는 글로 다시(12-29 점검: 숨긴 글의 핀이 남아 누르면 그 글이 열렸다)
@@ -499,7 +499,7 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
     const acts=hero?'':`<span class="hp-hacts"><button class="act-btn act-share" onclick="event.stopPropagation();popShare('${escJs(g.key)}')" aria-label="공유">${IC_SHARE}</button>`
       +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${escJs(g.key)}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
-      <span class="hp-tag pop">POPULAR</span>
+      <span class="hp-tag pop">POPULAR</span>${_mpTag(g)}
       ${hero?(g.t100?'<span class="hp-sec-name"></span>':`<span class="hp-sec-name hp-sec-when">인기 명소</span>`):`<span class="hp-sec-name">${esc(g.name||'인기 명소')}</span>`}
       ${acts}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${escJs(g.key)}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
@@ -1093,7 +1093,7 @@ function _placeShared(n){ const k=_shKey(n), o=S.g('placeShares',{}); o[k]=(+o[k
   document.querySelectorAll('.ih-st[data-sh]').forEach(b=>{ if(b.dataset.sh!==k) return; const sp=b.querySelector('span'); if(sp) sp.textContent=_cntTxt((+b.dataset.n0||0)+o[k]); }); }
 function _infoHead(o){
   const st=o.stats||{saves:0,shares:0,likes:0};
-  _ihData[o.id]={showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
+  _ihData[o.id]={mp:_mpOk(o.mp)?o.mp:null, showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
   // 모양(12-16 사용자 결정): 이름 옆에 핀마크(숫자)·공유 / 한 줄(분류 · 게시물 수) / [글쓰기][정보 더보기] — 주소·전화·홈페이지·소개는 '정보 더보기' 안에. 하트·거리는 없음.
   // 지역(plain)은 장소가 아니라서 이름만(12-23 사용자: '주변 10km · 게시물 n개' 줄은 지저분해서 뺌).
   const sub=o.plain ? [o.sub, `게시물 ${o.count||0}개`, o.week?`이번 주 ${fmtCount(o.week)}개`:''].filter(Boolean).join(' · ')
@@ -1101,7 +1101,7 @@ function _infoHead(o){
   return `<div class="ih" id="${o.id}">
     <div class="ih-top">
       <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
-      ${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM.replace('class="pm-h"','class="pm-h" style="stroke:currentColor"')}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
+      ${_mpOk(o.mp)?_mpBtn(o.mp,o.id):''}${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM.replace('class="pm-h"','class="pm-h" style="stroke:currentColor"')}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유"${o.plain?'':` data-n0="${st.shares||0}" data-sh="${esc(_shKey(o.name))}"`}>${IC_SHARE}${o.plain?'':`<span>${_cntTxt((st.shares||0)+_myShares(o.name))}</span>`}</button>`}
     </div>
     ${o.plain?'':`<div class="ih-sub">${esc(sub)}</div>`}
@@ -1228,7 +1228,7 @@ function _festHead(g, count){
 function _popPl(g){ return {name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g), r:g.t100?g.r:0, tour:g.tour||null, cat:null}; }
 function _popHead(g, posts){
   const pl=_popPl(g), id='ih-'+Math.random().toString(36).slice(2,8);
-  const html=_infoHead({id, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),
+  const html=_infoHead({id, mp:pl, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),
     stats:_groupStats(Object.assign({},g,{posts})), count:posts.length, saved:isPlaceSaved({placeId:pl.placeId, lat:g.lat, lng:g.lng, name:g.name}),
     onSave:`popPinmark(this,'${escJs(g.key)}')`, onShare:`popShare('${escJs(g.key)}')`, onWrite:`popWrite('${escJs(g.key)}')`});
   setTimeout(()=>{

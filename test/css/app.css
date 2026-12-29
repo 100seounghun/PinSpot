@@ -2280,6 +2280,31 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 .pc-fw.on{background:none;color:var(--text2);padding:0 4px}
 .pc-fw[hidden],#userProf .pc-fw,#mo-mkprev .pc-fw{display:none}
 .pc-fw:not([hidden])+.pc-own{margin-left:-8px}
+<<<<<<< HEAD
+=======
+
+/* 내 명소(12-30, js/18d-mine.js) */
+.ih-mp .ic-mp{width:22px;height:22px}
+.hp-mp{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:14px;color:#111}
+.hp-mp[hidden]{display:none}
+.hp-mp .ic-mp{width:21px;height:21px}
+.ck-row .ck-badge.mp{background:var(--soft);color:#111}
+.ck-badge.mp .ic-mp{width:17px;height:17px}
+.s-ico .ic-mp{width:20px;height:20px;color:#111}
+.ck-mp{display:flex;align-items:center;gap:12px;width:100%;padding:16px 2px 17px;border:none;background:none;font-family:inherit;color:#111;text-align:left;cursor:pointer}
+.ck-mp .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ck-mp b{font-size:15px;font-weight:700}
+.ck-mp small{font-size:12.5px;color:var(--text2)}
+.ck-mp i{flex:none;width:48px;height:28px;border-radius:99px;background:#D5D8DD;position:relative;transition:background .15s}
+.ck-mp i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.ck-mp.on i{background:#111}
+.ck-mp.on i::after{left:23px}
+.ck-band{height:8px;background:var(--soft);margin:0 -16px}
+.ck-q{font-size:15px;font-weight:700;color:#111;padding:18px 2px 4px}
+.ck-q~.mk-pick b{font-weight:500}
+.empty .ei .ic-mp{width:54px;height:54px}
+body.place-top #chatView{visibility:hidden}
+>>>>>>> origin/main
 /* 모먼트의 '몇 시간 전' — 사진·글 카드 왼쪽 위(12-30 사용자). 높이 0이라 사진 자리는 그대로, 오른쪽 위 1/n과 같은 모양 */
 .pc-tm{position:relative;z-index:2;height:0;pointer-events:none}
 .pc-tm .pc-time{position:absolute;left:12px;top:12px;padding:3px 9px;border-radius:11px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;line-height:normal;font-weight:500;letter-spacing:.3px;white-space:nowrap}
