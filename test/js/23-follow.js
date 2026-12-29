@@ -34,7 +34,7 @@ async function fwDrop(u){ const n=_fwNick[u]||'이 사용자'; if(_fwBusy||!awai
 // ── 다른 사람 프로필 ──
 const _fwSt=u=>_uprofFollowed.has(u)?'ok':_fw.ask.includes(u)?'ask':'';
 const _fwShut=u=>{ const p=_ppl[u]; return !!(p&&p.private&&_fwSt(u)!=='ok'); };   // 비공개인데 아직 팔로워가 아님
-const _fwShutHtml=u=>`<div class="empty"><div class="ei"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto;color:var(--text3)"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div><h4>비공개 계정이에요</h4><p>${_fwSt(u)==='ask'?'요청을 수락하면<br>글과 체크인을 볼 수 있어요':'팔로우를 요청하고 수락을 받으면<br>글과 체크인을 볼 수 있어요'}</p></div>`;
+const _fwShutHtml=u=>`<div class="empty fw-shut"><div class="ei"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto;color:var(--text3)"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div><h4>비공개 계정이에요</h4><p>${_fwSt(u)==='ask'?'요청을 수락하면<br>글과 체크인을 볼 수 있어요':'팔로우를 요청하고 수락을 받으면<br>글과 체크인을 볼 수 있어요'}</p></div>`;
 { const f=_pvFillHead; window._pvFillHead=c=>{ f(c); const u=c.uid; if(c.k==='me'||!_isUuid(u)) return; const p=_ppl[u], s=_fwSt(u), b=document.getElementById('uprofFollowBtn');
   if(b){ b.textContent={ok:'팔로잉',ask:'요청함'}[s]||'팔로우'; b.className='follow-btn'+(s?' following':''); }
   const fr=document.getElementById(c.st+'Fr'), fg=document.getElementById(c.st+'Fg'); fr.textContent=p?fmtCount(p.followers):'0'; fg.textContent=p?fmtCount(p.following):'0';
@@ -42,7 +42,9 @@ const _fwShutHtml=u=>`<div class="empty"><div class="ei"><svg viewBox="0 0 24 24
   const n=document.querySelector('#userProf .prof-cnt'); if(n) n.style.display=_fwShut(u)?'none':''; }; }   // 못 보는 계정에 '게시물 0'이라고 하지 않는다
 async function _fwPerson(u){ const [r,ck]=await Promise.all([_svRpc('person',{p_uid:u}),_ckOfLoad(u)]); if(!r.ok) return; _ppl[u]=r.v; if(r.v){ _fwName(u,r.v.nick); if(!_fwBusy){ _fw.ask=_fw.ask.filter(x=>x!==u); if(r.v.st==='ask') _fw.ask.push(u); if(r.v.st==='ok') _uprofFollowed.add(u); else _uprofFollowed.delete(u); _saveFollowing(); _fwKeep(); } }
   if(!_curUserProf||_curUserProf.uid!==u) return; if(r.v&&_curUserProf.uname!==r.v.nick){ _curUserProf.uname=r.v.nick; document.getElementById('uprofHdrName').textContent=r.v.nick; }
-  _pvFillHead(_PV.other); if(!_pvPosts(_PV.other).length || _PV.other.mode==='checkin'){ const el=document.getElementById('userProf'), y=el.scrollTop; pvSetMode('other',_PV.other.mode); el.scrollTop=y; } if(ck) pvInitMap('other'); }
+  // 그려 둔 것과 지금 것이 다르면 그 칸을 다시 그린다(12-30 밤 점검 — 프로필을 열어 둔 사이 팔로우가 수락돼도 '비공개 계정이에요'가 남고, 그 사람이 지운 글도 남아 있었다). 글을 이어 보는 중(feedOn)엔 건드리지 않는다
+  const c=_PV.other, el=document.getElementById('userProf'), ids=l=>(l||[]).map(x=>x.id).join(), lock=!!el.querySelector('.fw-shut');
+  _pvFillHead(c); if(c.mode==='checkin' || (!c.feedOn && (lock!==_fwShut(u) || (c.mode==='posts' && ids(c.list)!==ids(_pvPosts(c)))))){ const y=el.scrollTop; pvSetMode('other',c.mode); el.scrollTop=y; } if(ck) pvInitMap('other'); }
 { const f=_uprofShow; window._uprofShow=(u,fb)=>{ const r=f(u,fb); if(r&&_isUuid(u)&&_svOn()) _fwPerson(u); return r; }; }
 { const f=_pvGrid; window._pvGrid=c=>{ f(c); if(c.k!=='me'&&!c.list.length&&_fwShut(c.uid)) _pvEl(c,'Timeline').innerHTML=_fwShutHtml(c.uid); }; }
 { const f=_renderCheckinList; window._renderCheckinList=(tl,u,k)=>{ f(tl,u,k); if(tl&&_isUuid(u)&&_fwShut(u)) tl.innerHTML=_fwShutHtml(u); }; }
@@ -87,3 +89,18 @@ const _fpC={}; const _fpKey=q=>/^@/.test(q)||!/\s/.test(q.trim())?q.replace(/^@+
 { const f=_kakaoAc; window._kakaoAc=q=>{ const k=_fpKey(q), at=/^@/.test(q); if(!_svOn()||_fpC[k]||k.length<(at?1:2)) return f(q);
   let done=false; const go=()=>{ if(!done){ done=true; f(q); } }; if(at) setTimeout(go,2500); else go();
   _svRpc('find_people',{p_q:k}).then(r=>{ if(r.ok&&Array.isArray(r.v)){ _fpC[k]=r.v; setTimeout(()=>delete _fpC[k],6e4); r.v.forEach(x=>_fwName(x.uid,x.nick)); } if(!done) go(); else if(r.ok&&r.v&&r.v.length&&_srchQ===q&&!_srchPicked) f(q); }); }; }
+
+// ── 서버에서 새로 받은 뒤 화면 맞추기(12-30 밤 점검, 두 계정으로 서로 해 보며 찾은 것) ──
+//  · 받은 것이 달라지면 화면 어디에 있든 없어진 글(지움·운영자가 가림·차단·비공개로 바뀜)의 카드를 치우고 하트·댓글 수를 맞춘다.
+//    예전엔 홈 맨 위를 보고 있을 때만 다시 그려서, 내려 읽던 사람 화면에는 지운 글·가려진 글이 새로고침할 때까지 남아 있었다.
+//  · 다른 사람 프로필을 열어 둔 채였다면 그 판도 지금 것으로(자물쇠 화면·글 수·글 목록 — _fwPerson이 달라졌을 때만 다시 그린다).
+function _uprofFresh(){ const el=document.getElementById('userProf'), o=_curUserProf; if(el.classList.contains('open') && o && _isUuid(o.uid) && _svOn() && !_fwBusy) _fwPerson(o.uid); }
+{ const f=_svPaint; window._svPaint=()=>{ f(); try{ _sweepSoon(); _uprofFresh(); }catch(e){} }; }
+// 비공개 계정은 [내 명소] 칸도 글·체크인 칸과 같은 자물쇠 화면('아직 명소가 없어요'라고 하지 않는다)
+{ const f=_mpRenderList; window._mpRenderList=(tl,c)=>{ f(tl,c); if(tl && c && c.k!=='me' && _isUuid(c.uid) && _fwShut(c.uid)) tl.innerHTML=_fwShutHtml(c.uid); }; }
+// 팔로우할 만한 사람 카드의 이름: 진짜 사람은 글 목록에 닉네임만 따라와서 이름 줄이 비어 있었다 → 카드를 그릴 때 한 번 물어 채운다(1분 동안 다시 묻지 않음)
+{ const f=_rcReal, ask={}; window._rcReal=u=>{ if(!_isUuid(u)) return f(u); const nm=p=>p&&p.name&&p.name!==p.nick?p.name:''; if(_ppl[u]) return nm(_ppl[u]);
+  if(_svOn() && !ask[u]){ ask[u]=1; setTimeout(()=>delete ask[u],6e4); _svRpc('person',{p_uid:u}).then(r=>{ if(!r.ok||!r.v||!_svOn()) return; if(!_ppl[u]) _ppl[u]=r.v; _fwName(u,r.v.nick);
+    document.querySelectorAll('.rc-card[data-uid="'+u+'"]').forEach(c=>{ let e=c.querySelector('.rc-real'); const t=nm(r.v); if(!t) return; if(!e){ e=document.createElement('div'); e.className='rc-real'; c.querySelector('.rc-nm').after(e); } e.textContent=t; }); }); }
+  return ''; }; }
+
