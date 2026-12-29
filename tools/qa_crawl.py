@@ -42,7 +42,7 @@ class Crawl:
     def __init__(s): s.a=None; s.results=[]; s.done=set()
     def fresh(s):
         if s.a: s.a.close()
-        s.a=App('prev', tour='off'); s.a.open(); s.a.wait(2600)
+        m=os.environ.get('CRAWL_MODE','prev'); s.a=App(m, tour='off' if m=='prev' else 'cache'); s.a.open(); s.a.wait(2600)   # CRAWL_MODE=real QA_TEST=login → 시험용(test/)을 로그인한 채로 눌러 본다(12-30)
     def sig(s):
         d=json.loads(s.a.js(SIG)); d['pages']=len(s.a.ctx.pages); return d
     def same(s,x,y, ignore=('toast',)):
