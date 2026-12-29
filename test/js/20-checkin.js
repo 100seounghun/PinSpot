@@ -1,9 +1,10 @@
 // 체크인 공개(12-28 사용자 결정) — 시험용 주소(/PinSpot/test/)에만 들어간다. 실제 앱 파일은 그대로다. 코드 수정 대화가 맡는다.
 //  · 장소를 누르면 마지막에 누가 볼지 [모두][팔로워만][나만]에서 고르고, 고르면 바로 체크인된다. 미리 골라 둔 것은 없다.
-//    [팔로워만]은 화면만 먼저 넣었다(12-28 14:32 사용자). 팔로우 표가 생기기 전엔 서버가 'followers'를 안 받는다 — CK_SERVER를 켜기 전에 002의 check_in·is_follower부터 고친다.
+//  · 진짜 계정의 체크인은 서버가 진짜 목록이다(12-29): 휴대폰의 'checkins'에는 서버에서 받은 내 것(sv:1, 번호 'ci_'+서버 번호)과 데모 사람 것, 서버를 붙이기 전에 이 휴대폰에만 남긴 것이 들어 있다. 남의 것(_ckOf)은 메모리에만.
 //  · 남에게는 24시간이 지난 뒤에만. 같은 곳에 다시 가도 옛 기록이 그동안 그대로 보인다 — 진짜로 막는 것은 서버다(server/sql/002_checkins.sql).
 //  · 체크인하고 쓴 글은 체크인에서 고른 값으로 시작한다. 글은 24시간을 기다리지 않으므로 그 사실을 한 줄로 알린다.
-const CK_SERVER=false;   // 002_checkins.sql을 서버에 넣은 뒤 true — 그때부터 진짜 계정의 체크인은 서버에 먼저 적는다
+const CK_SERVER=true;   // 002_checkins.sql이 서버에 있어야 한다
+const _ckSv=()=>CK_SERVER && _svOn();
 const CK_VIS=[['all','모두','24시간 뒤부터 다른 사람에게 보여요'],['followers','팔로워만','24시간 뒤부터 나를 팔로우하는 사람에게 보여요'],['me','나만','다른 사람에게는 보이지 않아요']];
 document.body.insertAdjacentHTML('beforeend',`<div class="overlay" id="mo-ckvis" onclick="if(event.target===this)history.back()"><div class="modal"><div class="m-handle"></div>
   <div class="m-head"><span class="m-title">누가 볼 수 있나요?</span><button class="m-close" onclick="history.back()" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:18px;height:18px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -19,20 +20,19 @@ function _ckAskVis(o){
 }
 async function ckVisPick(vis){
   const o=_ckPick; if(!o || _ckBusy) return;
-  const a=_auAcct();
-  if(CK_SERVER && a && !a.practice){   // 서버에 적힌 뒤에만 '체크인했어요'
-    _ckBusy=true; let st='err';
-    try{ const r=await SB().rpc('check_in',{p_lat:o.lat,p_lng:o.lng,p_place:o.place||'',p_place_id:o.placeId||null,p_area:o.area||null,p_vis:vis}); if(!r.error) st=r.data; }catch(e){}
-    _ckBusy=false;
-    if(st!=='ok'){ toast(st==='many'?'오늘은 체크인을 너무 많이 했어요':'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; }
+  let sid=null;
+  if(_ckSv()){   // 서버에 적힌 뒤에만 '체크인했어요'
+    _ckBusy=true; const r=await _svRpc('check_in',{p_lat:o.lat,p_lng:o.lng,p_place:o.place||'',p_place_id:o.placeId||null,p_area:o.area||null,p_vis:vis}); _ckBusy=false;
+    if(!r.ok) return _svBad(); if(!_isUuid(r.v)) return toast(r.v==='many'?'오늘은 체크인을 너무 많이 했어요':'이 자리는 체크인할 수 없어요');
+    sid=r.v; _ckT++;   // 받아 오던 옛 목록은 버린다
   }
   _ckPick=null;
-  _closeOverlaysThen(()=>_saveCheckin(o.lat,o.lng,o.place||null,o.placeId||null,(la,lo,pl,pid)=>{
+  _closeOverlaysThen(()=>{ const u=uid; if(sid) window.uid=()=>sid; try{ _saveCheckin(o.lat,o.lng,o.place||null,o.placeId||null,(la,lo,pl,pid)=>{ window.uid=u;
     const l=S.g('checkins',[]), c=l[l.length-1];
-    if(c){ c.vis=vis; S.s('checkins',l); }
+    if(c){ c.vis=vis; if(sid) c.sv=1; S.s('checkins',l); }
     toast(`체크인했어요 · ${vis==='me'?'나만 봐요':vis==='followers'?'팔로워에게는 24시간 뒤에':'남에게는 24시간 뒤에'}`);   // 장소 이름까지 넣으면 한 줄을 넘쳐 잘린다
     _afterCheckin(o.mode,la,lo,pl,pid);
-  }));
+  }); }finally{ window.uid=u; } });
 }
 window.confirmCheckinPlace=i=>{
   const p=_checkinCand[i], g=_checkinGps; if(!p) return;
@@ -50,8 +50,8 @@ window.checkinHere=()=>{
 
 // ── 보이는 곳 ──
 const _ckOld=c=>Date.now()-(c.ts||0)>=DAY;
-//  남의 체크인: 24시간이 지난 '모두'만. 글에서 체크인을 거꾸로 만들어 내면(_ckFromPost) 숨긴 체크인이 새므로 남에게는 쓰지 않는다
-{ const f=checkinsOf; window.checkinsOf=u=>u===(ME&&ME.id)?f(u):S.g('checkins',[]).filter(c=>c.uid===u && _ckOld(c) && (c.vis||'all')==='all' && _validLatLng(c.lat,c.lng)).map(c=>c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null})); }
+//  남의 체크인: 진짜 사람은 서버가 준 것, 데모 사람은 24시간이 지난 '모두'만. 글에서 체크인을 거꾸로 만들어 내면(_ckFromPost) 숨긴 체크인이 새므로 남에게는 쓰지 않는다
+{ const f=checkinsOf; window.checkinsOf=u=>u===(ME&&ME.id)?f(u):_isUuid(u)?(_ckOf[u]||[]).slice():S.g('checkins',[]).filter(c=>c.uid===u && _ckOld(c) && (c.vis||'all')==='all' && _validLatLng(c.lat,c.lng)).map(c=>c.pick?Object.assign({},c):Object.assign({},c,{place:'',placeId:null})); }
 //  장소의 '체크인 n명'도 24시간이 지난 것만
 { const f=_placeMeta; window._placeMeta=ps=>Object.assign(f(ps),{visit:new Set((ps||[]).filter(p=>p.here && _ckOld(p)).map(p=>p.uid)).size}); }
 //  지도: 아직 나만 보는 내 체크인 핀(24시간이 안 됨, 또는 '나만')은 살짝 흐리게 — 진한 핀 = 남도 볼 수 있음(12-28 14:41·14:54 사용자). 그리는 곳이 여러 군데라 핀 하나를 그리는 _placePin에서 번호로 찾아 정한다
@@ -59,11 +59,12 @@ document.head.insertAdjacentHTML('beforeend','<style>.pinmk.ck-new{opacity:.6}</
 { const f=_brandPinHtml, g=_placePin; let fresh=false;
   window._brandPinHtml=(k,o)=>{ const h=f(k,o); return fresh&&typeof h==='string'?h.replace('class="pinmk','class="pinmk ck-new'):h; };
   window._placePin=(m,la,ln,k,o,z)=>{ const id=k==='checkin'&&o&&o.onclick&&(o.onclick.match(/'([^']+)'/)||[])[1], c=id?S.g('checkins',[]).find(x=>x.id===id):null;
-    fresh=!!c && c.uid===(ME&&ME.id) && (c.vis==='me' || !_ckOld(c)); try{ return g(m,la,ln,k,o,z); }finally{ fresh=false; } }; }
+    fresh=!!c && c.uid===(ME&&ME.id) && (c.vis==='me' || !_ckOld(c) || _ckSv() && !c.sv); try{ return g(m,la,ln,k,o,z); }finally{ fresh=false; } }; }
 //  내 목록: 누가 보는지, 남에게 언제부터 보이는지
 function _ckWhen(t){ const d=new Date(t), h=d.getHours(), day=d.toDateString()===new Date().toDateString()?'오늘':'내일'; return `${day} ${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`; }
 { const f=_renderCheckinList; window._renderCheckinList=(tl,u,k)=>{ f(tl,u,k); if(!tl || u!==(ME&&ME.id)) return;
-  S.g('checkins',[]).filter(c=>c.vis).forEach(c=>{ const el=tl.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-time'); if(!el) return;
+  S.g('checkins',[]).filter(c=>c.vis||_ckSv()&&!c.sv).forEach(c=>{ const el=tl.querySelector('#ckrow-'+CSS.escape(c.id)+' .ck-time'); if(!el) return;
+    if(_ckSv()&&!c.sv){ el.textContent+=' · 이 휴대폰에만 있어요'; return; }   // 서버를 붙이기 전의 체크인
     el.textContent+=` · ${CK_VIS.find(x=>x[0]===c.vis)[1]}`+(c.vis!=='me'&&!_ckOld(c)?` · 남에게는 ${_ckWhen(c.ts+DAY)}부터`:''); }); }; }
 
 // ── 글의 공개 범위: 모두·팔로워만·나만(친한 친구는 뺌) ──

@@ -20,7 +20,7 @@ const _svBad=()=>toast('서버에 연결하지 못했어요. 다시 눌러 주�
 // ── 받기 ──
 function _svMap(r){ const mine=x=>x.me?{uid:ME.id,uname:ME.name,col:ME.col}:{uid:x.uid,uname:x.nick,col:_svCol(x.uid)};
   return Object.assign(mine(r),{id:r.id,txt:r.txt,imgs:Array.from({length:r.n},(_,i)=>(_svUrl[_svK(r.uid,r.id,r.rev,i)]||{}).u).filter(Boolean),kind:r.kind,tcard:r.tcard||undefined,ir:r.ir||undefined,
-    lat:+r.lat,lng:+r.lng,place:r.place,placeId:r.place_id,_locLabel:r.area||undefined,here:r.here,_h:r.here,vis:r.vis&&r.vis!=='all'?r.vis:undefined,withIds:(r.with||[]).length?r.with:undefined,
+    lat:+r.lat,lng:+r.lng,place:r.place,placeId:r.place_id,_locLabel:r.area||undefined,here:r.here,_h:r.here,ckOff:r.me&&!r.here&&r.kind==='moment'?1:undefined,vis:r.vis&&r.vis!=='all'?r.vis:undefined,withIds:(r.with||[]).length?r.with:undefined,
     ts:r.ts,editedAt:r.edited||undefined,likes:r.likes,likedBy:r.liked?[ME.id]:[],cmts:(r.cmts||[]).map(c=>Object.assign(mine(c),{id:c.id,txt:c.txt,ts:c.ts})),views:0,_sv:1,_rev:r.rev||0,_n:r.n,_sfz:r.fz==null?undefined:r.fz}); }
 async function _svUrls(rows){   // 닫힌 창고라 6시간짜리 주소를 받아 쓴다. 볼 수 없는 사진은 서버가 주소를 안 준다
   const now=Date.now(), need=[]; rows.forEach(r=>{ for(let i=0;i<r.n;i++){ const k=_svK(r.uid,r.id,r.rev,i), o=_svUrl[k]; if(!o||o.t<now+36e5) need.push(k); } });
@@ -86,7 +86,7 @@ async function _svUp(p){
     const ps=S.posts(), q=ps.find(x=>x.id===id&&x._up); if(!q){ _svRemove(id,me,im.length); return; }
     if((q.txt||'')!==(p.txt||'')) _svRpc('edit_post',{p_id:id,p_txt:q.txt,p_here_off:false});   // 올리는 중에 고친 글
     q.ts=d.v; q.imgs=im; q._sv=1; q._sfz=!!p._fz; q._n=im.length; q._new=Date.now(); q._h=!!q.here; q.likes=0; q.likedBy=[]; q.cmts=[]; delete q._up; delete q._fz; S.setPosts(ps); _svLabel(id); _svLoad();
-    toast(q.vis==='followers'?'올라갔어요 · 팔로우가 생기기 전까지는 나만 보여요':q.vis==='me'?'올라갔어요 · 나만 보여요':q.kind==='moment'?'모먼트가 올라갔어요 · 24시간 뒤 사라져요':'핀이 올라갔어요');
+    toast(q.vis==='followers'?'올라갔어요 · 팔로워만 볼 수 있어요':q.vis==='me'?'올라갔어요 · 나만 보여요':q.kind==='moment'?'모먼트가 올라갔어요 · 24시간 뒤 사라져요':'핀이 올라갔어요');
   }catch(e){ fail(); }
 }
 async function _svRemove(id,me,n){ const r=await _svRpc('del_post',{p_id:id}); if(r.ok) try{ const m=await _svRpc('my_files'), l=(m.ok&&m.v||[]).map(x=>typeof x==='string'?x:x.my_files).filter(x=>x.includes('/'+id+'/')); if(l.length) await SB().storage.from('posts').remove(l); }catch(e){} return r.ok; }   // 고치기 전 사진까지 다 치운다
@@ -120,6 +120,4 @@ _edSend=async(p,v,im,x)=>{ if(!p._sv) return true; if(!_svOn()){ _svBad(); retur
   _svRpc('add_cmt',{p_id:id,p_pid:pid,p_txt:txt}).then(x=>{ if(x.ok&&x.v==='ok') return; const q=_svPost(pid); if(q) q.cmts=q.cmts.filter(y=>y.id!==id); _cardActsRefresh(pid); const mo=document.getElementById('mo-detail'); if(mo.classList.contains('on')&&activeDetailPid===pid){ openDetail(pid,true); const i=document.getElementById('dtCmtInp'); if(i&&!i.value) i.value=txt; }
     toast(x.ok?({many:'오늘은 댓글을 너무 많이 썼어요',none:'지금은 볼 수 없는 게시물이에요'}[x.v]||'댓글을 올리지 못했어요'):'댓글을 올리지 못했어요. 다시 보내 주세요'); }); return r; }; }
 { const f=delCmt; window.delCmt=async(pid,cid)=>{ if(!_svPost(pid)) return f(pid,cid); const r=await _svRpc('del_cmt',{p_id:cid}); if(!r.ok) return _svBad(); f(pid,cid); }; }
-// 진짜 사람에게 보내는 메시지는 아직 서버에 없다 — 데모처럼 저절로 답장이 오면 거짓말이 되므로 막아 둔다
-{ const f=openDM, g=openDMFromProf, no='메시지는 아직 준비하고 있어요'; window.openDM=(id,...a)=>_isUuid(id)?toast(no):f(id,...a); window.openDMFromProf=()=>_curUserProf&&_isUuid(_curUserProf.uid)&&!(dmPartner&&dmPartner.id===_curUserProf.uid)?toast(no):g(); }
 { const f=ensureDemoPosts; window.ensureDemoPosts=()=>{ f(); _svStart(); }; }   // 앱이 켜질 때: 첫 화면을 그리기 전에 받아 둔 글부터 넣고, 이어서 서버에서 새로 받는다
