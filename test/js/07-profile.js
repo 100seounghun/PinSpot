@@ -645,8 +645,10 @@ function _bioCut(old,t){
 }
 function _bioInit(){
   const ta=document.getElementById('epBio'); let good=_bioCut('',ta.value); ta.value=good;   // 예전에 길게 쓴 소개는 프로필에 보이는 두 줄만
-  const chk=()=>{ const t=ta.value; if(_bioFits(t)){ good=t; return; }
-    const c=_bioCut(good,t), end=t.length-ta.selectionEnd; ta.value=good=c; const at=Math.max(0,c.length-end); ta.setSelectionRange(at,at); toast('소개는 두 줄까지 쓸 수 있어요'); };
+  const note=document.getElementById('epBioNote'), full=on=>note.classList.toggle('full',on);   // 알림 글은 쓰는 칸을 가려서, 칸 이름 옆 글자를 진하게
+  full(false);
+  const chk=()=>{ const t=ta.value; if(_bioFits(t)){ if(t!==good) full(false); good=t; return; }
+    const c=_bioCut(good,t), end=t.length-ta.selectionEnd; ta.value=good=c; const at=Math.max(0,c.length-end); ta.setSelectionRange(at,at); full(true); };
   ta.oninput=e=>{ if(!e.isComposing) chk(); };   // 한글을 조합하는 중엔 건드리지 않고, 글자가 다 되면 잰다
   ta.oncompositionend=chk; ta.onblur=chk;
 }
