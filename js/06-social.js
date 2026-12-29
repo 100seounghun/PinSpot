@@ -359,15 +359,19 @@ function _hotPosts(excludeIds, keepFn){
 }
 // ── 집은 명소가 아니다(12-29 17:37 사용자) ── 사는 곳이 드러나지 않게, 아파트·빌라·오피스텔·기숙사와 주소로 올린 글은 ⭐로 묶지 않는다.
 //  이름으로 먼저 보고(○○아파트), 이름만으로 모르는 곳(부평금호타운)은 카카오에 장소 종류를 한 번 물어 기기에 적어 둔다.
-//  돌려주는 값: true=집 / false=집 아님 / null=아직 모름(모르는 동안엔 띄우지 않는다 — 집을 잠깐이라도 띄우는 것보다 낫다)
+//  날마다 다니는 곳(회사·관공서, 초중고·유치원·학원·도장, 병원·약국, 은행, 편의점, 역·터미널)도 명소가 아니다(12-29 20:50 사용자) — 일부러 찾아가는 곳이 아닌데 매일 오는 사람이 많아 금방 4명을 넘는다. 대학교는 둔다.
+//  _plKind: 'home'=집 / 'daily'=날마다 다니는 곳 / 'ok'=명소가 될 수 있음 / null=아직 모름(모르는 동안엔 띄우지 않는다 — 집을 잠깐이라도 띄우는 것보다 낫다)
+const _DAILY_CAT=/^서비스,산업(?!.*(주류제조|체험))|^사회,공공기관|유아교육|학교 > (초등학교|중학교|고등학교)|^교육,학문 > 학원|무예|^의료,건강|^금융,보험|편의점|지하철,전철|기차역|터미널|정류장|입출구|주차장|주유소|충전소/;
+const _catKind=c=>_HOME_CAT.test(c||'')?'home':_DAILY_CAT.test(c||'')?'daily':'ok';
 const _HOME_CAT=/주거시설|기숙사|고시원|원룸|하숙/, _HOME_NM=/(아파트|오피스텔|주공|기숙사|고시원|고시텔)(\s*\d+\s*(단지|차))?$|\d{3,4}동$/;
 const _homeQ=[], _homeAsked=new Set(); let _homeBusy=false;
-function _isHomePlace(name, placeId, lat, lng, demo){
+function _isHomePlace(...a){ const k=_plKind(...a); return k===null?null:k==='home'; }
+function _plKind(name, placeId, lat, lng, demo){
   const nm=(name||'').trim();
-  if(_isAddrName(nm) || _HOME_NM.test(nm)) return true;
-  if(demo) return false;                                   // 데모 장소는 카카오에 없는 지어낸 이름
-  const key=placeId?'p'+placeId:'n'+_nmKey(nm)+'|'+(+lat).toFixed(2)+','+(+lng).toFixed(2), v=S.g('plHome',{})[key];
-  if(v===0||v===1) return !!v;
+  if(_isAddrName(nm) || _HOME_NM.test(nm)) return 'home';
+  if(demo) return 'ok';                                   // 데모 장소는 카카오에 없는 지어낸 이름
+  const key=placeId?'p'+placeId:'n'+_nmKey(nm)+'|'+(+lat).toFixed(2)+','+(+lng).toFixed(2), v=S.g('plKind',{})[key];
+  if(v) return v;
   if(!_homeAsked.has(key)){ _homeAsked.add(key); _homeQ.push({key,nm,placeId,lat,lng}); _homeAsk(); }
   return null;
 }
@@ -381,11 +385,11 @@ function _homeAsk(){
     if(st===T.OK && d){
       const near=x=>dist(+x.y,+x.x,+q.lat,+q.lng)<=1500, same=x=>_nmKey(x.place_name)===_nmKey(q.nm);
       const hit=(q.placeId&&d.find(x=>String(x.id)===String(q.placeId))) || d.find(x=>same(x)&&near(x)&&_HOME_CAT.test(x.category_name||'')) || d.find(x=>same(x)&&near(x));
-      if(hit){ const m=S.g('plHome',{}), ks=Object.keys(m); if(ks.length>400) ks.slice(0,100).forEach(k=>delete m[k]); m[q.key]=_HOME_CAT.test(hit.category_name||'')?1:0; S.s('plHome',m); try{ _hotMemo.sig=null; _trendCache.sig=null; }catch(e){} }
+      if(hit){ const m=S.g('plKind',{}), ks=Object.keys(m); if(ks.length>400) ks.slice(0,100).forEach(k=>delete m[k]); m[q.key]=_catKind(hit.category_name); S.s('plKind',m); try{ _hotMemo.sig=null; _trendCache.sig=null; }catch(e){} }
     }
     next(); },{location:new kakao.maps.LatLng(+q.lat,+q.lng), radius:2000}); }catch(e){ next(); }
 }
-// 사람들 글이 쌓인 장소(⭐ 인기 명소) — 서로 다른 사람 HOT_PPL명 이상이 글을 남긴 곳(12-29 사용자 — 글 수로 세면 한 사람이 네 번 써도 명소가 됐다). 집은 뺀다.
+// 사람들 글이 쌓인 장소(⭐ 인기 명소) — 서로 다른 사람 HOT_PPL명 이상이 글을 남긴 곳(12-29 사용자 — 글 수로 세면 한 사람이 네 번 써도 명소가 됐다). 집과 날마다 다니는 곳은 뺀다.
 const HOT_PPL=4;
 function _computeHotPlaces(){
   const now=Date.now(), groups={};
@@ -421,7 +425,7 @@ function _computeHotPlaces(){
     const lat=ps.reduce((s,p)=>s+p.lat,0)/ps.length;
     const lng=ps.reduce((s,p)=>s+p.lng,0)/ps.length;
     return {key:k, name:groups[k].name, lat, lng, count:ps.length, ppl:new Set(ps.map(p=>p.uid)).size, posts:ps};
-  }).filter(g=>g.ppl>=HOT_PPL && _isHomePlace(g.name, g.key.startsWith('pid:')?g.key.slice(4):null, g.lat, g.lng, g.posts.every(_isDemoPost))===false).sort((a,b)=>b.ppl-a.ppl||b.count-a.count);
+  }).filter(g=>g.ppl>=HOT_PPL && _plKind(g.name, g.key.startsWith('pid:')?g.key.slice(4):null, g.lat, g.lng, g.posts.every(_isDemoPost))==='ok').sort((a,b)=>b.ppl-a.ppl||b.count-a.count);
   // 캐시 갱신 — 인기 명소(pid:/nm:) 항목만 교체. 핫플레이스(hot:) 항목은 _computeTrending이 관리.
   Object.keys(_hotPlaceCache).forEach(k=>{ if(!k.startsWith('hot:')&&!k.startsWith('fest:')&&!k.startsWith('t100:')) delete _hotPlaceCache[k]; });
   list.forEach(g=>_hotPlaceCache[g.key]=g);
