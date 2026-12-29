@@ -30,7 +30,7 @@ SETUP="""()=>{
    if(/undefined|NaN|\\[object|null님/.test((box&&box.innerText)||'')) bad.push('이상한 글자 '+((box.innerText.match(/.{0,15}(undefined|NaN|\\[object|null님).{0,15}/)||[])[0]));
    return [...new Set(bad)]; };
  window.__els=()=>{ const top=__top(), up=document.body.classList.contains('uprof-open'), out=[], seen={}; const pop=document.getElementById('mkPop'), ask=document.querySelector('.ui-ask');
-   const SKIP=/reset|초기화|logout|로그아웃|deleteAcc|계정 삭제|_mkPick|onFileIn|카메라|앨범|openMapApp|_openMapApp|kakao|http|홈페이지|길찾기|데모 글|clearDemo|공유하기|navigator|requestNoti|푸시|언어|전체/;
+   const SKIP=/reset|초기화|logout|로그아웃|deleteAcc|계정 삭제|_mkPick|onFileIn|카메라|앨범|openMapApp|_openMapApp|kakao|http|홈페이지|길찾기|데모 글|clearDemo|공유하기|navigator|requestNoti|푸시|언어|전체|auPick|Google 계정/;   // auPick·Google = 시험용의 진짜 로그인 버튼(누르면 카카오·구글 화면으로 앱을 떠난다)
    document.querySelectorAll('button,[onclick],a[href],.tb').forEach(e=>{ const r=e.getBoundingClientRect(); if(r.width<8||r.height<8||r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth+1) return; const x=r.left+r.width/2,y=r.top+r.height/2, h=document.elementFromPoint(x,y); if(!h||!(e===h||e.contains(h)||h.contains(e)&&h.closest('[onclick],button')===e)) return;
      const oc=(e.getAttribute('onclick')||''), t=(e.getAttribute('aria-label')||e.innerText||'').trim().replace(/\\s+/g,' ').slice(0,24); if(SKIP.test(oc+' '+t)||e.target==='_blank'||e.tagName==='A'&&!oc) return; const kind=oc.replace(/'[^']*'/g,"''").slice(0,40)||e.id||e.className; out.push({x,y,t,kind}); });
    return out; };
@@ -81,7 +81,7 @@ def main():
             if 'context was destroyed' in m or 'navigat' in m or 'not defined' in m:
                 trail.append('(앱이 새로 열림)'); a.wait(2500); saved.clear()
                 try:
-                    a.p.goto('https://100seounghun.github.io/PinSpot/?r=qa'); a.wait(3500); a.start(); a.js(SETUP); a.wait(800)
+                    a.open(); a.js(SETUP); a.wait(800)   # 처음 연 것과 같은 화면으로(시험용이면 시험용 — 12-30: 실제 주소로 다시 열어 둘러보기 점검이 중간부터 앱이 바뀌어 있었다)
                 except Exception as y: print('다시 열기 실패',str(y)[:100]); break
             else: rep('검사 멈춤 '+m[:140])
     print(f'씨앗 {SEED}: {STEPS}걸음, 누른 종류 {len(kinds)}가지, 찾은 것 {len(found)}가지'); [print('   ',v,'번',k) for k,v in found.items()]

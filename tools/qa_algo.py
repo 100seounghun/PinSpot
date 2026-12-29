@@ -3,7 +3,7 @@
 홈·검색 첫 화면·지역 둘러보기를 끝까지 내려, 화면에 나온 차례를 CLAUDE.md의 규칙과 견준다:
   홈    — 맨 앞 내 주변 글은 3개까지 / 그 뒤엔 전국(내 가까이 글은 팔로우한 사람 것만, 나머지는 맨 뒤) / 내 가까이 HOT 묶음 없음 / 묶음 사이 글 수 / 같은 글 두 번 없음 / 24시간 지난 모먼트 없음 / 끝 표시
   검색  — 그 범위 안의 글만 / 맨 앞 글 4개까지 먼저 / 묶음 수(축제 5·명소 8·뜨는 곳 3) / 같은 글 두 번 없음
-쓰는 법: python3 tools/qa_algo.py [홈] [검색] [지역]   (없으면 전부, 새로고침 3번씩)
+쓰는 법: python3 tools/qa_algo.py [홈] [검색] [지역] [옛자료]   (없으면 전부, 홈은 새로고침 3번)
         다른 점검 도구가 연 화면에도 쓸 수 있다: from qa_algo import snap, check_home, check_area"""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 HF='#feedWrap > [data-lat]'; SF='#srchRegionFeed > [data-lat]'
@@ -112,5 +112,12 @@ def main(only):
         for n,la,ln in (('홍대',37.5563,126.9236),('부산',35.1796,129.0756),('춘천',37.8813,127.7298)):
             a.js("()=>tabTap('search')"); a.wait(900); a.js("([n,la,ln])=>_renderSearchRegion({name:n,lat:la,lng:ln,radius:10000})",[n,la,ln]); a.wait(2600)
             R=a.js("()=>(_srchRegion&&_srchRegion.radius)||10000"); to_end(a,'#s-search'); report(n+' 둘러보기', *check_area(snap(a,SF),n,(la,ln),R))
+    if on('옛자료'):
+        # 묶음을 계산해 둔 뒤(_hotMemo) 글 자료가 바뀌어도 같은 글이 두 번 나오지 않나(12-30: 세는 쪽은 옛 글·그리는 쪽은 지금 글로 서로 다른 8개를 골랐다).
+        #  HOT 앞쪽 사진 글 3개의 사진을 빼서 '지금 글로는 뒤로 밀려야 하는' 상태를 일부러 만든다
+        a.js("()=>tabTap('search')"); a.wait(3200)
+        a.js("()=>{ const g=_computeTrending()[0]; if(!g) return; const ids=g.posts.filter(p=>_postImgs(p).length).slice(0,3).map(p=>p.id), ps=S.posts(); ps.forEach(p=>{ if(ids.includes(p.id)){ p.imgs=[]; p.tcard=false; } }); S.setPosts(ps); _renderSearchRegionBody(_srchRegion,true); }")
+        a.wait(1500); to_end(a,'#s-search'); d,_=_dups(snap(a,SF)['items']); print('■ 묶음을 계산한 뒤 글이 바뀜(검색 첫 화면) ·', '맞음' if not d else '★ 같은 글이 두 번 '+str(d))
+        a.tap('#tb-home',wait=1500); a.tap('#tb-home',wait=2200); to_end(a,'#s-home'); d,_=_dups(snap(a,HF)['items']); print('■ 묶음을 계산한 뒤 글이 바뀜(홈) ·', '맞음' if not d else '★ 같은 글이 두 번 '+str(d))
     print('오류:',a.errs); a.b.close(); a.pw.stop()
 if __name__=='__main__': main(sys.argv[1:])
