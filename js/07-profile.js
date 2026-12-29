@@ -325,8 +325,8 @@ function _uprofShow(uid, fallback){
   return true;
 }
 // 뒤로가기로 프로필 하나가 닫힐 때: 바로 아래에 다른 사람 프로필이 쌓여 있으면 그 프로필을 보던 자리 그대로 다시 보여 준다
-function _uprofBack(){
-  const prev=_backStack[_backStack.length-1];
+function _uprofBack(at){
+  const prev=at||_backStack[_backStack.length-1];
   if(!(prev && prev.type==='userProf' && prev.uid && _uprofShow(prev.uid, prev.fb))){ closeUserProf(); return; }
   if(prev.mode && prev.mode!=='posts') pvSetMode('other', prev.mode);
   const el=document.getElementById('userProf'), y=prev.y||0; el.scrollTop=y; requestAnimationFrame(()=>{ el.scrollTop=y; });

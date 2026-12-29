@@ -2280,3 +2280,4 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 .pc-fw.on{background:none;color:var(--text2);padding:0 4px}
 .pc-fw[hidden],#userProf .pc-fw,#mo-mkprev .pc-fw{display:none}
 .pc-fw:not([hidden])+.pc-own{margin-left:-8px}
+body.place-top #chatView{visibility:hidden}   /* 채팅 위에 장소 화면을 열었을 때 */
