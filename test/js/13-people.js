@@ -50,7 +50,8 @@ function toggleFollow(){
   const wasFollowing=_uprofFollowed.has(uid);
   if(wasFollowing) _uprofFollowed.delete(uid); else _uprofFollowed.add(uid);
   _saveFollowing();   // 팔로우 변경 저장(팔로잉 피드에 반영)
-  _pvFillHead(_PV.other);                        // 버튼·팔로워 수·목록 열기 가능 여부
+  if(_PV.other.user) _pvFillHead(_PV.other);   // 글 카드에서 바로 팔로우하면 아직 연 프로필이 없을 수 있다
+  //                        // 버튼·팔로워 수·목록 열기 가능 여부
   if(_PV.me.uid) _pvFillHead(_PV.me);            // 내 팔로잉 수
   toast(wasFollowing?'팔로우를 취소했어요':`${_curUserProf.uname}님을 팔로우했어요`);
   if(_newsInited && typeof renderNewsFeed==='function'){ renderNewsFeed(); if(newsMapReady) refreshNewsMapPins(); }
