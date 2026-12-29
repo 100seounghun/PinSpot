@@ -1128,8 +1128,8 @@ window.addEventListener('error', function(ev){
         </div>
         <div class="field-label">이름</div>
         <input type="text" class="field-inp" id="epName" placeholder="이름을 적어 주세요" maxlength="20">
-        <div class="field-label" style="margin-top:14px">소개</div>
-        <textarea class="field-inp" id="epBio" placeholder="두 줄까지 쓸 수 있어요" maxlength="80" rows="2" style="resize:none;font-family:inherit;line-height:1.5"></textarea>
+        <div class="field-label" style="margin-top:14px">소개<span id="epBioNote">두 줄까지</span></div>
+        <textarea class="field-inp" id="epBio" placeholder="나를 소개하는 말을 적어 주세요" maxlength="80" rows="2" style="resize:none;font-family:inherit;line-height:1.5"></textarea>
         <button class="btn-pri" style="margin-top:16px" onclick="saveProf()">저장하기</button>
       </div>
     </div>
