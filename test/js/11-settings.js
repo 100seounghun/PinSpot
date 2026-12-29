@@ -178,12 +178,15 @@ function openCmtMenu(pid,cid){
   if(own){
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>delCmt('${pid}','${cid}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">삭제</div></div><span class="s-arr">›</span></div>`);
   } else {
+    // 내 글에 달린 남의 댓글은 글쓴이가 지울 수 있다(12-30 사용자 — 인스타·당근처럼. 남의 것이라 한 번 묻는다)
+    if(p.uid===ME.id) rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>delCmtOther('${pid}','${cid}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">삭제</div></div><span class="s-arr">›</span></div>`);
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>openReport('comment','${cid}','${c.uid}','${pid}'),60)"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">신고하기</div></div><span class="s-arr">›</span></div>`);
     rows.push(`<div class="s-row" onclick="history.back();setTimeout(()=>blockUser('${c.uid}','${escJs(c.uname)}'),60)"><div class="s-ico" style="background:#FEF2F2">⛔</div><div class="s-txt"><div class="t" style="color:var(--red)">이 사용자 차단</div></div><span class="s-arr">›</span></div>`);
   }
   document.getElementById('pmBody').innerHTML=rows.join('');
   openM('postmenu');
 }
+async function delCmtOther(pid,cid){ if(await uiAsk('이 댓글을 지울까요?\n상대에게 알리지 않아요',{ok:'삭제',danger:true})) delCmt(pid,cid); }
 function delCmt(pid,cid){
   const posts=S.posts(), p=posts.find(x=>x.id===pid); if(!p||!p.cmts) return;
   p.cmts=p.cmts.filter(c=>c.id!==cid); S.setPosts(posts);

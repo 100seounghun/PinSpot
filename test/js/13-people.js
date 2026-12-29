@@ -9,7 +9,20 @@ function _userBrief(id){
   const d=DEMO_PEOPLE[id]; if(d) return {id, name:d.name, col:d.col};
   const p=S.posts().find(x=>x.uid===id); return {id, name:p?p.uname:'알 수 없는 사용자', col:p?p.col:'c0'};
 }
+// 목록에서 사람을 보고 뒤로 오면 보던 목록 그대로(12-30 사용자 — 예전엔 프로필로 돌아가 목록을 다시 열어야 했다)
+let _flCur=null, _flRet=null;
+function _flMark(id){ const el=document.getElementById('flList'), s=document.getElementById('flSearch'); _flRet=_flCur?{uid:_flCur.uid, type:_flCur.type, q:s?s.value:'', y:el?el.scrollTop:0, to:id}:null; }
+function _flReturn(fl){
+  setTimeout(async()=>{
+    if(document.querySelector('.overlay.on')) return;
+    try{ await openFollowList(fl.uid, fl.type); }catch(e){ return; }
+    const el=document.getElementById('flList'), s=document.getElementById('flSearch'); if(!el || !document.getElementById('mo-follow-list').classList.contains('on')) return;
+    if(fl.q){ if(s) s.value=fl.q; renderFlList(fl.q); }
+    el.scrollTop=fl.y||0;
+  }, 30);
+}
 function openFollowList(uid,type){
+  _flCur={uid,type}; _flRet=null;
   const isFollowers=type==='followers';
   const ids=isFollowers?followersOf(uid):followingOf(uid);
   document.getElementById('flTitle').textContent=(isFollowers?'팔로워':'팔로잉')+' '+fmtCount(ids.length)+'명';
@@ -29,7 +42,7 @@ function renderFlList(q){
     !query || (u.name||'').toLowerCase().includes(query) || _handleTxt(u.id).toLowerCase().includes(query));
   if(!items.length){ el.innerHTML=`<div class="fl-empty">${(!query && !_flAllUsers.length)?_flEmptyTxt:'검색 결과가 없어요'}</div>`; return; }
   el.innerHTML=items.map(u=>`
-    <div class="fl-item" onclick="${u.isMe?`history.back();setTimeout(()=>goTab('profile'),50)`:`openUserProf('${u.id}')`}">
+    <div class="fl-item" onclick="${u.isMe?`history.back();setTimeout(()=>goTab('profile'),50)`:`_flMark('${u.id}');openUserProf('${u.id}')`}">
       ${avHtml(u.isMe?ME.id:u.id, u.name, u.col, 'm')}
       <div class="fl-info">
         <div class="fl-name">${esc(u.name)}${_demoTag(u.uid||u.id)}${(u.isMe&&u.name!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''}</div>

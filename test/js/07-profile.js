@@ -310,7 +310,8 @@ function openUserProf(uid, fallback){
   // 프로필에서 다른 사람 프로필로 넘어갈 때: 돌아올 자리(보던 높이·칸)를 적어 둔다 — 뒤로 = 보던 프로필 그대로(12-25 점검: 예전엔 한 번에 홈으로 가고 뒤로가기가 두 번 헛돌았다)
   if(open){ const top=_backStack[_backStack.length-1]; if(top && top.type==='userProf'){ top.y=el.scrollTop; top.mode=_PV.other.mode; } }
   if(!_uprofShow(uid,fallback)){ toast('이 사용자의 게시물이 없어요'); return; }
-  _pushHistory({type:'userProf', uid, fb:fallback||null});
+  const fl=(typeof _flRet!=='undefined' && _flRet && _flRet.to===uid)?_flRet:null; if(fl) _flRet=null;
+  _pushHistory({type:'userProf', uid, fb:fallback||null, fl});   // fl = 팔로우 목록에서 열었으면 돌아갈 목록(js/13-people.js)
 }
 // 다른 사람 프로필 판을 그 사람 것으로 그린다(뒤로가기 기록은 건드리지 않음). 그릴 수 없으면 false
 function _uprofShow(uid, fallback){
