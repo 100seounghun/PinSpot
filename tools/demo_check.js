@@ -66,14 +66,45 @@
   const T = _computeTrending(), nearT = T.filter(g => D(LOC, g) <= Math.max(RADIUS, 1000));
   ok('내 주변 🔥이 있음(글 3개 이상)', nearT.length >= 1 && nearT[0].posts.length >= 3, nearT.map(g => g.name + ' +' + g.act7).join(' '));
   ok('다른 동네 🔥이 있음', T.some(g => D(LOC, g) > 2000), T.filter(g => D(LOC, g) > 2000).map(g => g.name + ' +' + g.act7).join(' '));
-  ok('🔥은 급증한 곳만(최근 7일 활동이 그 전 7일의 1.5배 이상, 4 이상)', T.every(g => g.act7 >= 4 && (g.prev === 0 || g.act7 >= g.prev * 1.5)), T.map(g => g.act7 + '/' + g.prev).join(' '));
+  ok('🔥은 급증한 곳만(오늘 확 늘었거나, 최근 7일 활동이 그 전 7일의 1.5배 이상·4 이상)', T.every(g => g.today || (g.act7 >= 4 && (g.prev === 0 || g.act7 >= g.prev * 1.5))), T.map(g => g.act7 + '/' + g.prev).join(' '));
+  // 오늘 급증이 먼저(12-29) — 다른 글은 빼고, 지어낸 다섯 동네로 계산만 해 본다(저장하지 않음)
+  { const keep = S.visiblePosts, g0 = S.g, H = 3600000, mk = (n, lat, hrs, ppl) => hrs.map((h, i) => ({ id: n + i, uid: n + (i % ppl), kind: 'pin', lat, lng: 128, place: n, txt: n, imgs: [], _demo: 1, ts: Date.now() - h * H }));
+    const day = (from, to, per) => { const o = []; for (let d = from; d < to; d++) for (let k = 0; k < per; k++) o.push(d * 24 + 1 + k); return o; };
+    let L = [];
+    try {
+      const P = [].concat(mk('오늘뜸', 36.0, [1, 2, 3, 5], 4), mk('일주일', 36.3, day(1, 6, 2), 5), mk('늘많음', 36.6, day(0, 14, 5), 9), mk('혼자몰아', 36.9, [1, 2, 3, 4, 5], 1), mk('반짝지남', 37.2, [145, 146, 147, 148, 149, 150], 4));
+      S.visiblePosts = () => P; S.g = function (k, d) { return k === 'checkins' ? [] : g0.apply(S, arguments); }; _trendCache = { sig: null, list: [] };
+      L = _computeTrending().map(g => ({ n: g.name, today: g.today, a1: g.act1, a7: g.act7 }));
+    } finally { S.visiblePosts = keep; S.g = g0; _trendCache = { sig: null, list: [] }; _computeTrending(); }
+    ok('🔥 오늘 확 늘어난 곳이 일주일 합이 더 많은 곳보다 앞', L[0] && L[0].n === '오늘뜸' && L[0].today === true && L[1] && L[1].n === '일주일' && !L[1].today, JSON.stringify(L));
+    { const sd = _feedMixSeed; let bad = 0; for (let i = 1; i <= 60; i++) { _feedMixSeed = i * 7919; const h = _mixSecOrder([{ type: 'hot', data: { today: false } }, { type: 'fest', data: {} }, { type: 'popular', data: {} }, { type: 'hot', data: { today: true } }]).filter(x => x.type === 'hot'); if (!h[0].data.today || h.length !== 2) bad++; } _feedMixSeed = sd;
+      ok('🔥 홈에서 묶음을 섞어도 오늘 뜬 곳이 앞(60번)', bad === 0, '어긋남 ' + bad); }
+    ok('🔥 늘 글이 많은 곳·한 사람이 몰아 올린 곳은 오늘 뜬 곳이 아님', !L.some(g => g.n === '늘많음') && !L.some(g => g.n === '혼자몰아' && g.today), JSON.stringify(L.map(g => g.n + (g.today ? '(오늘)' : ''))));
+  }
   ok('🔥 범위끼리 겹치지 않음(가운데가 1.5km 넘게 떨어짐)', T.every((g, i) => T.every((o, j) => i === j || D(g, o) >= 1500)));
 
   // ── 6. POPULAR(인기 명소 — 같은 장소에 글 4개 이상) ──
   const Pp = _computeHotPlaces(), hasImg = p => nImg(p) >= 1;
   ok('내 주변 ⭐이 있고 사진 글이 3개 이상(앞 사진 칸)', Pp.some(g => D(LOC, g) <= 1000 && g.posts.filter(hasImg).length >= 3), Pp.filter(g => D(LOC, g) <= 1000).map(g => g.name + ' ' + g.count).join(' '));
   ok('사진 글이 하나도 없는 ⭐이 있음(머리 줄에 공유·핀마크가 붙는 모양)', Pp.some(g => g.posts.every(p => !hasImg(p))), Pp.filter(g => g.posts.every(p => !hasImg(p))).map(g => g.name).join(' '));
-  ok('⭐은 모두 글 4개 이상', Pp.every(g => g.count >= 4), Pp.map(g => g.name + ' ' + g.count).join(' / '));
+  // 집·한 사람(12-29) — 지어낸 글로 계산만 해 본다(저장하지 않음)
+  { const k1 = S.visiblePosts, k2 = S.posts, g0 = S.g, mk = (n, lat, ppl, pid) => [0, 1, 2, 3, 4].map(i => ({ id: n + i, uid: 'x' + n + (i % ppl), kind: 'pin', lat, lng: 128, place: n, placeId: pid || null, txt: '글', imgs: [], ts: Date.now() - i * DAY }));
+    let L = [];
+    try {
+      const P = [].concat(mk('참나무 카페', 36.0, 5, '11'), mk('혼자쓴 가게', 36.1, 1, '12'), mk('햇살아파트', 36.2, 5, '13'), mk('햇살타운', 36.3, 5, '14'), mk('인천 부평구 마장로 334', 36.4, 5), mk('모르는 곳', 36.5, 5, '15'), mk('어느역', 36.6, 5, '16'));
+      S.visiblePosts = S.posts = () => P; S.g = function (k, d) { return k === 'plKind' ? { p11: 'ok', p12: 'ok', p14: 'home', p16: 'daily' } : k === 'checkins' ? [] : g0.apply(S, arguments); };
+      L = _computeHotPlaces().map(g => g.name);
+    } finally { S.visiblePosts = k1; S.posts = k2; S.g = g0; _homeQ.length = 0; _computeHotPlaces(); }
+    ok('⭐에 집(아파트·주소)·날마다 다니는 곳(역)·한 사람이 여러 번 쓴 곳·무슨 곳인지 모르는 곳은 안 나옴', L.join() === '참나무 카페', L.join(' / '));
+  }
+  // 내 명소(12-30, js/18d-mine.js): 체크인한 곳만 · 집·주소는 안 됨 · 수 = 넣은 사람 수
+  { const U = Object.keys(DEMO_PEOPLE), all = U.flatMap(u => mpOf(u).map(m => [u, m]));
+    ok('데모 사람의 명소는 모두 그 사람이 체크인한 곳', all.length && all.every(([u, m]) => checkinsOf(u).some(c => _mpSame(m, c))), all.length + '곳');
+    ok('집·주소·이름 없는 자리는 명소에 못 넣음', !_mpOk({ name: '부평금호타운아파트', lat: 37.5, lng: 126.7, demo: 1 }) && !_mpOk({ name: '인천 부평구 마장로 334', lat: 37.5, lng: 126.7, demo: 1 }) && !_mpOk({ name: '산곡동 근처', lat: 37.5, lng: 126.7, demo: 1 }));
+    const m0 = all[0][1], n0 = mpCount(m0), was = myPlaces(); S.s('myPlaces', [...was, { id: 'mp_t', name: m0.name, lat: m0.lat, lng: m0.lng, placeId: m0.placeId, ts: now }]); const n1 = mpCount(m0); S.s('myPlaces', was);
+    ok('내가 넣으면 명소 수가 1 늘어남', n1 === n0 + 1, n0 + '→' + n1);
+    ok('명소 핀은 해돋이 핀 하나(⭐ 딱지 없음)', !/mk-star/.test(_brandPinHtml('pin', { star: true })) && /psK/.test(_brandPinHtml('pin', { star: true }))); }
+  ok('⭐은 모두 서로 다른 사람 4명 이상', Pp.every(g => g.ppl >= 4), Pp.map(g => g.name + ' ' + g.ppl + '명').join(' / '));
   const t100names = new Set((typeof TOUR100 !== 'undefined' ? TOUR100 : []).map(e => e.n.replace(/\s+/g, '')));
   const festNames = new Set(((_evtSrc && _evtSrc.length) ? _evtSrc : _EVENTS_DEMO).map(e => (e.title || '').replace(/\s+/g, '')));
   bad = Pp.filter(g => t100names.has(g.name.replace(/\s+/g, '')) || festNames.has(g.name.replace(/\s+/g, '')) || /행사장$/.test(g.name));
