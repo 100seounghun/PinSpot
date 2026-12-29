@@ -2271,3 +2271,6 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 .prof-bio{overflow-wrap:anywhere}
 .prof-bio[style*="display: block"]{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 #setProfSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-txt:has(#setProfSub){min-width:0}
+#epBioNote{margin-left:6px;font-size:12px;font-weight:500;color:var(--text2)}
+#epBioNote.full{font-weight:800;color:#111}
