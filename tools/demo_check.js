@@ -81,11 +81,11 @@
   { const k1 = S.visiblePosts, k2 = S.posts, g0 = S.g, mk = (n, lat, ppl, pid) => [0, 1, 2, 3, 4].map(i => ({ id: n + i, uid: 'x' + n + (i % ppl), kind: 'pin', lat, lng: 128, place: n, placeId: pid || null, txt: '글', imgs: [], ts: Date.now() - i * DAY }));
     let L = [];
     try {
-      const P = [].concat(mk('참나무 카페', 36.0, 5, '11'), mk('혼자쓴 가게', 36.1, 1, '12'), mk('햇살아파트', 36.2, 5, '13'), mk('햇살타운', 36.3, 5, '14'), mk('인천 부평구 마장로 334', 36.4, 5), mk('모르는 곳', 36.5, 5, '15'));
-      S.visiblePosts = S.posts = () => P; S.g = function (k, d) { return k === 'plHome' ? { p11: 0, p12: 0, p14: 1 } : k === 'checkins' ? [] : g0.apply(S, arguments); };
+      const P = [].concat(mk('참나무 카페', 36.0, 5, '11'), mk('혼자쓴 가게', 36.1, 1, '12'), mk('햇살아파트', 36.2, 5, '13'), mk('햇살타운', 36.3, 5, '14'), mk('인천 부평구 마장로 334', 36.4, 5), mk('모르는 곳', 36.5, 5, '15'), mk('어느역', 36.6, 5, '16'));
+      S.visiblePosts = S.posts = () => P; S.g = function (k, d) { return k === 'plKind' ? { p11: 'ok', p12: 'ok', p14: 'home', p16: 'daily' } : k === 'checkins' ? [] : g0.apply(S, arguments); };
       L = _computeHotPlaces().map(g => g.name);
     } finally { S.visiblePosts = k1; S.posts = k2; S.g = g0; _homeQ.length = 0; _computeHotPlaces(); }
-    ok('⭐에 집(아파트·주소)·한 사람이 여러 번 쓴 곳·무슨 곳인지 모르는 곳은 안 나옴', L.join() === '참나무 카페', L.join(' / '));
+    ok('⭐에 집(아파트·주소)·날마다 다니는 곳(역)·한 사람이 여러 번 쓴 곳·무슨 곳인지 모르는 곳은 안 나옴', L.join() === '참나무 카페', L.join(' / '));
   }
   ok('⭐은 모두 서로 다른 사람 4명 이상', Pp.every(g => g.ppl >= 4), Pp.map(g => g.name + ' ' + g.ppl + '명').join(' / '));
   const t100names = new Set((typeof TOUR100 !== 'undefined' ? TOUR100 : []).map(e => e.n.replace(/\s+/g, '')));
