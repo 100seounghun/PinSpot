@@ -148,7 +148,7 @@ function renderFeed(){
   if(homeMapReady) _homeSyncFirst();
 }
 // 핫한 곳(핫플 묶음) 중 base(내 위치)에서 가장 가까운 한 곳의 카드. 피드 중간 삽입용. 없으면 null.
-//   판정은 공용 핫 판정(_computeHotPlaces, HOT_MIN=4)을 그대로 사용. 탭 → 기존 장소 상세(openPlaceDetail).
+//   판정은 공용 핫 판정(_computeHotPlaces, 서로 다른 사람 HOT_PPL=4명)을 그대로 사용. 탭 → 기존 장소 상세(openPlaceDetail).
 function _nearestHotSpotCard(base){
   let list=_hotPlaceList().filter(g=>_validLatLng(g.lat,g.lng));
   if(base){   // 내 주변(≈20km) 핫플만, 가까운 순
@@ -473,16 +473,20 @@ let _placeCur=null, _placeStack=[], _placeOpen=false, _placeTab='home';
 let placeMapObj=null, placeMapMarkers=[], _placeMyMarks=[];
 let _placeFrom=null;   // 장소를 열기 직전에 보던 지도의 자리 — 장소 지도가 거기서 시작해 장소로 미끄러져 간다(지도가 하나로 이어져 보이게)
 function _placeOpenPl(pl){
+  // 다른 사람 프로필 판은 화면 위에 떠 있어 장소가 그 뒤에 열렸다(12-30 점검 — 눌러도 아무 일 없어 보였다): 보던 자리를 적어 두고 판을 내린다. 뒤로 = 그 프로필 그대로(_placeBack)
+  const up=document.getElementById('userProf'); if(up && up.classList.contains('open')){ const t=_profEntry(); if(t){ t.y=up.scrollTop; t.mode=_PV.other.mode; } closeUserProf(); }
   try{ const m=_placeOpen?placeMapObj:({home:homeMapObj,search:srchMapObj,profile:profMapObj}[CURTAB]); const c=m&&m.getCenter(); _placeFrom=c?{lat:c.getLat(),lng:c.getLng(),level:m.getLevel()}:null; }catch(e){ _placeFrom=null; }
   if(!_placeOpen){ _placeOpen=true; _placeTab=CURTAB; _placeStack=[]; }
   _placeStack.push(pl); _placeCur=pl;
   pushScreen(_placeBack,{place:true});
   _syncScr(true); _placeRender();
 }
+function _profEntry(){ let i=_backStack.length-1; while(i>=0 && _backStack[i].type==='screen' && !_backStack[i].place) i--; return i>=0 && _backStack[i].type==='userProf' ? _backStack[i] : null; }   // 바로 밑에 쌓인 다른 사람 프로필
 function _placeBack(){
   _placeStack.pop();
   if(_placeStack.length){ _placeCur=_placeStack[_placeStack.length-1]; _placeRender(); }
   else { _placeOpen=false; _placeCur=null; }
+  if(_poppingHistory && _profEntry()) _uprofBack(_profEntry());
 }
 // 지금 장소 화면이 보여야 하나: 장소를 연 탭에 있고, 그 위에 다른 화면(축제·핫플 피드 등)이 안 쌓였을 때
 function _placeVisible(){
@@ -491,6 +495,7 @@ function _placeVisible(){
   return i>=0 && !_backStack.slice(i+1).some(e=>e.type==='homeSub');
 }
 function _syncScr(noRender){
+  { const at=f=>_backStack.map(f).lastIndexOf(true); document.body.classList.toggle('place-top', _placeVisible() && at(e=>!!e.place)>at(e=>e.type==='chatView')); }   // 채팅 위에 장소를 열었으면 채팅 판을 가린다
   const want=_placeVisible()?'s-place':'s-'+CURTAB, el=document.getElementById(want); if(!el) return;
   if(el.classList.contains('active') && document.querySelectorAll('.scr.active').length===1){ _smSync(); return; }
   document.querySelectorAll('.scr').forEach(x=>x.classList.remove('active')); el.classList.add('active');
