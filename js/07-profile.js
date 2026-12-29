@@ -623,6 +623,32 @@ function openEditProf(){
   _epPic = ME.pic || null;
   _renderEpAv();
   openM('editprof');
+  _bioInit();
+}
+// 소개는 두 줄까지(12-29 사용자) — 쓰는 칸에서도, 폭 360 휴대폰의 프로필에서도 두 줄에 들어가는 만큼만 써진다. 글자 수가 아니라 실제 줄로 잰다(줄바꿈·영어·이모지 때문에).
+const BIO_W=264;   // 폭 360 화면에서 프로필 소개 칸의 폭
+function _bioFits(t){
+  const ta=document.getElementById('epBio'); let m=document.getElementById('bioMeas');
+  if(!m){ m=document.createElement('div'); m.id='bioMeas'; m.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:anywhere'; document.body.appendChild(m); }
+  const two=(w,fs)=>{ m.style.width=w+'px'; m.style.fontSize=fs+'px'; m.style.lineHeight='20px'; m.textContent=t+'\u200b'; return m.offsetHeight<=40; };
+  const cs=getComputedStyle(ta), w=ta.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  return two(BIO_W,13) && (w<=0 || two(w,parseFloat(cs.fontSize)));
+}
+// 넘치면 방금 넣은 글자만 들어가는 만큼 남긴다(이미 쓴 글은 그대로)
+function _bioCut(old,t){
+  if(_bioFits(t)) return t;
+  let a=0; while(a<old.length && a<t.length && old[a]===t[a]) a++;
+  let b=0; while(b<old.length-a && b<t.length-a && old[old.length-1-b]===t[t.length-1-b]) b++;
+  const head=t.slice(0,a), tail=t.slice(t.length-b), mid=Array.from(t.slice(a,t.length-b));
+  while(mid.length && !_bioFits(head+mid.join('')+tail)) mid.pop();
+  return head+mid.join('')+tail;
+}
+function _bioInit(){
+  const ta=document.getElementById('epBio'); let good=_bioCut('',ta.value); ta.value=good;   // 예전에 길게 쓴 소개는 프로필에 보이는 두 줄만
+  const chk=()=>{ const t=ta.value; if(_bioFits(t)){ good=t; return; }
+    const c=_bioCut(good,t), end=t.length-ta.selectionEnd; ta.value=good=c; const at=Math.max(0,c.length-end); ta.setSelectionRange(at,at); toast('소개는 두 줄까지 쓸 수 있어요'); };
+  ta.oninput=e=>{ if(!e.isComposing) chk(); };   // 한글을 조합하는 중엔 건드리지 않고, 글자가 다 되면 잰다
+  ta.oncompositionend=chk; ta.onblur=chk;
 }
 function saveProf(){
   const n=document.getElementById('epName').value.trim();
