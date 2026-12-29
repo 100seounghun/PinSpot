@@ -571,19 +571,23 @@ function mkCard(p, opts){
   // 방문 인증 뱃지: 실제 GPS 현장(HERE_RADIUS 내)에서 올린 글. 핀도 원격 작성이 가능해졌으므로 종류 무관하게 표시.
   //  → 체크인 없이 검색으로 위치만 지정해 쓴 글과 구분하는 신뢰 신호.
   const hereBadge = p.here ? `<span class="here-badge sm">체크인</span>` : '';
+  // 모먼트의 '몇 시간 전'은 사진·글 카드 왼쪽 위에 작게(12-30 사용자). 이름 아래 장소 옆자리는 비워 둔다 — 나중에 '광고' 표시가 들어갈 자리.
+  //  사진이 없는 모먼트(사진을 아직 못 받은 때)만 예전처럼 장소 옆에 적는다.
+  const pics=_postImgsHtml(p), time=kind==='moment'?`<span class="pc-time" data-ts="${p.ts}">${fmtTime(p.ts)}</span>`:'';
+  const timeSub=pics?'':time, timeTop=(pics&&time)?`<div class="pc-tm">${time}</div>`:'';
   el.innerHTML=`
     <div class="pc-head">
       <div class="pc-user" onclick="openUserProf('${p.uid}')">
         ${avHtml(p.uid,p.uname,p.col,'m')}
         <div class="pc-meta">
           <div class="pc-name"><span class="pc-nm">${esc(p.uname)}</span>${_demoTag(p.uid)}${(own&&p.uname!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''} ${kindBadge}${areaBadge}${hereBadge}${typeof _withBadge==='function'?_withBadge(p):''}</div>
-          <div class="pc-sub${kind==='moment'?'':' no-time'}">${kind==='moment'?`<span class="pc-time" data-ts="${p.ts}">${fmtTime(p.ts)}</span>`:''}</div>
+          <div class="pc-sub${timeSub?'':' no-time'}">${timeSub}</div>
         </div>
       </div>
     </div>
     ${_postBodyHtml(p)}
     ${liveMoment?_moBarHtml(p.ts):''}
-    ${_postImgsHtml(p)}
+    ${timeTop}${pics}
     <div class="pc-acts">${_postActionsHtml(p,true)}</div>`;   // 댓글 미리보기는 버튼 줄 왼쪽으로 옮김(12-22) — 따로 있던 미리보기 줄(.pc-foot)은 없앰
   // 신고·차단·삭제(⋯)는 헤더에 두지 않고(스펙에 없음) 카드 길게 누르기로 연다.
   _bindLongPress(el, ()=>openPostMenu(p.id));
