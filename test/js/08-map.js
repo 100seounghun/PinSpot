@@ -932,7 +932,7 @@ function _nearCkPost(lat,lng,posts){ return (posts||[]).some(p=>p && p.here && _
 // 내 위치 점 — 전 지도 공통 단일 디자인(파란 헤일로 + 파란 점). 이전 변형(파랑 헤일로 3: 홈·소식·#map + 보라 소형 3: 프로필2·반경맵1)을 하나로 통일.
 function myLocDot(){ return '<div class="my-loc-marker"><div class="my-loc-halo"></div><div class="my-loc-dot"></div></div>'; }
 
-// ── 핫플 판정(배지용) ── 기존 _computeHotPlaces(서로 다른 사람 4명↑이 글을 남긴 장소, _newsScore 정렬) 재활용.
+// ── 핫플 판정(배지용) ── 기존 _computeHotPlaces(게시물이 HOT_MIN=4개↑ 쌓인 장소, _newsScore 정렬) 재활용.
 //   같은 렌더 배치 안에서 반복 호출되므로 게시물 시그니처로 메모이즈(마커마다 전수 재계산 방지).
 let _hotMemo={sig:null, set:new Set(), list:[]};
 function _hotPlaceList(){

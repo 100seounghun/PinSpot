@@ -2302,3 +2302,6 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 .ck-q~.mk-pick b{font-weight:500}
 .empty .ei .ic-mp{width:54px;height:54px}
 body.place-top #chatView{visibility:hidden}
+/* 모먼트의 '몇 시간 전' — 사진·글 카드 왼쪽 위(12-30 사용자). 높이 0이라 사진 자리는 그대로, 오른쪽 위 1/n과 같은 모양 */
+.pc-tm{position:relative;z-index:2;height:0;pointer-events:none}
+.pc-tm .pc-time{position:absolute;left:12px;top:12px;padding:3px 9px;border-radius:11px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;line-height:normal;font-weight:500;letter-spacing:.3px;white-space:nowrap}
