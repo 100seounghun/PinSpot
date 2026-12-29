@@ -966,6 +966,7 @@ function _doPostNow(){
   // 단계마다 쌓인 뒤로가기 칸을 정리하고 홈으로(안 그러면 홈에서 뒤로가기가 헛돈다)
   _myNewPost={id:p.id, at:Date.now()};   // 홈 피드 맨 위에 방금 쓴 글
   if(_homeSub) _homeSub=null;
+  _homeSubStack=[]; _homeRestTok++;
   try{ if(_homeScope==='near') _homeScope='nation'; }catch(e){}
   _tabFresh(()=>{ goTab('home'); try{ _renderHomeModeLabel(); }catch(e){} const hs=document.getElementById('s-home'); if(hs) hs.scrollTop=0; renderFeed(); renderProfile();
     setTimeout(()=>{ const c=document.getElementById('pc-'+p.id); if(c){ c.classList.add('my-new'); setTimeout(()=>c.classList.remove('my-new'),2200); } },80);

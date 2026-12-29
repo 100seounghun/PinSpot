@@ -106,8 +106,8 @@ function _pvBuild(c){
 // 그 사람의 글: 핀·모먼트 가리지 않고 올린 시간 순서(새것이 맨 위) — 내 프로필·다른 사람 프로필 같다
 //  (12-21 사용자: 방금 올린 핀이 살아 있는 모먼트들 밑에 있어 안 보였다). 지난 모먼트는 본인 프로필에만 남는다(콘텐츠 규칙).
 function _pvPosts(c){
-  const now=Date.now(), mine=_pvMine(c);
-  return S.posts().filter(p=>p.uid===c.uid && !p.area && (mine || !(p.kind==='moment' && now-p.ts>DAY))).sort((a,b)=>b.ts-a.ts);
+  const now=Date.now(), mine=_pvMine(c), hid=new Set(mine?[]:S.g('hidePosts',[]));   // '관심 없음'으로 숨긴 글은 그 사람 프로필에서도 안 보인다(12-29 점검)
+  return S.posts().filter(p=>p.uid===c.uid && !hid.has(p.id) && !p.area && (mine || !(p.kind==='moment' && now-p.ts>DAY))).sort((a,b)=>b.ts-a.ts);
 }
 
 // 머리(사진·이름·숫자·버튼) 채우기

@@ -107,7 +107,7 @@ function _edLeave(){
 // 고친 글을 화면에 있는 그 카드 자리에서만 새로 그린다(피드 순서·보던 자리 그대로)
 function _cardSwap(id){
   const p=S.posts().find(x=>x.id===id); if(!p) return; const cs=[...document.querySelectorAll('[id="pc-'+id+'"]')];
-  try{ if(_homeFeedKeep) cs.push(..._homeFeedKeep.querySelectorAll('[id="pc-'+id+'"]')); }catch(e){}
+  _keeps.forEach(k=>cs.push(...k.querySelectorAll('[id="pc-'+id+'"]')));
   cs.forEach(c=>{ if(c.closest('#mo-detail,#mo-mkprev')) return; const n=mkCard(p); c.classList.forEach(k=>n.classList.add(k)); c.replaceWith(n); requestAnimationFrame(()=>{ try{ _hpRefit(n); }catch(e){} }); });
   try{ if(_placeOpen && _placeCur){ const s=document.getElementById('s-place'), y=s.scrollTop; _placeRender(); s.scrollTop=y; } }catch(e){}
   try{ const s=document.getElementById('s-profile'), y=s.scrollTop; renderProfile(); s.scrollTop=y; }catch(e){}

@@ -37,11 +37,12 @@ function toggleLike(id,ev){
   // (실제 서버가 없으므로, 여기서는 내가 받는 알림만 유지 — 아래 badge만 갱신)
   updateNewsAlertBadge();
   // 같은 게시물이 피드·바텀시트·상세에 동시에 떠 있을 수 있어 모든 카드를 동기화
-  document.querySelectorAll('[id="pc-'+id+'"] .act-btn .ic-heart').forEach(ic=>{
+  _cardsOf(id).forEach(c=>c.querySelectorAll('.act-btn .ic-heart').forEach(ic=>{
     const b=ic.closest('.act-btn');
     b.className='act-btn'+(liked?' liked':'');
     b.innerHTML=`${IC_HEART}<span class="act-n">${_cntTxt(p.likes)}</span>`;
-  });
+  }));
+  _sweepSoon();   // 이 글이 든 묶음의 하트 수도
 }
 // 꾹 눌러 메뉴가 뜬 뒤 손을 뗄 때, 브라우저에 따라 그 자리에 '누름'이 한 번 더 온다 — 방금 뜬 메뉴의 바깥(닫힘)이나 메뉴 줄(신고 등)이 눌리지 않게
 // 손을 뗀 직후까지의 누름 한 번을 삼킨다(12-25 점검)
@@ -128,9 +129,31 @@ function sendCmt(){
   _cardActsRefresh(activePid);
 }
 // 댓글 수·미리보기가 바뀌면 그 글 카드(피드·묶음·프로필·상세 어디에 있든)의 버튼 줄만 다시 그린다 — 피드 전체를 다시 그리지 않는다
+// 더보기로 들어가 있는 동안 떼어 맡겨 둔 글 목록들(홈·검색). 글을 지우거나 숫자를 바꿀 땐 화면에 있는 것과 함께 여기도 고친다(12-29 점검 — 차단·지우기·하트가 맡겨 둔 목록엔 안 먹혔다)
+const _keeps=[];
+function _keepAdd(el){ _keeps.push(el); if(_keeps.length>6) _keeps.shift(); return el; }
+function _cardsOf(id){ const q='[id="pc-'+id+'"]'; return [document,..._keeps].flatMap(r=>[...r.querySelectorAll(q)]); }
+// 안 보여야 할 글(지움·숨김·차단)을 있는 곳마다 치우고, 남은 글의 하트·댓글·저장 수를 지금 자료와 맞춘다. 순서·보던 자리는 그대로.
+function _feedSweep(){
+  const by=new Map(S.posts().map(p=>[p.id,p])), ok=new Set(S.visiblePosts().map(p=>p.id)); let gone=0;
+  [document,..._keeps].forEach(r=>r.querySelectorAll('[id^="pc-"]').forEach(c=>{
+    const id=c.id.slice(3); if(id==='mkprev' || c.closest('#mo-detail,#s-post')) return;
+    if(!by.has(id) || !ok.has(id)){ const sl=c.closest('.hp-slide'), sec=c.closest('.hp-sec'); (sl||c).remove(); gone=1; if(sec){ if(!sec.querySelector('[id^="pc-"],.hp-fest-hero')) sec.remove(); else try{ _hpFitH(sec); }catch(e){} } return; }
+    const el=c.querySelector('.pc-acts'); if(!el) return; const p=by.get(id), t=document.createElement('div'); t.innerHTML=_postActionsHtml(p,true);
+    if(t.textContent!==el.textContent || t.querySelectorAll('.liked,.saved').length!==el.querySelectorAll('.liked,.saved').length) el.innerHTML=t.innerHTML; }));
+  [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync));
+  if(gone) _mapAfterGone();
+}
+// 치운 글의 핀이 지도에 남아 있지 않게 — 지금 보이는 글로 다시(12-29 점검: 숨긴 글의 핀이 남아 누르면 그 글이 열렸다)
+function _mapAfterGone(){
+  const ok=new Set(S.visiblePosts().map(p=>p.id));
+  if(_homeActive && _homeActive.p && !ok.has(_homeActive.p.id)){ _homeActiveKey=null; _homeActive=null; if(_homeBubble){ try{ _homeBubble.setMap(null); }catch(e){} _homeBubble=null; } if(CURTAB==='home' && homeMapReady) _homeSyncFirst(); }
+  try{ if(_srchRegion && srchMapObj){ _srchRegionPin=''; _srchRegionFollow(); } }catch(e){}
+}
+let _sweepT=0; function _sweepSoon(){ clearTimeout(_sweepT); _sweepT=setTimeout(()=>{ try{ _feedSweep(); }catch(e){} },40); }
 function _cardActsRefresh(pid){
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
-  document.querySelectorAll('[id="pc-'+pid+'"] .pc-acts').forEach(el=>{ el.innerHTML=_postActionsHtml(p,true); });
+  _cardsOf(pid).forEach(c=>c.querySelectorAll('.pc-acts').forEach(el=>{ el.innerHTML=_postActionsHtml(p,!c.closest('#mo-detail')); }));
 }
 
 // ═══════════════════════════════════════════════
@@ -434,6 +457,8 @@ function _groupStats(g){
 // 🔥 꼬리표(12-27 낮 사용자: '처음엔 이 동네 HOT, 그다음 전국 HOT — 위에 다르게 표시'): 내가 정한 반경 안이면 `내 주변 HOT`, 홈에서 그 밖이면 `전국 HOT`, 검색 지역 화면에서는 `HOT`.
 function _hotNearMe(g){ const b=(typeof FEED_LOC!=='undefined'&&FEED_LOC)||LOC; return !!(b && g && _validLatLng(g.lat,g.lng) && dist(b.lat,b.lng,g.lat,g.lng)<=RADIUS); }
 function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인가(🔥 꼬리표 '전국 HOT'에만 쓴다)
+  // 묶음은 계산해 둔 것을 다시 쓸 때가 있어(_hotMemo) 안의 글이 옛 자료일 수 있다 — 그릴 때 지금 글로 바꿔 끼운다(12-29 점검: 새로고침해도 HOT 안 글의 하트 수가 옛 수)
+  if(g.posts){ const by=new Map(S.visiblePosts().map(p=>[p.id,p])); g.posts=g.posts.map(p=>by.get(p.id)).filter(Boolean); }
   const sec=document.createElement('div');
   sec.className='hp-sec';
   sec.dataset.lat=g.lat; sec.dataset.lng=g.lng;
@@ -1028,6 +1053,10 @@ function _feedMoreSetup(feed, st){
   feed.appendChild(sent);
   const addPage=()=>{
     if(!sent.isConnected) return;
+    // 처음 화면을 그린 뒤에 지우거나 숨기거나 차단한 글은 빼고, 하트·저장은 지금 자료로(12-29 점검 — 지운 글이 아래로 내리면 다시 나왔다)
+    const by=new Map(S.visiblePosts().map(p=>[p.id,p])), now2=a=>(a||[]).map(p=>by.get(p.id)).filter(Boolean);
+    rest=now2(rest); secs.forEach(s=>{ if(s.data.posts) s.data=Object.assign({},s.data,{posts:now2(s.data.posts)}); });
+    secs=secs.filter(s=>s.data.ev||s.data.t100||s.data.posts===undefined||s.data.posts.length);
     const frag=document.createDocumentFragment(); let n=0;
     const putSec=()=>{ const s=nextSec(); if(!s) return false; frag.appendChild(_mkHotSection(s.data, s.type, !st.RG)); (s.data.posts||[]).filter(q=>!(s.data.hide&&s.data.hide.has(q.id))).slice(0,8).forEach(q=>st.shown.add(q.id)); return true; };
     while(n<FEED_PAGE && rest.length){
@@ -1157,12 +1186,13 @@ function _bunActs(type,g){
 }
 // 더보기에서 돌아왔을 때: 맡겨 둔 홈 피드를 그대로 다시 붙이므로, 그 묶음의 버튼 줄(하트·핀마크 켜짐·숫자)만 지금 상태로 다시 그린다
 //  (12-27 밤 점검 — 들어간 화면에서 핀마크를 끄고 돌아와도 묶음엔 켜진 채로 남아 있었다)
-function _bunRefresh(key){
+//  12-29: 하트·핀마크를 어느 화면에서 바꾸든(글 상세·장소 화면·차단) 모든 묶음이 따라간다 — _feedSweep이 묶음마다 부른다. 달라진 것만 다시 그린다.
+function _bunRefresh(key){ _feedSweep(); }
+function _bunSync(sec){
   try{
-    const g=_hotPlaceCache[key]; if(!g) return;
-    const sec=[...document.querySelectorAll('#feedWrap .hp-sec,#srchRegionFeed .hp-sec')].find(x=>x.dataset.popular===key); if(!sec) return;
+    const key=sec.dataset.popular, g=_hotPlaceCache[key]; if(!g) return;
     const type=String(key).startsWith('fest:')?'fest':'popular';
-    const row=sec.querySelector('.hp-bacts'); if(row){ const t=document.createElement('div'); t.innerHTML=_bunActs(type,g); if(t.firstChild) row.replaceWith(t.firstChild); }
+    const row=sec.querySelector('.hp-bacts'); if(row){ const t=document.createElement('div'), f=x=>[...x.querySelectorAll('.act-btn')].map(b=>b.textContent.trim()+b.classList.contains('liked')+b.classList.contains('saved')).join('|'); t.innerHTML=_bunActs(type,g); if(t.firstChild && f(t)!==f(row)) row.replaceWith(t.firstChild); }
     const hb=sec.querySelector('.hp-hacts .bm-btn'); if(hb){ const on=_festIsSaved(g); hb.classList.toggle('on',on); hb.classList.toggle('saved',on); const sp=hb.querySelector('.act-n'); if(sp) sp.textContent=_cntTxt((+hb.dataset.n||0)+(on?1:0)); }
   }catch(e){}
 }
@@ -1228,7 +1258,8 @@ function _renderSubModeFeed(wrap){
   const sub=_homeSub, g=sub.g;
   wrap.innerHTML='';
   const now=Date.now();
-  let posts=(g.posts||[]).filter(p=>!(p.kind==='moment'&&(now-p.ts)>DAY));
+  const by=new Map(S.visiblePosts().map(p=>[p.id,p]));   // 묶음이 들고 있던 글 대신 지금 자료로(지우거나 숨긴 글은 빠진다)
+  let posts=(g.posts||[]).map(p=>by.get(p.id)).filter(p=>p&&!(p.kind==='moment'&&(now-p.ts)>DAY));
   if(sub.type==='hot'){ // 범위 안 글을 '뜨는 정도' 순으로
     posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&dist(g.lat,g.lng,p.lat,p.lng)<=(g.radius||HOT_RANGE_M)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
   } else {
