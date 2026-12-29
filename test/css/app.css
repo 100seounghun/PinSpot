@@ -2266,3 +2266,8 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 .pc-sub.no-time .pc-loc.tap::after{content:' ›';margin:0 0 0 2px}
 .pc-sub .pc-loc{max-width:220px}
 .pc-sub:not(.no-time) .pc-loc.tap::after{content:'·';margin:0 5px;opacity:1;color:var(--text3);font-weight:400}
+
+/* 프로필 소개는 두 줄까지(12-29 사용자) — 예전에 길게 쓴 것도 두 줄만 보인다. 쓰는 칸은 js/07-profile.js의 _bioFits가 막는다 */
+.prof-bio{overflow-wrap:anywhere}
+.prof-bio[style*="display: block"]{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+#setProfSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
