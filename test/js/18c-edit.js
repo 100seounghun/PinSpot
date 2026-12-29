@@ -114,7 +114,22 @@ function _cardSwap(id){
   try{ refreshHomeMapPins(true); }catch(e){}
 }
 
+// ── 글 카드의 [팔로우](12-30 사용자: ⋯ 바로 왼쪽) — 아직 팔로우 안 한 사람의 글에만. 누르는 일은 프로필의 [팔로우]와 같은 함수(toggleFollow)라 로그인·비공개 계정 요청도 그대로다.
+//  누른 자리는 [팔로잉]으로 바뀌어 다시 눌러 취소할 수 있고, 다음에 그려지는 카드부터는 버튼이 없다. 다른 사람 프로필 안에서는 위에 큰 버튼이 있어 감춘다(css).
+const _pcFwSt=u=>_uprofFollowed.has(u)?'ok':(typeof _fw!=='undefined'&&_fw.ask.includes(u))?'ask':'';
+const _PC_FW={'':'팔로우',ask:'요청함',ok:'팔로잉'};
+function _pcFwHtml(p){ if(!ME||p.uid===ME.id) return ''; const s=_pcFwSt(p.uid);
+  return `<button class="pc-fw${s?' on':''}" data-fw="${esc(p.uid)}" onclick="event.stopPropagation();pcFollow(this)"${s==='ok'?' hidden':''}>${_PC_FW[s]}</button>`; }
+async function pcFollow(b){
+  const u=b.dataset.fw, p=S.posts().find(x=>x.uid===u), was=_curUserProf; let r;
+  _curUserProf={uid:u,uname:p?p.uname:'이 사용자',col:p?p.col:'c0'};   // toggleFollow는 '지금 보는 사람'을 팔로우한다 — 누르는 순간만 이 글쓴이로
+  try{ r=toggleFollow(); }finally{ _curUserProf=was; }
+  await r; _pcFwPaint();
+}
+// 팔로우가 바뀌면(어느 화면에서든) 떠 있는 카드·맡겨 둔 카드의 버튼도 맞춘다
+function _pcFwPaint(){ [document,..._keeps].forEach(r=>r.querySelectorAll('.pc-fw').forEach(b=>{ const s=_pcFwSt(b.dataset.fw); if(s!=='ok') b.hidden=false; b.textContent=_PC_FW[s]; b.classList.toggle('on',!!s); })); }
+{ const f=_saveFollowing; window._saveFollowing=()=>{ f(); _pcFwPaint(); }; }
 // ── 글 카드의 ⋯(12-28 내 글에만 → 12-29 사용자: 남의 글도 상세로 안 들어가고 피드에서 바로): 이름 줄 오른쪽 끝. 상세 창엔 머리에 이미 있다 ──
-mkCard=(function(f){ return function(p,o){ const el=f(p,o); if(p.id!=='mkprev'){ const h=el.querySelector('.pc-head'); if(h) h.insertAdjacentHTML('beforeend',`<button class="pc-own" onclick="event.stopPropagation();openPostMenu('${p.id}')" aria-label="${ME&&p.uid===ME.id?'내 글 메뉴':'이 글 메뉴'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>`); } return el; }; })(mkCard);
+mkCard=(function(f){ return function(p,o){ const el=f(p,o); if(p.id!=='mkprev'){ const h=el.querySelector('.pc-head'); if(h) h.insertAdjacentHTML('beforeend',_pcFwHtml(p)+`<button class="pc-own" onclick="event.stopPropagation();openPostMenu('${p.id}')" aria-label="${ME&&p.uid===ME.id?'내 글 메뉴':'이 글 메뉴'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>`); } return el; }; })(mkCard);
 document.head.insertAdjacentHTML('beforeend',`<style>.pc-own{margin:-6px -6px -6px auto;width:38px;height:38px;flex:none;border:none;background:none;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}#mo-detail .pc-own{display:none}
 #s-post.ed .mk-prog{display:none}#s-post .mk-sum-loc .go{font-weight:700;color:var(--text2)}</style>`);
