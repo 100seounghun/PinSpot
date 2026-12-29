@@ -786,12 +786,11 @@ const _PIN_SPEC={
   saved:  {w:24,h:24,tip:[12,12],disp:22},   // 12-21 사용자 결정: 핀마크는 물방울이 아니라 동그라미(가운데가 좌표) + 흰 맨발 하나
   search: {w:26,h:34,tip:[13,33]},
   flag:   {w:32,h:38,tip:[7.5,36]},     // 깃대 밑동(왼쪽 하단) — 하단 중앙 아님
-  spot:   {w:26,h:34,tip:[13,33],disp:22},  // 명소 = 해돋이 핀(12-29 사용자 결정 — 예전 ⭐ 딱지 대신)
   evt:    {w:26,h:34,tip:[13,33],disp:22}   // 축제도 같은 물방울(보라 + 흰 깃발, 12-19 B안)
 };
 const _RING_COLOR={mine:'#FF3B30',active:'#F97316',preview:'#3B82F6',focus:'#5E1890'};
 // focus = 지금 보는 글. 12-25 사용자: 파란 테두리는 너무 쨍하고 이질감 → 그 핀과 같은 색을 진하게(모먼트 = 진한 주황, 핀 = 진한 보라). 내 글이어도 보는 동안엔 이 테두리.
-const _RING_FOCUS={moment:'#B86E00', pin:'#5E1890', spot:'#A8261E'};
+const _RING_FOCUS={moment:'#B86E00', pin:'#5E1890'};
 // 링 pad·stroke는 '화면 px' 기준(모든 마커 공통 두께). shape별 표시 스케일로 viewBox 단위로 환산한다.
 const _RING_PAD_PX=3, _RING_STROKE_PX=5.5;
 // viewBox 1단위당 화면 px(= disp/w). disp 없으면 1:1.
@@ -813,7 +812,6 @@ const _CIRC_D="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22Z";
 const _LOGO_D="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z";
 const _PS_DEFS='<defs><linearGradient id="psP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C359E5"/><stop offset="1" stop-color="#8E2FC9"/></linearGradient><linearGradient id="psY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#F5A300"/></linearGradient></defs>';
 const _PS_SYM={
-  spot:'<path d="M6.2 18.2H19.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>',
   pin:'<circle cx="8.5" cy="13.5" r="1.8" fill="#fff"/><circle cx="13" cy="13.5" r="1.8" fill="#fff"/><circle cx="17.5" cy="13.5" r="1.8" fill="#fff"/>',
   moment:'<path d="M14.4 6.2 L8.6 15 H12.6 L11.2 21.4 L17.6 12.2 H13.6 Z" fill="#fff" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>',
   checkin:'<path d="M8.2 13.6L11.6 17L18 10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -821,8 +819,6 @@ const _PS_SYM={
   evt:'<path d="M9.6 20V7" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M10.2 7.4C13 6 14.6 9 18 7.6V14C14.6 15.4 13 12.4 10.2 13.8Z" fill="#fff"/>'
 };
 function _pinShape(kind, opts){
-  // 명소(직접 고른 곳·사람들이 추천한 곳·내 명소) = 황금 하늘 + 흰 해 + 빨간 땅. 색과 자르는 모양은 index.html 맨 위(psS·psG·psK)
-  if(kind==='spot') return {ringPath:_LOGO_D, body:'<g clip-path="url(#psK)"><rect width="26" height="34" fill="url(#psS)"/><circle cx="13" cy="17.2" r="5.6" fill="#fff"/><path d="M13 5.4V7.6M7.2 7.7L8.7 9.3M18.8 7.7L17.3 9.3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect y="17.4" width="26" height="17" fill="url(#psG)"/></g>', icon:_PS_SYM.spot};
   if(_PS_SYM[kind]){
     // 색(psP 보라·psY 노랑)은 index.html 맨 위 한 곳에만 둔다(12-20 고장 수정): 핀마다 같은 이름으로 넣으면 문서의 '첫 번째'를 쓰는데,
     //  그게 숨겨진 화면 안에 있으면 색이 안 칠해져 흰 기호만 남았다(축제 [글쓰기] 지도에서 핀이 안 보이던 원인). 그림 파일(embed)로 만들 때만 안에 넣는다.
@@ -905,7 +901,6 @@ function _pinSVG(kind, opts){
 // 마커 래퍼 HTML(탭·말풍선·강조). setContent로도 재사용 → viewBox 불변(ring/indoor 고정)이라 앵커 안 흔들림.
 function _brandPinHtml(kind, opts){
   opts=opts||{};
-  if(opts.star && kind==='pin'){ kind='spot'; opts=Object.assign({},opts,{star:false}); }   // 명소 핀은 하나(12-29) — 부르는 쪽은 예전처럼 star:true
   const cls = 'pinmk' + (opts.active?' is-active':'') + (opts.dim?' is-dim':'') + (opts.blink?' is-blink':'') + (kind==='festival'?' is-evt':'');
   const oc=opts.onclick?` onclick="${opts.onclick}"`:'';
   const ti=opts.title?` title="${opts.title}"`:'';
@@ -1363,7 +1358,7 @@ function confirmCheckinPlace(i){
   _saveCheckin(lat, lng, p.place_name||null, p.id||null, (la,lo,pl,pid)=>_afterCheckin(mode,la,lo,pl,pid));
 }
 // 창 없이 정해진 장소에 바로 체크인(장소 화면 [글쓰기] › 모먼트). 시험용은 누가 볼지 먼저 묻는다(server/20-checkin.js)
-function _ckThis(o){ _saveCheckin(o.lat,o.lng,o.place,o.placeId,(la,lo,pl,pid)=>{ if(o.mine) mpAdd(o); _afterCheckin(o.mode,la,lo,pl,pid); }); }
+function _ckThis(o){ _saveCheckin(o.lat,o.lng,o.place,o.placeId,(la,lo,pl,pid)=>_afterCheckin(o.mode,la,lo,pl,pid)); }
 // 목록에 없을 때: 현재 GPS 좌표 + 역지오코딩 이름으로 체크인(place_id 없음). 핀 작성 모드면 이어서 글쓰기.
 function checkinHere(){
   if(_checkinInFlight) return;

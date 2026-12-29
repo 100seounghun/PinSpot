@@ -723,7 +723,6 @@ function _postsAtPlace(pl){
 function _otherPostsHere(p){
   return _postsAtPlace({name:'', lat:p.lat, lng:p.lng, r:SPOT_BUB_M, spot:true}).filter(x=>x.id!==p.id).length;
 }
-let _placeMainPin=null;
 function _placeRender(){
   const pl=_placeCur; if(!pl) return;
   const posts=_postsAtPlace(pl);
@@ -731,7 +730,7 @@ function _placeRender(){
   const st=_groupStats(g); if(pl.firstPid){ const i=posts.findIndex(p=>p.id===pl.firstPid); if(i>0) posts.unshift(posts.splice(i,1)[0]); }   // 글에 적힌 말로 찾아 들어왔으면 그 글이 맨 위
   const saved=isPlaceSaved({placeId:pl.placeId||null, lat:pl.lat, lng:pl.lng, name:pl.name});
   const body=document.getElementById('placeBody');
-  body.innerHTML=_infoHead({id:'spHead', mp:pl, name:pl.name||'장소', sub:pl.cat||'', addr:pl.address||'', nav:{name:pl.name,lat:pl.lat,lng:pl.lng}, ...(_placeMeta(posts)),
+  body.innerHTML=_infoHead({id:'spHead', name:pl.name||'장소', sub:pl.cat||'', addr:pl.address||'', nav:{name:pl.name,lat:pl.lat,lng:pl.lng}, ...(_placeMeta(posts)),
     stats:st, count:posts.length, saved, onSave:'toggleSaveSearchPlace(this)', onShare:'shareSearchPlace()', onWrite:'writeAtSearchPlace()'});
   if(pl.url) _infoHeadFill('spHead',{url:pl.url, urlLabel:'카카오맵'});
   // 분류·주소·전화는 카카오에서 찾아 채운다(이 장소를 보고 있는 동안만)
@@ -751,8 +750,8 @@ function _placeRender(){
     if(!placeMapObj) placeMapObj=_smHandle('place',el,{center:kll(pl.lat,pl.lng),level:_focusLevel()}); else _smSync();
     placeMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); placeMapMarkers.length=0;
     _drawMyLoc(placeMapObj, placeMapMarkers); _placeDrawMyMarks();
-    const isPop=!!pl.r || mpHas(pl) || _computeHotPlaces().some(x=>x.key===g.key);   // 명소(직접 고른 곳·사람들 명소·내 명소)면 명소 핀
-    placeMapMarkers.push(_placeMainPin=_placePin(placeMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:isPop},7));
+    const isPop=!!pl.r || _computeHotPlaces().some(x=>x.key===g.key);   // 100선 명소(pl.r)도 ⭐
+    placeMapMarkers.push(_placePin(placeMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:isPop},7));
     const fit=()=>{ if(_placeCur!==pl) return; placeMapObj.relayout(); placeMapObj.setLevel(_focusLevel()); placeMapObj.setCenter(kll(pl.lat,pl.lng)); };
     const from=_placeFrom; _placeFrom=null;
     if(from && _validLatLng(from.lat,from.lng) && dist(from.lat,from.lng,pl.lat,pl.lng)>15){

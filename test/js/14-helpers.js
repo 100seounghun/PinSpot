@@ -54,8 +54,7 @@ function uiAsk(msg, opt){
   return new Promise(res=>{
     const ov=document.createElement('div'); ov.className='ui-ask';
     ov.innerHTML=`<div class="ua-box"><div class="ua-msg"></div>${opt.input!==undefined?'<input class="ua-inp" maxlength="30">':''}<div class="ua-btns"><button class="ua-no">취소</button><button class="ua-ok${opt.danger?' danger':''}"></button></div></div>`;
-    ov.querySelector('.ua-msg').textContent=msg; ov.querySelector('.ua-ok').textContent=opt.ok||'확인'; if(opt.no) ov.querySelector('.ua-no').textContent=opt.no; if(opt.only) ov.querySelector('.ua-no').style.display='none';   // only = 알리기만([확인] 하나)
-   
+    ov.querySelector('.ua-msg').textContent=msg; ov.querySelector('.ua-ok').textContent=opt.ok||'확인'; if(opt.no) ov.querySelector('.ua-no').textContent=opt.no;
     const inp=ov.querySelector('.ua-inp'); if(inp){ inp.value=opt.input||''; inp.placeholder=opt.placeholder||''; if(opt.inputmode) inp.setAttribute('inputmode',opt.inputmode); }
     const done=v=>{ ov.remove(); res(v); };
     ov.querySelector('.ua-no').onclick=()=>done(inp?null:false);

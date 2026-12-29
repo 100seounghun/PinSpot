@@ -26,7 +26,6 @@ const AU_WHY={
   msg:    ['메시지를 주고받을 수 있어요', _auP('<path d="M20 4H4a1 1 0 0 0-1 1v14l4-3.500h13a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"/>')],
   write:  ['글을 올릴 수 있어요', _auP('<path d="M12 5v14M5 12h14"/>')],
   ck:     ['체크인을 남길 수 있어요', _auP('<path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><path d="M9.300 10.200l1.900 1.900 3.600-3.700"/>')],
-  mine:   ['내 명소에 넣을 수 있어요', _auP(_MP_UP+'<path d="M2.6 20H21.4"/>')],
   report: ['신고할 수 있어요', _auP('<path d="M5 21V4M5 4h13l-2.500 4.500L18 13H5"/>')],
   prof:   ['내 글과 체크인이 여기에 모여요', _auP('<circle cx="12" cy="8" r="4"/><path d="M4 20.500c0-4.400 3.600-6.500 8-6.500s8 2.100 8 6.500"/>')],
 };
@@ -257,7 +256,7 @@ function auNeed(why){
   document.getElementById('auSheet').innerHTML=`<div class="au-why">${w[1]}</div><h3>로그인하면<br>${w[0]}</h3>${_auBtns('<button type="button" class="au-t gray" onclick="history.back()">계속 둘러볼게요</button>')}`;
   openM('au'); return true;
 }
-Object.entries({toggleLike:'like',_bunLike:'like',sendCmt:'cmt',sendDetailCmt:'cmt',postBookmarkTap:'save',festPinmark:'save',popPinmark:'save',toggleSaveRegion:'save',toggleSaveSearchPlace:'save',togglePlaceSave:'save',toggleFollow:'follow',openDMFromProf:'msg',openDM:'msg',onMakeTab:'write',_writeAt:'write',startCheckin:'ck',mpTap:'mine',openReport:'report',openEditProf:'prof'})
+Object.entries({toggleLike:'like',_bunLike:'like',sendCmt:'cmt',sendDetailCmt:'cmt',postBookmarkTap:'save',festPinmark:'save',popPinmark:'save',toggleSaveRegion:'save',toggleSaveSearchPlace:'save',togglePlaceSave:'save',toggleFollow:'follow',openDMFromProf:'msg',openDM:'msg',onMakeTab:'write',_writeAt:'write',startCheckin:'ck',openReport:'report',openEditProf:'prof'})
   .forEach(([fn,why])=>{ const f=window[fn]; if(typeof f!=='function'){ console.error('로그인 막기: 없는 함수 '+fn); return; }
     window[fn]=function(...a){ const e=a.find(x=>x&&x.stopPropagation); if(!_auAcct()){ if(e) e.stopPropagation(); auNeed(why); return false; } return f.apply(this,a); }; });
 { const f=goTab; window.goTab=function(tab,...r){ if(tab==='post' && auNeed('write')){ setTimeout(()=>{ try{ _postDraftClear(); }catch(e){} },30); return; } return f(tab,...r); }; }   // 장소·축제·빈 화면의 [글쓰기]
@@ -288,7 +287,7 @@ function _auNoMine(){
 //  예전엔 로그아웃하고 다른 사람이 가입하면 앞사람의 글·체크인·저장·메시지가 그 사람 것으로 보였다.
 //  owner = 지금 이 휴대폰에 펼쳐 둔 사람(없으면 ''), box = 로그아웃한 사람들의 것(그 사람이 다시 로그인하면 그대로 돌아온다). 글은 사진 때문에 'posts'에 둔 채 S.posts·S.visiblePosts에서만 가린다.
 //  글과 나머지가 서버로 옮겨 가면 이 묶음은 없앤다.
-const _AU_MINE=['savedPosts','savedPlaces','myPlaces','savedLists','savedDefCol','following','notifs','dms','dmAllow','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
+const _AU_MINE=['savedPosts','savedPlaces','savedLists','savedDefCol','following','notifs','dms','dmAllow','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
 const _auHid=()=>new Set(Object.values(S.g('box',{})).map(b=>b.id));
 { const vp=S.visiblePosts, sp=S.setPosts, raw=()=>S.g('posts',[]);
   S.posts=()=>{ const h=_auHid(); return h.size?raw().filter(p=>!h.has(p.uid)):raw(); };

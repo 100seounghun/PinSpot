@@ -141,7 +141,7 @@ function _feedSweep(){
     if(!by.has(id) || !ok.has(id)){ const sl=c.closest('.hp-slide'), sec=c.closest('.hp-sec'); (sl||c).remove(); gone=1; if(sec){ if(!sec.querySelector('[id^="pc-"],.hp-fest-hero')) sec.remove(); else try{ _hpFitH(sec); }catch(e){} } return; }
     const el=c.querySelector('.pc-acts'); if(!el) return; const p=by.get(id), t=document.createElement('div'); t.innerHTML=_postActionsHtml(p,true);
     if(t.textContent!==el.textContent || t.querySelectorAll('.liked,.saved').length!==el.querySelectorAll('.liked,.saved').length) el.innerHTML=t.innerHTML; }));
-  [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync)); _mpSync();
+  [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync));
   if(gone) _mapAfterGone();
 }
 // 치운 글의 핀이 지도에 남아 있지 않게 — 지금 보이는 글로 다시(12-29 점검: 숨긴 글의 핀이 남아 누르면 그 글이 열렸다)
@@ -499,7 +499,7 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
     const acts=hero?'':`<span class="hp-hacts"><button class="act-btn act-share" onclick="event.stopPropagation();popShare('${escJs(g.key)}')" aria-label="공유">${IC_SHARE}</button>`
       +`<button class="act-btn bm-btn${pmSaved?' saved on':''}" data-n="${pmBase}" onclick="event.stopPropagation();popPinmark(this,'${escJs(g.key)}');this.classList.toggle('saved',this.classList.contains('on'))" aria-label="핀마크">${IC_BM}<span class="act-n">${_cntTxt(pmBase+(pmSaved?1:0))}</span></button></span>`;
     head=`<div class="hp-sec-head">
-      <span class="hp-tag pop">POPULAR</span>${_mpTag(g)}
+      <span class="hp-tag pop">POPULAR</span>
       ${hero?(g.t100?'<span class="hp-sec-name"></span>':`<span class="hp-sec-name hp-sec-when">인기 명소</span>`):`<span class="hp-sec-name">${esc(g.name||'인기 명소')}</span>`}
       ${acts}
       <button class="hp-more" aria-label="게시물 더보기" onclick="homeEnterSubMode('popular','${escJs(g.key)}')">${IC_MORE}${(!hero&&g.count)?`<span class="hp-more-n">+${fmtCount(g.count)}</span>`:''}</button>
@@ -975,15 +975,15 @@ function renderNewsFeed(targetEl, opts){
     return;
   }
 
-  // 팔로우 추천(친구가 적을 때) — 초반에 한 번
-  if(!RG && followed.length<3){
+  // 팔로우 추천(팔로우한 사람이 다섯 명이 안 될 때) — 초반에 한 번. 글 수로 세면 한 명만 팔로우해도 사라졌다(12-30)
+  if(!RG && _uprofFollowed.size<5){
     const at=Math.min(followed.length?4:5, items.length);
     items.splice(at,0,{type:'reco'});
   }
 
   const frag=document.createDocumentFragment();
   items.forEach(it=>{
-    if(it.type==='reco'){ frag.appendChild(_newsRecoBlock(_uprofFollowed.size===0)); return; }
+    if(it.type==='reco'){ const b=_newsRecoBlock(); if(b) frag.appendChild(b); return; }
     if(it.type==='hot'){ frag.appendChild(_mkHotSection(it.data,'hot',!RG)); return; }
     if(it.type==='popular'){ frag.appendChild(_mkHotSection(it.data,'popular')); return; }
     if(it.type==='fest'){ frag.appendChild(_mkHotSection(it.data,'fest')); return; }
@@ -1093,7 +1093,7 @@ function _placeShared(n){ const k=_shKey(n), o=S.g('placeShares',{}); o[k]=(+o[k
   document.querySelectorAll('.ih-st[data-sh]').forEach(b=>{ if(b.dataset.sh!==k) return; const sp=b.querySelector('span'); if(sp) sp.textContent=_cntTxt((+b.dataset.n0||0)+o[k]); }); }
 function _infoHead(o){
   const st=o.stats||{saves:0,shares:0,likes:0};
-  _ihData[o.id]={mp:_mpOk(o.mp)?o.mp:null, showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
+  _ihData[o.id]={showUrl:!!o.showUrl, addr:o.addr||'', nav:(o.nav&&_validLatLng(o.nav.lat,o.nav.lng))?o.nav:null, visit:o.visit||0, week:o.week||0, cat:o.sub||'', count:o.count||0, plain:!!o.plain};
   // 모양(12-16 사용자 결정): 이름 옆에 핀마크(숫자)·공유 / 한 줄(분류 · 게시물 수) / [글쓰기][정보 더보기] — 주소·전화·홈페이지·소개는 '정보 더보기' 안에. 하트·거리는 없음.
   // 지역(plain)은 장소가 아니라서 이름만(12-23 사용자: '주변 10km · 게시물 n개' 줄은 지저분해서 뺌).
   const sub=o.plain ? [o.sub, `게시물 ${o.count||0}개`, o.week?`이번 주 ${fmtCount(o.week)}개`:''].filter(Boolean).join(' · ')
@@ -1101,7 +1101,7 @@ function _infoHead(o){
   return `<div class="ih" id="${o.id}">
     <div class="ih-top">
       <div class="ih-name">${o.tag||''}<b>${esc(o.name||'장소')}</b></div>
-      ${_mpOk(o.mp)?_mpBtn(o.mp,o.id):''}${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM.replace('class="pm-h"','class="pm-h" style="stroke:currentColor"')}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
+      ${(o.plain&&!o.onSave)?'':`<button class="ih-st ih-pm${o.saved?' on':''}" data-n="${st.saves}" onclick="${o.onSave}" aria-label="핀마크">${IC_PM.replace('class="pm-h"','class="pm-h" style="stroke:currentColor"')}<span>${_cntTxt(st.saves+(o.saved?1:0))}</span></button>
       <button class="ih-st" onclick="${o.onShare}" aria-label="공유"${o.plain?'':` data-n0="${st.shares||0}" data-sh="${esc(_shKey(o.name))}"`}>${IC_SHARE}${o.plain?'':`<span>${_cntTxt((st.shares||0)+_myShares(o.name))}</span>`}</button>`}
     </div>
     ${o.plain?'':`<div class="ih-sub">${esc(sub)}</div>`}
@@ -1228,7 +1228,7 @@ function _festHead(g, count){
 function _popPl(g){ return {name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g), r:g.t100?g.r:0, tour:g.tour||null, cat:null}; }
 function _popHead(g, posts){
   const pl=_popPl(g), id='ih-'+Math.random().toString(36).slice(2,8);
-  const html=_infoHead({id, mp:pl, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),
+  const html=_infoHead({id, tag:'', name:g.name||'인기 명소', sub:pl.cat||'', addr:'', nav:{name:g.name,lat:g.lat,lng:g.lng}, ...(_placeMeta(posts)),
     stats:_groupStats(Object.assign({},g,{posts})), count:posts.length, saved:isPlaceSaved({placeId:pl.placeId, lat:g.lat, lng:g.lng, name:g.name}),
     onSave:`popPinmark(this,'${escJs(g.key)}')`, onShare:`popShare('${escJs(g.key)}')`, onWrite:`popWrite('${escJs(g.key)}')`});
   setTimeout(()=>{
@@ -1439,31 +1439,7 @@ function openPlaceDetail(key){
   if(String(key).startsWith('fest:')){ if(CURTAB!=='home' && !(CURTAB==='search'&&_srchRegion)) goTab('home'); homeEnterSubMode('fest',key); return; }
   openPlacePage({name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g)});
 }
-// 추천 사용자 블록(아직 팔로우하지 않은 데모 사용자)
-function _newsRecoBlock(emptyState){
-  const sec=document.createElement('div');
-  sec.className='news-reco';
-  const cands=_DEMO_USERS.filter(u=>!_uprofFollowed.has(u.id)).slice(0,5);
-  sec.innerHTML=`<div class="news-reco-hdr">${emptyState?'아직 팔로우한 사람이 없어요 · ':''}팔로우할 만한 사람</div>`
-    + cands.map(u=>`
-      <div class="news-reco-item" onclick="openUserProf('${u.id}')">
-        ${avHtml(u.id,u.name,u.col,'m')}
-        <div class="nr-info"><div class="nr-name">${esc(u.name)}${_demoTag(u.id)}</div><div class="nr-id">${esc(_handleTxt(u.id))}</div></div>
-        <button class="nr-follow" id="nrf-${u.id}" onclick="event.stopPropagation();newsFollowUser('${u.id}','${escJs(u.name)}')">팔로우</button>
-      </div>`).join('');
-  return sec;
-}
-function newsFollowUser(id,name){
-  // 팔로우 ↔ 팔로잉 토글. 버튼 모양이 바로 바뀌어야 눌렀다는 걸 알 수 있다.
-  const was=_uprofFollowed.has(id);
-  if(was) _uprofFollowed.delete(id); else _uprofFollowed.add(id);
-  _saveFollowing();
-  const btn=document.getElementById('nrf-'+id);
-  if(btn){ btn.textContent=was?'팔로우':'팔로잉'; btn.classList.toggle('following',!was); }
-  const stFg=document.getElementById('stFg');
-  if(stFg){ stFg.textContent=fmtCount(followingOf(ME.id).length); }
-  toast(was?`${name}님 팔로우를 취소했어요`:`${name}님을 팔로우했어요`);
-}
+// 팔로우할 만한 사람(_newsRecoBlock)은 js/18d-reco.js
 
 function newsCenterMe(){
   if(!newsMapObj||!LOC) return;

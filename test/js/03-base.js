@@ -411,10 +411,10 @@ function _ckById(id){
 //  posts = 이 지도에 같이 그리는 글들 — 체크 배지가 붙은 글 핀 옆(CK_SAME_M)의 체크인 핀은 따로 안 그린다(12-25: 같은 자리에 둘이 겹쳐 아무렇게나 보였다)
 function _addCheckinOverlays(mapObj, markersArr, userId, mapKey, posts){
   if(!mapObj) return;
-  const mine = userId===(ME&&ME.id), mps=mpOf(userId);   // 명소로 넣은 곳은 체크인 핀 대신 명소 핀
+  const mine = userId===(ME&&ME.id);
   checkinsOf(userId).forEach(c=>{
     if(posts && _nearCkPost(c.lat,c.lng,posts)) return;
-    const ov=_placePin(mapObj,c.lat,c.lng,mps.some(m=>_mpSame(m,c))?'spot':'checkin',
+    const ov=_placePin(mapObj,c.lat,c.lng,'checkin',
       {onclick:`checkinTapProf('${c.id}','${mapKey}')`, title:`${esc(c.place||'여기')} 체크인`, ring:mine?'mine':null},4);
     markersArr.push({ov,pid:null,lat:c.lat,lng:c.lng});
   });
@@ -449,7 +449,7 @@ function _renderCheckinList(tl, userId, mapKey){
 function openCkMenu(id){
   const c=_ckById(id); if(!c) return;
   document.getElementById('pmTitle').textContent='체크인';
-  document.getElementById('pmBody').innerHTML=_mpMenuRow(c)+`<div class="s-row" onclick="history.back();setTimeout(()=>delCheckin('${id}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">체크인 삭제</div></div><span class="s-arr">›</span></div>`;
+  document.getElementById('pmBody').innerHTML=`<div class="s-row" onclick="history.back();setTimeout(()=>delCheckin('${id}'),60)"><div class="s-ico" style="background:#FEF2F2">🗑️</div><div class="s-txt"><div class="t" style="color:var(--red)">체크인 삭제</div></div><span class="s-arr">›</span></div>`;
   openM('postmenu');
 }
 // 지우는 것: 그 체크인 기록 + (있으면) 그 체크인에 기대어 붙은 내 글의 체크인 표시. 글은 지우지 않는다.
@@ -462,11 +462,9 @@ async function delCheckin(id){
   const rest=stored.filter(x=>x.id!==id && (x.uid||me)===me && _validLatLng(x.lat,x.lng));
   const posts=S.posts();
   const dep=posts.filter(p=>p.uid===me && (p.here||p.kind==='moment') && !p.ckOff && _validLatLng(p.lat,p.lng) && near(p,c) && !rest.some(o=>near(o,p)&&_ckSame(o,p,80)));
-  const at={name:c.place,lat:c.lat,lng:c.lng,placeId:c.placeId||null}, mpGone=mpHas(at) && !rest.some(o=>_mpSame(o,at));   // 체크인한 곳만 내 명소라, 지우면 명소에서도 빠진다
-  const msg='이 체크인을 지울까요?'+(mpGone?'\n내 명소에서도 빠져요.':'')+(dep.length?`\n여기서 체크인하고 쓴 글 ${dep.length}개의 체크인 표시도 같이 사라져요. 글은 그대로 남아요.`:'');
+  const msg='이 체크인을 지울까요?'+(dep.length?`\n여기서 체크인하고 쓴 글 ${dep.length}개의 체크인 표시도 같이 사라져요. 글은 그대로 남아요.`:'');
   if(!await uiAsk(msg,{ok:'삭제',danger:true})) return;
   S.s('checkins', stored.filter(x=>x.id!==id));
-  if(mpGone) mpDel(at,true);
   if(dep.length){ dep.forEach(p=>{ p.here=false; p.ckOff=1; }); S.setPosts(posts); }
   try{ if(typeof _checkinPopId!=='undefined' && _checkinPopId===id && typeof _clearCheckinPop==='function') _clearCheckinPop(); }catch(e){}
   // 숫자·목록·지도 표시를 지금 상태로(보던 높이는 그대로). 글의 체크인 표시가 바뀌었으면 화면에 있는 그 글 카드도 다시 그린다
@@ -553,8 +551,8 @@ let _profSavedDirty=false;
 function _profSavedSync(){
   _sweepSoon();   // 저장이 바뀌면 묶음·카드의 저장 수도
   try{
-    if(typeof _profMode==='undefined' || (_profMode!=='saved' && _profMode!=='mine')) return;
-    if(document.getElementById('s-profile').classList.contains('active')){ _profSavedDirty=false; const r=document.getElementById('s-profile'), y=r.scrollTop; setProfMode(_profMode); r.scrollTop=y; }
+    if(typeof _profMode==='undefined' || _profMode!=='saved') return;
+    if(document.getElementById('s-profile').classList.contains('active')){ _profSavedDirty=false; setProfMode('saved'); }
     else _profSavedDirty=true;
   }catch(e){}
 }
