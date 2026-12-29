@@ -5,8 +5,9 @@ const J={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-st
 const rpc=async(f:string,a:unknown={})=>{ const r=await fetch(`${U}/rest/v1/rpc/${f}`,{method:'POST',headers:H,body:JSON.stringify(a)}); if(!r.ok) throw new Error(f+' '+r.status); return r; };
 Deno.serve(async (req:Request)=>{
   if(req.method!=='POST') return out({error:'method'},405);
+  const key=req.headers.get('x-key')||''; if(!/^[0-9a-f]{64}$/.test(key)) return out({error:'key'},403);   // 컴퓨터가 만든 열쇠 모양(64자리)만 받는다 — 손으로 지은 쉬운 열쇠는 등록돼 있어도 안 열린다
   try{
-    if(await (await rpc('srv_key',{p_name:'backup',p_key:req.headers.get('x-key')||''})).json()!==true) return out({error:'key'},403);
+    if(await (await rpc('srv_key',{p_name:'backup',p_key:key})).json()!==true) return out({error:'key'},403);
     const b=await req.json().catch(()=>({}));
     if(b.op==='data') return new Response((await rpc('srv_dump')).body,{headers:J});
     if(b.op==='urls'){ const l=Array.isArray(b.names)?b.names.filter((x:unknown)=>typeof x==='string'&&/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[r0-9-]{1,6}\.jpg$/.test(x)).slice(0,100):[]; if(!l.length) return out([]);
