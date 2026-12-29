@@ -148,7 +148,7 @@ function renderFeed(){
   if(homeMapReady) _homeSyncFirst();
 }
 // 핫한 곳(핫플 묶음) 중 base(내 위치)에서 가장 가까운 한 곳의 카드. 피드 중간 삽입용. 없으면 null.
-//   판정은 공용 핫 판정(_computeHotPlaces, HOT_MIN=4)을 그대로 사용. 탭 → 기존 장소 상세(openPlaceDetail).
+//   판정은 공용 핫 판정(_computeHotPlaces, 서로 다른 사람 HOT_PPL=4명)을 그대로 사용. 탭 → 기존 장소 상세(openPlaceDetail).
 function _nearestHotSpotCard(base){
   let list=_hotPlaceList().filter(g=>_validLatLng(g.lat,g.lng));
   if(base){   // 내 주변(≈20km) 핫플만, 가까운 순

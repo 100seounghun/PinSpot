@@ -357,9 +357,38 @@ function _hotPosts(excludeIds, keepFn){
       && (!keepFn || keepFn(p)))
     .sort((a,b)=>(1+_newsScore(b))*_ckBonus(b)-(1+_newsScore(a))*_ckBonus(a)||b.ts-a.ts);   // 자르기는 섞은 뒤(renderNewsFeed) — 모먼트가 점수로 미리 걸러지지 않게
 }
-// 게시물이 많이 쌓인 장소(핫플레이스) — 장소명(p.place) 기준으로 묶어 N개 이상만
+// ── 집은 명소가 아니다(12-29 17:37 사용자) ── 사는 곳이 드러나지 않게, 아파트·빌라·오피스텔·기숙사와 주소로 올린 글은 ⭐로 묶지 않는다.
+//  이름으로 먼저 보고(○○아파트), 이름만으로 모르는 곳(부평금호타운)은 카카오에 장소 종류를 한 번 물어 기기에 적어 둔다.
+//  돌려주는 값: true=집 / false=집 아님 / null=아직 모름(모르는 동안엔 띄우지 않는다 — 집을 잠깐이라도 띄우는 것보다 낫다)
+const _HOME_CAT=/주거시설|기숙사|고시원|원룸|하숙/, _HOME_NM=/(아파트|오피스텔|주공|기숙사|고시원|고시텔)(\s*\d+\s*(단지|차))?$|\d{3,4}동$/;
+const _homeQ=[], _homeAsked=new Set(); let _homeBusy=false;
+function _isHomePlace(name, placeId, lat, lng, demo){
+  const nm=(name||'').trim();
+  if(_isAddrName(nm) || _HOME_NM.test(nm)) return true;
+  if(demo) return false;                                   // 데모 장소는 카카오에 없는 지어낸 이름
+  const key=placeId?'p'+placeId:'n'+_nmKey(nm)+'|'+(+lat).toFixed(2)+','+(+lng).toFixed(2), v=S.g('plHome',{})[key];
+  if(v===0||v===1) return !!v;
+  if(!_homeAsked.has(key)){ _homeAsked.add(key); _homeQ.push({key,nm,placeId,lat,lng}); _homeAsk(); }
+  return null;
+}
+function _homeAsk(){
+  if(_homeBusy || !_homeQ.length) return;
+  if(!(window.kakao&&kakao.maps&&kakao.maps.services&&kakao.maps.services.Places)){ setTimeout(_homeAsk,1500); return; }
+  const q=_homeQ.shift(); _homeBusy=true; let done=false;
+  const next=()=>{ if(done) return; done=true; _homeBusy=false; setTimeout(_homeAsk,60); };
+  setTimeout(next,6000);
+  try{ new kakao.maps.services.Places().keywordSearch(q.nm,(d,st)=>{ const T=kakao.maps.services.Status;
+    if(st===T.OK && d){
+      const near=x=>dist(+x.y,+x.x,+q.lat,+q.lng)<=1500, same=x=>_nmKey(x.place_name)===_nmKey(q.nm);
+      const hit=(q.placeId&&d.find(x=>String(x.id)===String(q.placeId))) || d.find(x=>same(x)&&near(x)&&_HOME_CAT.test(x.category_name||'')) || d.find(x=>same(x)&&near(x));
+      if(hit){ const m=S.g('plHome',{}), ks=Object.keys(m); if(ks.length>400) ks.slice(0,100).forEach(k=>delete m[k]); m[q.key]=_HOME_CAT.test(hit.category_name||'')?1:0; S.s('plHome',m); try{ _hotMemo.sig=null; _trendCache.sig=null; }catch(e){} }
+    }
+    next(); },{location:new kakao.maps.LatLng(+q.lat,+q.lng), radius:2000}); }catch(e){ next(); }
+}
+// 사람들 글이 쌓인 장소(⭐ 인기 명소) — 서로 다른 사람 HOT_PPL명 이상이 글을 남긴 곳(12-29 사용자 — 글 수로 세면 한 사람이 네 번 써도 명소가 됐다). 집은 뺀다.
+const HOT_PPL=4;
 function _computeHotPlaces(){
-  const now=Date.now(), HOT_MIN=4, groups={};
+  const now=Date.now(), groups={};
   // place_id 기준으로 같은 장소를 하나로 묶는다(이름이 조금 달라도 동일 장소로 인식).
   //   • place_id가 있으면 place_id로 묶음, 없는 옛날 데이터는 이름으로 묶음(하위 호환).
   //   • 게시물·체크인에서 place_id→대표이름, 이름→place_id 매핑을 학습해:
@@ -391,8 +420,8 @@ function _computeHotPlaces(){
     ps.sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);
     const lat=ps.reduce((s,p)=>s+p.lat,0)/ps.length;
     const lng=ps.reduce((s,p)=>s+p.lng,0)/ps.length;
-    return {key:k, name:groups[k].name, lat, lng, count:ps.length, posts:ps};
-  }).filter(g=>g.count>=HOT_MIN).sort((a,b)=>b.count-a.count);
+    return {key:k, name:groups[k].name, lat, lng, count:ps.length, ppl:new Set(ps.map(p=>p.uid)).size, posts:ps};
+  }).filter(g=>g.ppl>=HOT_PPL && _isHomePlace(g.name, g.key.startsWith('pid:')?g.key.slice(4):null, g.lat, g.lng, g.posts.every(_isDemoPost))===false).sort((a,b)=>b.ppl-a.ppl||b.count-a.count);
   // 캐시 갱신 — 인기 명소(pid:/nm:) 항목만 교체. 핫플레이스(hot:) 항목은 _computeTrending이 관리.
   Object.keys(_hotPlaceCache).forEach(k=>{ if(!k.startsWith('hot:')&&!k.startsWith('fest:')&&!k.startsWith('t100:')) delete _hotPlaceCache[k]; });
   list.forEach(g=>_hotPlaceCache[g.key]=g);
@@ -429,8 +458,10 @@ function _computeTrending(){
     const today=act1>=HOT_DAY_MIN && act1>=avg1*HOT_DAY_UP && new Set(dayP.map(p=>p.uid)).size>=HOT_DAY_PPL;
     // 대표 이름: 글의 장소명 다수결 → 없으면 글 첫 단어(동네명이 보통 첫 단어) 다수결
     //  (12-27: 둘을 한데 세어서, 장소 이름이 갈린 범위에선 글 첫 낱말 '아이랑'이 이름이 됐다 — 장소 이름이 하나라도 있으면 장소 이름끼리만 센다)
-    const tally=f=>{ const c={}; members.forEach(p=>{ const k=f(p); if(k&&k.length<=14) c[k]=(c[k]||0)+1; }); return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||''; };
-    const name=tally(p=>{ const n=(p.place||'').trim(); return (n && !_isAddrName(n))?n:''; }) || tally(p=>(p.txt||'').trim().split(/\s+/)[0]||'');
+    const cnt=f=>{ const c={}; members.forEach(p=>{ const k=f(p); if(k&&k.length<=14) c[k]=(c[k]||0)+1; }); return Object.keys(c).sort((a,b)=>c[b]-c[a]); };
+    let name=''; const pls=cnt(p=>(p.place||'').trim());
+    for(const n of pls.slice(0,5)){ const p=members.find(x=>(x.place||'').trim()===n), h=_isHomePlace(n,p.placeId,p.lat,p.lng,_isDemoPost(p)); if(h===false) name=n; if(h!==true) break; }   // 집 이름은 뜨는 곳 이름으로 쓰지 않는다(12-29). 아직 모르면 이름 없이 '내 주변'
+    if(!pls.length) name=cnt(p=>(p.txt||'').trim().split(/\s+/)[0]||'')[0]||'';
     // 보여 줄 글 = 24시간 지난 모먼트를 뺀 것(활동 수 act7·prev는 지난 모먼트까지 세지만, 묶음·지도 핀에는 싣지 않는다 — 12-27 밤 점검)
     const shown=members.filter(p=>!(p.kind==='moment' && (now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
     clusters.push({key:'hot:'+lat.toFixed(4)+','+lng.toFixed(4), type:'hot', name, lat, lng, radius:HOT_RANGE_M, posts:shown, count:shown.length, act7, prev, delta:act7-prev, act1, today});
