@@ -424,6 +424,7 @@ function _pcImgScroll(el){
   const box=el.parentElement;
   const cnt=box.querySelector('.pc-imgs-count'); if(cnt) cnt.textContent=(i+1)+'/'+n;
   box.querySelectorAll('.pc-imgs-dots .pid').forEach((d,j)=>d.classList.toggle('on',j===i));
+  _tmTone(el);
 }
 
 // 좌표 → 동네(행정동) 이름 역지오코딩. 성공 결과만 ≈110m(소수 3자리) 단위로 캐시하고,
@@ -627,6 +628,11 @@ function mkCard(p, opts){
 }
 
 
+// 모먼트 시간 글자: 바탕 딱지 없이 글자만(12-30 사용자 '너무 튀어') — 밝은 그림 위에선 어두운 글자, 그 밖엔 흰 글자. 넘기면 보이는 장에 맞춘다
+function _tmTone(el){ const c=el.closest('.post-card'), tm=c&&c.querySelector('.pc-tm'); if(!tm) return;
+  const sc=c.querySelector('.pc-imgs-scroll'), im=sc?sc.children[Math.round(sc.scrollLeft/(sc.clientWidth||1))]:el, g=im&&(im.tagName==='IMG'?im:im.querySelector('img'));
+  if(g) tm.classList.toggle('dk',!!g._lt); }
+
 // 흰 바탕 글 카드(거의 흰 그림)는 흰 피드 위에서 어디까지가 카드인지 안 보여 아주 옅은 테두리를 준다(12-24 사용자)
 // 사진이 뜰 때 네 귀퉁이 밝기를 재서 거의 흰색이면 .img-white
 document.addEventListener('load', e=>{
@@ -636,5 +642,7 @@ document.addEventListener('load', e=>{
   try{ const c=document.createElement('canvas'); c.width=c.height=8; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0,8,8);
     const d=x.getImageData(0,0,8,8).data, pts=[0,7,56,63]; let w=0;
     pts.forEach(p=>{ const i=p*4; if(d[i]>238&&d[i+1]>238&&d[i+2]>238) w++; });
-    if(w>=4) im.classList.add('img-white'); }catch(_){}
+    if(w>=4) im.classList.add('img-white');
+    let t=0; [0,1,2,8,9,10].forEach(p=>{ const i=p*4; t+=d[i]*.3+d[i+1]*.59+d[i+2]*.11; }); im._lt=t/6>140; }catch(_){}
+  _tmTone(im);
 }, true);
