@@ -2274,3 +2274,9 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 .s-txt:has(#setProfSub){min-width:0}
 #epBioNote{margin-left:6px;font-size:12px;font-weight:500;color:var(--text2)}
 #epBioNote.full{font-weight:800;color:#111}
+/* 글 카드의 [팔로우] — ⋯ 바로 왼쪽(12-30 사용자). 거의 모든 글에 보이므로 검정이 아니라 옅은 회색 */
+.pc-fw{position:relative;flex:none;margin-left:auto;height:30px;padding:0 13px;border:none;border-radius:15px;background:var(--soft);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pc-fw::after{content:'';position:absolute;inset:-7px 0}
+.pc-fw.on{background:none;color:var(--text2);padding:0 4px}
+.pc-fw[hidden],#userProf .pc-fw,#mo-mkprev .pc-fw{display:none}
+.pc-fw:not([hidden])+.pc-own{margin-left:-8px}
