@@ -1016,15 +1016,15 @@ function renderNewsFeed(targetEl, opts){
     return;
   }
 
-  // 팔로우 추천(친구가 적을 때) — 초반에 한 번
-  if(!RG && followed.length<3){
+  // 팔로우 추천(팔로우한 사람이 다섯 명이 안 될 때) — 초반에 한 번. 글 수로 세면 한 명만 팔로우해도 사라졌다(12-30)
+  if(!RG && _uprofFollowed.size<5){
     const at=Math.min(followed.length?4:5, items.length);
     items.splice(at,0,{type:'reco'});
   }
 
   const frag=document.createDocumentFragment();
   items.forEach(it=>{
-    if(it.type==='reco'){ frag.appendChild(_newsRecoBlock(_uprofFollowed.size===0)); return; }
+    if(it.type==='reco'){ const b=_newsRecoBlock(); if(b) frag.appendChild(b); return; }
     if(it.type==='hot'){ frag.appendChild(_mkHotSection(it.data,'hot',!RG)); return; }
     if(it.type==='popular'){ frag.appendChild(_mkHotSection(it.data,'popular')); return; }
     if(it.type==='fest'){ frag.appendChild(_mkHotSection(it.data,'fest')); return; }
@@ -1482,31 +1482,7 @@ function openPlaceDetail(key){
   if(String(key).startsWith('fest:')){ if(CURTAB!=='home' && !(CURTAB==='search'&&_srchRegion)) goTab('home'); homeEnterSubMode('fest',key); return; }
   openPlacePage({name:g.name, lat:g.lat, lng:g.lng, placeId:_hotPlaceId(g)});
 }
-// 추천 사용자 블록(아직 팔로우하지 않은 데모 사용자)
-function _newsRecoBlock(emptyState){
-  const sec=document.createElement('div');
-  sec.className='news-reco';
-  const cands=_DEMO_USERS.filter(u=>!_uprofFollowed.has(u.id)).slice(0,5);
-  sec.innerHTML=`<div class="news-reco-hdr">${emptyState?'아직 팔로우한 사람이 없어요 · ':''}팔로우할 만한 사람</div>`
-    + cands.map(u=>`
-      <div class="news-reco-item" onclick="openUserProf('${u.id}')">
-        ${avHtml(u.id,u.name,u.col,'m')}
-        <div class="nr-info"><div class="nr-name">${esc(u.name)}${_demoTag(u.id)}</div><div class="nr-id">${esc(_handleTxt(u.id))}</div></div>
-        <button class="nr-follow" id="nrf-${u.id}" onclick="event.stopPropagation();newsFollowUser('${u.id}','${escJs(u.name)}')">팔로우</button>
-      </div>`).join('');
-  return sec;
-}
-function newsFollowUser(id,name){
-  // 팔로우 ↔ 팔로잉 토글. 버튼 모양이 바로 바뀌어야 눌렀다는 걸 알 수 있다.
-  const was=_uprofFollowed.has(id);
-  if(was) _uprofFollowed.delete(id); else _uprofFollowed.add(id);
-  _saveFollowing();
-  const btn=document.getElementById('nrf-'+id);
-  if(btn){ btn.textContent=was?'팔로우':'팔로잉'; btn.classList.toggle('following',!was); }
-  const stFg=document.getElementById('stFg');
-  if(stFg){ stFg.textContent=fmtCount(followingOf(ME.id).length); }
-  toast(was?`${name}님 팔로우를 취소했어요`:`${name}님을 팔로우했어요`);
-}
+// 팔로우할 만한 사람(_newsRecoBlock)은 js/18e-reco.js
 
 function newsCenterMe(){
   if(!newsMapObj||!LOC) return;
