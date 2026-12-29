@@ -52,7 +52,7 @@ function onSearchInput(v){
 }
 document.addEventListener('pointerdown', e=>{ const ac=document.getElementById('srchAc'), sc=document.getElementById('s-search');
   if(!sc || !sc.classList.contains('active')) return;   // 검색 화면이 보일 때만 — 그 위에 뜬 장소 화면을 만졌다고 밑의 목록을 지우면, 뒤로 왔을 때 목록이 사라져 있다(12-25 점검: '뒤로 = 치던 검색어와 목록 그대로')
-  if(e.target.closest && e.target.closest('#userProf,#chatView')) return;   // 목록에서 연 사람 프로필(검색 위에 뜬 판)을 만질 때도 그대로 — 뒤로 = 치던 목록
+  if(e.target.closest && e.target.closest('#userProf,#chatView,#recoPage,.overlay,.ui-ask')) return;   // 목록에서 연 사람 프로필(검색 위에 뜬 판)을 만질 때도 그대로 — 뒤로 = 치던 목록. 그 판 위에 뜬 창·확인 창(⋯ 메뉴·차단 확인)을 눌러도 마찬가지(12-30 밤 점검 — 프로필에서 확인 창을 한 번 누르면 돌아왔을 때 목록이 비어 있었다)
   if(ac && ac.style.display!=='none' && !e.target.closest('#srchAc,#srchBar')){ _hideSrchAc(); const i=document.getElementById('srchInp'); if(i) i.blur(); } }, {capture:true});   // 검색창·목록 바깥을 누르면 목록(최근 검색 등)을 닫는다
 function _hideSrchAc(){ const ac=document.getElementById('srchAc'); if(ac){ ac.style.display='none'; ac.innerHTML=''; } }
 // ① 공간 층위 + 앱 안 장소(글이 쌓인 곳·핫플·명소)
