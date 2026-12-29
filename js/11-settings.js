@@ -166,10 +166,7 @@ function openUserMenu(){
   openM('postmenu');
 }
 async function _blockFromProf(uid_,name){
-  const before=S.g('blocked',[]).length;
-  await blockUser(uid_,name);   // 확인 창을 기다린다(12-23 밤 점검: 기다리지 않아 차단해도 프로필이 그대로 남았다)
-  // confirm 취소면 blocked 길이 그대로 → 프로필 유지. 차단됐으면 프로필 닫기.
-  if(S.g('blocked',[]).length>before && document.getElementById('userProf').classList.contains('open')) history.back();
+  await blockUser(uid_,name);   // 차단하면 프로필 닫기까지 _rerenderAfterBlock이 한다
 }
 // 댓글 ⋯ 메뉴 (pid: 게시물, cid: 댓글)
 function openCmtMenu(pid,cid){
@@ -238,6 +235,8 @@ function unblockUser(uid_){
 }
 //  gone=true: 차단했을 때 — 보던 글들의 순서·자리는 그대로 두고 그 사람 글·댓글만 있는 곳마다 치운다(_feedSweep). 풀었을 땐 글이 돌아오도록 다시 그린다.
 function _rerenderAfterBlock(gone){
+  // 그 사람 프로필(또는 그 위에 뜬 그 사람 글)에서 차단했으면 프로필도 닫는다(12-29 점검 — 확인 창 뒤에 프로필이 그대로 남았다)
+  if(gone && _curUserProf && isBlocked(_curUserProf.uid)) setTimeout(()=>{ if(_curUserProf && isBlocked(_curUserProf.uid)) _closeOverlaysThen(()=>{ if(_curUserProf && isBlocked(_curUserProf.uid)) history.back(); }); },150);
   if(!gone){
     try{ renderFeed(); }catch(e){}
     try{ if(CURTAB==='search' && _srchRegion && !_srchSubOpen()) _renderSearchRegionBody(_srchRegion); }catch(e){}

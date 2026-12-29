@@ -51,7 +51,7 @@ function homeRefresh(){
     goTab('home');
     if(homeMapExpanded) collapseHomeMap();
     // 홈 탭 = "맨 처음 화면": 더보기 모드·내 주변 모드를 빠져나와 전국 피드 맨 위로
-    _homeSub=null;
+    _homeSub=null; _homeSubStack=[]; _homeRestTok++;
     if(_homeScope!=='nation'){ _homeScope='nation'; _homeActiveKey=null; _homeActive=null; }
     _renderHomeModeLabel();
     renderFeed();

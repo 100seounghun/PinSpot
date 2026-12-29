@@ -496,19 +496,21 @@ function _renderSearchRegion(rg){
   _bindSrchRegionScroll();
 }
 // 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
-function _srchSubUI(s){
+function _srchSubUI(s){ _srchSubCur=s||null;
   const wrap=document.getElementById('srchMapWrap'); if(!wrap) return;
   ['srchModeLabel','srchBackBtn'].forEach(id=>{ const e=document.getElementById(id); if(e) e.remove(); });
   if(!s) return;
   const bar=document.getElementById('srchBar'), top=(bar?bar.offsetTop+bar.offsetHeight:58)+8;
   wrap.insertAdjacentHTML('beforeend',`<div class="home-mode-label" id="srchModeLabel" style="top:${top}px">${_subTagHtml(s.type)}${esc(s.g.name||'')}</div><button class="home-back-btn" id="srchBackBtn" style="top:${top}px" onclick="history.back()" title="뒤로" aria-label="뒤로">‹</button>`);
 }
-let _srchSubG=null;   // 지역 피드 안에서 들어간 묶음(축제·명소·핫플) — 지도가 그 자리를 보여 주고, 위에 뒤로 줄
+let _srchSubCur=null, _srchSubG=null;   // 지역 피드 안에서 들어간 묶음(축제·명소·핫플) — 지도가 그 자리를 보여 주고, 위에 뒤로 줄
 function _srchEnterSub(type,key){
   const g=_hotPlaceCache[key]; if(!g||!_srchRegion) return;
   const rg=_srchRegion, scr0=document.getElementById('s-search'), y0=scr0.scrollTop, f0=document.getElementById('srchRegionFeed'), keep=_keepAdd(document.createElement('div'));
   if(f0) while(f0.firstChild) keep.appendChild(f0.firstChild);   // 보던 글 목록은 통째로 맡겨 두었다가 돌아오면 그대로(홈의 더보기와 같게 — 예전엔 다시 그려서 보던 자리가 아니었다)
-  pushScreen(()=>{ _srchSubG=null; _srchSubUI(null); const h=document.getElementById('rgHead'); if(h) h.style.display='';
+  const was=_srchSubCur, wasG=_srchSubG;   // 더보기 안에서 또 더보기로 들어갔으면 뒤로 = 앞의 더보기
+  pushScreen(()=>{ _srchSubG=was?wasG:null; _srchSubUI(was); const h=document.getElementById('rgHead'); if(h) h.style.display=was?'none':'';
+    if(was && _srchRegion===rg){ const f=document.getElementById('srchRegionFeed'); if(f){ f.innerHTML=''; while(keep.firstChild) f.appendChild(keep.firstChild); scr0.scrollTop=y0; _feedSweep(); } _srchRegionPin=''; _srchRegionFollow(); return; }
     if(_srchRegion===rg){ const f=document.getElementById('srchRegionFeed'); if(f && keep.firstChild){ f.innerHTML=''; while(keep.firstChild) f.appendChild(keep.firstChild); scr0.scrollTop=y0; try{ _bunRefresh(key); }catch(e){} } else _renderSearchRegionBody(rg); if(srchMapObj){ srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); } } }, {srchSub:1});
   const feed=document.getElementById('srchRegionFeed'); if(!feed) return;
   // 뒤로(12-21 고장 수정: 검색 지역 피드에서 축제 [더보기]로 들어가면 돌아갈 버튼이 없었다).

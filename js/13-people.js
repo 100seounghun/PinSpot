@@ -103,5 +103,8 @@ function _postGone(id){
   // 내 프로필: 숫자·목록·지도(보던 높이는 그대로)
   try{ const sp=document.getElementById('s-profile'), y=sp?sp.scrollTop:0; renderProfile(); if(sp) sp.scrollTop=y; }catch(e){}
   try{ if(typeof refreshHomeMapPins==='function') refreshHomeMapPins(true); }catch(e){}
+  try{ _mapAfterGone(); }catch(e){}
+  // 다른 사람 프로필을 보고 있으면 글 수·목록도(보던 높이 그대로)
+  try{ if(_curUserProf){ const c=_PV.other, el=document.getElementById('userProf'), y=el.scrollTop; _pvFillHead(c); if(c.mode==='posts' && !c.feedOn){ pvSetMode('other','posts'); el.scrollTop=y; } } }catch(e){}
 }
 

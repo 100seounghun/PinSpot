@@ -135,13 +135,20 @@ function _keepAdd(el){ _keeps.push(el); if(_keeps.length>6) _keeps.shift(); retu
 function _cardsOf(id){ const q='[id="pc-'+id+'"]'; return [document,..._keeps].flatMap(r=>[...r.querySelectorAll(q)]); }
 // 안 보여야 할 글(지움·숨김·차단)을 있는 곳마다 치우고, 남은 글의 하트·댓글·저장 수를 지금 자료와 맞춘다. 순서·보던 자리는 그대로.
 function _feedSweep(){
-  const by=new Map(S.posts().map(p=>[p.id,p])), ok=new Set(S.visiblePosts().map(p=>p.id));
+  const by=new Map(S.posts().map(p=>[p.id,p])), ok=new Set(S.visiblePosts().map(p=>p.id)); let gone=0;
   [document,..._keeps].forEach(r=>r.querySelectorAll('[id^="pc-"]').forEach(c=>{
     const id=c.id.slice(3); if(id==='mkprev' || c.closest('#mo-detail,#s-post')) return;
-    if(!by.has(id) || !ok.has(id)){ const sl=c.closest('.hp-slide'), sec=c.closest('.hp-sec'); (sl||c).remove(); if(sec){ if(!sec.querySelector('[id^="pc-"],.hp-fest-hero')) sec.remove(); else try{ _hpFitH(sec); }catch(e){} } return; }
+    if(!by.has(id) || !ok.has(id)){ const sl=c.closest('.hp-slide'), sec=c.closest('.hp-sec'); (sl||c).remove(); gone=1; if(sec){ if(!sec.querySelector('[id^="pc-"],.hp-fest-hero')) sec.remove(); else try{ _hpFitH(sec); }catch(e){} } return; }
     const el=c.querySelector('.pc-acts'); if(!el) return; const p=by.get(id), t=document.createElement('div'); t.innerHTML=_postActionsHtml(p,true);
     if(t.textContent!==el.textContent || t.querySelectorAll('.liked,.saved').length!==el.querySelectorAll('.liked,.saved').length) el.innerHTML=t.innerHTML; }));
   [document,..._keeps].forEach(r=>r.querySelectorAll('.hp-sec[data-popular]').forEach(_bunSync));
+  if(gone) _mapAfterGone();
+}
+// 치운 글의 핀이 지도에 남아 있지 않게 — 지금 보이는 글로 다시(12-29 점검: 숨긴 글의 핀이 남아 누르면 그 글이 열렸다)
+function _mapAfterGone(){
+  const ok=new Set(S.visiblePosts().map(p=>p.id));
+  if(_homeActive && _homeActive.p && !ok.has(_homeActive.p.id)){ _homeActiveKey=null; _homeActive=null; if(_homeBubble){ try{ _homeBubble.setMap(null); }catch(e){} _homeBubble=null; } if(CURTAB==='home' && homeMapReady) _homeSyncFirst(); }
+  try{ if(_srchRegion && srchMapObj){ _srchRegionPin=''; _srchRegionFollow(); } }catch(e){}
 }
 let _sweepT=0; function _sweepSoon(){ clearTimeout(_sweepT); _sweepT=setTimeout(()=>{ try{ _feedSweep(); }catch(e){} },40); }
 function _cardActsRefresh(pid){
@@ -450,6 +457,8 @@ function _groupStats(g){
 // 🔥 꼬리표(12-27 낮 사용자: '처음엔 이 동네 HOT, 그다음 전국 HOT — 위에 다르게 표시'): 내가 정한 반경 안이면 `내 주변 HOT`, 홈에서 그 밖이면 `전국 HOT`, 검색 지역 화면에서는 `HOT`.
 function _hotNearMe(g){ const b=(typeof FEED_LOC!=='undefined'&&FEED_LOC)||LOC; return !!(b && g && _validLatLng(g.lat,g.lng) && dist(b.lat,b.lng,g.lat,g.lng)<=RADIUS); }
 function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인가(🔥 꼬리표 '전국 HOT'에만 쓴다)
+  // 묶음은 계산해 둔 것을 다시 쓸 때가 있어(_hotMemo) 안의 글이 옛 자료일 수 있다 — 그릴 때 지금 글로 바꿔 끼운다(12-29 점검: 새로고침해도 HOT 안 글의 하트 수가 옛 수)
+  if(g.posts){ const by=new Map(S.visiblePosts().map(p=>[p.id,p])); g.posts=g.posts.map(p=>by.get(p.id)).filter(Boolean); }
   const sec=document.createElement('div');
   sec.className='hp-sec';
   sec.dataset.lat=g.lat; sec.dataset.lng=g.lng;
@@ -1044,6 +1053,10 @@ function _feedMoreSetup(feed, st){
   feed.appendChild(sent);
   const addPage=()=>{
     if(!sent.isConnected) return;
+    // 처음 화면을 그린 뒤에 지우거나 숨기거나 차단한 글은 빼고, 하트·저장은 지금 자료로(12-29 점검 — 지운 글이 아래로 내리면 다시 나왔다)
+    const by=new Map(S.visiblePosts().map(p=>[p.id,p])), now2=a=>(a||[]).map(p=>by.get(p.id)).filter(Boolean);
+    rest=now2(rest); secs.forEach(s=>{ if(s.data.posts) s.data=Object.assign({},s.data,{posts:now2(s.data.posts)}); });
+    secs=secs.filter(s=>s.data.ev||s.data.t100||s.data.posts===undefined||s.data.posts.length);
     const frag=document.createDocumentFragment(); let n=0;
     const putSec=()=>{ const s=nextSec(); if(!s) return false; frag.appendChild(_mkHotSection(s.data, s.type, !st.RG)); (s.data.posts||[]).filter(q=>!(s.data.hide&&s.data.hide.has(q.id))).slice(0,8).forEach(q=>st.shown.add(q.id)); return true; };
     while(n<FEED_PAGE && rest.length){
@@ -1245,7 +1258,8 @@ function _renderSubModeFeed(wrap){
   const sub=_homeSub, g=sub.g;
   wrap.innerHTML='';
   const now=Date.now();
-  let posts=(g.posts||[]).filter(p=>!(p.kind==='moment'&&(now-p.ts)>DAY));
+  const by=new Map(S.visiblePosts().map(p=>[p.id,p]));   // 묶음이 들고 있던 글 대신 지금 자료로(지우거나 숨긴 글은 빠진다)
+  let posts=(g.posts||[]).map(p=>by.get(p.id)).filter(p=>p&&!(p.kind==='moment'&&(now-p.ts)>DAY));
   if(sub.type==='hot'){ // 범위 안 글을 '뜨는 정도' 순으로
     posts=S.visiblePosts().filter(p=>!p.area&&_validLatLng(p.lat,p.lng)&&dist(g.lat,g.lng,p.lat,p.lng)<=(g.radius||HOT_RANGE_M)&&!(p.kind==='moment'&&(now-p.ts)>DAY)).sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
   } else {
