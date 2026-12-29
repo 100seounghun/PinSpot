@@ -1,7 +1,1 @@
 # 시험용에 아직 새로 올리면 안 되는 파일(test/ 안의 이름). 올려도 되면 그 줄을 지운다.
-js/21-posts.js
-js/23-follow.js
-js/20-checkin.js
-js/24-checkin-sync.js
-js/25-saves.js
-js/26-messages.js
