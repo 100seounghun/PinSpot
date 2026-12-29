@@ -1069,8 +1069,8 @@ function centerHomeMap(){
   if(!LOC){ toast('위치 정보가 없어요. 위치를 먼저 설정해주세요'); return; }
   if(typeof _locRefine==='function') _locRefine();      // ◎ = 위치도 다시 다듬기
   _meHold=true;                                          // 지도는 내 위치에 머문다(글 쪽을 만질 때까지)
-  if(_homeSub){ _homeSub=null; history.back(); }       // 더보기 모드였으면 빠져나오고
-  if(_homeScope!=='near'){ setTimeout(()=>{ _meHold=true; setHomeScope('near'); },_homeSub?60:0); return; }
+  if(_homeSub){ _tabFresh(()=>{ _homeRestTok++; goTab('home'); renderFeed(); centerHomeMap(); }); return; }   // 더보기 안이었으면 다 빠져나온 뒤 내 위치로
+  if(_homeScope!=='near'){ setTimeout(()=>{ _meHold=true; setHomeScope('near'); },0); return; }
   // 이미 내 주변: 기준 해제 + 내 위치로 재이동(스케일 선호 유지)
   if(typeof _clearHomeSearchMarker==='function') _clearHomeSearchMarker();
   _feedFocus=null;
@@ -1454,7 +1454,7 @@ function _renderHomeModeLabel(){
 // 전국 ↔ 내 주변 전환
 function setHomeScope(s){
   if(_homeScope===s && !_homeSub){ return; }
-  _homeSub=null;
+  _homeSub=null; _homeSubStack=[]; _homeRestTok++;
   _homeScope=s;
   if(_homeFeedMode!=='posts') _homeFeedMode='posts';
   _closeRTabs(); _hideHomeRadiusUI();
@@ -1478,9 +1478,15 @@ function homeEnterSubMode(type, key){
   // 보던 홈 피드는 다시 그리지 않고 통째로 맡겨 둔다(12-24 사용자: 더보기 갔다 뒤로 오면 다른 글 자리로 떴다 —
   //  다시 그리면 이어 붙인 글·사진 높이가 달라져 같은 높이로 돌아가도 다른 글이었다). 돌아오면 그대로 꺼내 붙인다.
   const home=document.getElementById('s-home');
-  if(!_homeSub){
+  // 더보기 안에서 또 다른 더보기로(축제를 보다가 알림에서 뜨는 곳을 누름 등, 12-29 점검): 보던 것을 통째로 쌓아 두고, 뒤로 = 바로 앞에 보던 더보기 그대로.
+  if(_homeSub && _homeSub.g && _homeSub.g.key===key){ if(home) home.scrollTop=0; return; }
+  if(_homeSub){
+    const fw=document.getElementById('feedWrap'), k=_keepAdd(document.createElement('div')); const y=home?home.scrollTop:0; while(fw && fw.firstChild) k.appendChild(fw.firstChild);
+    _homeSubStack.push({sub:_homeSub, keep:k, y});
+  } else {
+    _homeSubStack=[];
     _homeScrollBeforeSub = home ? home.scrollTop : 0;   // 뒤로 오면 보던 자리로 돌려놓기 위해 기억(글을 떼어 내기 전에 — 떼면 높이가 줄어 0 근처가 된다)
-    const fw=document.getElementById('feedWrap'); if(fw){ _homeFeedKeep=document.createElement('div'); while(fw.firstChild) _homeFeedKeep.appendChild(fw.firstChild); }
+    const fw=document.getElementById('feedWrap'); if(fw){ _homeFeedKeep=_keepAdd(document.createElement('div')); while(fw.firstChild) _homeFeedKeep.appendChild(fw.firstChild); }
   }
   _homeSub={type, g};
   _pushHistory({type:'homeSub'});
@@ -1489,9 +1495,21 @@ function homeEnterSubMode(type, key){
   _renderHomeModeLabel();
   renderFeed();
 }
-let _homeScrollBeforeSub=0, _homeFeedKeep=null;
+let _homeScrollBeforeSub=0, _homeFeedKeep=null, _homeSubStack=[], _homeRestTok=0;
 function homeExitSubMode(fromHistory){
   if(_homeSub){
+    if(!fromHistory){ history.back(); return; }
+    const below=_homeSubStack.pop();
+    if(below){   // 앞에 보던 더보기로
+      _homeSub=below.sub; _homeActiveKey=null; _homeActive=null; _renderHomeModeLabel();
+      const fw=document.getElementById('feedWrap'), home=document.getElementById('s-home'), tok=++_homeRestTok;
+      if(fw && below.keep.firstChild){ fw.innerHTML=''; while(below.keep.firstChild) fw.appendChild(below.keep.firstChild); } else renderFeed();
+      _feedSweep();
+      const go=()=>{ if(tok!==_homeRestTok || !home) return; home.scrollTop=below.y; if(typeof _onHomeFeedScroll==='function') _onHomeFeedScroll(); };
+      go(); requestAnimationFrame(go); setTimeout(go,200);
+      if(homeMapReady){ _homeActive={type:_homeSub.type, g:_homeSub.g, p:null}; _homeFocusActive(_homeActive,true); }
+      return;
+    }
     const _prevSub=_homeSub;
     _homeSub=null;
     if(!fromHistory) history.back();   // 히스토리 항목 소비(popstate에서 다시 호출되면 fromHistory=true로 들어옴)
@@ -1504,8 +1522,8 @@ function homeExitSubMode(fromHistory){
     else renderFeed();
     // 더보기 들어가기 전에 보던 자리로 복원(사진이 늦게 로드돼 높이가 변할 수 있어 두 번 맞춘다)
     const y=_homeScrollBeforeSub, home=document.getElementById('s-home');
-    if(home && y>0){
-      const restore=()=>{ home.scrollTop=y; if(typeof _onHomeFeedScroll==='function') _onHomeFeedScroll(); };
+    if(home){   // 맨 위(0)에서 들어갔어도 되돌린다(12-29 — 더보기에서 내린 높이가 남았다)
+      const tok=++_homeRestTok, restore=()=>{ if(tok!==_homeRestTok) return; home.scrollTop=y; if(typeof _onHomeFeedScroll==='function') _onHomeFeedScroll(); };
       requestAnimationFrame(restore); setTimeout(restore,200);
     }
     return;

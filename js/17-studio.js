@@ -869,12 +869,12 @@ function _userInfo(id){
   return u?{id, name:u.name, col:u.col}:{id, name:id, col:'c0'};
 }
 function _withBadge(p){
-  const n=(p&&p.withIds||[]).length; if(!n) return '';
+  const n=(p&&p.withIds||[]).filter(u=>!isBlocked(u)).length; if(!n) return '';   // 차단한 사람은 빼고(12-29)
   return `<button class="pc-with" onclick="event.stopPropagation();openWith('${p.id}')">+${n}명과 함께</button>`;
 }
 function openWith(pid){
   let ids=null;
-  if(pid==='mkprev') ids=_mkWithList(); else { const p=S.posts().find(x=>x.id===pid); ids=p&&p.withIds; }
+  if(pid==='mkprev') ids=_mkWithList(); else { const p=S.posts().find(x=>x.id===pid); ids=p&&(p.withIds||[]).filter(u=>!isBlocked(u)); }
   if(!ids||!ids.length) return;
   const b=_mkOptSheet('함께한 사람');
   b.innerHTML=ids.map(_userInfo).map(u=>`<button class="mk-pick" onclick="_withGo('${u.id}')">${avHtml(u.id,u.name,u.col,'s')}<span class="tx"><b>${esc(u.name)}</b></span><svg class="go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('');

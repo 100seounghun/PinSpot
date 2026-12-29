@@ -479,7 +479,7 @@ async function delCheckin(id){
 function _cardHereRefresh(pid){
   const p=S.posts().find(x=>x.id===pid); if(!p) return;
   const cards=[...document.querySelectorAll('[id="pc-'+pid+'"]')];
-  try{ if(typeof _homeFeedKeep!=='undefined' && _homeFeedKeep) cards.push(..._homeFeedKeep.querySelectorAll('[id="pc-'+pid+'"]')); }catch(e){}
+  _keeps.forEach(k=>cards.push(...k.querySelectorAll('[id="pc-'+pid+'"]')));
   cards.forEach(card=>{ const nm=card.querySelector('.pc-name'); if(!nm) return;
     const b=nm.querySelector(':scope > .here-badge');
     if(p.here && !b){ const s=document.createElement('span'); s.className='here-badge sm'; s.textContent='체크인'; const w=nm.querySelector('.with-badge'); if(w) nm.insertBefore(s,w); else nm.appendChild(s); }
@@ -549,6 +549,7 @@ function togglePostSave(pid){
 // 저장(핀마크·북마크)이 바뀌면 내 프로필의 [저장] 칸을 맞춘다 — 프로필이 지금 보이면 바로, 다른 화면(장소 화면 등)에 가려 있으면 다시 보일 때(_syncScr)
 let _profSavedDirty=false;
 function _profSavedSync(){
+  _sweepSoon();   // 저장이 바뀌면 묶음·카드의 저장 수도
   try{
     if(typeof _profMode==='undefined' || _profMode!=='saved') return;
     if(document.getElementById('s-profile').classList.contains('active')){ _profSavedDirty=false; setProfMode('saved'); }
