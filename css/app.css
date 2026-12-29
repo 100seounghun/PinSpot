@@ -2283,3 +2283,22 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 /* 모먼트의 '몇 시간 전' — 사진·글 카드 왼쪽 위(12-30 사용자). 높이 0이라 사진 자리는 그대로, 오른쪽 위 1/n과 같은 모양 */
 .pc-tm{position:relative;z-index:2;height:0;pointer-events:none}
 .pc-tm .pc-time{position:absolute;left:12px;top:12px;padding:3px 9px;border-radius:11px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;line-height:normal;font-weight:500;letter-spacing:.3px;white-space:nowrap}
+/* 팔로우할 만한 사람(12-30 사용자) — 최근 게시물 사진 카드. 홈은 옆으로 넘기는 줄, [더보기]는 두 줄 */
+.rc-row{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 16px;scroll-padding-left:16px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rc-row::-webkit-scrollbar{display:none}
+.rc-card{display:flex;flex-direction:column;min-width:0;box-sizing:border-box;border:1px solid #DCDCE2;border-radius:18px;overflow:hidden;background:#fff;text-align:center;cursor:pointer}
+.rc-row>*{flex:0 0 216px;scroll-snap-align:start;scroll-snap-stop:always}
+.rc-ph{background:var(--soft);aspect-ratio:1/1;overflow:hidden}
+.rc-ph .pc-imgs-scroll{height:100%;overscroll-behavior-x:contain}
+.rc-img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;display:block;scroll-snap-align:start;scroll-snap-stop:always}
+.rc-nm{display:flex;justify-content:center;align-items:baseline;gap:4px;padding:11px 12px 0;font-size:15px;line-height:1.35;color:var(--text)}
+.rc-nm b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rc-real{padding:0 12px;font-size:13px;line-height:1.35;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-fw.rc-fw{height:34px;margin:auto 12px 12px;border-radius:17px;background:var(--primary);color:#fff}
+.rc-real+.rc-fw,.rc-nm+.rc-fw{margin-top:10px}
+.pc-fw.rc-fw.on{background:var(--soft);color:var(--text);padding:0 13px}
+.rc-row>.rc-more{flex-basis:150px;border:none;border-radius:18px;background:var(--soft);color:var(--text);font:inherit;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer}
+.rc-more span{width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+#recoPage{position:fixed;top:0;bottom:0;left:max(0px,calc(50vw - 215px));right:max(0px,calc(50vw - 215px));z-index:815;background:#fff;transform:translateX(100vw);visibility:hidden;transition:transform .32s cubic-bezier(.4,0,.2,1),visibility .32s;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+#recoPage.open{transform:translateX(0);visibility:visible}
+.rc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 16px calc(24px + env(safe-area-inset-bottom,0px))}
