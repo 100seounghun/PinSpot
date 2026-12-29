@@ -99,7 +99,7 @@ window.addEventListener('error', function(ev){
 <script type="text/javascript"
   src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a332b7225ab4479b33ca81a14a2a20fb&libraries=services,clusterer&autoload=false"
   onerror="window._kakaoErr='load'; if(window._kakaoLoadFail) _kakaoLoadFail()" onload="window._kakaoErr=null; if(window._kakaoLoaded) _kakaoLoaded()" async></script>
-<link rel="stylesheet" href="css/app.css?v=12300820">
+<link rel="stylesheet" href="css/app.css?v=12300831">
 <style>
 /* SVG 그라데이션을 가리키는 규칙만 여기 둔다(바깥 CSS 파일에 두면 url(#…) 주소가 틀어짐) */
 .act-btn.share-anim .ic-share{stroke:url(#sunsetGrad);animation:sharePulse .5s ease}
@@ -119,8 +119,8 @@ window.addEventListener('error', function(ev){
   <!-- 명소 핀(해돋이, 12-29 사용자 결정) — 하늘 psS, 땅 psG, 핀 모양으로 자르기 psK (js/08-map.js의 'spot') -->
   <linearGradient id="psS" gradientUnits="userSpaceOnUse" x1="0" y1="2.5" x2="0" y2="18"><stop offset="0" stop-color="#FFDA55"/><stop offset=".55" stop-color="#FFC22E"/><stop offset="1" stop-color="#FFA32A"/></linearGradient>
   <linearGradient id="psG" gradientUnits="userSpaceOnUse" x1="0" y1="17" x2="0" y2="31"><stop offset="0" stop-color="#F86C36"/><stop offset="1" stop-color="#DF3A30"/></linearGradient>
-  <!-- 축제 핀(폭죽, 12-30 사용자 결정) — 폭죽 뒤가 환한 바탕 psF (js/08-map.js의 'evt') -->
-  <radialGradient id="psF" gradientUnits="userSpaceOnUse" cx="13" cy="12.2" r="20"><stop offset="0" stop-color="#FFC23A"/><stop offset=".45" stop-color="#F2622B"/><stop offset="1" stop-color="#A8203A"/></radialGradient>
+  <!-- 축제 핀(폭죽, 12-30 사용자 결정 밝은 오로라) — 비스듬히 청록→남보라→분홍 psF (js/08-map.js의 'evt') -->
+  <linearGradient id="psF" gradientUnits="userSpaceOnUse" x1="3" y1="4" x2="21" y2="28"><stop offset="0" stop-color="#22D3C0"/><stop offset=".5" stop-color="#5B5BF0"/><stop offset="1" stop-color="#F04FB8"/></linearGradient>
   <clipPath id="psK"><path d="M13 33C13 33 24 20.4 24 13.5A11 11 0 1 0 2 13.5C2 20.4 13 33 13 33Z"/></clipPath>
   <linearGradient id="psC1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B6B"/><stop offset="1" stop-color="#E03131"/></linearGradient>
   <linearGradient id="psC2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFA94D"/><stop offset="1" stop-color="#F76707"/></linearGradient>
@@ -743,7 +743,7 @@ window.addEventListener('error', function(ev){
           </div>
         </div>
         <!-- 지금 열려 있는 화면이 몇 시에 올린 것인지(새로고침이 됐는지 확인용). 올릴 때마다 시각을 바꾼다 -->
-        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-30 08:20</div>
+        <div id="appVer" style="text-align:center;font-size:11px;color:var(--text3);padding:14px 0 4px">버전 12-30 08:31</div>
         <div id="srvState" style="text-align:center;font-size:11px;color:var(--text3);padding:0 0 4px">시험용 핀스팟</div>
 
         <div style="text-align:center;font-size:11px;color:var(--text3);padding:0 0 4px">그림 스티커: Microsoft Fluent Emoji (MIT)</div>
@@ -1163,38 +1163,38 @@ window.addEventListener('error', function(ev){
   </div>
 </div>
 
-<script src="js/01-core.js?v=12300820"></script>
-<script src="js/02-festival-data.js?v=12300820"></script>
-<script src="js/03-base.js?v=12300820"></script>
-<script src="js/04-feed.js?v=12300820"></script>
-<script src="js/05-write.js?v=12300820"></script>
-<script src="js/06-social.js?v=12300820"></script>
-<script src="js/07-profile.js?v=12300820"></script>
-<script src="js/08-map.js?v=12300820"></script>
-<script src="js/09-locpick-festival.js?v=12300820"></script>
-<script src="js/10-demo.js?v=12300820"></script>
-<script src="js/11-settings.js?v=12300820"></script>
-<script src="js/12-festival-screen.js?v=12300820"></script>
-<script src="js/13-people.js?v=12300820"></script>
-<script src="js/14-helpers.js?v=12300820"></script>
-<script src="js/15-search.js?v=12300820"></script>
-<script src="js/16-messages.js?v=12300820"></script>
-<script src="js/17-studio.js?v=12300820"></script>
-<script src="js/18-sticker.js?v=12300820"></script>
-<script src="js/18b-pov.js?v=12300820"></script>
-<script src="js/18c-edit.js?v=12300820"></script>
-<script src="js/18d-mine.js?v=12300820"></script>
-<script src="js/18e-reco.js?v=12300820"></script>
-<script src="js/18-0-supabase.js?v=12300820"></script>
-<script src="js/18-server.js?v=12300820"></script>
-<script src="js/19-login.js?v=12300820"></script>
-<script src="js/20-checkin.js?v=12300820"></script>
-<script src="js/21-posts.js?v=12300820"></script>
-<script src="js/22-safety.js?v=12300820"></script>
-<script src="js/23-follow.js?v=12300820"></script>
-<script src="js/24-checkin-sync.js?v=12300820"></script>
-<script src="js/25-saves.js?v=12300820"></script>
-<script src="js/26-messages.js?v=12300820"></script>
-<script src="js/27-ops.js?v=12300820"></script>
+<script src="js/01-core.js?v=12300831"></script>
+<script src="js/02-festival-data.js?v=12300831"></script>
+<script src="js/03-base.js?v=12300831"></script>
+<script src="js/04-feed.js?v=12300831"></script>
+<script src="js/05-write.js?v=12300831"></script>
+<script src="js/06-social.js?v=12300831"></script>
+<script src="js/07-profile.js?v=12300831"></script>
+<script src="js/08-map.js?v=12300831"></script>
+<script src="js/09-locpick-festival.js?v=12300831"></script>
+<script src="js/10-demo.js?v=12300831"></script>
+<script src="js/11-settings.js?v=12300831"></script>
+<script src="js/12-festival-screen.js?v=12300831"></script>
+<script src="js/13-people.js?v=12300831"></script>
+<script src="js/14-helpers.js?v=12300831"></script>
+<script src="js/15-search.js?v=12300831"></script>
+<script src="js/16-messages.js?v=12300831"></script>
+<script src="js/17-studio.js?v=12300831"></script>
+<script src="js/18-sticker.js?v=12300831"></script>
+<script src="js/18b-pov.js?v=12300831"></script>
+<script src="js/18c-edit.js?v=12300831"></script>
+<script src="js/18d-mine.js?v=12300831"></script>
+<script src="js/18e-reco.js?v=12300831"></script>
+<script src="js/18-0-supabase.js?v=12300831"></script>
+<script src="js/18-server.js?v=12300831"></script>
+<script src="js/19-login.js?v=12300831"></script>
+<script src="js/20-checkin.js?v=12300831"></script>
+<script src="js/21-posts.js?v=12300831"></script>
+<script src="js/22-safety.js?v=12300831"></script>
+<script src="js/23-follow.js?v=12300831"></script>
+<script src="js/24-checkin-sync.js?v=12300831"></script>
+<script src="js/25-saves.js?v=12300831"></script>
+<script src="js/26-messages.js?v=12300831"></script>
+<script src="js/27-ops.js?v=12300831"></script>
 </body>
 </html>
