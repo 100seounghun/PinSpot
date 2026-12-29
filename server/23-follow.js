@@ -13,7 +13,7 @@ function _fwSet(d){
   const on=new Set((d.following||[]).filter(x=>x.st==='ok').map(x=>x.uid)); [..._uprofFollowed].forEach(u=>{ if(_isUuid(u)&&!on.has(u)) _uprofFollowed.delete(u); }); on.forEach(u=>_uprofFollowed.add(u)); _saveFollowing(); _fwKeep();
 }
 function _fwPaint(){ try{ updateNtfBadge(); if(_PV.me.uid) _pvFillHead(_PV.me); if(document.getElementById('userProf').classList.contains('open')) _pvFillHead(_PV.other); if(document.getElementById('mo-alerts').classList.contains('on')&&_ntfTab==='activity') renderNotifs(); if(document.getElementById('mo-settings').classList.contains('on')) _paintVis('account'); }catch(e){} }
-async function _fwLoad(){ if(!_svOn()||_fwBusy) return; const who=_svUid(), t=++_fwT, r=await _svRpc('my_follows'); if(!r.ok||!r.v||!_svOn()||_svUid()!==who||_fwBusy||t!==_fwT) return; const was=JSON.stringify([_fw,[..._uprofFollowed]]); _fwSet(r.v); if(JSON.stringify([_fw,[..._uprofFollowed]])!==was) _fwPaint(); }
+async function _fwLoad(){ if(!_svOn()||_fwBusy) return; const who=_svUid(), t=++_fwT, r=await _svRpc('my_follows'); if(!r.ok||!r.v||!r.v.asks||!_svOn()||_svUid()!==who||_fwBusy||t!==_fwT) return; const was=JSON.stringify([_fw,[..._uprofFollowed]]); _fwSet(r.v); if(JSON.stringify([_fw,[..._uprofFollowed]])!==was) _fwPaint(); }
 { const f=_svLoad; window._svLoad=()=>{ _fwLoad(); return f(); }; }
 { const f=_auSwap; window._auSwap=k=>{ const r=f(k); if(r){ _fw=Object.assign(_FW0(),S.g('fw',{})); _fwNick={}; _ppl={}; _fwT++; } return r; }; }
 

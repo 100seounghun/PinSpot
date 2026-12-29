@@ -1,4 +1,4 @@
-// 메시지와 알림을 서버로(12-29, 로그인·서버 대화) — 시험용 주소에만 들어간다. 규칙은 server/sql/007_messages.sql.
+// 메시지와 알림을 서버로(12-29, 로그인·서버 대화) — 시험용 주소에만 들어간다. 규칙은 server/sql/008_messages.sql.
 //  · 진짜 사람과의 대화는 _dm(메모리 + 휴대폰 'dmSv')에 두고 DMS가 데모 대화('dms')와 합쳐 돌려준다 — 목록·숫자를 그리는 코드는 그대로 쓴다.
 //  · 보내면 바로 보이고(보내는 중) 뒤에서 간다. 끊기면 '아직 못 보냈어요 · 다시 보내기'로 남았다가 인터넷이 돌아오면 저절로 간다. 번호를 휴대폰이 만들어 여러 번 보내도 하나다.
 //  · 채팅을 열어 둔 동안은 4초마다, 메시지 목록을 보는 동안은 15초마다, 그 밖에는 글을 받을 때(1분) 같이 받는다.
@@ -13,7 +13,7 @@ const _dmOpen=()=>dmPartner&&_isUuid(dmPartner.id)&&document.getElementById('cha
 function _dmPaint(){ updateMsgBadge(); if(CURTAB==='messages') renderMessages(); }
 
 // ── 받기 ──
-async function _dmLoad(){ if(!_svOn()) return; const who=_svUid(), r=await _svRpc('my_dms'); if(!r.ok||!r.v||!_svOn()||_svUid()!==who) return; const on=_dmOpen(), seen=new Set();
+async function _dmLoad(){ if(!_svOn()) return; const who=_svUid(), r=await _svRpc('my_dms'); if(!r.ok||!r.v||!r.v.list||!_svOn()||_svUid()!==who) return; const on=_dmOpen(), seen=new Set();
   S.s('dmAllow',r.v.allow); r.v.list.forEach(x=>{ seen.add(x.uid); _fwName(x.uid,x.nick); const d=_dmOf(x.uid,x.nick); d.name=x.nick; if(!d.msgs.some(m=>m.id===x.id)) _dmMerge(d,[x]); d.unread=x.uid===on?0:x.unread; });
   Object.keys(_dm).forEach(u=>{ if(!seen.has(u)&&u!==on&&!_dm[u].msgs.some(m=>m.up)) delete _dm[u]; }); _dmKeep(); _dmPaint(); _dmPush(); }
 function _dmMerge(d,rows){ const by=new Map(d.msgs.map(m=>[m.id,m])); rows.forEach(x=>by.set(x.id,{id:x.id,uid:x.me?ME.id:(x.uid||'_'),txt:x.txt,ts:x.ts})); d.msgs=[...by.values()].sort((a,b)=>(!!a.up-!!b.up)||a.ts-b.ts); }
@@ -52,7 +52,7 @@ window.addEventListener('online',()=>{ if(_svOn()) _dmPush(); });
 // ── 알림 ──
 const _ntKeep=()=>S.s('ntSv',_nt), _ntId=x=>x.t+x.uid+(x.pid||'')+x.ts;
 { const g=S.notifs, st=S.setNotifs; S.notifs=()=>_svOn()?_nt.list.map(x=>({type:x.t==='accept'?'follow':x.t,from:x.nick,fromId:x.uid+(x.t==='accept'?'#a':''),pid:x.pid,txt:x.txt,ts:x.ts,read:x.ts<=_nt.seen,_sv:1})).concat(g()):g(); S.setNotifs=l=>st(l.filter(n=>!n._sv)); }
-async function _ntLoad(){ if(!_svOn()) return; const who=_svUid(), r=await _svRpc('my_notifs'); if(!r.ok||!r.v||!_svOn()||_svUid()!==who) return; const old=_nt.list.map(_ntId).join(), l=r.v.list; l.forEach(x=>_fwName(x.uid,x.nick)); _nt={seen:Math.max(_nt.seen||0,r.v.seen||0),list:l}; _ntKeep();
+async function _ntLoad(){ if(!_svOn()) return; const who=_svUid(), r=await _svRpc('my_notifs'); if(!r.ok||!r.v||!r.v.list||!_svOn()||_svUid()!==who) return; const old=_nt.list.map(_ntId).join(), l=r.v.list; l.forEach(x=>_fwName(x.uid,x.nick)); _nt={seen:Math.max(_nt.seen||0,r.v.seen||0),list:l}; _ntKeep();
   updateNtfBadge(); if(l.map(_ntId).join()!==old&&document.getElementById('mo-alerts').classList.contains('on')&&_ntfTab==='activity') renderNotifs(); }
 { const f=markRead; window.markRead=()=>{ f(); const t=_nt.list.length?_nt.list[0].ts:0; if(!_svOn()||t<=_nt.seen) return; _nt.seen=t; _ntKeep(); _svRpc('seen_notifs',{p_ts:t+1}); }; }
 { const f=openAlerts; window.openAlerts=()=>{ const n=_svOn()&&_nt.list.some(x=>x.ts>_nt.seen); f(); if(n) setNtfTab('activity'); }; }   // 종 숫자가 있으면 그 숫자가 가리키는 [내 활동]부터
