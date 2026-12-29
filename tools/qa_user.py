@@ -42,7 +42,13 @@ class App:
                 else: route.continue_()
             s.p.route(re.compile(r'^https://100seounghun\.github\.io/PinSpot/.*'), serve)
     def open(s, start=True, wait=2500):
-        s.p.goto('file://'+REPO+'/.preview/index.html' if s.mode=='prev' else REAL+'?r=qa'); s.p.wait_for_timeout(wait)
+        test=os.environ.get('QA_TEST') if s.mode!='prev' else None   # QA_TEST=guest|login → 시험용(test/index.html)을 둘러보기로 / 연습 계정으로 로그인한 채로 연다(먼저 python3 tools/build_test.py)
+        s.p.goto('file://'+REPO+'/.preview/index.html' if s.mode=='prev' else REAL+('test/index.html?r=qa' if test else '?r=qa')); s.p.wait_for_timeout(wait)
+        if test:
+            s.tap('text="먼저 둘러볼게요"',quiet=True); s.p.wait_for_timeout(1500); s.start()
+            if test=='login':
+                s.js("()=>{ S.s('acct',{practice:true,kind:(AU_KINDS.find(k=>!k.ready)||{}).k||'kakao',name:'승훈',real:'백승훈',uid:ME.id}); }")
+                s.p.reload(); s.p.wait_for_timeout(7000)
         s.js("()=>{ if(typeof toast==='function'&&!window._tlh){ window._tlh=1; const _t=window.toast; window.toast=function(m){ (window._tl=window._tl||[]).push(String(m)); return _t.apply(this,arguments); }; } }")
         if start: s.start()
     def start(s):
