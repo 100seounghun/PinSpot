@@ -242,6 +242,10 @@ function renderNotifs(){
       ico='👋'; cls='ntf-ico-grad';
       txt=`<strong>${esc(n.from)}</strong>님이 나를 팔로우했어요`;
       onclick=n.fromId?`openUserProf('${n.fromId}')`:'';
+    } else if(t==='re'){   // 내가 댓글 단 글에 글쓴이가 댓글로 답함(12-30 사용자 — 서버가 만들어 준다)
+      ico='💬'; cls='ntf-ico-grad';
+      txt=`<strong>${esc(n.from)}</strong>님이 내가 댓글 단 글에 답했어요: "${esc(n.txt)}"`;
+      onclick=n.pid?`openFromNotif('${n.pid}')`:'';
     } else {
       ico='💬'; cls='ntf-ico-grad';
       txt=`<strong>${esc(n.from)}</strong>님이 내 게시물에 댓글: "${esc(n.txt)}"`;
@@ -1786,6 +1790,10 @@ function renderMyActivity(){
     } else if(a.t==='in_cmt'){
       ico='💬'; cls='ntf-ico-grad';
       txt=`<strong>${esc(a.from)}</strong>님이 내 게시물에 댓글: "${esc(a.txt||'')}"`;
+      onclick=a.pid?`openDetail('${a.pid}')`:'';
+    } else if(a.t==='in_re'){   // 내가 댓글 단 글에 글쓴이가 댓글로 답함(12-30 사용자)
+      ico='💬'; cls='ntf-ico-grad';
+      txt=`<strong>${esc(a.from)}</strong>님이 내가 댓글 단 글에 답했어요: "${esc(a.txt||'')}"`;
       onclick=a.pid?`openDetail('${a.pid}')`:'';
     } else if(a.t==='like'){
       ico='❤️'; cls='ntf-ico-red';

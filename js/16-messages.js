@@ -172,6 +172,7 @@ window.addEventListener('popstate', e=>{
     closeEvtFull();
   } else if(entry.type==='userProf'){
     _uprofBack();   // 아래에 다른 프로필이 있으면 그 프로필로, 없으면 닫기
+    if(entry.fl) _flReturn(entry.fl);   // 팔로우 목록에서 연 프로필이면 보던 목록으로
   } else if(entry.type==='homeSub'){
     homeExitSubMode(true);          // 핫플/명소 더보기 모드 → 뒤로
   } else if(entry.type==='chatView'){
