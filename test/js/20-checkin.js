@@ -31,13 +31,14 @@ async function ckVisPick(vis){
     sid=r.v; _ckT++;   // 받아 오던 옛 목록은 버린다
   }
   _ckPick=null;
-  _closeOverlaysThen(()=>{ const u=uid; if(sid) window.uid=()=>sid; try{ _saveCheckin(o.lat,o.lng,o.place||null,o.placeId||null,(la,lo,pl,pid)=>{ window.uid=u;
+  _closeOverlaysThen(()=>{ const u=uid, t0=toast; if(sid) window.uid=()=>sid; window.toast=()=>{};   // 앱의 '○○에 체크인했어요'는 삼킨다 — 바로 아래 한 줄과 같은 말이라 알림 글 두 줄이 겹쳐 떴다(12-30 밤 점검)
+    try{ _saveCheckin(o.lat,o.lng,o.place||null,o.placeId||null,(la,lo,pl,pid)=>{ window.uid=u; window.toast=t0;
     const l=S.g('checkins',[]), c=l[l.length-1];
     if(c){ c.vis=vis; if(sid) c.sv=1; S.s('checkins',l); }
     const mo={name:pl,lat:la,lng:lo,placeId:pid}; if(o.on) mpAdd(mo,true); else if(pl&&mpHas(mo)) mpDel(mo,true);
     toast(o.on?'체크인하고 내 명소에 넣었어요':`체크인했어요 · ${vis==='me'?'나만 봐요':vis==='followers'?'팔로워에게는 24시간 뒤에':'남에게는 24시간 뒤에'}`);   // 장소 이름까지 넣으면 한 줄을 넘쳐 잘린다
     _afterCheckin(o.mode,la,lo,pl,pid);
-  }); }finally{ window.uid=u; } });
+  }); }finally{ window.uid=u; window.toast=t0; } });
 }
 window.confirmCheckinPlace=i=>{
   const p=_checkinCand[i], g=_checkinGps; if(!p) return;
