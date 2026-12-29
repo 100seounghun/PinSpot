@@ -3,7 +3,7 @@
 //  `ready:false`인 방법은 아직 연결 전이라 '연습'으로 넘어간다(물어보고 넘어감). 카카오는 KAKAO_KEY, 구글은 GOOGLE_ID(둘 다 로그인 주소에 원래 보이는 값, 비밀 아님)가 있으면 진짜다.
 //  닉네임(a.name) = 글·댓글·프로필 맨 위, 한글·영어·숫자, 중복 안 됨 / 이름(a.real) = 프로필에 들어갔을 때만, 실명이든 활동명이든 자유(12-28 사용자)
 //  저장: S 'acct'(지금 로그인) · 'acctSaved'(연습용 — 방법마다 가입해 둔 것) · 'lastLogin'(지난번 방법, 로그아웃해도 남음) · 'guest'(둘러보는 중)
-const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-28',
+const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-29',
   GOOGLE_ID='613852635339-j93ubmoe0ka7tmf746c0ee39q2gialnf.apps.googleusercontent.com';   // 구글이 앱에 준 공개 번호(비밀 아님). 이 방식은 비밀 키를 쓰지 않는다
 // AU_VER: 동의받은 약관 판
 const AU_ICO={
@@ -344,7 +344,7 @@ function _auWipe(){ const box=S.g('box',{}), k=S.g('owner',''), id=ME&&ME.id; if
   S.setPosts(S.posts().filter(p=>p.uid!==id)); _auSwap(''); const b=S.g('box',{}); delete b[k]; S.s('box',b); S.s('acct',null); S.s('guest',0); }
 // 계정 삭제: 진짜 계정이면 서버에서 먼저 지우고, 지워진 것을 확인한 뒤에만 이 휴대폰을 비운다
 { const o=deleteAccount; window.deleteAccount=async()=>{ const a=_auAcct(); if(!a||a.practice) return o();
-  if(!await uiAsk('정말 계정을 삭제할까요?\n내 정보가 서버에서 모두 지워지고 되돌릴 수 없어요.',{ok:'삭제',danger:true})) return;
+  if(!await uiAsk('정말 계정을 삭제할까요?\n내 글과 정보가 서버에서 지워지고 되돌릴 수 없어요. 신고나 차단을 받은 계정은 알아볼 수 있는 표시만 6개월 남아요.',{ok:'삭제',danger:true})) return;
   let ok=false; try{ ok=await _svWipeFiles() && !(await SB().rpc('delete_me')).error; }catch(e){}   // 사진 창고부터 비운다(server/21-posts.js)
   if(!ok){ toast('서버에 연결하지 못해 아직 지우지 않았어요'); return; }
   try{ await SB().auth.signOut({scope:'local'}); }catch(e){} _auWipe(); toast('계정이 삭제됐어요'); setTimeout(()=>location.reload(),600); }; }
