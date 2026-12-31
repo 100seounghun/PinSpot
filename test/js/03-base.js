@@ -617,6 +617,8 @@ function setSavedListCol(lid, c){
   _profSavedSync();
 }
 function _svColDot(c,sz){ const k=SV_COLS[c]||SV_COLS[0]; sz=sz||18; return `<span class="sv-dot" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"></span>`; }
+// 지도의 저장 표시와 같은 그림(목록 색 동그라미 + 흰 맨발) — 저장 목록 창에서 색 점 대신 쓴다(12-31 사용자)
+function _svMark(c,sz){ const k=SV_COLS[c]||SV_COLS[0]; sz=sz||28; return `<span class="sv-dot sv-mk" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"><svg viewBox="0 0 24 24" aria-hidden="true">${(typeof _PS_SYM!=='undefined'&&_PS_SYM.saved)||''}</svg></span>`; }
 function _bmkListName(id){ const l=savedLists().find(x=>x.id===(id||'default')); return l?l.name:'저장됨'; }
 function createSavedList(name){
   name=(name||'').trim(); if(!name) return null;
@@ -654,28 +656,21 @@ function _svsRender(){
   const rows=savedLists().map(l=>{
     const np=savedPlaces().filter(s=>(s.list||'default')===l.id).length, nb=savedPosts().filter(s=>(s.list||'default')===l.id).length;
     const sub=pick?`${np}곳`:`핀마크 ${np}`+(nb?` · 북마크 ${nb}`:'');
-    return `<button class="svs-row${cur===l.id?' on':''}" onclick="${pick?`svsPick('${l.id}')`:`svsEdit('${l.id}')`}">
-      ${_svColDot(l.col||0,26)}<span class="svs-nm"><b>${esc(l.name)}</b><small>${sub}</small></span>
-      ${pick?`<span class="svs-radio">${_SVS_CHK}</span>`:`<span class="svs-chev">${_SVS_CHEV}</span>`}</button>`; }).join('');
+    return `<div class="svs-row${cur===l.id?' on':''}" data-l="${l.id}">
+      <button class="svs-main" onclick="svsEdit('${l.id}')" aria-label="${esc(l.name)} 이름·색 고치기">${_svMark(l.col||0,30)}<span class="svs-nm"><b>${esc(l.name)}</b><small>${sub}</small></span></button>
+      ${pick?`<button class="svs-radio" onclick="svsPick('${l.id}')" aria-label="${esc(l.name)}에 넣기">${_SVS_CHK}</button>`:`<span class="svs-chev">${_SVS_CHEV}</span>`}</div>`; }).join('');
   md.innerHTML=`<div class="m-handle"></div>
     <div class="svs-head"><span class="svs-ttl"><b>${pick?'핀마크했어요':'저장 목록'}</b>${pick&&sp?`<small>${esc(sp.name||'')}</small>`:''}</span>
-      <button class="svs-txt" onclick="svsHeadBtn()">${pick?'편집':'완료'}</button></div>
+      ${pick?'':`<button class="svs-txt" onclick="history.back()">완료</button>`}</div>
     <div class="svs-list">${rows}
-      <button class="svs-row svs-add" onclick="svsEdit(null)"><span class="svs-plus">${_SVS_PLUS}</span><span class="svs-nm"><b>새 목록</b></span></button></div>
+      <div class="svs-row svs-add"><button class="svs-main" onclick="svsEdit(null)"><span class="svs-plus">${_SVS_PLUS}</span><span class="svs-nm"><b>새 목록</b></span></button></div></div>
     ${pick?`<button class="svs-done" onclick="history.back()">완료</button>`:''}`;
 }
-function svsHeadBtn(){
-  if(_svs.mode==='pick'){ _svs.mode='manage'; _svs.from='pick'; _svsRender(); }
-  else if(_svs.from==='pick'){ _svs.mode='pick'; _svs.from=null; _svsRender(); }
-  else history.back();
-}
+// 동그라미 = 이 목록에 넣기(창은 그대로 — 닫는 것은 [완료], 12-31 사용자 '완료를 누르면 완료되게')
 function svsPick(lid){
-  const list=savedPlaces(), o=list.find(s=>s.id===_svs.sp); if(!o){ history.back(); return; }
-  const was=o.list||'default';
-  if(was!==lid){ o.list=lid; S.s('savedPlaces',list); try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){} _profSavedSync(); }
-  document.querySelectorAll('#mo-bmk .svs-row').forEach(b=>b.classList.remove('on'));
-  const b=[...document.querySelectorAll('#mo-bmk .svs-row')].find(x=>(x.getAttribute('onclick')||'').includes(`'${lid}'`)); if(b) b.classList.add('on');
-  setTimeout(()=>{ if(document.getElementById('mo-bmk').classList.contains('on') && _svs.view==='list') history.back(); if(was!==lid) toast(`${_bmkListName(lid)}에 넣었어요`); },160);   // 체크가 옮겨 가는 것이 보인 뒤 닫는다
+  const list=savedPlaces(), o=list.find(s=>s.id===_svs.sp); if(!o) return;
+  if((o.list||'default')!==lid){ o.list=lid; S.s('savedPlaces',list); try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){} _profSavedSync(); }
+  _svsRender();
 }
 // 이름·색 화면(lid=null → 새 목록)
 function svsEdit(lid){
@@ -692,7 +687,8 @@ function _svsRenderEdit(md){
     <div class="svs-head svs-ehead"><button class="svs-back" aria-label="뒤로" onclick="history.back()">${_SVS_BACK}</button>
       <b class="svs-ettl">${isNew?'새 목록':'목록 편집'}</b>
       <button class="svs-save${e.name.trim()?'':' dim'}" id="svsSave" onclick="svsSave()">${isNew?'만들기':'저장'}</button></div>
-    <label class="svs-field"><span id="svsDot">${_svColDot(e.col,26)}</span><input id="svsNm" type="text" maxlength="20" enterkeyhint="done" autocomplete="off" placeholder="목록 이름 (예: 가볼 곳)" value="${esc(e.name)}"></label>
+    <div class="svs-prev" id="svsDot">${_svMark(e.col,56)}</div>
+    <label class="svs-field"><input id="svsNm" type="text" maxlength="20" enterkeyhint="done" autocomplete="off" placeholder="목록 이름 (예: 가볼 곳)" value="${esc(e.name)}"></label>
     <div class="svs-lab">색</div>
     <div class="svs-cols">${SV_COLS.map((k,i)=>`<button class="svs-col${i===e.col?' on':''}" aria-label="${k[0]}" onclick="svsCol(${i})">${_svColDot(i,30)}</button>`).join('')}</div>
     <div class="svs-hint">지도에서 이 색 동그라미로 보여요</div>
@@ -704,7 +700,7 @@ function _svsRenderEdit(md){
 function svsCol(i){
   const e=_svs.ed; if(!e) return; e.col=i;
   document.querySelectorAll('#mo-bmk .svs-col').forEach((b,j)=>b.classList.toggle('on',j===i));
-  const d=document.getElementById('svsDot'); if(d) d.innerHTML=_svColDot(i,26);
+  const d=document.getElementById('svsDot'); if(d) d.innerHTML=_svMark(i,56);
 }
 function svsSave(){
   const e=_svs.ed; if(!e) return; const name=(e.name||'').trim();
