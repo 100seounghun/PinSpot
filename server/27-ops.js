@@ -24,7 +24,7 @@ document.body.insertAdjacentHTML('beforeend',`<div id="opStop"></div><div class=
 { const c=document.querySelector(`#mo-settings [onclick="openLegal('terms')"]`).closest('.s-card'); c.previousElementSibling.insertAdjacentHTML('beforebegin',`<div id="opSet" style="display:none"><div class="s-label">운영자</div><div class="s-card"><div class="s-row" onclick="openOps()"><div class="s-ico" style="background:var(--primary-l)">🚩</div><div class="s-txt"><div class="t">신고함</div><div class="sub" id="opSetSub"></div></div><span class="s-val" id="opSetN"></span><span class="s-arr">›</span></div></div></div>`); }
 if(!_LI['🚩']) _LI['🚩']='<path d="M6 21V4M6 5h11l-2.500 4 2.500 4H6"/>';
 
-function _opPaint(){ const s=document.getElementById('opStop'), on=!!(_svOn()&&_op.stop); if(on!==s.classList.contains('on')||on) { s.classList.toggle('on',on); if(on) s.innerHTML=`<h2>지금은 쓸 수 없는 계정이에요</h2><p>신고를 확인한 뒤 운영자가 이용을 멈췄어요${_op.stop.why?`<br>이유: ${esc(_op.stop.why)}`:''}</p><button onclick="auSetTap()">로그아웃</button><button onclick="deleteAccount()">계정 삭제</button>`; }
+function _opPaint(){ const s=document.getElementById('opStop'), on=!!(_svOn()&&_op.stop); if(on!==s.classList.contains('on')||on) { s.classList.toggle('on',on); if(on) s.innerHTML=`<h2>지금은 쓸 수 없는 계정이에요</h2><p>신고를 확인한 뒤 운영자가 이용을 멈췄어요${_op.stop.why?`<br>이유: ${esc(_op.stop.why)}`:''}${typeof HELP_MAIL==='string'&&HELP_MAIL?`<br>잘못된 것 같으면 문의해 주세요`:''}</p>${typeof HELP_MAIL==='string'&&HELP_MAIL?`<button onclick="helpMail('stop')">문의하기</button>`:''}<button onclick="auSetTap()">로그아웃</button><button onclick="deleteAccount()">계정 삭제</button>`; }
   document.getElementById('opSet').style.display=_opStaff()?'':'none'; document.getElementById('opSetN').textContent=_opNew()?_op.todo:''; document.getElementById('opSetSub').textContent=_opBakLate()?`백업이 ${_opBakLate()}일째 안 됐어요`:'들어온 신고 보기·처리'; updateNtfBadge(); }
 
 // ── 알림: 종 숫자와 내 활동 맨 위 ──
@@ -63,6 +63,6 @@ _LEGAL.privacy.body+=`<p><b>지금 이렇게 보관하고 지워요</b></p><ul s
 <li>탈퇴하면 회원 정보·프로필 사진·글·사진·댓글·메시지·체크인·내 명소를 바로 지워요.</li>
 <li>차단이나 신고를 받거나 이용이 멈춘 사람이 탈퇴하면, 다시 가입할 때 알아볼 수 있는 표시를 6개월 동안 남겨요. 카카오·구글 번호를 알아볼 수 없게 바꾼 값과 신고 수, 차단한 사람, 멈춘 이유가 들어 있어요.</li>
 <li>신고된 글의 사진은 글을 지워도 신고 처리가 끝나고 30일까지 보관해요. 그동안 운영자만 볼 수 있어요.</li>
-<li>신고한 사람과 이유, 신고한 순간의 글은 처리 기록으로 남겨요. 보관 기간은 정식 방침에 적을게요.</li>
+<li>신고한 사람과 이유, 신고한 순간의 글은 처리 기록으로 남기고, 처리한 지 1년이 지나면 지워요. 그때까지 이용이 멈춰 있거나 가려진 글의 기록은 풀릴 때까지 남겨요.</li>
 <li>사고에 대비해 하루 한 번 운영자 컴퓨터에 백업을 받고 30일이 지나면 지워요. 지운 글도 그동안은 백업에 남아 있어요.</li></ul>`;
 _opPaint(); if(_svOn()) _opLoad(true);
