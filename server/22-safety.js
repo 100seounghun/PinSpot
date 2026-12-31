@@ -1,5 +1,5 @@
 // 차단·신고를 서버로(12-28, 로그인·서버 대화) — 시험용 주소에만 들어간다. 막는 일은 서버가 한다(server/sql/004_safety.sql).
-//  · 화면(메뉴·이유 고르기·차단 목록)은 js/11-settings.js 그대로. 진짜 사람(번호가 서버 것)일 때만 서버에 보내고, 데모 사람은 예전처럼 이 휴대폰에만.
+//  · 화면(메뉴·이유 고르기·차단 목록)은 js/11-settings.js 그대로. 진짜 사람(번호가 서버 것)일 때만 서버에 보내고, 데모 사람은 이 휴대폰에서만 차단되고 신고는 '운영자에게 가지 않아요'라고 말한다.
 //  · 서버가 받은 뒤에만 '차단했어요'·'신고했어요'라고 말한다. 못 보냈으면 그렇게 말하고 창을 그대로 둔다.
 //  · 휴대폰의 'blocked'에는 데모 사람 + 서버의 내 차단 목록이 들어 있고(다른 휴대폰에서 차단해도 맞춰진다), 닉네임은 'blkNames'.
 _AU_MINE.push('blkNames');
@@ -23,7 +23,9 @@ async function _sfLoad(){ if(!_svOn()) return; const who=_svUid(), r=await _svRp
 // 차단한 사람의 글은 이제 받지 않으므로 닉네임을 따로 적어 둔 것에서 찾는다
 { const f=openBlockedList; window.openBlockedList=reuse=>{ f(reuse); const n=S.g('blkNames',{}), t=document.querySelectorAll('#blkBody .s-row .t'); S.g('blocked',[]).forEach((u,i)=>{ if(_isUuid(u)&&t[i]) t[i].textContent=n[u]||'알 수 없는 사용자'; }); }; }
 
-{ const f=submitReport; window.submitReport=async reason=>{ const c=_rpCtx; if(!c||!_svOn()||!_isUuid(c.targetId)) return f(reason); if(_sfBusy) return;
+// 데모(지어낸 글·사람)는 서버에 없어서 신고할 곳이 없다 — 예전엔 '접수됐어요. 검토 후 조치할게요'라고 해서 신고함에 뜰 줄 알았다(12-31 사용자)
+{ const f=submitReport; window.submitReport=async reason=>{ const c=_rpCtx; if(!c||!_svOn()) return f(reason); if(_sfBusy) return;
+  if(!_isUuid(c.targetId)){ _rpCtx=null; history.back(); setTimeout(()=>toast(`데모 ${c.type==='user'?'사람이라':c.type==='comment'?'댓글이라':'글이라'} 신고가 운영자에게 가지 않아요`),80); return; }
   _sfBusy=true; const r=await _svRpc('report',{p_kind:c.type,p_id:c.targetId,p_reason:reason}); _sfBusy=false;
   if(!r.ok) return _svBad();   // 창은 그대로 — 다시 누르면 된다
   if(_rpCtx===c && document.getElementById('mo-report').classList.contains('on')){ _rpCtx=null; history.back(); }
