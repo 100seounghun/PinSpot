@@ -34,7 +34,7 @@ const _srchDeep=()=>document.getElementById('s-search').classList.contains('has-
 const _srchSubOpen=()=>!!document.getElementById('srchBackBtn');
 function _srchShowMapOnly(){
   if(LOC && _validLatLng(LOC.lat,LOC.lng)){ _renderSearchRegion({name:'내 주변', me:true, lat:LOC.lat, lng:LOC.lng, cat:null, mode:null, one:null, radius:+S.g('srchNearR',0)||10000, key:'rg:me'}); return; }
-  document.getElementById('s-search').classList.remove('has-place');
+  _srOff(); document.getElementById('s-search').classList.remove('has-place');
   const body=document.getElementById('srchBody'); if(body) body.innerHTML='';
   const hint=document.getElementById('srchHint'); if(hint) hint.style.display=_srchQ?'none':'block';
   if(srchMapObj){ srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0; _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks([]); setTimeout(()=>srchMapObj.relayout(),60); }
@@ -285,18 +285,20 @@ function _looseQ(q){
   return (q2 && q2!==q && q2.length>=1)?q2:null;
 }
 // ③ 검색 탭 자동완성 — 지역 줄(지역 피드·카페·맛집·축제) + 위의 장소 줄, 전체 10줄.
+// 지역·축제·사람 줄 + 장소 줄(자동완성과 검색 결과 화면이 같이 쓴다). text = 글에 적힌 말로 찾은 장소도(자동완성만 — 결과 화면엔 게시물 칸이 따로 있다)
+//  지금 하는(곧 하는) 축제와 같은 곳인 카카오 줄은 뺀다 — 위의 축제 줄 하나로(12-31 사용자: 그 줄로 들어가면 축제 정보가 없는 빈 장소 화면이었다). 축제가 끝나면 다시 보통 장소 줄로 나온다.
+function _acRows(q,data,text){
+  const pl=_placeRows(q,data);
+  return _localAcItems(q).filter(i=>i.type==='region'||i.type==='fests'||i.type==='user').concat((text?_withTextRows(q,pl):pl).filter(r=>!(r.type==='place'&&_festOfPlace(r))));
+}
 function _kakaoAc(q){
   if(/^@/.test(q)){   // '@아이디' = 사람만(장소는 찾지 않는다)
-    if(_srchQ!==q) return; const l=_peopleAcItems(q), submit=(_srchSubmitQ===q);
-    if(submit){ _srchSubmitQ=null; _srchAcItems=l; _pickFirstOrNone(); return; }
+    if(_srchQ!==q) return; const l=_peopleAcItems(q);
     if(!_srchPicked) _renderSrchAc(l); return; }
-  const render=(data)=>{ if(_srchQ!==q) return; const submit=(_srchSubmitQ===q); if(_srchPicked && !submit) return;   // 이미 골랐으면 늦게 온 결과로 목록을 다시 띄우지 않음(엔터 대기 중이면 예외)
-    const regions=_localAcItems(q).filter(i=>i.type==='region'||i.type==='fests'||i.type==='user');
-    // 지금 하는(곧 하는) 축제와 같은 곳인 카카오 줄은 뺀다 — 위의 축제 줄 하나로(12-31 사용자: 그 줄로 들어가면 축제 정보가 없는 빈 장소 화면이었다). 축제가 끝나면 다시 보통 장소 줄로 나온다.
-    let list=regions.concat(_withTextRows(q,_placeRows(q,data)).filter(r=>!(r.type==='place'&&_festOfPlace(r)))).slice(0,50);   // 10줄만 보이던 것을 받은 만큼 다(목록은 아래로 밀어 봄)
+  const render=(data)=>{ if(_srchQ!==q || _srchPicked) return;   // 이미 골랐으면 늦게 온 결과로 목록을 다시 띄우지 않음
+    let list=_acRows(q,data,true).slice(0,50);   // 10줄만 보이던 것을 받은 만큼 다(목록은 아래로 밀어 봄)
     // 결과가 없으면 한 번 더: 치는 중인 마지막 글자(낱자 'ㅅ'이나 덜 끝난 글자)를 떼고 찾아본다 — '왕게ㅅ' → '왕게'
-    if(!list.length){ const q2=_looseQ(q); if(q2){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,50); l2.forEach(r=>r.hlq=q2); if(submit){ _srchSubmitQ=null; _srchAcItems=l2; _pickFirstOrNone(); return; } _renderSrchAc(l2); }); return; } }
-    if(submit){ _srchSubmitQ=null; _srchAcItems=list; _pickFirstOrNone(); return; }
+    if(!list.length){ const q2=_looseQ(q); if(q2){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,50); l2.forEach(r=>r.hlq=q2); _renderSrchAc(l2); }); return; } }
     _renderSrchAc(list); };
   _fetchKakaoPlaces(q, render);
   setTimeout(()=>{ if(_srchQ===q && !_srchKakaoCache[q]) render([]); }, 4000);   // 카카오 미로딩 시에도 로컬 항목은 보이게
@@ -334,6 +336,7 @@ function _recentAcItems(){
 }
 function pickSrchAc(i){
   const it=_srchAcItems[i]; if(!it) return;
+  if(it.type==='q'){ _srOpen(it.label); return; }   // 최근 검색에 남은 '검색한 말'
   if(it.type==='clearRecent'){ S.s('recentSearch',[]); _hideSrchAc(); return; }
   if(it._recent && (it.type==='region'||it.type==='fests') && it.lat!=null) _regionPt[it.region]={lat:it.lat,lng:it.lng};
   _saveRecentSearch(it);
@@ -359,7 +362,7 @@ function _openRegionFeed(it){
   if(!c){ toast('찾는 지역이 없어요'); return; }   // 없는 지역이면 내 위치 글을 그 이름으로 보여주지 않는다
   open(c);
 }
-let _srchPicked=false, _srchSubmitQ=null;
+let _srchPicked=false;
 // 그 장소가 지금 하는(곧 하는) 축제 자체인가 — 이름이 축제 이름과 같고(띄어쓰기 무시) 2km 안. '○○축제 주차장'·'매표소'는 아니다. 끝난 축제는 목록에 없으니 저절로 보통 장소가 된다.
 // 그 장소가 직접 고른 명소(모두의 명소) 자체인가 — 검색·글의 위치 글자·저장으로 열어도 명소 묶음의 [게시물 더보기]와 같은 곳으로 알아보게(12-31 점검 ⑮:
 //  명소 이름을 검색해 들어가면 해돋이 핀도 없고 `게시물 0개`인 보통 장소 화면이었다). 이름이 같거나, 카카오 이름의 낱말이 모두 명소 이름 안에 있거나(`모산재` ⊂ `황매산 모산재`),
@@ -391,21 +394,8 @@ function _festOfPlace(pl){
   const src=_festSearchPool();
   return (src||[]).find(ev=>(ev.dday!=null||ev.typeId==='15') && nz(ev.title)===n && _validLatLng(ev.lat,ev.lng) && dist(pl.lat,pl.lng,ev.lat,ev.lng)<=2000)||null;
 }
-function _pickFirstOrNone(){
-  const qn=String(_srchQ||'').replace(/\s+/g,'').toLowerCase();
-  // 엔터: 지역 줄 → 친 말이 이름에 들어 있는 축제 줄 → 장소 줄(12-31 — 축제 이름을 치고 엔터를 누르면 축제 줄을 건너뛰고 장소로 갔다)
-  const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='fests'&&i.one&&qn.length>=3&&String(i.label||'').replace(/\s+/g,'').toLowerCase().includes(qn))||_srchAcItems.find(i=>i.type==='user'&&String(i.name||i.label||'').replace(/\s+/g,'').toLowerCase()===qn)   // 닉네임을 그대로 치고 엔터 = 그 사람(12-31 점검 ⑮ — 이름이 비슷한 가게가 열렸다)
-    ||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0];
-  // 엔터로 바로 들어간 장소·사람도 뒤로 = 치던 목록 그대로(12-27 — 목록을 누르면 남는데 엔터로 들어가면 돌아왔을 때 목록이 비어 있었다)
-  if(first && (first.type==='place'||first.type==='user')){ _srchPicked=false; _renderSrchAc(_srchAcItems); }
-  if(first) pickSrchAc(_srchAcItems.indexOf(first)); else toast('찾는 곳이 없어요. 다른 이름으로 검색해 보세요');
-}
-function searchSubmit(){
-  if(!_srchQ) return;
-  _srchPicked=true; _hideSrchAc(); try{ document.getElementById('srchInp').blur(); }catch(e){}
-  if(_srchKakaoCache[_srchQ]){ _srchSubmitQ=_srchQ; clearTimeout(_srchAcT); _kakaoAc(_srchQ); return; }   // 결과가 이미 있으면 바로
-  _srchSubmitQ=_srchQ; clearTimeout(_srchAcT); _kakaoAc(_srchQ);                                           // 아직이면 받아온 뒤 첫 결과로
-}
+// 키보드의 [검색] = 결과 화면(장소·게시물·계정, js/15b-results.js). 앱이 하나를 대신 골라 열지 않는다(12-31 20:35 사용자)
+function searchSubmit(){ clearTimeout(_srchAcT); const i=document.getElementById('srchInp'); _srOpen(i?i.value:_srchQ); }
 // ── 지역 피드(검색 탭 안) ── 지도 240px(위, 고정) + 그 지역의 홈 같은 피드(게시물·🔥·🎪·⭐). 탭 이동 없음.
 let _srchRegion=null, _srchRegionPin='';
 function _srchEnsureHist(){ if(!_srchPlaceHist){ _srchPlaceHist=true; pushScreen(()=>{ _srchPlaceHist=false; if(_srchRegion||document.getElementById('s-search').classList.contains('has-place')){ const b=_srchBackList; clearSearch(true); if(b) _srchRestoreList(b); } }); } }
@@ -419,7 +409,7 @@ function _srchRestoreList(b){
   inp.value=b.q||''; _srchQ=(b.q||'').trim(); _srchPicked=false;
   const x=document.getElementById('srchClear'); if(x) x.style.display=_srchQ?'inline-flex':'none';
   const hint=document.getElementById('srchHint'); if(hint) hint.style.display=_srchQ?'none':'block';
-  if(b.items && b.items.length) _renderSrchAc(b.items);
+  if(b.items && b.items.length) _renderSrchAc(b.items); else if(_srchQ) _kakaoAc(_srchQ);
 }
 // 지역 피드 범위(12-21 사용자 결정): 지도 설정 창에서 1km/3km/10km, 기본 3km. 지도에 범위 원.
 const REGION_R_OPTS=RADIUS_OPTS;   // 홈과 같은 100m/1km/10km(12-21 사용자 결정)
@@ -517,6 +507,8 @@ function _renderSearchRegion(rg){
   // 묶음의 [더보기]로 들어간 채 다른 지역을 고르면 그 더보기 기록을 먼저 걷는다(안 그러면 뒤로가기가 한 번 헛돈다)
   if(_srchSubOpen() && _srchRegion!==rg && !rg.me && _backStack.length && _backStack[_backStack.length-1].srchSub){ _backStack.pop(); _srchSubUI(null); _histDrop(1,()=>_renderSearchRegion(rg)); return; }
   if(!rg.me) _srchEnsureHist();
+  if(!rg.me && _srRes) pushScreen(_srStash(),{srchRes:1});   // 검색 결과에서 골랐으면 뒤로 = 보던 결과
+  _srOff();
   _srchRegion=rg; _srchRegionPin=''; _srchSubG=null; _srchSubUI(null);
   const inp=document.getElementById('srchInp');
   if(!rg.me){ if(inp) inp.value=rg.name+(rg.cat?' '+rg.cat:''); document.getElementById('srchClear').style.display='inline-flex'; }
@@ -703,12 +695,12 @@ function clearSearch(fromHistory){
   if(fromHistory!==true) _srchBackList=null;   // ✕로 직접 지웠으면 되살릴 목록도 버린다
   if(fromHistory!==true && _srchIsNear()){   // 첫 화면(내 주변)에서 치던 글자만 지울 때는 보던 화면을 그대로 둔다
     const i0=document.getElementById('srchInp'); if(i0) i0.value=''; _srchQ=''; document.getElementById('srchClear').style.display='none'; _hideSrchAc(); return; }
+  const n=fromHistory===true?0:_srUpper()+(_srchPlaceHist?1:0); if(n){ _backStack.length-=n; _srchPlaceHist=false; }   // ✕로 직접 닫았으면 쌓아 둔 기록도 모두 걷는다(안 그러면 뒤로가기가 헛돎)
   const inp=document.getElementById('srchInp'); if(inp) inp.value='';
   _srchQ=''; _srchRegion=null; _srchSubG=null; _srchOvOn=false; _srchSubUI(null); _hideSrchAc(); _srchDrawRegionCircle(null);
   document.getElementById('srchClear').style.display='none';
   _srchShowMapOnly();
-  // ✕로 직접 닫았으면 쌓아둔 히스토리 항목도 소비(안 그러면 뒤로가기가 한 번 헛돎)
-  if(_srchPlaceHist && fromHistory!==true){ _srchPlaceHist=false; try{ history.back(); }catch(e){} }
+  if(n) _histDrop(n,()=>{});
 }
 // 공간 층위 결과: 그 지역의 축제/가볼만한곳/핫플·명소를 '장소 목록'으로 — 지도엔 전부 핀, 아래엔 목록. 하나 고르면 장소 페이지.
 function _openSpaceResults(it){

@@ -2079,6 +2079,7 @@ function _gripApply(h, save, k){
   if(save) S.s(G.key, h);
   return h;
 }
+const _gripX=w=>w.id==='srchMapWrap'&&document.getElementById('s-search').classList.contains('res')?44:0;   // 검색 결과 화면은 칸 줄(44)만큼 더 높다
 function _gripRelayout(k){
   const m=_GRIPS[k||'home'].map(); if(!m) return;
   try{ const c=m.getCenter(); m.relayout(); if(c) m.setCenter(c); }catch(e){}
@@ -2106,7 +2107,7 @@ function _gripInit(k){
   wrap.appendChild(g);
   const saved=+S.g(G.key,0); if(saved) _gripApply(saved,false,k);
   let y0=0,h0=0,moved=false,raf=0,drag=false;
-  g.addEventListener('pointerdown',e=>{ _gripHold=k; drag=true; moved=false; y0=e.clientY; h0=wrap.getBoundingClientRect().height; wrap.classList.add('grip-drag'); try{ g.setPointerCapture(e.pointerId); }catch(_){ } e.preventDefault(); });
+  g.addEventListener('pointerdown',e=>{ _gripHold=k; drag=true; moved=false; y0=e.clientY; h0=wrap.getBoundingClientRect().height-_gripX(wrap); wrap.classList.add('grip-drag'); try{ g.setPointerCapture(e.pointerId); }catch(_){ } e.preventDefault(); });
   g.addEventListener('pointermove',e=>{
     if(!drag) return;
     const dy=e.clientY-y0; if(Math.abs(dy)>4) moved=true; if(!moved) return;
@@ -2115,8 +2116,8 @@ function _gripInit(k){
   });
   const end=()=>{
     if(!drag) return; drag=false; wrap.classList.remove('grip-drag');
-    if(moved){ _gripApply(wrap.getBoundingClientRect().height,true,k); _gripRelayout(k); }
-    else { const h=wrap.getBoundingClientRect().height; _gripApply(h>_GRIP_MIN+8?_GRIP_MIN:G.def,true,k); setTimeout(()=>_gripRelayout(k),320); }
+    if(moved){ _gripApply(wrap.getBoundingClientRect().height-_gripX(wrap),true,k); _gripRelayout(k); }
+    else { const h=wrap.getBoundingClientRect().height-_gripX(wrap); _gripApply(h>_GRIP_MIN+8?_GRIP_MIN:G.def,true,k); setTimeout(()=>_gripRelayout(k),320); }
   };
   g.addEventListener('pointerup',end); g.addEventListener('pointercancel',end);
 }
