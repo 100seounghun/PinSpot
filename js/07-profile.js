@@ -153,6 +153,8 @@ function pvSetMode(k, mode){
   const tl=_pvEl(c,'Timeline'); if(!tl) return;
   _pvSpyOff(c);
   c.list=_pvPosts(c); _pvCounts(c);
+  c.overview=false;
+  if(mode==='saved' && _svTab==='post') c.list=_myBookmarkPosts();   // [저장] › 북마크 = 게시물 칸과 같은 모양(12-31 사용자) — 지도 핀·보는 글 따라가기가 북마크한 글을 쓴다
   tl.style.display='block';
   if(mode==='checkin') _renderCheckinList(tl, c.uid, c.key);
   else if(mode==='mine') _mpRenderList(tl, c);
@@ -163,7 +165,7 @@ function pvSetMode(k, mode){
 
 // 게시물 칸 보기 방식: 'feed'(글 이어보기, 기본) | 'grid'(사진 격자). 기기에 기억, 두 프로필 공통.
 function _pvView(){ return S.g('profView','feed')==='grid'?'grid':'feed'; }
-function pvSetView(k,v){ S.s('profView', v==='grid'?'grid':'feed'); pvSetMode(k,'posts'); }
+function pvSetView(k,v){ S.s('profView', v==='grid'?'grid':'feed'); pvSetMode(k, _pvC(k).mode==='saved'?'saved':'posts'); }
 function _pvViewBar(c){
   const tl=_pvEl(c,'Timeline'); if(!tl || !c.list.length) return;
   const v=_pvView(), bar=document.createElement('div'); bar.className='pv-viewbar';
@@ -238,7 +240,6 @@ function pvInitMap(k, keep){   // keep = 표시만 다시 그리고 지도 자�
     if(c.mode==='mine') mpOf(c.uid).forEach(x=>arr.push({ov:_placePin(m,x.lat,x.lng,'spot',{active:true,onclick:`mpOpen('${c.k}','${x.id}')`,title:esc(x.name)},6),pid:null,lat:x.lat,lng:x.lng}));   // [내 명소] 칸에선 그 사람 명소를 모두 위에
     if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, posts);
     if(mine){
-      if(c.mode==='saved' && _svTab==='post') _drawMyMarks(m, arr, {checkins:false, saved:false, bookmarks:true, wrap:(ov,lat,lng)=>({ov,pid:null,lat,lng})});
       if(_mapShow.saved!==false) _addSavedPlaceOverlays(m, arr, c.key);
     }
     // 처음 보이는 곳: 지금 보는 칸의 가장 최근 것
@@ -249,6 +250,13 @@ function pvInitMap(k, keep){   // keep = 표시만 다시 그리고 지도 자�
     if(mine) _profFitPts=pts;
     if(keep && _pvMap(c)===m && arr.length>=0 && m.__drawn) return;
     m.__drawn=1;
+    // [저장] › 북마크에 들어오면 북마크한 글 핀이 전부 보이게 물러난다(글을 내리기 시작하면 보는 글을 따라감)
+    if(mine && c.mode==='saved' && _svTab==='post' && pts.length>1){
+      const b=new kakao.maps.LatLngBounds(); pts.forEach(p=>b.extend(kll(p.lat,p.lng)));
+      const tok=++_recenterSeq; m._recTok=tok;
+      const fit=()=>{ if(m._recTok!==tok || !c.overview) return; try{ if(m.relayout) m.relayout(); m.setBounds(b,46,46,46,46); if(m.getLevel()<4) m.setLevel(4); }catch(e){} };
+      fit(); setTimeout(fit,320); setTimeout(fit,900); return;   // 지도가 막 만들어진 참이면 첫 맞춤이 안 먹을 때가 있다
+    }
     centerMapOnRecent(m, pts, {level:_profMapLevel, fallback:LOC, emptyLevel:Math.max(_profMapLevel,6), label:mine?'내 프로필':'상대 프로필'});
   });
 }
@@ -275,6 +283,7 @@ function _pvSpyOn(c){
     pending=false;
     if(!_pvOpenNow(c)) return;
     if(_gripHold==='prof'||_gripHold==='uprof') return;   // 지도 크기를 바꾼 직후엔 보던 글 그대로
+    if(c.overview){ if(Math.abs(root.scrollTop-(c.ovY||0))<24) return; c.overview=false; c.active=null; try{ const m=_pvMap(c); if(m && m.getLevel()>_profMapLevel) m.setLevel(_profMapLevel); }catch(e){} }   // 북마크 칸: 내리기 시작해야 따라가고, 그때 동네가 보일 만큼 가까이
     const cards=tl.querySelectorAll('.post-card[id^="pc-"]'); if(!cards.length) return;
     const mapEl=_pvEl(c,'MapWrap'), tb=document.getElementById('tbar');
     const top=mapEl?mapEl.getBoundingClientRect().bottom:0;
@@ -371,7 +380,8 @@ function initProfMap(){ pvInitMap('me'); }
 function initProfMapCheckins(){ pvInitMap('me'); }
 function initProfMapSaved(){ pvInitMap('me'); }
 function initUprofMap(){ pvInitMap('other'); }
-function fitProfMapToPins(){ const m=profMapObj; if(m) centerMapOnRecent(m, _profFitPts||[], {level:_profMapLevel, fallback:LOC, emptyLevel:Math.max(_profMapLevel,6), label:'내 프로필'}); }
+function fitProfMapToPins(){ const m=profMapObj; if(m && _PV.me.overview && _PV.me.mode==='saved'){ pvInitMap('me'); return; }   // 북마크 칸의 '전부 보기'를 덮지 않게
+  if(m) centerMapOnRecent(m, _profFitPts||[], {level:_profMapLevel, fallback:LOC, emptyLevel:Math.max(_profMapLevel,6), label:'내 프로필'}); }
 function centerProfMap(){ pvCenter('me'); }
 function centerUprofMap(){ pvCenter('other'); }
 function highlightProfPin(pid){ _pvActivate(_PV.me,pid); }
@@ -476,7 +486,7 @@ function setMapShow(k){
   try{ refreshHomeMapPins(true); }catch(e){}
   try{ _srchDrawMyMarks(); }catch(e){}
   try{ _placeDrawMyMarks(); _placeRepin(); }catch(e){}   // 장소 화면의 핀도(핀마크를 숨기면 보통 핀으로 — 12-31 사용자 '숨겼는데 계속 보인다')
-  try{ if(document.getElementById('s-profile').classList.contains('active')){ initProfMapAll(true); if(k==='saved' && _PV.me && _PV.me.mode==='saved') renderProfSaved(document.getElementById('profTimeline')); } }catch(e){}
+  try{ if(document.getElementById('s-profile').classList.contains('active')){ initProfMapAll(true); if(k==='saved' && _PV.me && _PV.me.mode==='saved' && _svTab!=='post') renderProfSaved(document.getElementById('profTimeline')); } }catch(e){}
 }
 function setMapOptLevel(v){
   const el=document.getElementById('mapOptPanel'); if(!el) return; const w=el.dataset.w; v=Math.max(1,Math.min(9,+v||4));
@@ -507,7 +517,7 @@ function openCheckinPlacePosts(id){
 }
 // 저장(SVG): 저장했던 게시물 또는 장소. 목록(컬렉션)별로 묶어 보여준다.
 let _svTab='place';   // 프로필 저장 탭의 칸: 'place'=핀마크(장소) / 'post'=북마크(게시물)
-function setSvTab(k){ _svTab=k; renderProfSaved(document.getElementById('profTimeline')); try{ initProfMapAll(); }catch(e){} }   // 칸에 맞춰 지도도 바뀜(북마크 칸 = 북마크한 글 위치)
+function setSvTab(k){ _svTab=k; const r=document.getElementById('s-profile'), y=r?r.scrollTop:0; pvSetMode('me','saved'); if(r) r.scrollTop=y; }   // 칸에 맞춰 지도도 바뀜(북마크 칸 = 북마크한 글 위치)
 function renderProfSaved(tl){
   if(!tl) return;
   tl.style.display='block';
@@ -546,20 +556,26 @@ function renderProfSaved(tl){
     });
   } else {
     if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty"><div class="ei">🔖</div><h4>북마크한 게시물이 없어요</h4><p>다시 보고 싶은 글 아래의 <span class="ei-inl">${IC_BM}</span> 를 눌러 모아두세요</p><div class="eacts"><button class="ebtn" onclick="goTab('home')">피드 둘러보기</button></div></div>`; frag.appendChild(e); }
-    lists.forEach(l=>{
-      const lp=posts.filter(x=>(x.s.list||'default')===l.id).map(x=>x.p); if(!lp.length) return;
-      hdr(l,lp.length);
-      const grid=document.createElement('div'); grid.className='pgrid';
-      grid.innerHTML=lp.map(p=>{
-        const imgs=_postImgs(p);
-        const inner = imgs.length ? `<img src="${imgs[0]}" loading="lazy" alt="">${imgs.length>1?`<span class="pg-multi">${imgs.length}</span>`:''}`
-                                  : `<div class="pg-txt" style="background:${_spTextBg(p.id)}">${esc(p.txt||'')}</div>`;
-        return `<div class="pgrid-item" data-pid="${p.id}" onclick="openDetail('${p.id}')">${inner}</div>`;
-      }).join('');
-      frag.appendChild(grid);
-    });
+    else {
+      // 게시물 칸과 같은 모양(12-31 사용자 '응'): 최근에 저장한 글부터 이어서, 오른쪽 위 버튼으로 격자. 목록 이름 줄은 없다(글은 목록을 고르지 않는다).
+      const v=_pvView(), bar=document.createElement('div'); bar.className='pv-viewbar';
+      bar.innerHTML=`<button class="${v==='feed'?'on':''}" onclick="pvSetView('me','feed')" aria-label="글로 보기" title="글로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="10" rx="2"/><path d="M4 17.5h16M4 20.5h10"/></svg></button><button class="${v==='grid'?'on':''}" onclick="pvSetView('me','grid')" aria-label="격자로 보기" title="격자로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg></button>`;
+      frag.appendChild(bar);
+      const lp=posts.map(x=>x.p);
+      if(v==='grid'){
+        const grid=document.createElement('div'); grid.className='pgrid';
+        grid.innerHTML=lp.map(p=>{
+          const imgs=_postImgs(p);
+          const inner = imgs.length ? `<img src="${imgs[0]}" loading="lazy" alt="">${imgs.length>1?`<span class="pg-multi">${imgs.length}</span>`:''}`
+                                    : `<div class="pg-txt" style="background:${_spTextBg(p.id)}">${esc(p.txt||'')}</div>`;
+          return `<div class="pgrid-item" data-pid="${p.id}" onclick="openDetail('${p.id}')">${inner}</div>`;
+        }).join('');
+        frag.appendChild(grid);
+      } else lp.forEach(p=>frag.appendChild(mkCard(p)));
+    }
   }
   tl.innerHTML=''; tl.appendChild(frag);
+  { const c=_PV.me; _pvSpyOff(c); if(_svTab==='post' && posts.length){ c.active=null; _profActivePid=null; c.overview=true; const r=document.getElementById(c.root); c.ovY=r?r.scrollTop:0; if(_pvView()!=='grid') _pvSpyOn(c); } }
 }
 // 프로필 핀마크 줄의 왼쪽 리본 = 그 자리에서 핀마크 해제(12-31 사용자 '여기서 저장 해제할 수 있어야'). 채운 검정 = 저장됨.
 //  잘못 눌렀을 때 되돌릴 수 있게 줄은 그 자리에 흐리게 남고(리본은 선), 한 번 더 누르면 같은 목록·같은 자리로 돌아온다. 칸을 다시 그리면 사라진다

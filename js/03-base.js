@@ -555,6 +555,10 @@ function _profSavedSync(){
   try{ if(typeof _placeVisible==='function' && _placeVisible()) _placeRepin(); }catch(e){}   // 장소 화면의 핀도 저장 표시로(12-31)
   try{
     if(typeof _profMode==='undefined' || (_profMode!=='saved' && _profMode!=='mine')) return;
+    if(document.getElementById('s-profile').classList.contains('active') && _profMode==='saved' && typeof _svTab!=='undefined' && _svTab==='post' && document.querySelector('#profTimeline .post-card')){
+      const n=document.querySelectorAll('#profTimeline .sv-sub-opt .n')[1]; if(n) n.textContent=_myBookmarkPosts().length;   // 읽던 글이 사라지며 튀지 않게 숫자만 — 칸을 다시 열면 빠진다
+      return;
+    }
     if(document.getElementById('s-profile').classList.contains('active')){ _profSavedDirty=false; const r=document.getElementById('s-profile'), y=r.scrollTop; setProfMode(_profMode); r.scrollTop=y; }
     else _profSavedDirty=true;
   }catch(e){}
