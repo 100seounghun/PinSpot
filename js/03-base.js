@@ -532,7 +532,7 @@ function togglePlaceSave(o){
   if(i>=0){ list.splice(i,1); saved=false; }
   else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, ts:Date.now()}); saved=true; }
   S.s('savedPlaces',list);
-  if(saved){ _bmkPlace=list[0]; _bmkPid=null; _bmkNew=null; _bmkNewBack=false; _renderBmkSheet(); openM('bmk'); }   // 늘 목록 고르는 창(12-31 사용자 — 목록이 하나뿐이면 안 떠서 이름·색 정하는 곳을 찾을 수 없었다). 이미 '저장됨'에 들어가 있어 그냥 닫아도 된다
+  if(saved) openSvSheet('pick', list[0].id);   // 늘 목록 고르는 창(이미 맨 위 목록에 들어가 있어 그냥 닫아도 된다)
   else toast('핀마크를 해제했어요');
   _profSavedSync();
   return saved;
@@ -608,7 +608,7 @@ function postBookmarkTap(id, e){
 //  savedPosts/savedPlaces 항목의 .list = 목록 id (없으면 default). 같은 글을 여러 목록에 넣을 수 있다.
 // 목록마다 색(12-21 사용자 결정 — 사람이 직접 고름). 지도의 저장한 곳 동그라미가 이 색. 노랑은 모먼트 색이라 뺌.
 const SV_COLS=[['보라','#C359E5','#8E2FC9'],['빨강','#FF6B6B','#E03131'],['주황','#FFA94D','#F76707'],['초록','#51CF66','#2B8A3E'],['파랑','#4DABF7','#1864AB'],['분홍','#F783AC','#C2255C'],['검정','#6B6B6B','#1F1F1F']];
-function savedLists(){ const l=S.g('savedLists',[]); return [{id:'default',name:'저장됨',col:S.g('savedDefCol',0)}].concat(l.filter(x=>x.id!=='default')); }
+function savedLists(){ const l=S.g('savedLists',[]); return [{id:'default',name:S.g('savedDefName','')||'저장됨',col:S.g('savedDefCol',0)}].concat(l.filter(x=>x.id!=='default')); }
 function _svListCol(lid){ const l=savedLists().find(x=>x.id===(lid||'default')); const c=l&&l.col!=null?l.col:0; return SV_COLS[c]?c:0; }
 function setSavedListCol(lid, c){
   if((lid||'default')==='default'){ S.s('savedDefCol',c); }
@@ -630,95 +630,105 @@ function deleteSavedList(id){
   S.s('savedPosts', savedPosts().map(s=>s.list===id?Object.assign({},s,{list:'default'}):s));
   S.s('savedPlaces', savedPlaces().map(s=>s.list===id?Object.assign({},s,{list:'default'}):s));
 }
-let _bmkKind='post';
-function bmkSetKind(k){ _bmkKind=k; _renderBmkSheet(); }
-let _bmkNew=null;   // 방금 만든 목록 — 색 고르는 중
-let _bmkNewBack=false;
-function bmkEditCol(lid){ _bmkNew=lid; _bmkNewBack=true; _renderBmkSheet(); }   // 있던 목록(저장됨 포함)의 색 바꾸기(12-31 사용자 '색 정하는 게 없는데?')
-function bmkNewCol(c){ if(!_bmkNew) return; setSavedListCol(_bmkNew,c); _renderBmkSheet(); }
-let _bmkPlace=null;   // 방금 저장한 장소 — 어느 목록(색)에 둘지 고르는 중
-function _renderBmkSheet(){
-  const seg=document.getElementById('bmkKindSeg');
-  const ttl=document.querySelector('#mo-bmk .bmk-title'), nb=document.querySelector('#mo-bmk .bmk-new'), cb=document.querySelector('#mo-bmk .bmk-cancel');
-  if(ttl) ttl.textContent=_bmkPlace?(_bmkNew?'목록 색 고르기':'핀마크했어요 · 어느 목록에 둘까요?'):'저장하기';
-  if(nb) nb.style.display=_bmkNew?'none':''; if(cb) cb.textContent=_bmkNew?'완료':'닫기';
-  if(cb) cb.onclick=()=>{ if(_bmkNew && _bmkNewBack){ _bmkNew=null; _renderBmkSheet(); } else history.back(); };   // 있던 목록의 색을 고치던 중이면 [완료] = 목록으로 돌아가기
-  if(_bmkPlace && _bmkNew){   // 방금 만든 목록의 색 고르기 — 지도의 저장 표시가 이 색
-    if(seg) seg.style.display='none';
-    const l=savedLists().find(x=>x.id===_bmkNew)||{}, cur=l.col||0;
-    document.getElementById('bmkLists').innerHTML=`<div class="bmk-newnm">${esc(l.name||'')}</div><div class="bmk-cols">${SV_COLS.map((k,i)=>`<button class="bmk-col${i===cur?' on':''}" aria-label="${k[0]}" onclick="bmkNewCol(${i})">${_svColDot(i,30)}</button>`).join('')}</div><div class="bmk-hint">지도에 이 색 동그라미로 보여요</div>`;
-    return;
-  }
-  if(_bmkPlace){
-    if(seg) seg.style.display='none';
-    const cur=(savedPlaces().find(s=>s.id===_bmkPlace.id)||{}).list||'default';
-    document.getElementById('bmkLists').innerHTML=savedLists().map(l=>`
-      <div class="bmk-opt${cur===l.id?' on':''}" role="button" tabindex="0" onclick="bmkPlaceTo('${l.id}')">
-        <span class="bmk-ico">${_svColDot(l.col||0,22)}</span>
-        <span class="bmk-txt"><b>${esc(l.name)}</b><small>${savedPlaces().filter(s=>(s.list||'default')===l.id).length}곳</small></span>
-        <button class="bmk-colbtn" onclick="event.stopPropagation();bmkEditCol('${l.id}')">색 바꾸기</button>
-        <span class="bmk-chk">✓</span>
-      </div>`).join('');
-    return;
-  }
-  if(seg) seg.style.display='';
-  const id=_bmkPid, p=S.posts().find(x=>x.id===id); if(!p) return;
-  document.querySelectorAll('#bmkKindSeg .seg-opt').forEach(b=>b.classList.toggle('active',b.dataset.k===_bmkKind));
-  const lists=savedLists();
-  const inList=(lid)=>{
-    if(_bmkKind==='post') return savedPosts().some(s=>s.pid===id && (s.list||'default')===lid);
-    const po=_postPlaceObj(p); return savedPlaces().some(s=>_samePlaceSave(s,po) && (s.list||'default')===lid);
-  };
-  const cnt=(lid)=> _bmkKind==='post' ? savedPosts().filter(s=>(s.list||'default')===lid).length : savedPlaces().filter(s=>(s.list||'default')===lid).length;
-  document.getElementById('bmkLists').innerHTML=lists.map(l=>`
-    <button class="bmk-opt${inList(l.id)?' on':''}" onclick="bmkToggleIn('${l.id}')">
-      <span class="bmk-ico">${_bmkKind==='post'?'🔖':'📍'}</span>
-      <span class="bmk-txt"><b>${esc(l.name)}</b><small>${cnt(l.id)}개 저장됨${inList(l.id)?' · 눌러서 해제':''}</small></span>
-      ${l.id!=='default'?`<button class="bmk-del" onclick="event.stopPropagation();bmkDeleteList('${l.id}')" aria-label="목록 삭제">삭제</button>`:''}
-      <span class="bmk-chk">✓</span>
-    </button>`).join('');
+// ── 저장 목록 창 하나(12-31 사용자 '저장하고 나서 동작·버튼이 조잡하다, 이름도 고칠 수 있게') ──
+//  핀마크한 뒤 뜨는 창, 프로필 [저장]의 `목록 관리`, 설정 › 저장 목록이 모두 이 창이다(예전엔 창이 둘이고 버튼 모양이 달랐다).
+//   · 고르기(pick): 줄을 누르면 그 목록으로 옮기고 닫힌다. 오른쪽 위 `편집` = 관리로.
+//   · 관리(manage): 줄을 누르면 그 목록의 이름·색을 한 화면에서 고친다(`저장됨`도). 맨 아래 줄 `새 목록`도 같은 화면.
+//   · 이름·색 화면에서 휴대폰 뒤로가기 = 목록으로(기록 칸 'svEdit').
+let _bmkPlace=null;   // 방금 핀마크한 장소(옛 이름 그대로 둠)
+let _svs={mode:'manage',from:null,view:'list',sp:null,ed:null};
+const _SVS_CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg>';
+const _SVS_CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const _SVS_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const _SVS_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
+function openSvSheet(mode, spId){
+  _svs={mode:mode==='pick'?'pick':'manage', from:null, view:'list', sp:spId||null, ed:null};
+  _bmkPlace=spId?(savedPlaces().find(s=>s.id===spId)||null):null;
+  _svsRender(); openM('bmk');
 }
-function bmkToggleIn(lid){
-  const id=_bmkPid, p=S.posts().find(x=>x.id===id); if(!p) return;
-  if(_bmkKind==='post'){
-    const list=savedPosts(), i=list.findIndex(s=>s.pid===id && (s.list||'default')===lid);
-    if(i>=0){ list.splice(i,1); toast(`'${_bmkListName(lid)}'에서 뺐어요`); }
-    else { list.unshift({pid:id, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 저장했어요`); }
-    S.s('savedPosts',list);
+function openSavedLists(){ openSvSheet('manage'); }
+function _svsRender(){
+  const md=document.querySelector('#mo-bmk .modal'); if(!md) return; md.classList.add('svs');
+  if(_svs.view==='edit'){ _svsRenderEdit(md); return; }
+  const pick=_svs.mode==='pick', sp=pick?savedPlaces().find(s=>s.id===_svs.sp):null, cur=sp?(sp.list||'default'):null;
+  const rows=savedLists().map(l=>{
+    const np=savedPlaces().filter(s=>(s.list||'default')===l.id).length, nb=savedPosts().filter(s=>(s.list||'default')===l.id).length;
+    const sub=pick?`${np}곳`:`핀마크 ${np}`+(nb?` · 북마크 ${nb}`:'');
+    return `<button class="svs-row${cur===l.id?' on':''}" onclick="${pick?`svsPick('${l.id}')`:`svsEdit('${l.id}')`}">
+      ${_svColDot(l.col||0,26)}<span class="svs-nm"><b>${esc(l.name)}</b><small>${sub}</small></span>
+      ${pick?`<span class="svs-radio">${_SVS_CHK}</span>`:`<span class="svs-chev">${_SVS_CHEV}</span>`}</button>`; }).join('');
+  md.innerHTML=`<div class="m-handle"></div>
+    <div class="svs-head"><span class="svs-ttl"><b>${pick?'핀마크했어요':'저장 목록'}</b>${pick&&sp?`<small>${esc(sp.name||'')}</small>`:''}</span>
+      <button class="svs-txt" onclick="svsHeadBtn()">${pick?'편집':'완료'}</button></div>
+    <div class="svs-list">${rows}
+      <button class="svs-row svs-add" onclick="svsEdit(null)"><span class="svs-plus">${_SVS_PLUS}</span><span class="svs-nm"><b>새 목록</b></span></button></div>
+    ${pick?`<button class="svs-done" onclick="history.back()">완료</button>`:''}`;
+}
+function svsHeadBtn(){
+  if(_svs.mode==='pick'){ _svs.mode='manage'; _svs.from='pick'; _svsRender(); }
+  else if(_svs.from==='pick'){ _svs.mode='pick'; _svs.from=null; _svsRender(); }
+  else history.back();
+}
+function svsPick(lid){
+  const list=savedPlaces(), o=list.find(s=>s.id===_svs.sp); if(!o){ history.back(); return; }
+  const was=o.list||'default';
+  if(was!==lid){ o.list=lid; S.s('savedPlaces',list); try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){} _profSavedSync(); }
+  document.querySelectorAll('#mo-bmk .svs-row').forEach(b=>b.classList.remove('on'));
+  const b=[...document.querySelectorAll('#mo-bmk .svs-row')].find(x=>(x.getAttribute('onclick')||'').includes(`'${lid}'`)); if(b) b.classList.add('on');
+  setTimeout(()=>{ if(document.getElementById('mo-bmk').classList.contains('on') && _svs.view==='list') history.back(); if(was!==lid) toast(`${_bmkListName(lid)}에 넣었어요`); },160);   // 체크가 옮겨 가는 것이 보인 뒤 닫는다
+}
+// 이름·색 화면(lid=null → 새 목록)
+function svsEdit(lid){
+  const l=lid?savedLists().find(x=>x.id===lid):null;
+  let col=l?(l.col||0):0;
+  if(!l){ const used=new Set(savedLists().map(x=>x.col||0)); const c=SV_COLS.findIndex((_,i)=>!used.has(i)); col=c<0?0:c; }
+  _svs.ed={id:lid||null, name:l?l.name:'', col};
+  _svs.view='edit'; _svsRender(); _pushHistory({type:'svEdit'});
+  if(!lid) setTimeout(()=>{ const i=document.getElementById('svsNm'); if(i) try{ i.focus({preventScroll:true}); }catch(e){ i.focus(); } },60);   // 새 목록은 이름부터(이름 넣는 창이라 키보드를 바로)
+}
+function _svsRenderEdit(md){
+  const e=_svs.ed, isNew=!e.id, canDel=e.id&&e.id!=='default';
+  md.innerHTML=`<div class="m-handle"></div>
+    <div class="svs-head svs-ehead"><button class="svs-back" aria-label="뒤로" onclick="history.back()">${_SVS_BACK}</button>
+      <b class="svs-ettl">${isNew?'새 목록':'목록 편집'}</b>
+      <button class="svs-save${e.name.trim()?'':' dim'}" id="svsSave" onclick="svsSave()">${isNew?'만들기':'저장'}</button></div>
+    <label class="svs-field"><span id="svsDot">${_svColDot(e.col,26)}</span><input id="svsNm" type="text" maxlength="20" enterkeyhint="done" autocomplete="off" placeholder="목록 이름 (예: 가볼 곳)" value="${esc(e.name)}"></label>
+    <div class="svs-lab">색</div>
+    <div class="svs-cols">${SV_COLS.map((k,i)=>`<button class="svs-col${i===e.col?' on':''}" aria-label="${k[0]}" onclick="svsCol(${i})">${_svColDot(i,30)}</button>`).join('')}</div>
+    <div class="svs-hint">지도에서 이 색 동그라미로 보여요</div>
+    ${canDel?`<button class="svs-del" onclick="svsDel()">목록 삭제</button>`:''}`;
+  const inp=md.querySelector('#svsNm');
+  inp.addEventListener('input',()=>{ e.name=inp.value; md.querySelector('#svsSave').classList.toggle('dim',!e.name.trim()); });
+  inp.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); svsSave(); } });
+}
+function svsCol(i){
+  const e=_svs.ed; if(!e) return; e.col=i;
+  document.querySelectorAll('#mo-bmk .svs-col').forEach((b,j)=>b.classList.toggle('on',j===i));
+  const d=document.getElementById('svsDot'); if(d) d.innerHTML=_svColDot(i,26);
+}
+function svsSave(){
+  const e=_svs.ed; if(!e) return; const name=(e.name||'').trim();
+  if(!name){ const i=document.getElementById('svsNm'); if(i) i.focus(); return; }   // 흐린 버튼도 눌린다 — 이름 칸에 커서
+  if(!e.id){
+    const o=createSavedList(name); if(!o) return;
+    if(o.col!==e.col) setSavedListCol(o.id,e.col);
+    if(_svs.mode==='pick'){ const list=savedPlaces(), sp=list.find(x=>x.id===_svs.sp); if(sp){ sp.list=o.id; S.s('savedPlaces',list); } }   // 핀마크하다 만든 목록이면 그 장소를 바로 넣는다
   } else {
-    const o=_postPlaceObj(p);
-    if(!_validLatLng(o.lat,o.lng)){ toast('위치 정보가 없어 장소로 저장할 수 없어요'); return; }
-    const list=savedPlaces(), i=list.findIndex(s=>_samePlaceSave(s,o) && (s.list||'default')===lid);
-    if(i>=0){ list.splice(i,1); toast(`'${_bmkListName(lid)}'에서 뺐어요`); }
-    else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, list:lid, ts:Date.now()}); toast(`'${_bmkListName(lid)}'에 장소를 저장했어요`); }
-    S.s('savedPlaces',list);
-    _profSavedSync();
+    if(e.id==='default') S.s('savedDefName', name==='저장됨'?'':name);
+    else { const l=S.g('savedLists',[]), o=l.find(x=>x.id===e.id); if(o){ o.name=name; S.s('savedLists',l); } }
+    setSavedListCol(e.id,e.col);
   }
-  _renderBmkSheet();
-  _refreshBookmarkBtns(id);
-  _pulseBookmarkBtns(id);
-}
-function bmkPlaceTo(lid){
-  const list=savedPlaces(), o=list.find(s=>s.id===(_bmkPlace&&_bmkPlace.id)); if(!o) return;
-  o.list=lid; S.s('savedPlaces',list);
-  toast(`'${_bmkListName(lid)}'에 핀마크했어요`);
-  _bmkPlace=null; history.back();
-  try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){}
+  try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(er){}
   _profSavedSync();
+  history.back();
 }
-async function bmkNewList(){
-  const name=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'});
-  if(name===null) return;
-  const o=createSavedList(name);
-  if(!o){ toast('목록 이름을 입력해주세요'); return; }
-  if(_bmkPlace){ const list=savedPlaces(), sp=list.find(x=>x.id===_bmkPlace.id); if(sp){ sp.list=o.id; S.s('savedPlaces',list); } _bmkNew=o.id; _bmkNewBack=false; _renderBmkSheet(); _profSavedSync(); try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){} return; }   // 만든 목록에 바로 넣고, 이어서 색을 고른다(닫기 = 지금 색 그대로)
-  _renderBmkSheet();
-  bmkToggleIn(o.id);   // 만들자마자 거기에 저장
+async function svsDel(){
+  const e=_svs.ed; if(!e||!e.id||e.id==='default') return;
+  if(!await uiAsk(`'${_bmkListName(e.id)}' 목록을 삭제할까요?\n안에 있던 것은 '${_bmkListName('default')}'으로 옮겨요`,{ok:'삭제',danger:true})) return;
+  deleteSavedList(e.id); try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(er){} _profSavedSync();
+  history.back();
 }
-async function bmkDeleteList(lid){
-  if(!await uiAsk(`'${_bmkListName(lid)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`,{ok:'삭제',danger:true})) return;
-  deleteSavedList(lid); _renderBmkSheet(); _refreshBookmarkBtns(_bmkPid);
-}
+function _svsBack(){ _svs.view='list'; _svs.ed=null; if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); _svsRender(); }   // 뒤로가기 처리(js/16)에서 부른다
 
 // ── 저장된 게시물(설정 메뉴) — 핀터레스트풍 2열 그리드 ──
 // 사진 있으면 썸네일, 글만 있으면 색 배경 + 글 미리보기 텍스트 카드. 누르면 상세로.
