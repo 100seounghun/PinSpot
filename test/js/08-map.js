@@ -701,6 +701,7 @@ function refreshHomeMapPins(force){
   const vb=(homeMapObj.getBounds&&homeMapObj.getBounds())||null;
   const inView=(lat,lng)=> (vb&&vb.contain)?vb.contain(kll(lat,lng)):true;
   const myCk=_mapShow.checkins===false?[]:S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&_validLatLng(c.lat,c.lng)&&inView(c.lat,c.lng)).slice(-15);
+  const ckAll=_mapShow.checkins===false?[]:S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&_validLatLng(c.lat,c.lng));
   const svd=_mapShow.saved===false?[]:savedPlaces().filter(s=>_validLatLng(s.lat,s.lng)&&inView(s.lat,s.lng)).slice(0,15);
   const bms=[];   // 북마크한 글은 홈 지도에 표시하지 않음(12-16)
   const akey=a?(a.type+':'+(a.p?a.p.id:(a.g&&a.g.key))):'-';
@@ -723,8 +724,9 @@ function refreshHomeMapPins(force){
   const nearActive=(lat,lng)=> aLat!=null && dist(lat,lng,aLat,aLng)<25;
   // 지도에 그릴 글 핀(보는 글·핫플 범위 안 글) 가운데 체크 배지가 붙는 글 옆에는 내 체크인 핀을 따로 안 그린다
   const shown=a?(a.type==='hot'?(a.g.posts||[]).slice(0,40):(a.p?[a.p]:[])):[];
-  myCk.forEach(c=>{ if(nearActive(c.lat,c.lng) || _nearCkPost(c.lat,c.lng,shown)) return; homeMapMarkers.push(_placePin(homeMapObj,c.lat,c.lng,'checkin',{onclick:`checkinTap('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2)); });
-  svd.forEach(s=>{ if(nearActive(s.lat,s.lng)) return; homeMapMarkers.push(_placePin(homeMapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2)); });
+  myCk.forEach(c=>{ if(nearActive(c.lat,c.lng) || _nearCkPost(c.lat,c.lng,shown)) return; homeMapMarkers.push(_placePin(homeMapObj,c.lat,c.lng,mpHas(c)?'spot':'checkin',{onclick:`checkinTap('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2)); });
+  svd.forEach(s=>{ if(nearActive(s.lat,s.lng) || _markUnderCk(s,ckAll)) return;   // 명소 → 체크인 → 저장: 체크인(명소)한 곳엔 저장 표시를 겹치지 않는다(12-31 — 홈 지도만 따로 그려서 빠져 있었다)
+    homeMapMarkers.push(_placePin(homeMapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2)); });
   bms.forEach(p=>{ if(nearActive(p.lat,p.lng) || (a&&a.p&&a.p.id===p.id)) return; homeMapMarkers.push(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,homeMapObj,0.5,0.5,2)); });
   if(!a) return;
   if(a.type==='post'){
