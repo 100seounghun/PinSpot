@@ -730,9 +730,16 @@ let _placeMainPop=false;
 function _placeRepin(){
   const pl=_placeCur; if(!pl || !placeMapObj) return;
   if(_placeMainPin){ try{ _placeMainPin.setMap(null); }catch(e){} const i=placeMapMarkers.indexOf(_placeMainPin); if(i>=0) placeMapMarkers.splice(i,1); }
-  const sv=_mapShow.saved!==false ? savedPlaces().find(x=>_samePlaceSave(x,pl)) : null;   // 점 세 개 › 핀마크를 꺼 두면 저장 표시로 그리지 않는다
-  placeMapMarkers.push(_placeMainPin = sv ? _placePin(placeMapObj,pl.lat,pl.lng,'saved',{col:_svListCol(sv.list),title:esc(pl.name||''),active:true},7)
-                                          : _placePin(placeMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:_placeMainPop},7));
+  // 내 표시가 여럿이면 하나만: 내 명소 → 내 체크인 → 저장 → 보통 핀(12-31 17:14 사용자)
+  const at={lat:pl.lat,lng:pl.lng,name:pl.name||'',place:pl.name||'',placeId:pl.placeId||null};
+  const ck=_mapShow.checkins!==false && ME ? checkinsOf(ME.id).find(c=>_ckSame(c,at,50)) : null;
+  const mine=(typeof mpHas==='function' && mpHas(at)) || _placeMainPop;   // 모두의 명소도 명소 핀이 먼저
+  const sv=!ck && _mapShow.saved!==false ? savedPlaces().find(x=>_samePlaceSave(x,pl)) : null;   // 점 세 개 › 핀마크를 꺼 두면 저장 표시로 그리지 않는다
+  const o={title:esc(pl.name||''),active:true};
+  placeMapMarkers.push(_placeMainPin = mine ? _placePin(placeMapObj,pl.lat,pl.lng,'spot',o,7)
+    : ck ? _placePin(placeMapObj,pl.lat,pl.lng,'checkin',o,7)
+    : sv ? _placePin(placeMapObj,pl.lat,pl.lng,'saved',Object.assign({col:_svListCol(sv.list)},o),7)
+         : _placePin(placeMapObj,pl.lat,pl.lng,'pin',o,7));
 }
 function _placeRender(){
   const pl=_placeCur; if(!pl) return;

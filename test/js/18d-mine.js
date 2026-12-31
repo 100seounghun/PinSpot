@@ -38,7 +38,7 @@ function mpDel(o,quiet){ S.s('myPlaces',myPlaces().filter(m=>!_mpSame(m,o))); _m
 // 넣고 빼면 장소 화면·묶음 머리·프로필 칸·지도가 함께 바뀐다
 function _mpRefresh(){
   _mpSync(); _profSavedSync();
-  try{ const pl=_placeCur; if(pl && _placeMainPin) _placeMainPin.setContent(_brandPinHtml('pin',{title:esc(pl.name||''),active:true,star:!!pl.r||mpHas(pl)||_computeHotPlaces().some(x=>x.name===pl.name&&dist(x.lat,x.lng,pl.lat,pl.lng)<300)})); }catch(e){}   // 보고 있는 장소의 핀
+  try{ if(_placeCur) _placeRepin(); }catch(e){}   // 장소 화면의 큰 핀: 명소 → 체크인 → 저장 → 보통 핀(`_placeRepin` 하나가 정한다)
   ['refreshHomeMapPins','_srchDrawMyMarks','_placeDrawMyMarks'].forEach(f=>{ try{ window[f](true); }catch(e){} });
 }
 function _mpSync(){

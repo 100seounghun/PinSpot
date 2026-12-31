@@ -238,9 +238,10 @@ function pvInitMap(k, keep){   // keep = 표시만 다시 그리고 지도 자�
     });
     const ckOn = mine ? _mapShow.checkins!==false : _uprofCkShow;
     if(c.mode==='mine') mpOf(c.uid).forEach(x=>arr.push({ov:_placePin(m,x.lat,x.lng,'spot',{active:true,onclick:`mpOpen('${c.k}','${x.id}')`,title:esc(x.name)},6),pid:null,lat:x.lat,lng:x.lng}));   // [내 명소] 칸에선 그 사람 명소를 모두 위에
-    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, posts);
+    const svTab = mine && c.mode==='saved' && _svTab!=='post' && _mapShow.saved!==false;   // [저장] › 핀마크 칸을 보는 동안만 저장 표시가 먼저(보고 있는 것이 저장이라)
+    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, posts, svTab ? (ck=>savedPlaces().some(s=>_markUnderCk(s,[ck]))) : null);
     if(mine){
-      if(_mapShow.saved!==false) _addSavedPlaceOverlays(m, arr, c.key);
+      if(_mapShow.saved!==false) _addSavedPlaceOverlays(m, arr, c.key, ckOn && !svTab);
     }
     // 처음 보이는 곳: 지금 보는 칸의 가장 최근 것
     let pts=posts.map(p=>({lat:+p.lat,lng:+p.lng}));
@@ -403,9 +404,10 @@ let _uprofCkShow=true;   // 다른 사람 프로필 지도에서 그 사람 체�
 function _drawMyMarks(mapObj, arr, o){
   if(!mapObj) return; o=o||{};
   const ok=(lat,lng)=>_validLatLng(lat,lng)&&(!o.ok||o.ok(+lat,+lng)), put=(ov,lat,lng)=>arr.push(o.wrap?o.wrap(ov,+lat,+lng):ov);
-  if(o.checkins!==false && _mapShow.checkins!==false) S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&ok(c.lat,c.lng)).slice(-15)
+  const cks=(o.checkins!==false && _mapShow.checkins!==false) ? S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&_validLatLng(c.lat,c.lng)) : [];
+  cks.filter(c=>ok(c.lat,c.lng)).slice(-15)
     .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,mpHas(c)?'spot':'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
-  if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng)).slice(0,15)
+  if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng) && !_markUnderCk(s,cks)).slice(0,15)   // 체크인(명소)한 곳엔 저장 표시를 겹치지 않는다(명소 → 체크인 → 저장)
     .forEach(s=>put(_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2),s.lat,s.lng));
   if(o.bookmarks===true) _myBookmarkPosts()   // 북마크한 글은 프로필 저장 탭의 '북마크' 칸을 볼 때만 지도에 표시
 .filter(p=>ok(p.lat,p.lng)).slice(0,15)
