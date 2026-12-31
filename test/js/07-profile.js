@@ -239,7 +239,7 @@ function pvInitMap(k, keep){   // keep = 표시만 다시 그리고 지도 자�
     const ckOn = mine ? _mapShow.checkins!==false : _uprofCkShow;
     if(c.mode==='mine') mpOf(c.uid).forEach(x=>arr.push({ov:_placePin(m,x.lat,x.lng,'spot',{active:true,onclick:`mpOpen('${c.k}','${x.id}')`,title:esc(x.name)},6),pid:null,lat:x.lat,lng:x.lng}));   // [내 명소] 칸에선 그 사람 명소를 모두 위에
     const svTab = mine && c.mode==='saved' && _svTab!=='post' && _mapShow.saved!==false;   // [저장] › 핀마크 칸을 보는 동안만 저장 표시가 먼저(보고 있는 것이 저장이라)
-    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, posts, svTab ? (ck=>savedPlaces().some(s=>_markUnderCk(s,[ck]))) : null);
+    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, posts, svTab ? (ck=>savedPlaces().some(s=>_markUnderCk(s,[ck]))) : c.mode==='mine' ? (ck=>mpOf(c.uid).some(x=>_mpSame(x,ck))) : null);   // [내 명소] 칸에선 위에서 명소 핀을 이미 그렸다(같은 자리에 두 번 그리지 않게)
     if(mine){
       if(_mapShow.saved!==false) _addSavedPlaceOverlays(m, arr, c.key, ckOn && !svTab);
     }
