@@ -177,6 +177,7 @@ window.addEventListener('popstate', e=>{
     if(entry.fl) _flReturn(entry.fl);   // 팔로우 목록에서 연 프로필이면 보던 목록으로
   } else if(entry.type==='homeSub'){
     homeExitSubMode(true);          // 핫플/명소 더보기 모드 → 뒤로
+    if(entry.after){ try{ entry.after(); }catch(e){} }   // 프로필의 저장 줄에서 연 축제: 뒤로 = 보던 프로필(_openSaved)
   } else if(entry.type==='chatView'){
     closeDM();
   } else if(entry.type==='imgViewer'){
