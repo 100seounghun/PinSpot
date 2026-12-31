@@ -98,12 +98,18 @@ def part_ga(a):
             if v['k']!='search' or v['p']: bad('뒤로',q,'검색으로 안 돌아옴',v)
             elif rows2[i]['type'] in('place','user','region','fests') and nz(v['v'])!=nz(q): bad('뒤로',q,f"치던 말이 아님: '{v['v']}'")
             elif not v['n']: bad('뒤로',q,'목록이 비어 있음')
-        # 엔터
-        query(a,q,1800); exp=a.js("()=>{ const A=_srchAcItems; return A.length?{type:A[0].type,label:A[0].label||A[0].name,region:A[0].region||null,one:A[0].one||null}:null }")
-        a.js("()=>searchSubmit()"); a.wait(2800); d=a.js(DEST)
-        if kind in('축제','지역','사람') and exp: chk_dest(a,q,exp,d,'엔터')
-        elif kind in('명소','앱 장소','장소') and d['kind'] not in('place','region','fest','user'): bad('엔터',q,f"아무 화면도 안 열림({d['kind']})",d['toast'])
-        if d['kind'] in('place','region','fest','user'): a.js("()=>history.back()"); a.wait(800)
+        # 엔터 = 결과 화면(12-31 20:35 사용자 — 하나를 대신 골라 열지 않는다): 맞는 칸에 그 이름이 있나, 뒤로 = 치던 목록인가
+        query(a,q,1800); a.js("()=>searchSubmit()"); a.wait(2800)
+        r=a.js("()=>_srRes&&{q:_srRes.q,tab:_srRes.tab,pl:(_srRes.places||[]).map(x=>[x.type,x.label||x.name]),us:(_srRes.people||[]).map(x=>x.name),bad:_srRes.posts.filter(p=>!(_nz(p.txt)+_nz(p.place)).includes(_nz(_srRes.q))).length}")
+        if not r: bad('엔터',q,'결과 화면이 안 뜸')
+        else:
+            if kind=='사람' and nz(q) not in [nz(x) for x in r['us']]: bad('엔터',q,'계정 칸에 그 사람이 없음')
+            if kind=='축제' and not any(t=='fests' and nz(l)==nz(q) for t,l in r['pl']): bad('엔터',q,'장소 칸에 그 축제가 없음')
+            if kind=='지역' and (not r['pl'] or r['pl'][0][0]!='region'): bad('엔터',q,'장소 칸 맨 위가 둘러보기가 아님')
+            if kind in('명소','앱 장소','장소') and not r['pl']: bad('엔터',q,'장소 칸이 비어 있음')
+            if r['bad']: bad('엔터',q,f"게시물 칸에 상관없는 글 {r['bad']}개")
+            a.js("()=>history.back()"); a.wait(1200)
+            if not a.js("()=>document.querySelectorAll('#srchAc .sac-item').length&&!_srRes"): bad('엔터',q,'뒤로 갔는데 치던 목록이 없음')
         a.js("()=>{ try{ clearSearch(); }catch(e){} }"); a.wait(500)
     print(f'   눌러 본 줄 {n}개', flush=True)
 def part_da(a):

@@ -85,10 +85,15 @@ const _fwPriv=()=>_svOn()&&_fw.private;
 
 // ── 사람 찾기: 닉네임을 서버에 묻는다(비공개 계정도 찾아야 요청할 수 있다) ──
 const _fpC={}; const _fpKey=q=>/^@/.test(q)||!/\s/.test(q.trim())?q.replace(/^@+/,'').replace(/\s+/g,'').toLowerCase():'';
-{ const f=_peopleAcItems; window._peopleAcItems=q=>{ const at=/^@/.test(q), l=f(q), k=_fpKey(q), s=_svOn()&&_fpC[k]||[]; const more=s.filter(x=>!isBlocked(x.uid)).map(x=>({type:'user',uid:x.uid,name:x.nick,col:_svCol(x.uid),label:x.nick,sub:'',em:'👤',act:0})); return more.concat(l.filter(x=>!more.some(y=>y.uid===x.uid))).slice(0,at?8:3); }; }
+{ const f=_peopleAcItems; window._peopleAcItems=q=>{ const at=/^@/.test(q), l=f(q), k=_fpKey(q), s=_svOn()&&_fpC[k]||[]; const more=s.filter(x=>!isBlocked(x.uid)).map(x=>({type:'user',uid:x.uid,name:x.nick,col:_svCol(x.uid),label:x.nick,sub:x.name&&x.name!==x.nick?x.name:'',em:'👤',act:0})); return more.concat(l.filter(x=>!more.some(y=>y.uid===x.uid))).slice(0,at?8:3); }; }
 { const f=_kakaoAc; window._kakaoAc=q=>{ const k=_fpKey(q), at=/^@/.test(q); if(!_svOn()||_fpC[k]||k.length<(at?1:2)) return f(q);
   let done=false; const go=()=>{ if(!done){ done=true; f(q); } }; if(at) setTimeout(go,2500); else go();
   _svRpc('find_people',{p_q:k}).then(r=>{ if(r.ok&&Array.isArray(r.v)){ _fpC[k]=r.v; setTimeout(()=>delete _fpC[k],6e4); r.v.forEach(x=>_fwName(x.uid,x.nick)); } if(!done) go(); else if(r.ok&&r.v&&r.v.length&&_srchQ===q&&!_srchPicked) f(q); }); }; }
+
+// 검색 결과 화면의 계정 칸(12-31): 닉네임과 이름으로 서버에 묻는다. 아는 사람(데모·나) 것을 먼저 보여 주고 답이 오면 합친다
+{ const f=_srPeople; window._srPeople=(q,cb)=>{ if(!_svOn()) return f(q,cb); const loc=_srLocalPeople(q);
+  _svRpc('find_people',{p_q:q}).then(r=>{ const l=r.ok&&Array.isArray(r.v)?r.v:[]; l.forEach(x=>_fwName(x.uid,x.nick));
+    cb(l.map(x=>({uid:x.uid,name:x.nick,col:_svCol(x.uid),h:'',real:x.name||'',r:_srRank(q,x.nick,x.name||'','')})).map(u=>u.r<0?Object.assign(u,{r:4}):u).concat(loc.filter(u=>!l.some(x=>x.uid===u.uid))).sort((a,b)=>a.r-b.r||a.name.localeCompare(b.name,'ko'))); }); }; }
 
 // ── 서버에서 새로 받은 뒤 화면 맞추기(12-30 밤 점검, 두 계정으로 서로 해 보며 찾은 것) ──
 //  · 받은 것이 달라지면 화면 어디에 있든 없어진 글(지움·운영자가 가림·차단·비공개로 바뀜)의 카드를 치우고 하트·댓글 수를 맞춘다.

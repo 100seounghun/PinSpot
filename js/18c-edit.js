@@ -125,7 +125,7 @@ function _pcVisHtml(p){ if(!ME||p.uid!==ME.id||(p.vis!=='me'&&p.vis!=='followers
   return `<span class="pc-vis"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>${p.vis==='me'?'나만':'팔로워만'}</span>`; }
 async function pcFollow(b){
   const u=b.dataset.fw, p=S.posts().find(x=>x.uid===u), was=_curUserProf; let r;
-  _curUserProf={uid:u,uname:p?p.uname:'이 사용자',col:p?p.col:'c0'};   // toggleFollow는 '지금 보는 사람'을 팔로우한다 — 누르는 순간만 이 글쓴이로
+  _curUserProf={uid:u,uname:p?p.uname:(b.dataset.nm||'이 사용자'),col:p?p.col:'c0'};   // toggleFollow는 '지금 보는 사람'을 팔로우한다 — 누르는 순간만 이 글쓴이로
   try{ r=toggleFollow(); }finally{ _curUserProf=was; }
   await r; _pcFwPaint();
 }
