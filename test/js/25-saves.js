@@ -3,15 +3,15 @@
 //  · 'svsBase' = 마지막으로 서버와 맞춘 모양. 지금 모양과 견줘 넣을 것·지울 것을 정한다(끊긴 동안 한 일도 다음에 저절로 간다).
 //  · 저장 수·핀마크 수 = 데모 글의 수 + 서버가 센 다른 사람 수 + 나. 진짜 글에는 지어낸 수(하트의 35%)를 쓰지 않는다.
 _AU_MINE.push('svsBase');
-const _SS_K=['savedPosts','savedPlaces','savedLists','savedDefCol','hidePosts'], _ssP=s=>({pid:String(s.pid),list:s.list||'default',ts:+s.ts||0}),
+const _SS_K=['savedPosts','savedPlaces','savedLists','savedDefCol','savedDefName','hidePosts'], _ssP=s=>({pid:String(s.pid),list:s.list||'default',ts:+s.ts||0}),
   _ssS=s=>({id:s.id,name:String(s.name||'').slice(0,80),lat:+s.lat,lng:+s.lng,placeId:s.placeId?String(s.placeId):null,cat:s.cat||null,list:s.list||'default',ts:+s.ts||0}), _ssL=s=>({id:s.id,name:String(s.name||'').slice(0,60),col:s.col||0,ts:+s.ts||0});
 function _ssPack(){ const o={}; savedPosts().forEach(s=>{ if(!s._demo) o[`p:${s.pid}:${s.list||'default'}`]=_ssP(s); }); savedPlaces().forEach(s=>{ if(!s._demo&&s.id) o['s:'+s.id]=_ssS(s); });
-  S.g('savedLists',[]).forEach(l=>{ if(l.id!=='default') o['l:'+l.id]=_ssL(l); }); const c=S.g('savedDefCol',0); if(c) o['l:default']={col:c}; S.g('hidePosts',[]).forEach(p=>o['h:'+p]={ts:1}); return o; }
-const _ssNorm=rows=>Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,k[0]==='p'?_ssP(v):k[0]==='s'?_ssS(v):k==='l:default'?{col:v.col||0}:k[0]==='l'?_ssL(v):{ts:1}]));
+  S.g('savedLists',[]).forEach(l=>{ if(l.id!=='default') o['l:'+l.id]=_ssL(l); }); const c=S.g('savedDefCol',0), dn=S.g('savedDefName',''); if(c||dn) o['l:default']=dn?{col:c,name:String(dn).slice(0,60)}:{col:c}; S.g('hidePosts',[]).forEach(p=>o['h:'+p]={ts:1}); return o; }
+const _ssNorm=rows=>Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,k[0]==='p'?_ssP(v):k[0]==='s'?_ssS(v):k==='l:default'?(v.name?{col:v.col||0,name:String(v.name).slice(0,60)}:{col:v.col||0}):k[0]==='l'?_ssL(v):{ts:1}]));
 const _ssEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b), _ssSame=(a,b)=>{ const x=Object.keys(a); return x.length===Object.keys(b).length&&x.every(k=>_ssEq(a[k],b[k])); };
 let _ssBusy=false, _ssAgain=false, _ssTm=0, _ssOff=false;
 function _ssApply(m){ const by=(p,d)=>Object.keys(m).filter(k=>k.startsWith(p)&&k!=='l:default').map(k=>m[k]).sort((a,b)=>d*(a.ts-b.ts)); _ssOff=true;
-  try{ S.s('savedPosts',by('p:',-1)); S.s('savedPlaces',by('s:',-1)); S.s('savedLists',by('l:',1)); S.s('savedDefCol',(m['l:default']||{}).col||0); S.s('hidePosts',Object.keys(m).filter(k=>k[0]==='h').map(k=>k.slice(2))); }finally{ _ssOff=false; } }
+  try{ S.s('savedPosts',by('p:',-1)); S.s('savedPlaces',by('s:',-1)); S.s('savedLists',by('l:',1)); S.s('savedDefCol',(m['l:default']||{}).col||0); S.s('savedDefName',(m['l:default']||{}).name||''); S.s('hidePosts',Object.keys(m).filter(k=>k[0]==='h').map(k=>k.slice(2))); }finally{ _ssOff=false; } }
 async function _ssSync(){
   clearTimeout(_ssTm); if(!_svOn()) return; if(_ssBusy){ _ssAgain=true; return; } _ssBusy=true; _ssAgain=false; const who=_svUid();
   try{
