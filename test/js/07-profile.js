@@ -549,7 +549,7 @@ function renderProfSaved(tl){
         const el=document.createElement('div'); el.className='sv-place'; el.dataset.svid=sp.id;
         el.innerHTML=`<div class="hp-sec-head">
             <button class="pv-pm-ic on" aria-label="핀마크 해제" onclick="event.stopPropagation();svRowToggle(this)">${IC_PM}</button>
-            <span class="hp-sec-name">${esc(sp.name)}<small>${sp.cat?esc(sp.cat):'핀마크한 곳'}</small></span>
+            <span class="hp-sec-name">${esc(sp.name)}<small>${_savedFestEnded(sp)?'끝난 축제':(sp.cat?esc(sp.cat):'핀마크한 곳')}</small></span>
             <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves+1)}</span></span>
             <button class="hp-more" aria-label="게시물 더보기" onclick="openSavedPlacePosts('${sp.id}')">${IC_MORE}</button>
           </div>`;
@@ -595,7 +595,7 @@ function svRowToggle(b){
   try{ _sweepSoon(); pvInitMap('me'); }catch(e){}
 }
 function focusSavedPlace(id){ const sp=savedPlaces().find(x=>x.id===id); if(sp&&profMapObj){ profMapObj.panTo(kll(sp.lat,sp.lng)); } }
-function openSavedPlacePosts(id){ const sp=savedPlaces().find(x=>x.id===id); if(!sp) return; openPlacePage({name:sp.name, lat:sp.lat, lng:sp.lng, placeId:sp.placeId||null, cat:sp.cat||null}); }
+function openSavedPlacePosts(id){ const sp=savedPlaces().find(x=>x.id===id); if(!sp) return; _openSaved(sp); }
 
 // 프로필(내/타인) 발자국 지도 마커 — 홈 지도와 동일한 디자인.
 // 마커 탭 → 아래 목록에서 해당 게시물로 스크롤 + 강조.
