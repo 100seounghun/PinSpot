@@ -3,7 +3,7 @@
 //  `ready:false`인 방법은 아직 연결 전이라 '연습'으로 넘어간다(물어보고 넘어감). 카카오는 KAKAO_KEY, 구글은 GOOGLE_ID(둘 다 로그인 주소에 원래 보이는 값, 비밀 아님)가 있으면 진짜다.
 //  닉네임(a.name) = 글·댓글·프로필 맨 위, 한글·영어·숫자, 중복 안 됨 / 이름(a.real) = 프로필에 들어갔을 때만, 실명이든 활동명이든 자유(12-28 사용자)
 //  저장: S 'acct'(지금 로그인) · 'acctSaved'(연습용 — 방법마다 가입해 둔 것) · 'lastLogin'(지난번 방법, 로그아웃해도 남음) · 'guest'(둘러보는 중)
-const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-29',
+const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK='https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-31',
   GOOGLE_ID='613852635339-j93ubmoe0ka7tmf746c0ee39q2gialnf.apps.googleusercontent.com';   // 구글이 앱에 준 공개 번호(비밀 아님). 이 방식은 비밀 키를 쓰지 않는다
 // AU_VER: 동의받은 약관 판
 const AU_ICO={
@@ -228,7 +228,7 @@ async function auNickDone(){
 function _auFinish(a, again){
   if(_auBusy) return; _auBusy=true;
   const sw=_auSwap(a.practice?'p:'+a.kind:a.uid); if(again && !a.practice) a.pic=S.g('acctPic',null);
-  if(a.practice){ const all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); } else S.s('acctPic',a.pic||null);   // 사진은 '글과 사진' 단계에서 서버로 옮긴다
+  if(a.practice){ const all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); } else S.s('acctPic',a.pic||null);   // 서버로 올리는 일은 server/29-avatar.js
   S.s('lastLogin',a.kind); S.s('guest',0);
   S.s('acct',a); _auSetMe(a); if(sw && ME && LOC){ renderFeed(); try{ updateNtfBadge(); updateMsgBadge(); }catch(e){} }
   // 쌓인 단계와 로그인 창을 뒤로가기 기록까지 함께 걷는다 → 보던 화면 그대로
