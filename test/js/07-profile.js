@@ -406,7 +406,7 @@ function _drawMyMarks(mapObj, arr, o){
   const ok=(lat,lng)=>_validLatLng(lat,lng)&&(!o.ok||o.ok(+lat,+lng)), put=(ov,lat,lng)=>arr.push(o.wrap?o.wrap(ov,+lat,+lng):ov);
   const cks=(o.checkins!==false && _mapShow.checkins!==false) ? S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&_validLatLng(c.lat,c.lng)) : [];
   cks.filter(c=>ok(c.lat,c.lng)).slice(-15)
-    .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,mpHas(c)?'spot':'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
+    .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
   if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng) && !_markUnderCk(s,cks)).slice(0,15)   // 체크인(명소)한 곳엔 저장 표시를 겹치지 않는다(명소 → 체크인 → 저장)
     .forEach(s=>put(_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2),s.lat,s.lng));
   if(o.bookmarks===true) _myBookmarkPosts()   // 북마크한 글은 프로필 저장 탭의 '북마크' 칸을 볼 때만 지도에 표시
