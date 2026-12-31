@@ -478,19 +478,16 @@ function sharePost(id, ev){
   const text=`📍 ${p.uname||'누군가'}님의 PinSpot 게시물${quote}\n${link}`;
   openShareSheet({title:'PinSpot 게시물', text, url:link});
 }
-// 공유 시트 — 카카오톡 / 인스타그램 / 링크 복사 / 기타(시스템 공유). (SVG 스펙: "카톡, 인스타, 기타 등등에 공유")
-//  • 카카오톡: 모바일이면 카카오톡 공유 스킴 시도 → 실패 시 텍스트 복사 후 안내
-//  • 인스타그램: 링크 복사 후 인스타 열기(인스타는 외부 텍스트 공유 API가 없어 붙여넣기 방식)
+// 공유 시트 — 링크 복사 / 기타(휴대폰의 공유 창) 둘뿐(12-31 18:21 사용자: 카카오톡·인스타그램 줄은 결국 링크 복사와 같아서 뺌)
+//  • 기타: 휴대폰 공유 창에서 카카오톡·문자 등을 고른다. 공유 창이 없는 브라우저에선 링크 복사와 같아지므로 줄을 두지 않는다
 let _shareCtx=null;
 function openShareSheet(ctx){
   _shareCtx=ctx;
   const body=document.getElementById('shareBody'); if(!body) return;
   const rows=[
-    {k:'kakao', ico:'💬', bg:'#FEE500', t:'카카오톡', s:'친구에게 보내기'},
-    {k:'insta', ico:'📸', bg:'#FCE7F3', t:'인스타그램', s:'링크 복사 후 인스타 열기'},
     {k:'copy',  ico:'🔗', bg:'var(--surface-1,#F6F6F8)', t:'링크 복사', s:ctx.url},
-    {k:'more',  ico:'⋯',  bg:'var(--primary-l)', t:'기타', s:navigator.share?'다른 앱으로 공유':'이 기기에선 링크 복사로 대신해요'},
   ];
+  if(navigator.share) rows.push({k:'more', ico:'⋯', bg:'var(--primary-l)', t:'기타', s:'카카오톡·문자 등 다른 앱으로 보내기'});
   body.innerHTML=rows.map(r=>`<div class="s-row" onclick="_shareVia('${r.k}')"><div class="s-ico" style="background:${r.bg}">${r.ico}</div><div class="s-txt"><div class="t">${r.t}</div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.s)}</div></div><span class="s-arr">›</span></div>`).join('');
   openM('share');
 }
@@ -499,17 +496,8 @@ function _shareVia(k){
   if(c.done) try{ c.done(); }catch(e){}   // 장소 공유 수
   history.back();
   setTimeout(()=>{
-    if(k==='more' && navigator.share){ navigator.share({title:c.title,text:c.text,url:c.url}).catch(()=>{}); return; }
-    if(k==='kakao'){
-      _copyToClipboard(c.text,'링크를 복사했어요. 카카오톡에 붙여넣어 보내세요');
-      if(/Android|iPhone|iPad/i.test(navigator.userAgent)) setTimeout(()=>{ try{ location.href='kakaotalk://'; }catch(e){} },350);
-      return;
-    }
-    if(k==='insta'){
-      _copyToClipboard(c.url,'링크를 복사했어요. 인스타그램 스토리/DM에 붙여넣으세요');
-      if(/Android|iPhone|iPad/i.test(navigator.userAgent)) setTimeout(()=>{ try{ location.href='instagram://app'; }catch(e){} },350);
-      return;
-    }
+    // 글 안에 이미 있는 링크는 빼고 보낸다 — 받는 쪽에 주소가 두 번 찍혔다
+    if(k==='more' && navigator.share){ navigator.share({title:c.title,text:String(c.text||'').split(c.url).join('').trim(),url:c.url}).catch(e=>{ if(e && e.name!=='AbortError') _copyToClipboard(c.url,'링크를 복사했어요'); }); return; }
     _copyToClipboard(c.url,'링크를 복사했어요');
   },80);
 }
