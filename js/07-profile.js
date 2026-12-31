@@ -474,7 +474,7 @@ function setMapShow(k){
   try{ refreshHomeMapPins(true); }catch(e){}
   try{ _srchDrawMyMarks(); }catch(e){}
   try{ _placeDrawMyMarks(); _placeRepin(); }catch(e){}   // 장소 화면의 핀도(핀마크를 숨기면 보통 핀으로 — 12-31 사용자 '숨겼는데 계속 보인다')
-  try{ if(document.getElementById('s-profile').classList.contains('active')) initProfMapAll(); }catch(e){}
+  try{ if(document.getElementById('s-profile').classList.contains('active')){ initProfMapAll(); if(k==='saved' && _PV.me && _PV.me.mode==='saved') renderProfSaved(document.getElementById('profTimeline')); } }catch(e){}
 }
 function setMapOptLevel(v){
   const el=document.getElementById('mapOptPanel'); if(!el) return; const w=el.dataset.w; v=Math.max(1,Math.min(9,+v||4));
@@ -519,6 +519,8 @@ function renderProfSaved(tl){
   frag.appendChild(sub);
   const hdr=(l,n)=>{ if(!multi) return; const h=document.createElement('div'); h.className='sv-list-hdr'; h.innerHTML=`${_svColDot(l.col||0,10)}${esc(l.name)} <span class="n">${n}</span>`; frag.appendChild(h); };
   if(_svTab==='place'){
+    // 점 세 개에서 핀마크를 꺼 두면 지도가 비어 보인다 — 왜 비었는지와 다시 켜는 버튼(12-31 사용자 '지도에 왜 안 떠')
+    if(places.length && _mapShow.saved===false){ const h=document.createElement('div'); h.className='sv-hid'; h.innerHTML=`<span>핀마크를 지도에서 숨겨 두었어요</span><button onclick="setMapShow('saved')">지도에 보이기</button>`; frag.appendChild(h); }
     if(!places.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty"><div class="ei">${IC_EI_PIN}</div><h4>핀마크한 장소가 없어요</h4><p>가보고 싶은 곳의 장소 페이지에서<br>[핀마크]를 눌러 모아두세요</p><div class="eacts"><button class="ebtn" onclick="goTab('search')">장소 찾아보기</button></div></div>`; frag.appendChild(e); }
     lists.forEach(l=>{
       const lpl=places.filter(s=>(s.list||'default')===l.id); if(!lpl.length) return;
