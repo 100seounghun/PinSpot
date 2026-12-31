@@ -330,7 +330,7 @@ function _renderSrchAc(items){
   items=_acWords(items).slice(0,12);
   // 친 말이 든 이름이 하나도 없으면(없는 말·'붕어빵'처럼 글에만 있는 말) 친 말 그대로를 맨 위 줄로 — 누르면 엔터와 같다
   { const nq=String(_srchQ||'').replace(/\s+/g,'').toLowerCase();
-    if(nq && !items.some(o=>o.type==='q' && o.label.replace(/\s+/g,'').toLowerCase().includes(nq))) items.unshift({type:'q', label:_srchQ, em:'🔍', sub:'', act:0}); }
+    if(nq && !items.some(o=>o.type==='q' && o.label.replace(/\s+/g,'').toLowerCase().includes(nq))) { items.unshift({type:'q', label:_srchQ, em:'🔍', sub:'', act:0}); items=items.slice(0,12); } }
   _srchAcItems=items;
   const ac=document.getElementById('srchAc'); if(!ac) return;
   if(!items.length){ ac.style.display='block'; ac.innerHTML=`<div class="sac-empty">검색 결과가 없어요</div>`; return; }
@@ -360,7 +360,11 @@ function _recentAcItems(){
 }
 function pickSrchAc(i){
   const it=_srchAcItems[i]; if(!it) return;
-  if(it.type==='q'){ _srOpen(it.label); return; }   // 최근 검색에 남은 '검색한 말'
+  if(it.type==='q'){   // 추천 낱말·최근 검색한 말 → 결과 화면. 뒤로 = 치던 말과 이 목록 그대로(누른 낱말로 바뀌지 않게)
+    let typed=''; try{ typed=document.getElementById('srchInp').value||''; }catch(e){} const items=_srchAcItems.slice();
+    _srOpen(it.label);
+    if(typed.trim() && typeof _srRes!=='undefined' && _srRes && _srRes.back){ _srRes.qs=it.label; _srRes.back={q:typed,items}; _srchBackList=_srRes.back; }
+    return; }
   if(it.type==='clearRecent'){ S.s('recentSearch',[]); _hideSrchAc(); return; }
   if(it._recent && (it.type==='region'||it.type==='fests') && it.lat!=null) _regionPt[it.region]={lat:it.lat,lng:it.lng};
   _saveRecentSearch(it);
