@@ -474,6 +474,7 @@ let _placeCur=null, _placeStack=[], _placeOpen=false, _placeTab='home';
 let placeMapObj=null, placeMapMarkers=[], _placeMyMarks=[];
 let _placeFrom=null;   // 장소를 열기 직전에 보던 지도의 자리 — 장소 지도가 거기서 시작해 장소로 미끄러져 간다(지도가 하나로 이어져 보이게)
 function _placeOpenPl(pl){
+  try{ if(pl && !pl.r && !pl.spot && typeof _t100Of==='function'){ const e=_t100Of(pl); if(e) pl=Object.assign({},pl,{r:e.r||600,t100:e.id}); } }catch(e){}   // 직접 고른 명소면 어디서 열든 명소로(해돋이 핀·그 반경의 글)
   // 다른 사람 프로필 판은 화면 위에 떠 있어 장소가 그 뒤에 열렸다(12-30 점검 — 눌러도 아무 일 없어 보였다): 보던 자리를 적어 두고 판을 내린다. 뒤로 = 그 프로필 그대로(_placeBack)
   const up=document.getElementById('userProf'); if(up && up.classList.contains('open')){ const t=_profEntry(); if(t){ t.y=up.scrollTop; t.mode=_PV.other.mode; } closeUserProf(); }
   try{ const m=_placeOpen?placeMapObj:({home:homeMapObj,search:srchMapObj,profile:profMapObj}[CURTAB]); const c=m&&m.getCenter(); _placeFrom=c?{lat:c.getLat(),lng:c.getLng(),level:m.getLevel()}:null; }catch(e){ _placeFrom=null; }

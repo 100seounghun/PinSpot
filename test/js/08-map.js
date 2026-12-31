@@ -697,7 +697,8 @@ let _homeActive=null;
 let _homeMapState={sig:null};
 function refreshHomeMapPins(force){
   if(!homeMapObj) return;
-  const a=_homeActive;
+  // 더보기로 들어간 화면에 글이 하나도 없어도 그 묶음(축제·명소·뜨는 곳)의 핀은 그린다(12-31 점검 ⑮ — 글 없는 축제 화면 지도에 축제 핀이 없었다)
+  const a=_homeActive || ((_homeSub&&_homeSub.g&&_validLatLng(_homeSub.g.lat,_homeSub.g.lng))?{type:_homeSub.type, g:_homeSub.g}:null);
   const vb=(homeMapObj.getBounds&&homeMapObj.getBounds())||null;
   const inView=(lat,lng)=> (vb&&vb.contain)?vb.contain(kll(lat,lng)):true;
   const myCk=_mapShow.checkins===false?[]:S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&_validLatLng(c.lat,c.lng)&&inView(c.lat,c.lng)).slice(-15);

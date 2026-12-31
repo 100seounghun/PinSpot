@@ -1402,7 +1402,7 @@ function openFest(id){
     .sort((a,b)=>_decayRank(b,3)-_decayRank(a,3)||b.ts-a.ts);
   _hotPlaceCache[key]={key, name:ev.title, lat:ev.lat, lng:ev.lng, posts, count:posts.length, ev};
   _closeOverlaysThen(()=>{   // 창을 닫고(뒤로가기 기록도 같이) 축제 피드로
-    if(CURTAB!=='home' && !(CURTAB==='search'&&_srchRegion)) goTab('home');
+    if(CURTAB!=='home' && !(CURTAB==='search'&&_srchRegion)) goTab('home', !window._festBackTo);   // 프로필의 저장 줄에서 왔으면 탭 기록을 쌓지 않는다(뒤로 = 보던 프로필, _openSaved)
     homeEnterSubMode('fest',key);
   });
 }
