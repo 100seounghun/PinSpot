@@ -1378,7 +1378,7 @@ function _computeFestivals(base, radius, opt){
   const src=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS);
   const now=Date.now();
   const isFest=ev=> ev.dday!=null || ev.typeId==='15';
-  return (src||[]).filter(ev=>_validLatLng(ev.lat,ev.lng) && isFest(ev) && (ev.dday==null || ev.dday<=30)
+  return (src||[]).filter(ev=>_validLatLng(ev.lat,ev.lng) && isFest(ev) && (ev.dday==null || ev.dday<=30) && (!opt.id || ev.id===opt.id)   // opt.id = 그 축제 하나만(12-31 — 이름으로 찾은 축제 화면에 날짜가 가장 가까운 다른 축제가 떴다)
       && ((!base || dist(base.lat,base.lng,ev.lat,ev.lng)<=radius) || _festByName(ev, nm, base)))
     .sort((a,b)=>(base?dist(base.lat,base.lng,a.lat,a.lng)-dist(base.lat,base.lng,b.lat,b.lng):0)||((a.dday??99)-(b.dday??99)))
     .slice(0,opt.limit||2).map(ev=>{

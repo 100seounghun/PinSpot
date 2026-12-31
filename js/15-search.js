@@ -21,7 +21,7 @@ function _initSearchMap(){
       const c=LOC||{lat:37.5172,lng:127.0473};
       srchMapObj=_smHandle('srch',el,{center:kll(c.lat,c.lng),level:_mapScalePref+2});
       srchMapReady=true;
-      _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks();
+      _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks([]);
       if(_srchIsNear()) setTimeout(()=>{ srchMapObj.relayout(); _srchRegionPin=''; _srchRegionFollow(); },150);   // 지도가 글보다 늦게 떴으면 내 주변 범위에 맞춘다
     }
     setTimeout(()=>{ if(srchMapObj) srchMapObj.relayout(); },120);
@@ -37,7 +37,7 @@ function _srchShowMapOnly(){
   document.getElementById('s-search').classList.remove('has-place');
   const body=document.getElementById('srchBody'); if(body) body.innerHTML='';
   const hint=document.getElementById('srchHint'); if(hint) hint.style.display=_srchQ?'none':'block';
-  if(srchMapObj){ srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0; _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks(); setTimeout(()=>srchMapObj.relayout(),60); }
+  if(srchMapObj){ srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0; _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks([]); setTimeout(()=>srchMapObj.relayout(),60); }
 }
 function onSearchInput(v){
   _srchPicked=false;   // 다시 타이핑하면 자동완성 다시 허용
@@ -291,7 +291,8 @@ function _kakaoAc(q){
     if(!_srchPicked) _renderSrchAc(l); return; }
   const render=(data)=>{ if(_srchQ!==q) return; const submit=(_srchSubmitQ===q); if(_srchPicked && !submit) return;   // 이미 골랐으면 늦게 온 결과로 목록을 다시 띄우지 않음(엔터 대기 중이면 예외)
     const regions=_localAcItems(q).filter(i=>i.type==='region'||i.type==='fests'||i.type==='user');
-    let list=regions.concat(_withTextRows(q,_placeRows(q,data))).slice(0,50);   // 10줄만 보이던 것을 받은 만큼 다(목록은 아래로 밀어 봄)
+    // 지금 하는(곧 하는) 축제와 같은 곳인 카카오 줄은 뺀다 — 위의 축제 줄 하나로(12-31 사용자: 그 줄로 들어가면 축제 정보가 없는 빈 장소 화면이었다). 축제가 끝나면 다시 보통 장소 줄로 나온다.
+    let list=regions.concat(_withTextRows(q,_placeRows(q,data)).filter(r=>!(r.type==='place'&&_festOfPlace(r)))).slice(0,50);   // 10줄만 보이던 것을 받은 만큼 다(목록은 아래로 밀어 봄)
     // 결과가 없으면 한 번 더: 치는 중인 마지막 글자(낱자 'ㅅ'이나 덜 끝난 글자)를 떼고 찾아본다 — '왕게ㅅ' → '왕게'
     if(!list.length){ const q2=_looseQ(q); if(q2){ _fetchKakaoPlaces(q2, d2=>{ if(_srchQ!==q) return; const l2=_placeRows(q2,d2).slice(0,50); l2.forEach(r=>r.hlq=q2); if(submit){ _srchSubmitQ=null; _srchAcItems=l2; _pickFirstOrNone(); return; } _renderSrchAc(l2); }); return; } }
     if(submit){ _srchSubmitQ=null; _srchAcItems=list; _pickFirstOrNone(); return; }
@@ -357,8 +358,17 @@ function _openRegionFeed(it){
   open(c);
 }
 let _srchPicked=false, _srchSubmitQ=null;
+// 그 장소가 지금 하는(곧 하는) 축제 자체인가 — 이름이 축제 이름과 같고(띄어쓰기 무시) 2km 안. '○○축제 주차장'·'매표소'는 아니다. 끝난 축제는 목록에 없으니 저절로 보통 장소가 된다.
+function _festOfPlace(pl){
+  if(!pl||!_validLatLng(pl.lat,pl.lng)) return null;
+  const nz=x=>String(x||'').replace(/\s+/g,'').toLowerCase(), n=nz(pl.name||pl.label); if(n.length<3) return null;
+  const src=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS);
+  return (src||[]).find(ev=>(ev.dday!=null||ev.typeId==='15') && nz(ev.title)===n && _validLatLng(ev.lat,ev.lng) && dist(pl.lat,pl.lng,ev.lat,ev.lng)<=2000)||null;
+}
 function _pickFirstOrNone(){
-  const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0];
+  const qn=String(_srchQ||'').replace(/\s+/g,'').toLowerCase();
+  // 엔터: 지역 줄 → 친 말이 이름에 들어 있는 축제 줄 → 장소 줄(12-31 — 축제 이름을 치고 엔터를 누르면 축제 줄을 건너뛰고 장소로 갔다)
+  const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='fests'&&i.one&&qn.length>=3&&String(i.label||'').replace(/\s+/g,'').toLowerCase().includes(qn))||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0];
   // 엔터로 바로 들어간 장소·사람도 뒤로 = 치던 목록 그대로(12-27 — 목록을 누르면 남는데 엔터로 들어가면 돌아왔을 때 목록이 비어 있었다)
   if(first && (first.type==='place'||first.type==='user')){ _srchPicked=false; _renderSrchAc(_srchAcItems); }
   if(first) pickSrchAc(_srchAcItems.indexOf(first)); else toast('찾는 곳이 없어요. 다른 이름으로 검색해 보세요');
@@ -525,7 +535,7 @@ function _srchEnterSub(type,key){
   _srchRegionPin=''; _srchRegionFollow();
   // 글이 없으면 따라갈 글이 없으니 그 자리로 바로(핀 하나)
   if(_srchSubG && srchMapObj && !feed.querySelector('[data-pid]')){
-    srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0; _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks();
+    srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0; _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks([]);
     srchMapMarkers.push(_placePin(srchMapObj,g.lat,g.lng,String(g.key||'').startsWith('fest:')?'festival':'pin',{active:true,title:esc(g.name||''),star:!!g.t100},7));
     srchMapObj.setLevel(_focusLevel()); srchMapObj.setCenter(kll(g.lat,g.lng));
   }
@@ -557,7 +567,7 @@ function _renderSearchRegionBody(rg, first){
     // 축제 모드(네이버 '강남역 맛집'처럼): 축제마다 🎪 섹션(헤더·기본정보·게시물 가로 넘기기)을 세로로 나열
     let list=_computeFestivals({lat:rg.lat,lng:rg.lng}, (rg.radius||10000)*1.5, {name:rg.one?'':rg.name, limit:12});   // 지역 피드와 같은 기준: 범위 근처(1.5배) + 주소가 그 지역인 축제(_festByName)
     if(rg.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===rg.one);
-      list=_computeFestivals(null, 0, {name:ev?ev.title:rg.name, limit:1}); }
+      list=ev?_computeFestivals(null, 0, {id:ev.id, limit:1}):[]; }
     feed.innerHTML='';
     // `○○ 축제·행사·명소·핫플` 줄(12-27 낮 사용자 결정): 그 지역의 🎪 축제 → ⭐ 명소 → 🔥 요새 뜨는 곳 묶음만 모아 보여 주고, 다 보면 그 지역 피드(묶음 없이 글만)가 이어진다.
     //  축제 하나만 보는 화면(rg.one)은 예전 그대로 그 축제 묶음 + 지역 피드.
@@ -614,7 +624,12 @@ function _srchRegionFollow(){
     if(_srchRegionPin==='__ov') return; _srchRegionPin='__ov'; const rg=_srchRegion;
     srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0;
     if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }
-    _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks(); _srchRgPins(rg);
+    if(rg.one){   // 축제 하나를 찾아 들어온 화면: 범위 원 없이 그 축제 자리에 폭죽 핀, 동네가 보이게 가깝게(12-31 — 핀이 없고 지도가 멀었다)
+      _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks([{lat:rg.lat,lng:rg.lng,name:rg.name||'',placeId:null}]);
+      srchMapMarkers.push(_placePin(srchMapObj,rg.lat,rg.lng,'festival',{active:true,title:esc(rg.name||'')},7));
+      _srchOvOn=false; _srchDrawRegionCircle(null);
+      try{ srchMapObj.relayout(); }catch(e){} srchMapObj.setLevel(_focusLevel()); srchMapObj.setCenter(kll(rg.lat,rg.lng)); return; }
+    _drawMyLoc(srchMapObj, srchMapMarkers); _srchRgPins(rg); _srchDrawMyMarks(_srchRgPts.map(g=>({lat:g.lat,lng:g.lng,name:g.name||'',placeId:g.placeId||null})));
     _srchOvOn=true; _srchDrawRegionCircle(rg);
     _srchFitRange(rg);
     return;
@@ -624,9 +639,13 @@ function _srchRegionFollow(){
   const k=(el.dataset.pid||el.dataset.hot||el.dataset.popular||'')+'';
   if(k===_srchRegionPin) return; _srchRegionPin=k;
   srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0;
-  _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks();
-  const lat=+el.dataset.lat, lng=+el.dataset.lng; if(!_validLatLng(lat,lng)) return;
+  _drawMyLoc(srchMapObj, srchMapMarkers);
+  const lat=+el.dataset.lat, lng=+el.dataset.lng; if(!_validLatLng(lat,lng)){ _srchDrawMyMarks([]); return; }
   const p=el.dataset.pid?S.posts().find(x=>x.id===el.dataset.pid):null;
+  { const g0=p?null:_hotPlaceCache[el.dataset.hot||el.dataset.popular], mm=[{lat,lng,name:p?(p.place||''):((g0&&g0.name)||''),placeId:p?(p.placeId||null):((g0&&g0.placeId)||null)}];
+    if(el.dataset.hot&&g0) (g0.posts||[]).slice(0,40).forEach(x=>mm.push({lat:x.lat,lng:x.lng,name:x.place||'',placeId:x.placeId||null}));
+    if(_srchSubG) mm.push({lat:_srchSubG.lat,lng:_srchSubG.lng,name:_srchSubG.name||'',placeId:_srchSubG.placeId||null});
+    _srchDrawMyMarks(mm); }
   if(p){ srchMapMarkers.push(_placePostPin(srchMapObj,p,true,`openDetail('${p.id}')`,7)); _srchBubble=_mapPostBubble(srchMapObj,p,_srchBubble); }
   else { if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }   // 앞 글의 말풍선을 지우고 핀도 꼭 그린다(12-29 — 말풍선이 있던 글 다음의 묶음은 핀이 없었다)
     const g=_hotPlaceCache[el.dataset.hot||el.dataset.popular]; srchMapMarkers.push(_placePin(srchMapObj,lat,lng,String(el.dataset.popular||'').startsWith('fest:')?'festival':'pin',{active:true,onclick:g?`homeEnterSubMode('${el.dataset.hot?'hot':String(g.key).startsWith('fest:')?'fest':'popular'}','${escJs(g.key)}')`:'',title:esc((g&&g.name)||''),hot:!!el.dataset.hot,star:!!el.dataset.popular&&!String(el.dataset.popular).startsWith('fest:')},7)); }
@@ -676,7 +695,7 @@ function _openSpaceResults(it){
     _spaceList=list;
     if(srchMapObj){
       srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0;
-      _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks();
+      _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks([]);
       list.slice(0,30).forEach((r,i)=>{ if(_validLatLng(r.lat,r.lng)) srchMapMarkers.push(_placePin(srchMapObj,r.lat,r.lng,'pin',{onclick:`pickSpaceResult(${i})`,title:esc(r.name),hot:r.em==='🔥',star:r.em==='⭐'},4)); });
       setTimeout(()=>{ srchMapObj.relayout(); if(list.length){ fitMapToPoints(srchMapObj, list.filter(r=>_validLatLng(r.lat,r.lng)).map(r=>[r.lat,r.lng]), 6); } else if(center){ srchMapObj.setLevel(7); srchMapObj.setCenter(kll(center.lat,center.lng)); } },80);
     }
@@ -700,7 +719,10 @@ function fitMapToPoints(mapObj, pts, maxLevel){
   mapObj.setLevel(Math.min(lv, maxLevel||12)); mapObj.setCenter(kll(cLat,cLng));
 }
 // 검색에서 고른 장소 → 장소 화면(검색 화면은 밑에 그대로 — 뒤로 가면 치던 검색어·목록이 그대로)
-function openSearchPlace(pl){ openPlacePage(pl.byText?Object.assign({},pl,{firstPid:pl.byText}):pl); }
+function openSearchPlace(pl){
+  const fv=_festOfPlace(pl);   // 최근 검색에 남은 옛 줄 등으로 축제와 같은 곳을 열면 축제 화면으로
+  if(fv){ _openRegionFeed({type:'fests',region:fv.title,one:fv.id,cat:null,mode:'fest'}); return; }
+  openPlacePage(pl.byText?Object.assign({},pl,{firstPid:pl.byText}):pl); }
 // '같은 위치'의 글(카드 위치 옆 '글 n'과 장소 페이지가 같은 기준을 쓴다)
 //  · 장소 이름이 있으면 → 같은 장소(이름·장소ID)의 글 + 이름 없는 글 중 50m 안
 //  · 이름이 없으면(동네 이름·주소뿐) → 50m 안의 글 (GPS 좌표가 사람마다 조금씩 달라서)

@@ -404,10 +404,11 @@ let _uprofCkShow=true;   // 다른 사람 프로필 지도에서 그 사람 체�
 function _drawMyMarks(mapObj, arr, o){
   if(!mapObj) return; o=o||{};
   const ok=(lat,lng)=>_validLatLng(lat,lng)&&(!o.ok||o.ok(+lat,+lng)), put=(ov,lat,lng)=>arr.push(o.wrap?o.wrap(ov,+lat,+lng):ov);
+  const main=(lat,lng,nm,pid)=>!!(o.mains&&o.mains.some(m=>_validLatLng(m.lat,m.lng)&&(dist(+lat,+lng,m.lat,m.lng)<25||_samePlaceSave(m,{lat:+lat,lng:+lng,name:nm||'',placeId:pid||null}))));   // 같은 장소에 주인공 핀(보는 글·묶음, 모두의 명소·축제)이 있으면 내 표시는 안 그린다(12-31 사용자)
   const cks=(o.checkins!==false && _mapShow.checkins!==false) ? S.g('checkins',[]).filter(c=>(!c.uid||c.uid===ME.id)&&_validLatLng(c.lat,c.lng)) : [];
-  cks.filter(c=>ok(c.lat,c.lng)).slice(-15)
+  cks.filter(c=>ok(c.lat,c.lng)&&!main(c.lat,c.lng,c.place,c.placeId)).slice(-15)
     .forEach(c=>put(_placePin(mapObj,c.lat,c.lng,'checkin',{onclick:o.ckTap?o.ckTap(c):`openCheckinPlacePosts('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2),c.lat,c.lng));
-  if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng) && !_markUnderCk(s,cks)).slice(0,15)   // 체크인(명소)한 곳엔 저장 표시를 겹치지 않는다(명소 → 체크인 → 저장)
+  if(o.saved!==false && _mapShow.saved!==false) savedPlaces().filter(s=>ok(s.lat,s.lng) && !_markUnderCk(s,cks) && !main(s.lat,s.lng,s.name,s.placeId)).slice(0,15)   // 체크인(명소)한 곳엔 저장 표시를 겹치지 않는다(명소 → 체크인 → 저장)
     .forEach(s=>put(_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2),s.lat,s.lng));
   if(o.bookmarks===true) _myBookmarkPosts()   // 북마크한 글은 프로필 저장 탭의 '북마크' 칸을 볼 때만 지도에 표시
 .filter(p=>ok(p.lat,p.lng)).slice(0,15)
@@ -506,10 +507,12 @@ document.addEventListener('pointerdown', e=>{ if(document.getElementById('mapOpt
 } }, {capture:true});
 // 검색 탭 지도의 내 표시(검색 결과 핀과 따로 관리 — 지도를 다시 그릴 때마다 같이 그림)
 let _srchMyMarks=[];
-function _srchDrawMyMarks(){
+let _srchMains=[];   // 검색 지도의 주인공 핀 자리(보는 글·묶음, 맨 위에서는 명소·축제·뜨는 곳 핀들) — 인자 없이 부르면 마지막 것을 그대로 쓴다
+function _srchDrawMyMarks(mains){
+  if(mains!==undefined) _srchMains=mains||[];
   _srchMyMarks.forEach(m=>{ try{ m.setMap(null); }catch(e){} }); _srchMyMarks.length=0;
   if(!srchMapObj) return;
-  _drawMyMarks(srchMapObj, _srchMyMarks, {});
+  _drawMyMarks(srchMapObj, _srchMyMarks, {mains:_srchMains});
 }
 let _profMapLevel=S.g('profMapLevel',5);
 // 체크인 장소의 게시물 더보기 → 검색 탭 장소 페이지(장소 상세는 하나)
