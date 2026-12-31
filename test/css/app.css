@@ -2405,3 +2405,29 @@ div.svs-row .svs-chev{margin-right:12px}
 
 /* 프로필 목록 끝이 아래 탭 줄에 바짝 붙지 않게(12-31 사용자 — 목록이 짧아 탭 줄이 안 숨을 때 마지막 줄이 가려 보였다) */
 #profTimeline{padding-bottom:36px}
+
+/* 검색 결과 화면(12-31, js/15b-results.js): 검색창 → 칸 줄(장소·게시물·계정) → 지도 → 결과. 계정 칸은 지도 없음 */
+.sr-tabs{position:absolute;top:58px;left:0;right:0;height:46px;z-index:5;display:flex;background:#fff;border-bottom:1px solid var(--border)}
+.sr-tabs button{flex:1;border:none;border-bottom:2px solid transparent;background:none;font:inherit;font-size:15px;font-weight:500;color:var(--text2);cursor:pointer}
+.sr-tabs button.on{color:var(--text);font-weight:700;border-bottom-color:var(--text)}
+#s-search.res .srch-map-wrap{flex:0 0 calc(var(--gh,240px) + 44px);height:calc(var(--gh,240px) + 44px);background:#fff;transition:none}
+#s-search.res #srchMap{position:absolute;top:104px;left:0;right:0;bottom:0;height:auto}
+#s-search.res .srch-bar{box-shadow:none;background:var(--soft,#f3f3f3);border-color:transparent}
+#s-search.res,#s-search.res .srch-body{background:#fff}
+#s-search.res.res-user .srch-map-wrap{flex:0 0 104px;height:104px;box-shadow:none}
+#s-search.res.res-user :is(#srchMap,.map-opt-btn,.map-grip){display:none}
+#srBody{padding-bottom:70px}
+#srBody .sac-item{min-height:62px;padding:9px 16px}
+.sr-wait{padding:36px 16px;text-align:center;color:var(--text2);font-size:14px}
+.sr-bar{display:flex;align-items:center;gap:2px;padding:6px 8px 0 16px;font-size:13px;color:var(--text2)}
+.sr-bar span{flex:1}
+.sr-bar button{border:none;background:none;font:inherit;padding:10px 8px;color:var(--text2);cursor:pointer}
+.sr-bar button.on{color:var(--text);font-weight:700}
+.sr-user{display:flex;align-items:center;gap:12px;padding:9px 16px;min-height:62px;cursor:pointer}
+.sr-user:active{background:var(--soft,#f3f3f3)}
+.sr-user .sac-txt b{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:600}
+.sr-user .sac-txt b>i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sr-user .sac-txt small{font-size:13px;color:var(--text2)}
+.sr-user .sr-fw{margin:0;min-width:72px;height:34px;background:var(--text);color:#fff}
+.sr-user .sr-fw.on{background:var(--soft,#f3f3f3);color:var(--text)}
+.sr-me{font-size:13px;color:var(--text2);padding-right:8px}
