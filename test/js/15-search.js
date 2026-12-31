@@ -390,7 +390,7 @@ function _t100Of(pl){
 }
 function _festOfPlace(pl){
   if(!pl||!_validLatLng(pl.lat,pl.lng)) return null;
-  const nz=x=>String(x||'').replace(/\s+/g,'').toLowerCase(), n=nz(pl.name||pl.label); if(n.length<3) return null;
+  const nz=x=>String(x||'').replace(/^\s*(?:(?:19|20)\d\d\s*년?|제?\s*\d+\s*회)\s*/,'').replace(/\s+/g,'').toLowerCase(), n=nz(pl.name||pl.label); if(n.length<3) return null;   // '2026 서울빛초롱축제'·'제12회 ○○축제'도 같은 축제
   const src=_festSearchPool();
   return (src||[]).find(ev=>(ev.dday!=null||ev.typeId==='15') && nz(ev.title)===n && _validLatLng(ev.lat,ev.lng) && dist(pl.lat,pl.lng,ev.lat,ev.lng)<=2000)||null;
 }
@@ -520,8 +520,15 @@ function _renderSearchRegion(rg){
     stats:{saves:0,shares:0,likes:_rgPosts.reduce((n,p)=>n+((p.likedBy||[]).length||p.likes||0),0)}, count:_rgPosts.length, ...(_placeMeta(_rgPosts)),
     // 지역도 장소처럼 핀마크·공유(12-22 사용자: '지역에서도 그 버튼은 있어야')
     ...(rg.me?{}:{saved:isPlaceSaved(_rgSaveObj(rg)), onSave:'toggleSaveRegion(this)', onShare:'shareRegion()'})})+`<div id="srchRegionFeed"></div>`;
-  _renderSearchRegionBody(rg, true);
-  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(rg.lat,rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(rg); }; setTimeout(fit,150); setTimeout(fit,330); }
+  // 축제 하나(rg.one) = 축제 묶음의 [더보기]와 같은 축제 화면(12-31 사용자 — 검색 결과 화면의 축제 줄로 들어가면 옛 화면(이름·핀마크만 + 묶음)이 떴다).
+  let oneG=null;
+  if(rg.one){ try{ oneG=_computeFestivals(null,0,{id:rg.one,limit:1})[0]||null; }catch(e){} }
+  if(oneG){
+    _hotPlaceCache[oneG.key]=oneG; const h=document.getElementById('rgHead'); if(h) h.style.display='none';
+    _srchSubG=oneG; _srchSubUI({type:'fest',g:oneG});
+    const prev=_homeSub; _homeSub={type:'fest',g:oneG}; try{ _renderSubModeFeed(document.getElementById('srchRegionFeed')); } finally { _homeSub=prev; }
+  } else _renderSearchRegionBody(rg, true);
+  if(srchMapObj){ const fit=()=>{ srchMapObj.relayout(); srchMapObj.setLevel(oneG?_focusLevel():_rangeLevel(rg.radius||1000)); srchMapObj.setCenter(kll(oneG?oneG.lat:rg.lat,oneG?oneG.lng:rg.lng)); _srchRegionPin=''; _srchRegionFollow(); _srchDrawRegionCircle(oneG?null:rg); }; setTimeout(fit,150); setTimeout(fit,330); }
   _bindSrchRegionScroll();
 }
 // 지역 피드 안 🔥·🎪·⭐ '게시물 더보기' → 같은 검색 탭 안에서 그 범위 글만(뒤로 = 지역 피드)
