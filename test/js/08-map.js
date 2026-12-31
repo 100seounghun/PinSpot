@@ -705,7 +705,7 @@ function refreshHomeMapPins(force){
   const svd=_mapShow.saved===false?[]:savedPlaces().filter(s=>_validLatLng(s.lat,s.lng)&&inView(s.lat,s.lng)).slice(0,15);
   const bms=[];   // 북마크한 글은 홈 지도에 표시하지 않음(12-16)
   const akey=a?(a.type+':'+(a.p?a.p.id:(a.g&&a.g.key))):'-';
-  const sig=[ akey, _homeScope+(_homeSub?'s':'')+RADIUS+(_mapOptEditing('home')?'e':''), LOC?(LOC.lat.toFixed(5)+','+LOC.lng.toFixed(5)):'-', myCk.map(c=>c.id).join(','), svd.map(s=>s.id).join(','), bms.map(p=>p.id).join(','), homeMapObj.getLevel() ].join('|');   // 확대가 바뀌면 겹침 판단도 다시
+  const sig=[ akey, _homeScope+(_homeSub?'s':'')+RADIUS+(_mapOptEditing('home')?'e':''), LOC?(LOC.lat.toFixed(5)+','+LOC.lng.toFixed(5)):'-', myCk.map(c=>c.id).join(','), svd.map(s=>s.id).join(','), bms.map(p=>p.id).join(','), (a&&a.type==='hot')?homeMapObj.getLevel():'' ].join('|');
   if(!force && _homeMapState.sig===sig && homeMapMarkers.length) return;
   _homeMapState.sig=sig;
   homeMapMarkers.forEach(m=>{ try{ m.setMap(null); }catch(e){} }); homeMapMarkers.length=0;
@@ -721,15 +721,13 @@ function refreshHomeMapPins(force){
   }
   // 작은 것들 — 내 체크인 / 저장한 곳 (활성 핀과 겹치면 활성 핀이 위)
   const aLat=a?(a.p?a.p.lat:a.g.lat):null, aLng=a?(a.p?a.p.lng:a.g.lng):null;
-  // 겹침 순서(12-31 사용자 '겹칠 수 있는데 순서는?'): 주인공(지금 보는 글·묶음 핀) → 내 체크인 → 저장. 화면에서 핀 하나 폭(18px쯤) 안이면 겹친 것으로 보고 앞의 것만 그린다
-  const lapM=Math.max(25, 18*Math.pow(2,(homeMapObj.getLevel?homeMapObj.getLevel():4)-3));
-  const mains=[]; if(a){ if(a.type==='hot') (a.g.posts||[]).slice(0,40).forEach(p=>mains.push(p)); else { if(a.g) mains.push(a.g); if(a.p) mains.push(a.p); } }
-  const nearActive=(lat,lng)=> mains.some(m=>_validLatLng(m.lat,m.lng) && dist(lat,lng,m.lat,m.lng)<lapM);
-  const ckDrawn=[];
+  // 같은 장소에 표시가 여럿이면 하나만(12-31 18:24 사용자 — '가까워서 겹치는 건 상관없다, 같은 장소일 때만'): 주인공(지금 보는 글·묶음 핀) → 내 체크인 → 저장
+  const mains=[]; if(a){ if(a.type==='hot') (a.g.posts||[]).slice(0,40).forEach(p=>mains.push({lat:p.lat,lng:p.lng,name:p.place||'',placeId:p.placeId||null})); else { if(a.g) mains.push({lat:a.g.lat,lng:a.g.lng,name:a.g.name||'',placeId:a.g.placeId||null}); if(a.p) mains.push({lat:a.p.lat,lng:a.p.lng,name:a.p.place||'',placeId:a.p.placeId||null}); } }
+  const nearActive=(lat,lng,nm,pid)=> mains.some(m=>_validLatLng(m.lat,m.lng) && (dist(lat,lng,m.lat,m.lng)<25 || _samePlaceSave(m,{lat,lng,name:nm||'',placeId:pid||null})));
   // 지도에 그릴 글 핀(보는 글·핫플 범위 안 글) 가운데 체크 배지가 붙는 글 옆에는 내 체크인 핀을 따로 안 그린다
   const shown=a?(a.type==='hot'?(a.g.posts||[]).slice(0,40):(a.p?[a.p]:[])):[];
-  myCk.forEach(c=>{ if(nearActive(c.lat,c.lng) || _nearCkPost(c.lat,c.lng,shown)) return; ckDrawn.push(c); homeMapMarkers.push(_placePin(homeMapObj,c.lat,c.lng,'checkin',{onclick:`checkinTap('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2)); });
-  svd.forEach(s=>{ if(nearActive(s.lat,s.lng) || _markUnderCk(s,ckAll) || ckDrawn.some(c=>dist(s.lat,s.lng,c.lat,c.lng)<lapM)) return;   // 명소 → 체크인 → 저장: 체크인(명소)한 곳엔 저장 표시를 겹치지 않는다(12-31 — 홈 지도만 따로 그려서 빠져 있었다)
+  myCk.forEach(c=>{ if(nearActive(c.lat,c.lng,c.place,c.placeId) || _nearCkPost(c.lat,c.lng,shown)) return; homeMapMarkers.push(_placePin(homeMapObj,c.lat,c.lng,'checkin',{onclick:`checkinTap('${c.id}')`,title:`${esc(c.place||'여기')} 체크인`},2)); });
+  svd.forEach(s=>{ if(nearActive(s.lat,s.lng,s.name,s.placeId) || _markUnderCk(s,ckAll)) return;   // 명소 → 체크인 → 저장: 체크인(명소)한 곳엔 저장 표시를 겹치지 않는다(12-31 — 홈 지도만 따로 그려서 빠져 있었다)
     homeMapMarkers.push(_placePin(homeMapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},2)); });
   bms.forEach(p=>{ if(nearActive(p.lat,p.lng) || (a&&a.p&&a.p.id===p.id)) return; homeMapMarkers.push(kov(p.lat,p.lng,`<div class="bm-marker" onclick="openDetail('${p.id}')" title="북마크한 글">${IC_BM}</div>`,homeMapObj,0.5,0.5,2)); });
   if(!a) return;
