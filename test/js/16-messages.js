@@ -166,6 +166,8 @@ window.addEventListener('popstate', e=>{
   if(entry.type==='modal'){
     if(entry.id==='locpick') closeLocPick();
     else closeM(entry.id);
+  } else if(entry.type==='svEdit'){
+    try{ _svsBack(); }catch(_){ }
   } else if(entry.type==='evtDetail'){
     closeEvtDetail();
   } else if(entry.type==='evtFull'){

@@ -63,21 +63,7 @@ function openCloseFriends(reuse){
   else body.innerHTML=`<div class="s-card">`+cands.map(id=>{ const u=names[id]||{name:id,col:'c0'}; const on=isCloseFriend(id); return `<div class="s-row" onclick="toggleCloseFriend('${id}')"><div class="s-ico" style="background:transparent;padding:0">${avHtml(id,u.name,u.col,'s')}</div><div class="s-txt"><div class="t">${esc(u.name)}</div><div class="sub">${esc(_handleTxt(id))}</div></div><span class="bmk-chk" style="opacity:${on?1:.15}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>`; }).join('')+`</div>`;
   if(!reuse) openM('closefriends');
 }
-// 저장 목록 관리(이름 바꾸기·삭제)
-let _slColOpen=null;   // 색 고르기를 펼친 목록
-function openSavedLists(reuse){
-  const body=document.getElementById('slBody'); if(!body) return;
-  const lists=savedLists();
-  body.innerHTML=lists.map(l=>{ const np=savedPosts().filter(s=>(s.list||'default')===l.id).length, npl=savedPlaces().filter(s=>(s.list||'default')===l.id).length;
-    const pick=_slColOpen===l.id?`<div class="sl-cols" style="flex-wrap:nowrap;gap:0;justify-content:space-between;max-width:300px">${SV_COLS.map((k,i)=>`<button class="sl-col${(l.col||0)===i?' on':''}" onclick="slSetCol('${l.id}',${i})" aria-label="${k[0]}">${_svColDot(i,26)}</button>`).join('')}</div>`:'';
-    return `<div class="s-row" style="cursor:default"><button class="s-ico sl-colbtn" onclick="slToggleCol('${l.id}')" aria-label="색 고르기">${_svColDot(l.col||0,22)}</button><div class="s-txt"><div class="t">${esc(l.name)}</div><div class="sub" style="white-space:nowrap">북마크 ${np} · 핀마크 ${npl}</div></div>${l.id!=='default'?`<button class="seg-opt" style="flex:0 0 auto;padding:6px 10px;font-size:12px" onclick="slRename('${l.id}')">이름 바꾸기</button><button class="seg-opt" style="flex:0 0 auto;padding:6px 10px;font-size:12px;color:var(--red)" onclick="slDelete('${l.id}')">삭제</button>`:'<span class="s-val">기본</span>'}</div>${pick}`; }).join('');
-  if(!reuse) openM('savedlists');
-}
-function slToggleCol(id){ _slColOpen=_slColOpen===id?null:id; openSavedLists(true); }
-function slSetCol(id,c){ setSavedListCol(id,c); _slColOpen=null; openSavedLists(true); }
-async function slNewList(){ const n=await uiAsk('새 저장 목록 이름',{input:'',placeholder:'예: 가볼 곳',ok:'만들기'}); if(n===null) return; const o=createSavedList(n); if(!o){ toast('이름을 입력해주세요'); return; } _slColOpen=o.id; openSavedLists(true); }
-async function slRename(id){ const l=S.g('savedLists',[]); const o=l.find(x=>x.id===id); if(!o) return; const n=await uiAsk('목록 이름',{input:o.name,ok:'저장'}); if(n===null||!n.trim()) return; o.name=n.trim(); S.s('savedLists',l); openSavedLists(true); }
-async function slDelete(id){ if(!await uiAsk(`'${_bmkListName(id)}' 목록을 삭제할까요?\n안의 항목은 '저장됨'으로 옮겨져요.`,{ok:'삭제',danger:true})) return; deleteSavedList(id); openSavedLists(true); }
+// 저장 목록 관리 = js/03-base.js의 openSvSheet('manage') 하나(12-31)
 // 앱/웹사이트 권한 — 브라우저 권한 상태 표시 + 재요청
 function _refreshPermLabels(){
   const lp=document.getElementById('setPermLoc'), np=document.getElementById('setPermNtf');
