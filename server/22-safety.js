@@ -29,6 +29,6 @@ async function _sfLoad(){ if(!_svOn()) return; const who=_svUid(), r=await _svRp
   _sfBusy=true; const r=await _svRpc('report',{p_kind:c.type,p_id:c.targetId,p_reason:reason}); _sfBusy=false;
   if(!r.ok) return _svBad();   // 창은 그대로 — 다시 누르면 된다
   if(_rpCtx===c && document.getElementById('mo-report').classList.contains('on')){ _rpCtx=null; history.back(); }
-  setTimeout(()=>toast(r.v==='ok'?'신고했어요. 확인하고 조치할게요':r.v==='many'?'오늘은 신고를 너무 많이 했어요':'이미 지워졌거나 볼 수 없는 내용이에요'),80); }; }
+  setTimeout(()=>toast(r.v==='ok'?'신고했어요. 확인하고 조치할게요':r.v==='many'?'오늘은 더 신고할 수 없어요':'이미 지워졌거나 볼 수 없는 내용이에요'),80); }; }
 // 신고 창 안내: 누가 신고했는지는 기록에 남고 운영자는 본다 — '익명'이라고 하면 거짓말이라 사실대로
 { const p=document.querySelector('#mo-report .m-body>div'); if(/익명/.test(p.textContent)) p.textContent='어떤 문제인가요? 누가 신고했는지는 상대에게 알려지지 않아요. 확인한 뒤 가리거나 제재할 수 있어요.'; }
