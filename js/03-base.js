@@ -607,22 +607,36 @@ function postBookmarkTap(id, e){
 // ── 저장 목록(컬렉션) ── 기본 목록 'default'("저장됨") + 사용자가 이름 지은 목록들.
 //  savedPosts/savedPlaces 항목의 .list = 목록 id (없으면 default). 같은 글을 여러 목록에 넣을 수 있다.
 // 목록마다 색(12-21 사용자 결정 — 사람이 직접 고름). 지도의 저장한 곳 동그라미가 이 색. 노랑은 모먼트 색이라 뺌.
-const SV_COLS=[['보라','#C359E5','#8E2FC9'],['빨강','#FF6B6B','#E03131'],['주황','#FFA94D','#F76707'],['초록','#51CF66','#2B8A3E'],['파랑','#4DABF7','#1864AB'],['분홍','#F783AC','#C2255C'],['검정','#6B6B6B','#1F1F1F']];
+// 색 여덟 가지(12-31 사용자 '칙칙하고 적다' — 밝게 하고 청록을 더함. 번호는 저장돼 있어 바꾸지 않는다: 0 보라 … 6 검정, 7 청록) + 무지개 띠로 고른 아무 색(#rrggbb 글자로 저장)
+const SV_COLS=[['보라','#C359E5','#8E2FC9'],['빨강','#FF7B72','#F2403A'],['주황','#FFB84D','#FF8A1F'],['초록','#63DE7E','#22B84F'],['파랑','#62B8FF','#2389F2'],['분홍','#FF93C2','#F0478C'],['검정','#6A6A6A','#262626'],['청록','#4FDCD3','#12B3AB']];
+const SV_ORDER=[0,1,2,3,7,4,5,6];   // 색 줄에 놓는 순서
+const _svHex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+function _svShade(hex,f){ const n=parseInt(hex.slice(1),16), ch=v=>Math.max(0,Math.min(255,Math.round(v*f))); return '#'+[n>>16&255,n>>8&255,n&255].map(v=>ch(v).toString(16).padStart(2,'0')).join(''); }
+function _svCK(c){ return _svHex(c)?['고른 색',c,_svShade(c,.8)]:(SV_COLS[c]||SV_COLS[0]); }   // [이름, 위쪽 색, 아래쪽 색]
+// 지도 저장 표시를 칠할 색 이름 — 보라는 psP, 나머지는 index.html 맨 위 색 모음에 한 번씩만 만들어 넣는다(핀마다 넣으면 숨은 화면의 것이 먼저 잡혀 색이 빠진다)
+function _svFillId(c){
+  if(!c || (!_svHex(c)&&!SV_COLS[c])) return 'psP';
+  const k=_svCK(c), id='psV'+(_svHex(c)?c.slice(1).toLowerCase():c);
+  if(!document.getElementById(id)){ const host=document.getElementById('psP'); if(!host) return 'psP'; const ns='http://www.w3.org/2000/svg', g=document.createElementNS(ns,'linearGradient');
+    g.id=id; [['x1',0],['y1',0],['x2',0],['y2',1]].forEach(a=>g.setAttribute(a[0],a[1]));
+    [[0,k[1]],[1,k[2]]].forEach(a=>{ const st=document.createElementNS(ns,'stop'); st.setAttribute('offset',a[0]); st.setAttribute('stop-color',a[1]); g.appendChild(st); }); host.parentNode.appendChild(g); }
+  return id;
+}
 function savedLists(){ const l=S.g('savedLists',[]); return [{id:'default',name:S.g('savedDefName','')||'저장됨',col:S.g('savedDefCol',0)}].concat(l.filter(x=>x.id!=='default')); }
-function _svListCol(lid){ const l=savedLists().find(x=>x.id===(lid||'default')); const c=l&&l.col!=null?l.col:0; return SV_COLS[c]?c:0; }
+function _svListCol(lid){ const l=savedLists().find(x=>x.id===(lid||'default')); const c=l&&l.col!=null?l.col:0; return (_svHex(c)||SV_COLS[c])?c:0; }
 function setSavedListCol(lid, c){
   if((lid||'default')==='default'){ S.s('savedDefCol',c); }
   else { const l=S.g('savedLists',[]); const o=l.find(x=>x.id===lid); if(!o) return; o.col=c; S.s('savedLists',l); }
   try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){}
   _profSavedSync();
 }
-function _svColDot(c,sz){ const k=SV_COLS[c]||SV_COLS[0]; sz=sz||18; return `<span class="sv-dot" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"></span>`; }
+function _svColDot(c,sz){ const k=_svCK(c); sz=sz||18; return `<span class="sv-dot" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"></span>`; }
 // 지도의 저장 표시와 같은 그림(목록 색 동그라미 + 흰 맨발) — 저장 목록 창에서 색 점 대신 쓴다(12-31 사용자)
-function _svMark(c,sz){ const k=SV_COLS[c]||SV_COLS[0]; sz=sz||28; return `<span class="sv-dot sv-mk" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"><svg viewBox="0 0 24 24" aria-hidden="true">${(typeof _PS_SYM!=='undefined'&&_PS_SYM.saved)||''}</svg></span>`; }
+function _svPinMk(c,sz){ const k=_svCK(c); sz=sz||28; return `<span class="sv-dot sv-mk" style="width:${sz}px;height:${sz}px;background:linear-gradient(${k[1]},${k[2]})"><svg viewBox="0 0 24 24" aria-hidden="true">${(typeof _PS_SYM!=='undefined'&&_PS_SYM.saved)||''}</svg></span>`; }
 function _bmkListName(id){ const l=savedLists().find(x=>x.id===(id||'default')); return l?l.name:'저장됨'; }
 function createSavedList(name){
   name=(name||'').trim(); if(!name) return null;
-  const l=S.g('savedLists',[]); const used=new Set(savedLists().map(x=>x.col||0)); let col=SV_COLS.findIndex((_,i)=>!used.has(i)); if(col<0) col=l.length%SV_COLS.length;
+  const l=S.g('savedLists',[]); const used=new Set(savedLists().map(x=>x.col||0)); let col=SV_ORDER.find(i=>!used.has(i)); if(col==null) col=SV_ORDER[l.length%SV_ORDER.length];
   const o={id:'sl_'+uid(), name, col, ts:Date.now()}; l.push(o); S.s('savedLists',l); return o;
 }
 function deleteSavedList(id){
@@ -657,7 +671,7 @@ function _svsRender(){
     const np=savedPlaces().filter(s=>(s.list||'default')===l.id).length, nb=savedPosts().filter(s=>(s.list||'default')===l.id).length;
     const sub=pick?`${np}곳`:`핀마크 ${np}`+(nb?` · 북마크 ${nb}`:'');
     return `<div class="svs-row${cur===l.id?' on':''}" data-l="${l.id}">
-      <button class="svs-main" onclick="svsEdit('${l.id}')" aria-label="${esc(l.name)} 이름·색 고치기">${_svMark(l.col||0,30)}<span class="svs-nm"><b>${esc(l.name)}</b><small>${sub}</small></span></button>
+      <button class="svs-main" onclick="svsEdit('${l.id}')" aria-label="${esc(l.name)} 이름·색 고치기">${_svPinMk(l.col||0,30)}<span class="svs-nm"><b>${esc(l.name)}</b><small>${sub}</small></span></button>
       ${pick?`<button class="svs-radio" onclick="svsPick('${l.id}')" aria-label="${esc(l.name)}에 넣기">${_SVS_CHK}</button>`:`<span class="svs-chev">${_SVS_CHEV}</span>`}</div>`; }).join('');
   md.innerHTML=`<div class="m-handle"></div>
     <div class="svs-head"><span class="svs-ttl"><b>${pick?'핀마크했어요':'저장 목록'}</b>${pick&&sp?`<small>${esc(sp.name||'')}</small>`:''}</span>
@@ -676,9 +690,9 @@ function svsPick(lid){
 function svsEdit(lid){
   const l=lid?savedLists().find(x=>x.id===lid):null;
   let col=l?(l.col||0):0;
-  if(!l){ const used=new Set(savedLists().map(x=>x.col||0)); const c=SV_COLS.findIndex((_,i)=>!used.has(i)); col=c<0?0:c; }
+  if(!l){ const used=new Set(savedLists().map(x=>x.col||0)); const c=SV_ORDER.find(i=>!used.has(i)); col=c==null?0:c; }
   _svs.ed={id:lid||null, name:l?l.name:'', col};
-  _svs.view='edit'; _svsRender(); _pushHistory({type:'svEdit'});
+  _svsSpec=false; _svs.view='edit'; _svsRender(); _pushHistory({type:'svEdit'});
   if(!lid) setTimeout(()=>{ const i=document.getElementById('svsNm'); if(i) try{ i.focus({preventScroll:true}); }catch(e){ i.focus(); } },60);   // 새 목록은 이름부터(이름 넣는 창이라 키보드를 바로)
 }
 function _svsRenderEdit(md){
@@ -687,20 +701,37 @@ function _svsRenderEdit(md){
     <div class="svs-head svs-ehead"><button class="svs-back" aria-label="뒤로" onclick="history.back()">${_SVS_BACK}</button>
       <b class="svs-ettl">${isNew?'새 목록':'목록 편집'}</b>
       <button class="svs-save${e.name.trim()?'':' dim'}" id="svsSave" onclick="svsSave()">${isNew?'만들기':'저장'}</button></div>
-    <div class="svs-prev" id="svsDot">${_svMark(e.col,56)}</div>
+    <div class="svs-prev" id="svsDot">${_svPinMk(e.col,56)}</div>
     <label class="svs-field"><input id="svsNm" type="text" maxlength="20" enterkeyhint="done" autocomplete="off" placeholder="목록 이름 (예: 가볼 곳)" value="${esc(e.name)}"></label>
     <div class="svs-lab">색</div>
-    <div class="svs-cols">${SV_COLS.map((k,i)=>`<button class="svs-col${i===e.col?' on':''}" aria-label="${k[0]}" onclick="svsCol(${i})">${_svColDot(i,30)}</button>`).join('')}</div>
+    <div class="svs-cols" id="svsCols">${_svsColRow()}</div>
     <div class="svs-hint">지도에서 이 색 동그라미로 보여요</div>
     ${canDel?`<button class="svs-del" onclick="svsDel()">목록 삭제</button>`:''}`;
   const inp=md.querySelector('#svsNm');
   inp.addEventListener('input',()=>{ e.name=inp.value; md.querySelector('#svsSave').classList.toggle('dim',!e.name.trim()); });
   inp.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); svsSave(); } });
 }
-function svsCol(i){
-  const e=_svs.ed; if(!e) return; e.col=i;
-  document.querySelectorAll('#mo-bmk .svs-col').forEach((b,j)=>b.classList.toggle('on',j===i));
-  const d=document.getElementById('svsDot'); if(d) d.innerHTML=_svMark(i,56);
+// 색 줄 = 정한 색 여덟 + 맨 끝 무지개 동그라미. 무지개를 누르면 줄이 무지개 띠로 바뀌어 손가락으로 훑어 아무 색이나 고른다(꾸미기 화면의 색 줄과 같은 방식)
+let _svsSpec=false;
+function _svsColRow(){
+  const e=_svs.ed, hex=_svHex(e.col);
+  if(_svsSpec) return `<div class="svs-spec" id="svsSpec"><i id="svsSpecTh"></i></div><button class="svs-col svs-specback" aria-label="정한 색으로" onclick="svsSpecOff()">${_svColDot(hex?e.col:0,30)}</button>`;
+  return SV_ORDER.map(i=>`<button class="svs-col${i===e.col?' on':''}" aria-label="${SV_COLS[i][0]}" onclick="svsCol(${i})">${_svColDot(i,28)}</button>`).join('')
+    +`<button class="svs-col${hex?' on':''}" aria-label="다른 색 고르기" onclick="svsSpecOn()"><span class="svs-rb"></span></button>`;
+}
+function _svsColPaint(){ const c=document.getElementById('svsCols'); if(c){ c.innerHTML=_svsColRow(); c.classList.toggle('spec',_svsSpec); if(_svsSpec) _svsSpecInit(); } const d=document.getElementById('svsDot'); if(d) d.innerHTML=_svPinMk(_svs.ed.col,56); }
+function svsCol(i){ const e=_svs.ed; if(!e) return; e.col=i; _svsColPaint(); }
+function svsSpecOn(){ _svsSpec=true; _svsColPaint(); }
+function svsSpecOff(){ _svsSpec=false; _svsColPaint(); }
+function _svHsl(h){ const s=.82,l=.6,a=s*Math.min(l,1-l),f=n=>{ const k=(n+h/30)%12; return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0'); }; return '#'+f(0)+f(8)+f(4); }
+function _svsSpecInit(){
+  const el=document.getElementById('svsSpec'), th=document.getElementById('svsSpecTh'); if(!el) return;
+  const at=x=>{ const r=el.getBoundingClientRect(), t=Math.max(0,Math.min(1,(x-r.left)/r.width)); const c=_svHsl(t*330); _svs.ed.col=c; th.style.left=(t*100)+'%'; th.style.background=c; th.style.display='block';
+    const d=document.getElementById('svsDot'); if(d) d.innerHTML=_svPinMk(c,56); const b=document.querySelector('#mo-bmk .svs-specback'); if(b) b.innerHTML=_svColDot(c,30); };
+  let on=false;
+  el.addEventListener('pointerdown',ev=>{ on=true; try{ el.setPointerCapture(ev.pointerId); }catch(_){ } at(ev.clientX); ev.preventDefault(); });
+  el.addEventListener('pointermove',ev=>{ if(on) at(ev.clientX); });
+  ['pointerup','pointercancel'].forEach(n=>el.addEventListener(n,()=>{ on=false; }));
 }
 function svsSave(){
   const e=_svs.ed; if(!e) return; const name=(e.name||'').trim();
