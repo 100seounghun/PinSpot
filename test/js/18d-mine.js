@@ -1,7 +1,7 @@
 // 내 명소(12-29·12-30 사용자) — 가 본 사람이 '여기 좋다'고 알려 주는 것. 핀마크 = 가기 전에 저장, 내 명소 = 가 본 뒤 추천.
 //  · 체크인한 곳만 넣을 수 있다. 개수 제한 없음. 집·주소로 한 체크인·이름 없는 자리는 못 넣는다.
 //  · 보이는 곳: 장소 화면 이름 줄(핀마크 왼쪽, 누르면 넣기/빼기) · 명소 묶음 머리의 POPULAR 옆(보기만) · 두 프로필의 [내 명소] 칸 · 체크인 창(시험용, server/20-checkin.js) · 체크인 줄의 ⋯
-//  · 지도의 명소 핀은 모두 해돋이 핀(js/08-map.js의 'spot'). 저장은 S 'myPlaces' = [{id,name,lat,lng,placeId,ts}]. 다른 사람 것은 지금은 데모 사람의 체크인에서 고른 것뿐 — 서버가 생기면 mpOf·mpOthers만 바꾼다.
+//  · 지도의 명소 핀은 모두 해돋이 핀(js/08-map.js의 'spot'). 저장은 S 'myPlaces' = [{id,name,lat,lng,placeId,ts}]. 다른 사람 것은 여기서는 데모 사람의 체크인에서 고른 것뿐이고, 시험용에서는 server/28-mine.js가 서버와 잇는다(mpAdd·mpDel·mpOf·mpOthers를 감쌈 — 이름과 function 꼴을 바꾸지 말 것).
 const _MP_UP='<path d="M6.6 16.6A5.4 5.4 0 0 1 17.4 16.6"/><path d="M12 4V6.6M4.6 7.6L6.4 9.4M19.4 7.6L17.6 9.4M2.4 16.4H3.4M20.6 16.4H21.6"/>';
 const _mpSvg=(in_,w)=>`<svg class="ic-mp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${w?` style="width:${w}px;height:${w}px"`:''}>${in_}</svg>`;
 const IC_MP=_mpSvg(_MP_UP+'<path d="M2.6 20H21.4"/>');                                                    // 검정/회색 선 — 프로필 칸·메뉴
@@ -26,7 +26,7 @@ function mpOf(uid){
   return _mpMemo.m[uid]=_mpMemo.m[uid]||S.g('checkins',[]).filter(c=>c.uid===uid && c.pick && (c.vis||'all')==='all' && Date.now()-c.ts>=DAY && _mpOk({name:c.place,lat:c.lat,lng:c.lng,demo:1}) && _hashStr(uid+'|'+c.place)%3)
     .sort((a,b)=>b.ts-a.ts).map(c=>({id:'mpd_'+c.id,name:c.place,lat:c.lat,lng:c.lng,placeId:c.placeId||null,ts:c.ts})).filter((x,i,l)=>l.findIndex(y=>_mpSame(x,y))===i);
 }
-const mpOthers=o=>Object.keys(DEMO_PEOPLE).filter(u=>!isBlocked(u) && mpOf(u).some(m=>_mpSame(m,o))).length;   // 이 장소를 명소로 넣은 다른 사람 수
+function mpOthers(o){ return Object.keys(DEMO_PEOPLE).filter(u=>!isBlocked(u) && mpOf(u).some(m=>_mpSame(m,o))).length; }   // 이 장소를 명소로 넣은 다른 사람 수
 const mpCount=o=>mpOthers(o)+(mpHas(o)?1:0);
 
 function mpAdd(o,quiet){
