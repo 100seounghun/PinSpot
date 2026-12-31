@@ -828,7 +828,7 @@ function _pinShape(kind, opts){
     //  그게 숨겨진 화면 안에 있으면 색이 안 칠해져 흰 기호만 남았다(축제 [글쓰기] 지도에서 핀이 안 보이던 원인). 그림 파일(embed)로 만들 때만 안에 넣는다.
     // 핀마크(저장한 곳)만 물방울이 아니라 동그라미(12-21 사용자 결정 — 카카오 즐겨찾기처럼, 글 핀과 구분)
     const body=kind==='saved'?_CIRC_D:_LOGO_D;
-    const fill=kind==='moment'?'psY':kind==='evt'?'psF':(kind==='saved'&&opts.col?'psC'+opts.col:'psP');   // 저장한 곳은 목록 색(psC1~6, index.html 맨 위)
+    const fill=kind==='moment'?'psY':kind==='evt'?'psF':(kind==='saved'&&opts.col?_svFillId(opts.col):'psP');   // 저장한 곳은 목록 색(psC1~6, index.html 맨 위)
     return {ringPath:body, body:`${opts.embed?_PS_DEFS:''}<path d="${body}" fill="url(#${fill})"/>`, icon:_PS_SYM[kind]};
   }
   const grad=opts.grad||'url(#sunsetGrad)';

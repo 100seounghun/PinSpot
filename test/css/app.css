@@ -2391,3 +2391,10 @@ div.svs-row .svs-chev{margin-right:12px}
 .svs-prev{display:flex;justify-content:center;padding:4px 0 14px}
 .svs-prev .sv-mk{box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .svs-field{padding:0 16px}
+/* 저장 목록 색 줄(12-31 셋째) — 여덟 색 + 무지개, 무지개 띠 */
+.svs-cols{padding:0 16px}
+.svs-col{width:34px;height:34px}
+.svs-rb{width:28px;height:28px;border-radius:50%;background:conic-gradient(#ff5a5a,#ffb02e,#f4e04d,#4fd26b,#35c9d6,#4d8dff,#b565f0,#ff5fa8,#ff5a5a)}
+.svs-cols.spec{gap:12px;align-items:center}
+.svs-spec{position:relative;flex:1;height:30px;border-radius:15px;touch-action:none;cursor:pointer;background:linear-gradient(90deg,hsl(0,82%,60%),hsl(30,82%,60%),hsl(60,82%,60%),hsl(90,82%,60%),hsl(120,82%,60%),hsl(150,82%,60%),hsl(180,82%,60%),hsl(210,82%,60%),hsl(240,82%,60%),hsl(270,82%,60%),hsl(300,82%,60%),hsl(330,82%,60%))}
+.svs-spec i{display:none;position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:none}
