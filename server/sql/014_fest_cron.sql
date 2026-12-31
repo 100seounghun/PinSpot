@@ -1,0 +1,2 @@
+-- 축제 목록 받기 예약(12-31). 한국 시간 3·9·15·21시 23분에 서버 함수 fest를 부른다. 열쇠는 밤 청소(010)와 같은 것을 쓴다. 진짜 서버에만 있는 기능이라 시험 파일은 없다.
+select cron.schedule('pinspot-fest','23 0,6,12,18 * * *',$$select net.http_post(url:='https://gvdhlsuhnvwgbrirgodw.supabase.co/functions/v1/fest',headers:=jsonb_build_object('Content-Type','application/json','x-key',(select val from private.keys where name='night')),body:='{}'::jsonb,timeout_milliseconds:=60000)$$);
