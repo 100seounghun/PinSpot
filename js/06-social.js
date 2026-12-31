@@ -1001,14 +1001,16 @@ function renderNewsFeed(targetEl, opts){
   const nearRecent = localPosts();
   // 홈(12-27 저녁 사용자 결정): 내 주변 글은 맨 앞에 조금만(HOME_NEAR_N) → 그다음은 팔로우한 사람 글 + 전국 인기 글을 섞어서. 내 주변 것은 검색 첫 화면이 맡는다.
   //  지역 피드는 예전 그대로 그 범위 글(최근·인기)만.
-  const nearList=RG ? lead.concat(_feedArrange(nearRecent.filter(p=>!leadIds.has(p.id)),'near',true)) : _feedArrange(nearRecent,'near',false).slice(0,HOME_NEAR_N);
+  const nearList=RG ? lead.concat(_feedArrange(nearRecent.filter(p=>!leadIds.has(p.id)),'near',true)) : _feedArrange(nearRecent,'near',false).slice(0,_homeNearN());
   const nearIds=new Set((RG?nearRecent:nearList).map(p=>p.id));
   const followed=RG?[]:_newsFollowedPosts().filter(p=>_validLatLng(p.lat,p.lng) && !inSec.has(p.id) && !nearIds.has(p.id)).slice(0,10);
   const used=new Set([...nearIds, ...followed.map(p=>p.id), ...inSec]);
   const hotPosts=_hotPosts(used, RG?inLocal:isFar);     // 지역 피드: 그 범위 인기 글 / 홈: 전국 인기 글(점수 순)
 
   // 일반 글(12-19): 각 무리 안에서 사진 먼저·본 글 뒤로. 점수로 고른 무리(전국 인기·지역 피드)는 핀/모먼트를 따로 순위 매겨 섞는다.
-  const wide=RG ? _feedArrange(hotPosts,'hot',true).slice(0,14) : _seedMerge(_feedArrange(followed,'fol',false), _feedArrange(hotPosts,'hot',true).slice(0,14), 'homemix');
+  // 홈(12-31 사용자): 팔로우한 사람의 아직 안 본 글은 내 주변 글 바로 다음에(새것부터), 이미 본 글은 예전처럼 전국 글과 섞는다
+  const folArr=RG?[]:_feedArrange(followed,'fol',false), folNew=folArr.filter(p=>!_seenSnap.has(String(p.id))).sort((x,y)=>y.ts-x.ts), folOld=folArr.filter(p=>_seenSnap.has(String(p.id)));
+  const wide=RG ? _feedArrange(hotPosts,'hot',true).slice(0,14) : folNew.concat(_seedMerge(folOld, _feedArrange(hotPosts,'hot',true).slice(0,14), 'homemix'));
   const items=_mixNewsItems(nearList.concat(wide), popular, trending, fests, !(opts&&opts.noMore));
   const leftSecs=items._left||[];
 
@@ -1410,7 +1412,9 @@ function _feedMixReroll(){ if(typeof _flushIncoming==='function') _flushIncoming
 let _myNewPost=null;
 // 새로고침마다 바뀌고 다시 그려도 그대로인 무작위 섞기(_feedMixSeed + 이름표)
 // 홈에서 내 주변 글은 맨 앞 몇 개만(12-27 저녁 사용자 — '내 주변 게시물 조금 나오고')
-const HOME_NEAR_N=3;
+// 홈 맨 앞 내 주변 글 수: 늘 3개가 아니라 2~5개 중 무작위(12-31 사용자 '좀 더 무작위로'). 새로고침·앱 다시 열 때만 바뀐다
+const HOME_NEAR_MIN=2, HOME_NEAR_MAX=5;
+function _homeNearN(){ return _seedShuffle([2,3,4,5],'nearn')[0]; }
 const RG_LEAD_N=4;   // 지역 화면(검색) 맨 앞에 먼저 챙겨 두는 글 수 — 첫 묶음은 글 2~4개 뒤에 온다
 // '내 가까이'로 치는 거리: 검색 첫 화면(내 주변)의 처음 범위 10km와 홈 반경 중 큰 것. 홈의 '전국' 글·핫스팟은 이 밖에서 고른다
 function _feedNearM(){ return Math.max(10000, RADIUS||0); }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """점검 방법 ⑭ — '무엇이 어떤 순서로 나오나'를 규칙대로 자로 잰다(12-30 밤 점검, 사용자: '알고리즘이 페이지마다 어떻게 작동하는지 확인').
 홈·검색 첫 화면·지역 둘러보기를 끝까지 내려, 화면에 나온 차례를 CLAUDE.md의 규칙과 견준다:
-  홈    — 맨 앞 내 주변 글은 3개까지 / 그 뒤엔 전국(내 가까이 글은 팔로우한 사람 것만, 나머지는 맨 뒤) / 내 가까이 HOT 묶음 없음 / 묶음 사이 글 수 / 같은 글 두 번 없음 / 24시간 지난 모먼트 없음 / 끝 표시
+  홈    — 맨 앞 내 주변 글은 2~5개(무작위) / 그 뒤엔 전국(내 가까이 글은 팔로우한 사람 것만, 나머지는 맨 뒤) / 내 가까이 HOT 묶음 없음 / 묶음 사이 글 수 / 같은 글 두 번 없음 / 24시간 지난 모먼트 없음 / 끝 표시
   검색  — 그 범위 안의 글만 / 맨 앞 글 4개까지 먼저 / 묶음 수(축제 5·명소 8·뜨는 곳 3) / 같은 글 두 번 없음
 쓰는 법: python3 tools/qa_algo.py [홈] [검색] [지역] [옛자료]   (없으면 전부, 홈은 새로고침 3번)
         다른 점검 도구가 연 화면에도 쓸 수 있다: from qa_algo import snap, check_home, check_area"""
@@ -41,10 +41,10 @@ def check_home(s, name='홈'):
     posts=[x for x in it if x['k']=='글']
     lead=0
     for x in posts:   # 첫 묶음이 글 2개 뒤에 올 수 있어 묶음은 건너뛰고 센다
-        if x.get('dist',9e9)<=s['R'] and not x.get('gone') and lead<4: lead+=1
+        if x.get('dist',9e9)<=s['R'] and not x.get('gone') and lead<6: lead+=1
         else: break
-    if lead>3: bad.append(f'맨 앞 내 주변 글이 {lead}개 넘게(3개까지여야 함)')
-    if lead<min(3,s.get('liveNear',0)) and not any(x.get('mine') for x in posts[:1]): info.append(f"맨 앞 내 주변 글 {lead}개 — 반경 안 글은 {s.get('liveNear')}개(묶음에 실린 글은 빠짐)")
+    if lead>5: bad.append(f'맨 앞 내 주변 글이 {lead}개 넘게(5개까지여야 함)')
+    if lead<min(2,s.get('liveNear',0)) and not any(x.get('mine') for x in posts[:1]): info.append(f"맨 앞 내 주변 글 {lead}개 — 반경 안 글은 {s.get('liveNear')}개(묶음에 실린 글은 빠짐)")
     rest=posts[lead:]; firstNear=None; late=0
     for i,x in enumerate(rest):
         if x.get('gone'): bad.append(('없는 글 카드',x['id'])); continue
