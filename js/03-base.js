@@ -532,7 +532,7 @@ function togglePlaceSave(o){
   if(i>=0){ list.splice(i,1); saved=false; }
   else { list.unshift({id:'sp_'+uid(), name:o.name||'저장한 장소', lat:+o.lat, lng:+o.lng, placeId:o.placeId||null, cat:o.cat||null, ts:Date.now()}); saved=true; }
   S.s('savedPlaces',list);
-  if(saved){ _bmkPlace=list[0]; _bmkPid=null; _bmkNew=null; _renderBmkSheet(); openM('bmk'); }   // 늘 목록 고르는 창(12-31 사용자 — 목록이 하나뿐이면 안 떠서 이름·색 정하는 곳을 찾을 수 없었다). 이미 '저장됨'에 들어가 있어 그냥 닫아도 된다
+  if(saved){ _bmkPlace=list[0]; _bmkPid=null; _bmkNew=null; _bmkNewBack=false; _renderBmkSheet(); openM('bmk'); }   // 늘 목록 고르는 창(12-31 사용자 — 목록이 하나뿐이면 안 떠서 이름·색 정하는 곳을 찾을 수 없었다). 이미 '저장됨'에 들어가 있어 그냥 닫아도 된다
   else toast('핀마크를 해제했어요');
   _profSavedSync();
   return saved;
@@ -633,6 +633,8 @@ function deleteSavedList(id){
 let _bmkKind='post';
 function bmkSetKind(k){ _bmkKind=k; _renderBmkSheet(); }
 let _bmkNew=null;   // 방금 만든 목록 — 색 고르는 중
+let _bmkNewBack=false;
+function bmkEditCol(lid){ _bmkNew=lid; _bmkNewBack=true; _renderBmkSheet(); }   // 있던 목록(저장됨 포함)의 색 바꾸기(12-31 사용자 '색 정하는 게 없는데?')
 function bmkNewCol(c){ if(!_bmkNew) return; setSavedListCol(_bmkNew,c); _renderBmkSheet(); }
 let _bmkPlace=null;   // 방금 저장한 장소 — 어느 목록(색)에 둘지 고르는 중
 function _renderBmkSheet(){
@@ -640,6 +642,7 @@ function _renderBmkSheet(){
   const ttl=document.querySelector('#mo-bmk .bmk-title'), nb=document.querySelector('#mo-bmk .bmk-new'), cb=document.querySelector('#mo-bmk .bmk-cancel');
   if(ttl) ttl.textContent=_bmkPlace?(_bmkNew?'목록 색 고르기':'핀마크했어요 · 어느 목록에 둘까요?'):'저장하기';
   if(nb) nb.style.display=_bmkNew?'none':''; if(cb) cb.textContent=_bmkNew?'완료':'닫기';
+  if(cb) cb.onclick=()=>{ if(_bmkNew && _bmkNewBack){ _bmkNew=null; _renderBmkSheet(); } else history.back(); };   // 있던 목록의 색을 고치던 중이면 [완료] = 목록으로 돌아가기
   if(_bmkPlace && _bmkNew){   // 방금 만든 목록의 색 고르기 — 지도의 저장 표시가 이 색
     if(seg) seg.style.display='none';
     const l=savedLists().find(x=>x.id===_bmkNew)||{}, cur=l.col||0;
@@ -650,11 +653,12 @@ function _renderBmkSheet(){
     if(seg) seg.style.display='none';
     const cur=(savedPlaces().find(s=>s.id===_bmkPlace.id)||{}).list||'default';
     document.getElementById('bmkLists').innerHTML=savedLists().map(l=>`
-      <button class="bmk-opt${cur===l.id?' on':''}" onclick="bmkPlaceTo('${l.id}')">
+      <div class="bmk-opt${cur===l.id?' on':''}" role="button" tabindex="0" onclick="bmkPlaceTo('${l.id}')">
         <span class="bmk-ico">${_svColDot(l.col||0,22)}</span>
         <span class="bmk-txt"><b>${esc(l.name)}</b><small>${savedPlaces().filter(s=>(s.list||'default')===l.id).length}곳</small></span>
+        <button class="bmk-colbtn" onclick="event.stopPropagation();bmkEditCol('${l.id}')">색 바꾸기</button>
         <span class="bmk-chk">✓</span>
-      </button>`).join('');
+      </div>`).join('');
     return;
   }
   if(seg) seg.style.display='';
@@ -707,7 +711,7 @@ async function bmkNewList(){
   if(name===null) return;
   const o=createSavedList(name);
   if(!o){ toast('목록 이름을 입력해주세요'); return; }
-  if(_bmkPlace){ const list=savedPlaces(), sp=list.find(x=>x.id===_bmkPlace.id); if(sp){ sp.list=o.id; S.s('savedPlaces',list); } _bmkNew=o.id; _renderBmkSheet(); _profSavedSync(); try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){} return; }   // 만든 목록에 바로 넣고, 이어서 색을 고른다(닫기 = 지금 색 그대로)
+  if(_bmkPlace){ const list=savedPlaces(), sp=list.find(x=>x.id===_bmkPlace.id); if(sp){ sp.list=o.id; S.s('savedPlaces',list); } _bmkNew=o.id; _bmkNewBack=false; _renderBmkSheet(); _profSavedSync(); try{ refreshHomeMapPins&&refreshHomeMapPins(); }catch(e){} return; }   // 만든 목록에 바로 넣고, 이어서 색을 고른다(닫기 = 지금 색 그대로)
   _renderBmkSheet();
   bmkToggleIn(o.id);   // 만들자마자 거기에 저장
 }

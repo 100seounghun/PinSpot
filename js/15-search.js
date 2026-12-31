@@ -730,7 +730,7 @@ let _placeMainPop=false;
 function _placeRepin(){
   const pl=_placeCur; if(!pl || !placeMapObj) return;
   if(_placeMainPin){ try{ _placeMainPin.setMap(null); }catch(e){} const i=placeMapMarkers.indexOf(_placeMainPin); if(i>=0) placeMapMarkers.splice(i,1); }
-  const sv=savedPlaces().find(x=>_samePlaceSave(x,pl));
+  const sv=_mapShow.saved!==false ? savedPlaces().find(x=>_samePlaceSave(x,pl)) : null;   // 점 세 개 › 핀마크를 꺼 두면 저장 표시로 그리지 않는다
   placeMapMarkers.push(_placeMainPin = sv ? _placePin(placeMapObj,pl.lat,pl.lng,'saved',{col:_svListCol(sv.list),title:esc(pl.name||''),active:true},7)
                                           : _placePin(placeMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:_placeMainPop},7));
 }

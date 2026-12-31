@@ -473,7 +473,7 @@ function setMapShow(k){
   toast(({checkins:'내 체크인을',saved:'핀마크한 곳을',bookmarks:'북마크를'}[k]||'')+(_mapShow[k]!==false?' 지도에 보여요':' 지도에서 숨겼어요'));
   try{ refreshHomeMapPins(true); }catch(e){}
   try{ _srchDrawMyMarks(); }catch(e){}
-  try{ _placeDrawMyMarks(); }catch(e){}
+  try{ _placeDrawMyMarks(); _placeRepin(); }catch(e){}   // 장소 화면의 핀도(핀마크를 숨기면 보통 핀으로 — 12-31 사용자 '숨겼는데 계속 보인다')
   try{ if(document.getElementById('s-profile').classList.contains('active')) initProfMapAll(); }catch(e){}
 }
 function setMapOptLevel(v){
