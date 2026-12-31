@@ -409,11 +409,18 @@ function _ckById(id){
 // 프로필 지도에 그 사용자의 체크인 마커 추가(mapKey: 'prof'=내 프로필 · 'uprof'=타인 프로필)
 // 내 프로필의 체크인만 '내 것'(민트 링), 타인 프로필은 링 없음.
 //  posts = 이 지도에 같이 그리는 글들 — 체크 배지가 붙은 글 핀 옆(CK_SAME_M)의 체크인 핀은 따로 안 그린다(12-25: 같은 자리에 둘이 겹쳐 아무렇게나 보였다)
-function _addCheckinOverlays(mapObj, markersArr, userId, mapKey, posts){
+// 한 장소에 내 표시가 여럿이면 하나만 — 명소 → 체크인 → 저장 순서(12-31 17:14 사용자: 겹쳐서 둘 다 안 보였다. 귀퉁이 작은 점은 안 씀).
+// 명소는 체크인 자리에 명소 핀으로 그려지므로, 여기서는 '내 체크인이 있는 곳의 저장 표시를 뺄지'만 본다.
+function _markUnderCk(s, cks){
+  const at={lat:+s.lat,lng:+s.lng,place:s.name||'',placeId:s.placeId||null};
+  return (cks||checkinsOf(ME&&ME.id)).some(c=>_ckSame(c,at,50));
+}
+function _addCheckinOverlays(mapObj, markersArr, userId, mapKey, posts, skip){
   if(!mapObj) return;
   const mine = userId===(ME&&ME.id), mps=mpOf(userId);   // 명소로 넣은 곳은 체크인 핀 대신 명소 핀
   checkinsOf(userId).forEach(c=>{
     if(posts && _nearCkPost(c.lat,c.lng,posts)) return;
+    if(skip && skip(c)) return;
     const ov=_placePin(mapObj,c.lat,c.lng,mps.some(m=>_mpSame(m,c))?'spot':'checkin',
       {onclick:`checkinTapProf('${c.id}','${mapKey}')`, title:`${esc(c.place||'여기')} 체크인`, ring:mine?'mine':null},4);
     markersArr.push({ov,pid:null,lat:c.lat,lng:c.lng});
@@ -776,10 +783,12 @@ function openSavedPlaceDetail(id){
   openPlaceCard({name:s.name, lat:s.lat, lng:s.lng, placeId:s.placeId||null, cat:s.cat||null, savedId:s.id});
 }
 // 프로필 지도에 저장 장소 마커 추가(🔖 앰버 물방울 — 체크인 민트 티어와 시각적으로 구분)
-function _addSavedPlaceOverlays(mapObj, markersArr, mapKey){
+function _addSavedPlaceOverlays(mapObj, markersArr, mapKey, underCk){
   if(!mapObj) return;
+  const cks=underCk?checkinsOf(ME&&ME.id):null;
   savedPlaces().forEach(s=>{
     if(!_validLatLng(s.lat,s.lng)) return;
+    if(cks && _markUnderCk(s,cks)) return;   // 체크인(명소) 표시가 있는 곳엔 저장 표시를 겹쳐 그리지 않는다
     const ov=_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},6);
     markersArr.push({ov,pid:null,lat:s.lat,lng:s.lng});
   });
