@@ -43,7 +43,7 @@ def main_pin(d, need_fest=False):
     vis=[p for p in d['pins'] if p['cy']>d['bar']+4]
     if not d['pins']: return '지도에 핀이 하나도 없음'
     if not vis: return '핀이 검색창에 가려 있음'
-    if need_fest and not any(p['fest'] for p in vis): return '축제인데 폭죽 핀이 없음'
+    if need_fest and not any(p['fest'] for p in d['pins']): return '축제인데 폭죽 핀이 없음'   # 글이 있는 축제는 지도가 보는 글을 따라가서 폭죽 핀이 검색창 뒤에 있을 수 있다(보는 글 핀이 보이면 된다)
     return None
 def chk_dest(a,q,row,d,how):
     k=row['type']
@@ -63,7 +63,7 @@ def chk_dest(a,q,row,d,how):
 def part_ga(a):
     print('■ 가·나. 검색 줄 → 화면 → 지도', flush=True)
     a.js("()=>tabTap('search')"); a.wait(3000)
-    fests=a.js("()=>((_evtSrc&&_evtSrc.length)?_evtSrc:_EVENTS_DEMO).filter(e=>e.dday!=null&&e.dday<=30).map(e=>e.title)")
+    fests=a.js("()=>_festSearchPool().filter(e=>e.dday!=null).map(e=>e.title)")   # 30일 넘게 남은 축제도(검색에서만 나온다)
     spots=a.js("()=>{ const t=(typeof TOUR100!=='undefined')?TOUR100:[]; const o=[]; for(let i=0;i<t.length&&o.length<10;i+=Math.floor(t.length/10)||1) o.push(t[i].n||t[i].name||t[i][1]); return o.filter(Boolean); }")
     apps=a.js("()=>[...new Set(S.visiblePosts().map(p=>p.place).filter(n=>n&&!_isAddrName(n)))].slice(0,8)")
     ppl=a.js("()=>Object.values(DEMO_PEOPLE).slice(0,3).map(p=>p.name||p.uname||p.n)")
@@ -86,6 +86,7 @@ def part_ga(a):
         # 종류에 맞는 줄이 있나
         if kind=='축제' and not any(r['type']=='fests' and nz(r['label'])==nz(q) for r in rows): bad('검색',q,'축제 이름을 쳤는데 축제 줄이 없음')
         if kind=='사람' and not any(r['type']=='user' for r in rows): bad('검색',q,'사람 이름을 쳤는데 사람 줄이 없음')
+        if kind in('명소','장소','앱 장소') and q not in('부평역',) and any(r['type']=='region' and not r['label'].endswith(('카페','맛집')) for r in rows[:2]): bad('검색',q,f"장소 이름인데 지역 줄이 뜸: '{rows[0]['label']}'")
         if kind=='지역' and rows[0]['type']!='region': bad('검색',q,f"지역 이름인데 첫 줄이 {rows[0]['type']} '{rows[0]['label']}'")
         # 맨 위 두 줄을 눌러 본다
         for i in range(min(2,len(rows))):

@@ -96,7 +96,7 @@ function _markRegion(q, data, stations){
   const tok=new RegExp('^'+bn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(특별자치도|특별자치시|특별시|광역시|시|도|구|군|동|읍|면|[0-9]*가|[0-9]+동)?$');
   const hit=(stations||[]).find(p=>nz(p.place_name).startsWith(bn.replace(/역$/,'')))
     || (data||[]).find(p=>(p.address_name||'').split(/\s+/).some(t=>tok.test(t)))
-    || (data||[]).find(p=>nz(p.place_name)===bn && (_AC_KEEP_CODES.has(p.category_group_code)||_AC_KEEP_NAME.test(p.category_name||'')));
+    || (data||[]).find(p=>nz(p.place_name)===bn && _AC_AREA_NAME.test(p.category_name||''));   // 12-31 사용자 '추천대로': 공원·건물·관광명소·휴양림 이름은 지역이 아니라 장소 — 거리·골목·지명일 때만 지역 줄
   const byAddr=!!hit && !(stations||[]).includes(hit) && (hit.address_name||'').split(/\s+/).some(t=>tok.test(t)) && nz(hit.place_name)!==bn;
   _regionPt[base]=hit?{lat:+hit.y,lng:+hit.x, by:byAddr?'addr':''}:false;
 }
@@ -135,9 +135,9 @@ function _localAcItems(q){
   }
   // 이름이 맞는 축제(예: '장미' → 서울 장미축제) — 누르면 그 축제 섹션으로
   if(qn.length>=2){
-    const src=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS);
+    const src=_festSearchPool();   // 30일 넘게 남은 축제도 이름을 치면 나온다(`D-113 · 4.2 – 4.5`)
     (src||[]).filter(ev=>(ev.dday!=null||ev.typeId==='15') && (ev.title||'').replace(/\s+/g,'').toLowerCase().includes(qn)).slice(0,2)
-      .forEach(ev=>items.push({type:'fests', region:ev.title, one:ev.id, label:ev.title, sub:[ev.date, ev.place].filter(Boolean).join(' · '), em:'🎪'}));
+      .forEach(ev=>items.push({type:'fests', region:ev.title, one:ev.id, label:ev.title, sub:[(typeof _festWhen==='function'&&_festWhen(ev))||ev.date, ev.place].filter(Boolean).join(' · '), em:'🎪'}));
   }
   _peopleAcItems(q).forEach(u=>items.push(u));   // 사람(이름·아이디가 맞는 사람, 3명까지) — 지역 줄 다음·장소 줄 앞
   // ② 앱 안 장소(글이 쌓인 곳) — 주소처럼 생긴 이름은 제외
@@ -183,6 +183,7 @@ function _acActivity(it){
   return {n,hot};
 }
 // 카카오 결과 거르기 — 대표 장소(역·관광명소·문화시설·지명·거리·공원·시장) 위주. 카페·맛집을 쳤을 때만 카페·음식점.
+const _AC_AREA_NAME=/테마거리|거리,골목|먹자골목|카페거리|지명|행정/;   // 이름이 같은 대표 장소가 '지역'인 경우(가로수길·경리단길) — 공원·건물·명소는 아님
 const _AC_KEEP_CODES=new Set(['SW8','AT4','CT1']);
 const _AC_KEEP_NAME=/지하철|전철|기차역|여행|관광|명소|거리,골목|공원|시장|지명|행정|해수욕장|(^|[\s,>])(산|섬)($|[\s,>])|광장|대학교|백화점|쇼핑몰|테마파크/;   // '산·섬'은 분류 낱말일 때만('수산물판매'의 산 X)
 function _acKeepKakao(p, cat){
@@ -339,6 +340,7 @@ function pickSrchAc(i){
   _srchPicked=true;
   try{ document.getElementById('srchInp').blur(); }catch(e){}
   if(it.type==='user'){ openUserProf(it.uid,{uname:it.name||it.label,col:it.col||'c0'}); return; }   /* 사람: 목록은 그대로 두고 그 사람 프로필을 위에 연다(뒤로 = 이 목록) */
+  if(it.type==='fests' && it.one){ const ev=_festSearchPool().find(e=>e.id===it.one); if(ev) _srchOpenFest(ev,true); else toast('끝난 축제예요'); return; }   /* 축제: 목록은 그대로 두고 축제 화면으로(뒤로 = 이 목록) */
   if(!['space','region','fests'].includes(it.type)){ openSearchPlace(it); return; }   /* 장소: 목록은 그대로 두고 장소 화면을 위에 연다(뒤로 = 이 목록) */
   try{ _srchBackList={q:document.getElementById('srchInp').value||'', items:_srchAcItems.slice()}; }catch(e){ _srchBackList=null; }   // 뒤로 오면 이 목록 그대로
   _hideSrchAc();
@@ -352,7 +354,7 @@ function _openRegionFeed(it){
   // 지역 범위는 홈과 같은 100m/1km/10km. 처음 범위는 어느 지역이든 10km(12-22 사용자 결정 — 예전 '동·역은 1km'는 없앰).
   const r0=10000;
   const open=c=>_renderSearchRegion({name:it.region, lat:c.lat, lng:c.lng, cat:it.cat||null, radius:r0, key:'rg:'+it.region, mode:it.mode||null, one:it.one||null});
-  if(it.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===it.one); if(ev){ open({lat:ev.lat,lng:ev.lng}); return; } }
+  if(it.one){ const ev=_festSearchPool().find(e=>e.id===it.one); if(ev){ open({lat:ev.lat,lng:ev.lng}); return; } }
   const c=_regionPt[it.region];
   if(!c){ toast('찾는 지역이 없어요'); return; }   // 없는 지역이면 내 위치 글을 그 이름으로 보여주지 않는다
   open(c);
@@ -362,6 +364,19 @@ let _srchPicked=false, _srchSubmitQ=null;
 // 그 장소가 직접 고른 명소(모두의 명소) 자체인가 — 검색·글의 위치 글자·저장으로 열어도 명소 묶음의 [게시물 더보기]와 같은 곳으로 알아보게(12-31 점검 ⑮:
 //  명소 이름을 검색해 들어가면 해돋이 핀도 없고 `게시물 0개`인 보통 장소 화면이었다). 이름이 같거나, 카카오 이름의 낱말이 모두 명소 이름 안에 있거나(`모산재` ⊂ `황매산 모산재`),
 //  카카오 이름이 명소 이름으로 끝날 때(`서대문 홍제폭포`) + 그 명소 반경 안. `○○공원 주차장` 같은 딸린 시설은 아니다.
+// 검색이 아는 축제 = 지금 하는·30일 안에 시작하는 축제 + 더 먼 축제(_evtFar). 홈·둘러보기는 앞의 것만 쓴다.
+function _festSearchPool(){ const a=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS); return (a||[]).concat(typeof _evtFar!=='undefined'?_evtFar:[]); }
+// 축제를 검색에서 여는 길은 하나(12-31 사용자 '추천대로' — 같은 것 = 하나): 축제 묶음의 [더보기]와 같은 축제 화면([글쓰기][홈페이지][정보 더보기]). 뒤로 = 치던 목록 그대로.
+function _srchOpenFest(ev, keep){
+  if(!ev) return;
+  if(!(CURTAB==='search' && _srchRegion)){ _openRegionFeed({type:'fests',region:ev.title,one:ev.id,cat:null,mode:'fest'}); return; }   // 검색 첫 화면이 아직 없을 때(내 위치를 모름)만 옛 화면
+  let b=null; try{ if(keep) b={q:document.getElementById('srchInp').value||'', items:_srchAcItems.slice()}; }catch(e){}
+  const n0=_backStack.length; _srchBackList=null; _hideSrchAc();
+  openFest(ev.id);
+  const hook=()=>{ const t=_backStack[_backStack.length-1]; if(!b || !t || t.type!=='screen' || t._fl || _backStack.length<=n0) return false;
+    const f=t.close; t._fl=1; t.close=()=>{ try{ f&&f(); }catch(e){} _srchRestoreList(b); }; return true; };
+  if(!hook()) setTimeout(hook,350);
+}
 function _t100Of(pl){
   if(!pl||pl.spot||!_validLatLng(pl.lat,pl.lng)||typeof TOUR100==='undefined') return null;
   const nz=x=>String(x||'').replace(/\s+/g,'').toLowerCase(), n=nz(pl.name); if(n.length<3) return null;
@@ -373,7 +388,7 @@ function _t100Of(pl){
 function _festOfPlace(pl){
   if(!pl||!_validLatLng(pl.lat,pl.lng)) return null;
   const nz=x=>String(x||'').replace(/\s+/g,'').toLowerCase(), n=nz(pl.name||pl.label); if(n.length<3) return null;
-  const src=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS);
+  const src=_festSearchPool();
   return (src||[]).find(ev=>(ev.dday!=null||ev.typeId==='15') && nz(ev.title)===n && _validLatLng(ev.lat,ev.lng) && dist(pl.lat,pl.lng,ev.lat,ev.lng)<=2000)||null;
 }
 function _pickFirstOrNone(){
@@ -578,7 +593,7 @@ function _renderSearchRegionBody(rg, first){
   else if(rg.mode==='fest'){
     // 축제 모드(네이버 '강남역 맛집'처럼): 축제마다 🎪 섹션(헤더·기본정보·게시물 가로 넘기기)을 세로로 나열
     let list=_computeFestivals({lat:rg.lat,lng:rg.lng}, (rg.radius||10000)*1.5, {name:rg.one?'':rg.name, limit:12});   // 지역 피드와 같은 기준: 범위 근처(1.5배) + 주소가 그 지역인 축제(_festByName)
-    if(rg.one){ const ev=((_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS)).find(e=>e.id===rg.one);
+    if(rg.one){ const ev=_festSearchPool().find(e=>e.id===rg.one);
       list=ev?_computeFestivals(null, 0, {id:ev.id, limit:1}):[]; }
     feed.innerHTML='';
     // `○○ 축제·행사·명소·핫플` 줄(12-27 낮 사용자 결정): 그 지역의 🎪 축제 → ⭐ 명소 → 🔥 요새 뜨는 곳 묶음만 모아 보여 주고, 다 보면 그 지역 피드(묶음 없이 글만)가 이어진다.
@@ -739,7 +754,7 @@ function fitMapToPoints(mapObj, pts, maxLevel){
 // 검색에서 고른 장소 → 장소 화면(검색 화면은 밑에 그대로 — 뒤로 가면 치던 검색어·목록이 그대로)
 function openSearchPlace(pl){
   const fv=_festOfPlace(pl);   // 최근 검색에 남은 옛 줄 등으로 축제와 같은 곳을 열면 축제 화면으로
-  if(fv){ _openRegionFeed({type:'fests',region:fv.title,one:fv.id,cat:null,mode:'fest'}); return; }
+  if(fv){ _srchOpenFest(fv,true); return; }
   openPlacePage(pl.byText?Object.assign({},pl,{firstPid:pl.byText}):pl); }
 // '같은 위치'의 글(카드 위치 옆 '글 n'과 장소 페이지가 같은 기준을 쓴다)
 //  · 장소 이름이 있으면 → 같은 장소(이름·장소ID)의 글 + 이름 없는 글 중 50m 안

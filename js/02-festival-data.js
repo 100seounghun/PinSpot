@@ -118,12 +118,14 @@ async function fetchTourFestivals(){
 }
 // 보여줄 축제만 고른다(12-16 사용자 결정): ① '축제'로 분류된 것만(공연·전시·기타행사 제외)
 //  ② 아직 안 끝난 것 ③ 지금 하고 있거나 FEST_AHEAD_DAYS(30일) 안에 시작하는 것.
-function _festPrep(list){
+// far=true → 30일보다 더 남은 축제만(12-31 사용자 '추천대로' — 홈·둘러보기에는 안 나오고, 검색에서 이름을 쳤을 때만 `D-113`처럼 나온다. `_evtFar`)
+let _evtFar=[];
+function _festPrep(list, far){
   const today=new Date(); today.setHours(0,0,0,0);
   const until=new Date(today.getTime()+FEST_AHEAD_DAYS*86400000);
   const isFest=e=> e.cls ? e.cls==='EV01' : (e.cat2 ? e.cat2==='A0207' : true);   // 새 분류가 없으면 옛 분류(A0207=축제)로
   return (list||[]).map(e=>Object.assign({}, e, {start:_parseYMD(e.sdRaw), end:_parseYMD(e.edRaw)}))
-    .filter(e=> isFest(e) && (e.start||e.end) && _evtNotEnded(e, today) && (!e.start || e.start<=until));
+    .filter(e=> isFest(e) && (e.start||e.end) && _evtNotEnded(e, today) && (far ? !!(e.start && e.start>until) : (!e.start || e.start<=until)));
 }
 
 
@@ -212,6 +214,7 @@ async function loadFestivals(){
   }
   _placesFetching = false;
   const list=_festPrep(raw||[]);
+  try{ _evtFar=finalizeEvents(_festPrep(raw||[], true)).filter(e=>_validLatLng(e.lat,e.lng)); }catch(e){ _evtFar=[]; }
   if(list.length){
     _evtSrc = finalizeEvents(list);
     _festLoadedAt = Date.now();
