@@ -514,7 +514,8 @@ function renderProfSaved(tl){
   const frag=document.createDocumentFragment();
   const sub=document.createElement('div'); sub.className='sv-sub';
   sub.innerHTML=`<button class="sv-sub-opt${_svTab==='place'?' on':''}" onclick="setSvTab('place')">${IC_PM}핀마크 <span class="n">${places.length}</span></button>
-    <button class="sv-sub-opt${_svTab==='post'?' on':''}" onclick="setSvTab('post')">${IC_BM}북마크 <span class="n">${posts.length}</span></button>`;
+    <button class="sv-sub-opt${_svTab==='post'?' on':''}" onclick="setSvTab('post')">${IC_BM}북마크 <span class="n">${posts.length}</span></button>
+    <button class="sv-sub-mng" onclick="openSavedLists()">목록 관리</button>`;   // 목록 이름·색 바꾸기(설정 › 저장 목록과 같은 창 — 12-31 사용자가 못 찾음)
   frag.appendChild(sub);
   const hdr=(l,n)=>{ if(!multi) return; const h=document.createElement('div'); h.className='sv-list-hdr'; h.innerHTML=`${esc(l.name)} <span class="n">${n}</span>`; frag.appendChild(h); };
   if(_svTab==='place'){
@@ -528,7 +529,7 @@ function renderProfSaved(tl){
         const st=_groupStats(g);
         const el=document.createElement('div'); el.className='sv-place'; el.dataset.svid=sp.id;
         el.innerHTML=`<div class="hp-sec-head">
-            <span class="pv-pm-ic" style="color:var(--primary);display:inline-flex;width:20px;height:20px;flex-shrink:0">${IC_PM}</span>
+            <button class="pv-pm-ic on" aria-label="핀마크 해제" onclick="event.stopPropagation();svRowToggle(this)">${IC_PM}</button>
             <span class="hp-sec-name">${esc(sp.name)}<small>${sp.cat?esc(sp.cat):'핀마크한 곳'}</small></span>
             <span class="hp-stats"><span>${IC_PM}${fmtCount(st.saves+1)}</span></span>
             <button class="hp-more" aria-label="게시물 더보기" onclick="openSavedPlacePosts('${sp.id}')">${IC_MORE}</button>
@@ -555,6 +556,18 @@ function renderProfSaved(tl){
     });
   }
   tl.innerHTML=''; tl.appendChild(frag);
+}
+// 프로필 핀마크 줄의 왼쪽 리본 = 그 자리에서 핀마크 해제(12-31 사용자 '여기서 저장 해제할 수 있어야'). 채운 검정 = 저장됨.
+//  잘못 눌렀을 때 되돌릴 수 있게 줄은 그 자리에 흐리게 남고(리본은 선), 한 번 더 누르면 같은 목록·같은 자리로 돌아온다. 칸을 다시 그리면 사라진다
+function svRowToggle(b){
+  const el=b.closest('.sv-place'); if(!el) return; const list=savedPlaces();
+  if(el._off){ const o=el._off; list.splice(Math.min(o.i,list.length),0,o.sp); el._off=null; toast('다시 핀마크했어요'); }
+  else { const i=list.findIndex(x=>x.id===el.dataset.svid); if(i<0) return; el._off={sp:list[i],i}; list.splice(i,1); toast('핀마크를 해제했어요 · 다시 누르면 되돌려요'); }
+  S.s('savedPlaces',list);
+  const on=!el._off; b.classList.toggle('on',on); el.classList.toggle('off',!on); b.setAttribute('aria-label',on?'핀마크 해제':'다시 핀마크');
+  const st=el.querySelector('.hp-stats'); if(st) st.style.visibility=on?'':'hidden';
+  const n=document.querySelector('#s-profile .sv-sub-opt .n'); if(n) n.textContent=list.length;
+  try{ _sweepSoon(); pvInitMap('me'); }catch(e){}
 }
 function focusSavedPlace(id){ const sp=savedPlaces().find(x=>x.id===id); if(sp&&profMapObj){ profMapObj.panTo(kll(sp.lat,sp.lng)); } }
 function openSavedPlacePosts(id){ const sp=savedPlaces().find(x=>x.id===id); if(!sp) return; openPlacePage({name:sp.name, lat:sp.lat, lng:sp.lng, placeId:sp.placeId||null, cat:sp.cat||null}); }
