@@ -11,7 +11,7 @@ async function _ftAsk(){
   S.s('festV',d.v); return l;
 }
 { const f=fetchTourFestivals; window.fetchTourFestivals=async()=>{ let l=null; try{ l=await _ftAsk(); }catch(e){} if(l) return l; S.s('festV',0); return f(); }; }
-{ const f=_festPrep; window._festPrep=l=>{ (l||[]).forEach(e=>{ if(e&&e.x&&e.contentid) _ftX[e.contentid]=e.x; }); return f(l); }; }
+{ const f=_festPrep; window._festPrep=(l,far)=>{ (l||[]).forEach(e=>{ if(e&&e.x&&e.contentid) _ftX[e.contentid]=e.x; }); return f(l,far); }; }   // far = 30일 넘게 남은 축제만(검색용 _evtFar, 12-31 디자인 대화) — 둘째 인자를 그대로 넘긴다
 { const f=_festIntro; window._festIntro=c=>{ const x=_ftX[c]; return x?Promise.resolve(x.i?{...x.i,ts:x.t}:null):f(c); }; }
 { const f=_festImagesApi; window._festImagesApi=c=>{ const x=_ftX[c]; return x?Promise.resolve(x.m||[]):f(c); }; }
 { const f=_fetchTourDetail; window._fetchTourDetail=async c=>{ const x=_ftX[c]; return x?{overview:x.o||'',urls:x.h||[]}:f(c); }; }

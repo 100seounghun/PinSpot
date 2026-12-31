@@ -1375,10 +1375,11 @@ function _festByName(ev, nm, base){
 }
 function _computeFestivals(base, radius, opt){
   opt=opt||{}; const nm=(opt.name||'').replace(/\s+/g,'').toLowerCase();
-  const src=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS);
+  const src0=(_evtSrc&&_evtSrc.length)?_evtSrc:(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:EVENTS);
+  const src=opt.id?(src0||[]).concat(typeof _evtFar!=='undefined'?_evtFar:[]):src0;   // 이름으로 찾은 축제 하나(opt.id)는 30일 넘게 남았어도
   const now=Date.now();
   const isFest=ev=> ev.dday!=null || ev.typeId==='15';
-  return (src||[]).filter(ev=>_validLatLng(ev.lat,ev.lng) && isFest(ev) && (ev.dday==null || ev.dday<=30) && (!opt.id || ev.id===opt.id)   // opt.id = 그 축제 하나만(12-31 — 이름으로 찾은 축제 화면에 날짜가 가장 가까운 다른 축제가 떴다)
+  return (src||[]).filter(ev=>_validLatLng(ev.lat,ev.lng) && isFest(ev) && (opt.id ? ev.id===opt.id : (ev.dday==null || ev.dday<=30))   // opt.id = 그 축제 하나만(12-31 — 이름으로 찾은 축제 화면에 날짜가 가장 가까운 다른 축제가 떴다)
       && ((!base || dist(base.lat,base.lng,ev.lat,ev.lng)<=radius) || _festByName(ev, nm, base)))
     .sort((a,b)=>(base?dist(base.lat,base.lng,a.lat,a.lng)-dist(base.lat,base.lng,b.lat,b.lng):0)||((a.dday??99)-(b.dday??99)))
     .slice(0,opt.limit||2).map(ev=>{
@@ -1393,7 +1394,7 @@ function _computeFestivals(base, radius, opt){
 }
 // 축제 화면은 하나 — 어디서 열든(홈 지도 축제 핀·알림·공유 링크) 🎪 축제 피드로. 축제가 아닌 볼거리는 장소 페이지로.
 function openFest(id){
-  const pool=((_evtSrc&&_evtSrc.length)?_evtSrc:[]).concat(typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:[], EVENTS||[]);
+  const pool=((_evtSrc&&_evtSrc.length)?_evtSrc:[]).concat(typeof _evtFar!=='undefined'?_evtFar:[], typeof _EVENTS_DEMO!=='undefined'?_EVENTS_DEMO:[], EVENTS||[]);
   const ev=pool.find(e=>e.id===id); if(!ev || !_validLatLng(ev.lat,ev.lng)) return;
   if(!(ev.dday!=null || ev.typeId==='15')){ openPlacePage({name:ev.title, lat:ev.lat, lng:ev.lng, placeId:ev.placeId||null, cat:ev.cat||'볼거리'}); return; }
   const key='fest:'+ev.id, now=Date.now(), tn=(ev.title||'').replace(/\s+/g,'').toLowerCase();
