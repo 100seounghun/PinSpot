@@ -304,9 +304,33 @@ function _kakaoAc(q){
   setTimeout(()=>{ if(_srchQ===q && !_srchKakaoCache[q]) render([]); }, 4000);   // 카카오 미로딩 시에도 로컬 항목은 보이게
 }
 let _srchAcItems=[];
+// 자동완성 줄 = 추천 낱말(12-31 21:33 사용자 결정 '나' — 줄을 누르면 바로 그곳이 열리고 엔터를 치면 결과 화면이 떠서 두 길이 달랐다).
+//  어느 줄을 눌러도 그 이름으로 결과 화면(장소·게시물·계정)이 열린다 = 그 말을 치고 엔터를 누른 것과 같다.
+//  그래서 줄에는 돋보기와 이름만(거리·분류·날짜·종류 그림 없음 — 그림이 있으면 바로 열릴 것처럼 보인다). 같은 이름은 한 줄.
+function _acWord(it){
+  if(!it || it.type==='clearRecent') return '';
+  if(it.type==='q') return String(it.label||'').trim();
+  if(it.type==='user') return '@'+String(it.name||it.label||'').replace(/^@+/,'').trim();
+  if(!it.cat && (it.type==='region' || (it.type==='fests' && !it.one))) return String(it.region||it.label||'').replace(/\s*(둘러보기|지역 피드|축제·행사.*)$/,'').trim();
+  if(it.spot || it.byText) return '';   // 글로 찾은 장소는 이름에 친 말이 없다 — 그 글은 결과 화면의 게시물 칸에서 나온다
+  if(it.cat && it.region) return (it.region+' '+it.cat).trim();   // '춘천 카페'
+  return String(it.label||it.name||'').trim();
+}
+function _acWords(items){
+  const seen=new Set(), out=[];
+  (items||[]).forEach(it=>{
+    if(it.type==='clearRecent'){ out.push(it); return; }
+    const w=_acWord(it), k=w.replace(/\s+/g,'').toLowerCase(); if(k.replace(/^@/,'').length<1 || seen.has(k)) return; seen.add(k);
+    out.push({type:'q', label:w, em:'🔍', sub:'', act:0, _recent:!!it._recent});
+  });
+  return out.some(o=>o.type==='q') ? out : [];
+}
 function _renderSrchAc(items){
   if(_srchPicked){ _hideSrchAc(); return; }   // 이미 결과를 골랐으면 목록을 다시 띄우지 않음
-  items.forEach(it=>{ if(it.type==='place' && it.act===undefined){ const a=_acActivity(it); it.act=a.n; it.hot=a.hot; } });
+  items=_acWords(items).slice(0,12);
+  // 친 말이 든 이름이 하나도 없으면(없는 말·'붕어빵'처럼 글에만 있는 말) 친 말 그대로를 맨 위 줄로 — 누르면 엔터와 같다
+  { const nq=String(_srchQ||'').replace(/\s+/g,'').toLowerCase();
+    if(nq && !items.some(o=>o.type==='q' && o.label.replace(/\s+/g,'').toLowerCase().includes(nq))) items.unshift({type:'q', label:_srchQ, em:'🔍', sub:'', act:0}); }
   _srchAcItems=items;
   const ac=document.getElementById('srchAc'); if(!ac) return;
   if(!items.length){ ac.style.display='block'; ac.innerHTML=`<div class="sac-empty">검색 결과가 없어요</div>`; return; }
@@ -314,12 +338,12 @@ function _renderSrchAc(items){
   ac.innerHTML=items.map((it,i)=>`<div class="sac-item${(it.type==='space'||it.type==='region'||(it.type==='fests'&&!it.one))?' space':''}" onclick="pickSrchAc(${i})">
       ${it.type==='user'?`<span class="sac-av" style="width:30px;height:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center">${avHtml(it.uid,it.name,it.col,'s')}</span>`:`<span class="sac-em">${it.em}</span>`}
       <span class="sac-txt"><b>${it._recent?esc(it.label||it.name):_hl(it.label||it.name,(it.hlq||_srchQ).replace(/^@+/,''))}</b><small>${esc(it.sub||'')}</small></span>
-      ${it._recent?`<button class="sac-del" onclick="event.stopPropagation();delRecentSearch(${i})" aria-label="이 검색 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`:`${it.act?`<span class="sac-act${it.hot?' hot':''}">+${it.act}</span>`:''}${it.type==='place'&&it.dist?`<span class="sac-dist">${it.dist}</span>`:'<span class="sac-arr">›</span>'}`}</div>`).join('');
+      ${it._recent?`<button class="sac-del" onclick="event.stopPropagation();delRecentSearch(${i})" aria-label="이 검색 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`:`${it.act?`<span class="sac-act${it.hot?' hot':''}">+${it.act}</span>`:''}${it.type==='place'&&it.dist?`<span class="sac-dist">${it.dist}</span>`:''}`}</div>`).join('');
 }
 // 최근 검색 한 줄만 지우기(12-21 사용자 결정, 네이버·카카오처럼 줄마다 ✕)
 function delRecentSearch(i){
   const it=_srchAcItems[i]; if(!it) return;
-  S.s('recentSearch', S.g('recentSearch',[]).filter(r=>r.label!==it.label));
+  S.s('recentSearch', S.g('recentSearch',[]).filter(r=>_acWord(r)!==it.label && r.label!==it.label));   // 같은 낱말로 보이는 옛 줄(장소·둘러보기)도 같이
   const rc=_recentAcItems(); if(rc.length) _renderSrchAc(rc); else _hideSrchAc();
   const inp=document.getElementById('srchInp'); if(inp){ try{ inp.focus(); }catch(e){} }
 }
