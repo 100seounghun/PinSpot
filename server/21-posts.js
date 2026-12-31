@@ -32,7 +32,7 @@ function _svLoad(){
   const who=_svUid(), t0=Date.now();
   return _svBusy=(async()=>{ try{
     const r=await _svRpc('feed'); if(!r.ok||!Array.isArray(r.v)) return false; await _svUrls(r.v); if(!_svOn()||_svUid()!==who) return false;
-    const old=_svSig(_sv), n=r.v.map(_svMap); n.unshift(..._sv.filter(p=>p._new>t0 && !n.some(x=>x.id===p.id))); _sv=n; _svAt=Date.now();
+    const old=_svSig(_sv), n=r.v.map(_svMap); n.unshift(..._sv.filter(p=>p._new>t0 && !n.some(x=>x.id===p.id))); n.push(...await _mrKeep(n,r.v)); if(!_svOn()||_svUid()!==who) return false; _sv=n; _svAt=Date.now();   // 더 받아 둔 오래된 글(server/31-more.js)도 이어서 갖고 있는다
     S.s('svCache',{who,rows:r.v.slice(0,80),urls:Object.fromEntries(Object.entries(_svUrl).filter(([k])=>r.v.slice(0,80).some(x=>k.includes(x.id))))});   // 다음에 열 때 바로, 끊겼을 때도 보이게
     return _svSig(n)!==old;
   }catch(e){ return false; }finally{ _svBusy=null; } })();

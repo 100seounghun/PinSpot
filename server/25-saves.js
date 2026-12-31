@@ -32,8 +32,9 @@ function _ssPaint(a,b){ try{ const ch=k=>!a[k]!==!b[k], ks=Object.keys(Object.as
 { const f=_auSwap; window._auSwap=k=>{ clearTimeout(_ssTm); _ssOff=true; let r; try{ r=f(k); }finally{ _ssOff=false; } if(r){ _pmN={}; _pmWait=new Map(); } return r; }; }
 
 // ── 몇 명이 저장했나 ──
-async function _ssCounts(){ if(!_svOn()||!_sv.length) return; const who=_svUid(), r=await _svRpc('save_counts',{p_ids:_sv.map(p=>p.id)}); if(!r.ok||!r.v||!_svOn()||_svUid()!==who) return;
-  _sv.forEach(p=>{ const n=+r.v[p.id]||0; if((p.saves||0)!==n){ p.saves=n; try{ _refreshBookmarkBtns(p.id); }catch(e){} } }); }
+async function _ssCounts(){ if(!_svOn()||!_sv.length) return; const who=_svUid(), ids=_sv.map(p=>p.id), out={};
+  for(let i=0;i<ids.length;i+=500){ const r=await _svRpc('save_counts',{p_ids:ids.slice(i,i+500)}); if(!r.ok||!r.v||!_svOn()||_svUid()!==who) return; Object.assign(out,r.v); }   // 서버는 한 번에 500개까지 센다
+  const asked=new Set(ids); _sv.forEach(p=>{ if(!asked.has(p.id)) return; const n=+out[p.id]||0; if((p.saves||0)!==n){ p.saves=n; try{ _refreshBookmarkBtns(p.id); }catch(e){} } }); }
 { const f=_svLoad; window._svLoad=()=>{ _ssSync(); const old={}; _sv.forEach(p=>old[p.id]=p.saves); return f().then(ch=>{ _sv.forEach(p=>{ if(p.saves===undefined) p.saves=old[p.id]||0; }); _ssCounts(); return ch; }); }; }
 let _pmN={}, _pmWait=new Map(), _pmTm=0;   // 장소 핀마크 수(다른 사람) — 화면에 나온 장소만 모아서 한 번에 묻는다. 5분 동안 다시 묻지 않는다
 const _pmKey=q=>`${q.id||''}|${_nmKey(q.name)}|${(+q.lat).toFixed(4)},${(+q.lng).toFixed(4)}`;
