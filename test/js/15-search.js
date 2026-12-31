@@ -724,6 +724,16 @@ function _otherPostsHere(p){
   return _postsAtPlace({name:'', lat:p.lat, lng:p.lng, r:SPOT_BUB_M, spot:true}).filter(x=>x.id!==p.id).length;
 }
 let _placeMainPin=null;
+// 장소 화면의 핀: 내가 핀마크한 곳이면 저장 표시(목록 색 동그라미 + 맨발)로 그린다(12-31 사용자 '저장 이미지가 지도에 안 뜬다' — 예전엔 장소 핀에 가려 저장 표시를 아예 안 그렸다).
+//  핀마크를 켜고 끄면 바로 바뀐다(_profSavedSync가 부름)
+let _placeMainPop=false;
+function _placeRepin(){
+  const pl=_placeCur; if(!pl || !placeMapObj) return;
+  if(_placeMainPin){ try{ _placeMainPin.setMap(null); }catch(e){} const i=placeMapMarkers.indexOf(_placeMainPin); if(i>=0) placeMapMarkers.splice(i,1); }
+  const sv=savedPlaces().find(x=>_samePlaceSave(x,pl));
+  placeMapMarkers.push(_placeMainPin = sv ? _placePin(placeMapObj,pl.lat,pl.lng,'saved',{col:_svListCol(sv.list),title:esc(pl.name||''),active:true},7)
+                                          : _placePin(placeMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:_placeMainPop},7));
+}
 function _placeRender(){
   const pl=_placeCur; if(!pl) return;
   const posts=_postsAtPlace(pl);
@@ -752,7 +762,7 @@ function _placeRender(){
     placeMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); placeMapMarkers.length=0;
     _drawMyLoc(placeMapObj, placeMapMarkers); _placeDrawMyMarks();
     const isPop=!!pl.r || mpHas(pl) || _computeHotPlaces().some(x=>x.key===g.key);   // 명소(직접 고른 곳·사람들 명소·내 명소)면 명소 핀
-    placeMapMarkers.push(_placeMainPin=_placePin(placeMapObj,pl.lat,pl.lng,'pin',{title:esc(pl.name||''),active:true,star:isPop},7));
+    _placeMainPop=isPop; _placeRepin();
     const fit=()=>{ if(_placeCur!==pl) return; placeMapObj.relayout(); placeMapObj.setLevel(_focusLevel()); placeMapObj.setCenter(kll(pl.lat,pl.lng)); };
     const from=_placeFrom; _placeFrom=null;
     if(from && _validLatLng(from.lat,from.lng) && dist(from.lat,from.lng,pl.lat,pl.lng)>15){
