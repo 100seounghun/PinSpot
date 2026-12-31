@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """점검 방법 ⑮ — 맞아야 하는 것끼리 맞나(12-31 사용자: '버튼이 눌리나를 넘어서, 지도와 게시물·버튼과 기능의 정합성을 정의하고 고쳐라').
- 가. 고른 것 = 열린 것: 검색 줄(축제·명소·장소·지역·사람)을 누르거나 엔터를 치면 그 이름의 화면이 열리나 / 같은 것이 두 줄로 나오지 않나
+ 가. 고른 것 = 열린 것: 추천 낱말 줄을 누르거나 엔터를 치면 그 말의 결과 화면이 뜨고, 결과 줄(축제·명소·장소·지역·사람)을 누르면 그 이름의 화면이 열리나 / 같은 것이 두 줄로 나오지 않나
  나. 화면 = 지도: 열린 화면의 주인공 핀이 지도에, 보이는 자리(검색창에 안 가리게)에, 그 좌표에 있나
  다. 지도 핀 = 열리는 화면: 핀을 누르면 그 핀 이름의 화면이 열리나
  라. 저장한 것 = 열리는 화면: 저장 줄(장소·하는 축제·끝난 축제·지역)을 누르면 그것이 열리나
@@ -60,57 +60,104 @@ def chk_dest(a,q,row,d,how):
     if want in('place','fest'):
         e=main_pin(d, want=='fest')
         if e: bad(how,q,f"'{lab}' 화면: {e}")
+AC="()=>[...document.querySelectorAll('#srchAc .sac-item')].map(e=>({t:(e.querySelector('.sac-txt b')||e).innerText.trim(), extra:!!e.querySelector('.sac-dist,.sac-act,.sac-arr,.sac-av'), small:((e.querySelector('.sac-txt small')||{}).innerText||'').trim()})).filter(r=>r.t!=='검색 기록 지우기')"
+RES="()=>_srRes&&{q:_srRes.q,tab:_srRes.tab,inp:document.getElementById('srchInp').value,pl:(_srRes.places||[]).map(x=>({type:x.type,label:x.label||x.name||'',lat:x.lat,lng:x.lng,one:x.one||null,region:x.region||null,cat:x.cat||null})),us:(_srRes.people||[]).map(x=>({uid:x.uid,name:x.name,me:!!x.me})),bad:_srRes.posts.filter(p=>!(_nz(p.txt)+_nz(p.place)).includes(_nz(_srRes.q))).length,y:document.getElementById('s-search').scrollTop}"
+def typeq(a,q,wait=2600):
+    a.js("q=>{ const i=document.getElementById('srchInp'); i.value=q; onSearchInput(q); }",q); a.wait(wait)
+    return a.js(AC)
+def res_tap(a,sel):
+    """결과 화면의 줄을 보이는 곳으로 올려 손가락으로 누른다"""
+    a.js("s=>{ const e=document.querySelector(s); if(e) e.scrollIntoView({block:'center'}); }",sel); a.wait(350)
+    y=a.js("()=>document.getElementById('s-search').scrollTop")
+    a.tap(sel, wait=2600, quiet=True); return y
 def part_ga(a):
-    print('■ 가·나. 검색 줄 → 화면 → 지도', flush=True)
+    """(12-31 21:33 사용자 결정 '나') 자동완성 줄 = 추천 낱말 → 누르면 결과 화면 → 결과 줄을 눌러야 그곳이 열린다"""
+    print('■ 가·나. 추천 낱말 → 결과 화면 → 결과 줄 → 화면 → 지도', flush=True)
     a.js("()=>tabTap('search')"); a.wait(3000)
     fests=a.js("()=>_festSearchPool().filter(e=>e.dday!=null).map(e=>e.title)")   # 30일 넘게 남은 축제도(검색에서만 나온다)
     spots=a.js("()=>{ const t=(typeof TOUR100!=='undefined')?TOUR100:[]; const o=[]; for(let i=0;i<t.length&&o.length<10;i+=Math.floor(t.length/10)||1) o.push(t[i].n||t[i].name||t[i][1]); return o.filter(Boolean); }")
     apps=a.js("()=>[...new Set(S.visiblePosts().map(p=>p.place).filter(n=>n&&!_isAddrName(n)))].slice(0,8)")
     ppl=a.js("()=>Object.values(DEMO_PEOPLE).slice(0,3).map(p=>p.name||p.uname||p.n)")
-    qs=[('축제',x) for x in fests]+[('명소',x) for x in spots]+[('앱 장소',x) for x in apps]+[('지역',x) for x in ['강남','부평','전주','해운대']]+[('장소',x) for x in ['부평역','코엑스','스타벅스 부평','원적산공원']]+[('사람',x) for x in ppl]
+    qs=[('축제',x) for x in fests]+[('명소',x) for x in spots]+[('앱 장소',x) for x in apps]+[('지역',x) for x in ['강남','부평','전주','해운대']]+[('장소',x) for x in ['부평역','코엑스','스타벅스 부평','원적산공원']]+[('사람',x) for x in ppl]+[('글',x) for x in ['붕어빵']]+[('없는 말',x) for x in ['ㅁㄴㅇㄹㅎ']]
     ks=os.environ.get('QA_KINDS'); qs=[x for x in qs if not ks or x[0] in ks.split(',')]
     print(f'   검색어 {len(qs)}개', flush=True); n=0
     for kind,q in qs:
-        rows=query(a,q)
-        if not rows:
-            rows=query(a,q,3500)
-        if not rows: bad('검색',q,f'({kind}) 줄이 하나도 없음'); continue
-        # 같은 것이 두 줄
-        seen={}
-        for r in rows:
-            if r['type'] not in('place','fests'): continue
-            key=nz(r['label'])
-            for o in seen.get(key,[]):
-                if r['lat'] is not None and o['lat'] is not None and abs(r['lat']-o['lat'])<0.002 and abs(r['lng']-o['lng'])<0.002: bad('검색',q,f"같은 곳이 두 줄: '{r['label']}' ({o['type']}·{r['type']})")
-            seen.setdefault(key,[]).append(r)
-        # 종류에 맞는 줄이 있나
-        if kind=='축제' and not any(r['type']=='fests' and nz(r['label'])==nz(q) for r in rows): bad('검색',q,'축제 이름을 쳤는데 축제 줄이 없음')
-        if kind=='사람' and not any(r['type']=='user' for r in rows): bad('검색',q,'사람 이름을 쳤는데 사람 줄이 없음')
-        if kind in('명소','장소','앱 장소') and q not in('부평역',) and any(r['type']=='region' and not r['label'].endswith(('카페','맛집')) for r in rows[:2]): bad('검색',q,f"장소 이름인데 지역 줄이 뜸: '{rows[0]['label']}'")
-        if kind=='지역' and rows[0]['type']!='region': bad('검색',q,f"지역 이름인데 첫 줄이 {rows[0]['type']} '{rows[0]['label']}'")
-        # 맨 위 두 줄을 눌러 본다
+        rows=typeq(a,q) or typeq(a,q,3500)
+        if not rows: bad('추천',q,f'({kind}) 줄이 하나도 없음'); continue
+        labs=[nz(r['t']) for r in rows]
+        # ① 줄 모양: 이름만(거리·수·화살표·작은 글자 없음), 같은 이름 한 줄, 12줄까지
+        if any(r['extra'] or r['small'] for r in rows): bad('추천',q,'줄에 거리·수·작은 글자가 남아 있음',[r['t'] for r in rows if r['extra'] or r['small']][:2])
+        if len(set(labs))!=len(labs): bad('추천',q,'같은 이름이 두 줄',[x for x in labs if labs.count(x)>1][:2])
+        if len(rows)>12: bad('추천',q,f'줄이 {len(rows)}개(12줄까지)')
+        if kind=='축제' and nz(q) not in labs: bad('추천',q,'축제 이름 줄이 없음')
+        if kind=='사람' and '@'+nz(q) not in labs: bad('추천',q,'@닉네임 줄이 없음')
+        if kind=='지역' and labs[0]!=nz(q): bad('추천',q,f"첫 줄이 지역 이름이 아님: '{rows[0]['t']}'")
+        if kind in('글','없는 말') and labs[0]!=nz(q): bad('추천',q,f"친 말이 맨 위 줄이 아님: '{rows[0]['t']}'")
+        if kind in('명소','장소','앱 장소') and any('둘러보기' in r['t'] for r in rows): bad('추천',q,'줄에 둘러보기 글자가 남아 있음')
+        # ② 맨 위 두 줄을 손가락으로 눌러 본다: 그 이름의 결과 화면인가, 뒤로 = 치던 말과 목록인가
         for i in range(min(2,len(rows))):
-            rows2=query(a,q,1800) if i else rows
+            rows2=typeq(a,q,1800) if i else rows
             if i>=len(rows2): break
-            a.js("i=>pickSrchAc(i)",i); a.wait(2600 if rows2[i]['type']!='user' else 1500)
-            d=a.js(DEST); chk_dest(a,q,rows2[i],d,('명소 ' if kind=='명소' and i==0 and rows2[i]['type']=='place' else '')+'줄 누르기'); n+=1
-            a.js("()=>history.back()"); a.wait(900)
-            v=a.js("()=>({v:document.getElementById('srchInp').value,n:document.querySelectorAll('#srchAc .sac-item').length,k:CURTAB,p:_placeOpen})")
-            if v['k']!='search' or v['p']: bad('뒤로',q,'검색으로 안 돌아옴',v)
-            elif rows2[i]['type'] in('place','user','region','fests') and nz(v['v'])!=nz(q): bad('뒤로',q,f"치던 말이 아님: '{v['v']}'")
+            w=rows2[i]['t']
+            if not a.js("i=>{ const e=document.querySelectorAll('#srchAc .sac-item')[i]; return !!e&&e.getBoundingClientRect().height>0; }",i):
+                a.wait(1500)
+                if not a.js("i=>{ const e=document.querySelectorAll('#srchAc .sac-item')[i]; return !!e&&e.getBoundingClientRect().height>0; }",i): bad('추천',q,f"목록이 화면에 안 보임('{w}')", a.js("()=>({disp:getComputedStyle(document.getElementById('srchAc')).display,n:document.querySelectorAll('#srchAc .sac-item').length,res:!!_srRes,tab:CURTAB})")); break
+            a.tap('#srchAc .sac-item', i, wait=2600, quiet=True); n+=1
+            r=a.js(RES)
+            if not r: bad('줄 누르기',q,f"'{w}' → 결과 화면이 안 뜸", a.js(DEST)['kind']); break
+            if True:
+                if nz(r['inp'])!=nz(w): bad('줄 누르기',q,f"검색창이 누른 말이 아님: '{w}' → '{r['inp']}'")
+                if nz(r['q'])!=nz(w.lstrip('@')): bad('줄 누르기',q,f"결과가 다른 말: '{w}' → '{r['q']}'")
+                if (r['tab']=='user')!=w.startswith('@'): bad('줄 누르기',q,f"'{w}' → 처음 칸이 {r['tab']}")
+            a.js("()=>history.back()"); a.wait(1100)
+            v=a.js("()=>({v:document.getElementById('srchInp').value,n:document.querySelectorAll('#srchAc .sac-item').length,k:CURTAB,p:_placeOpen,res:!!_srRes})")
+            if v['k']!='search' or v['p'] or v['res']: bad('뒤로',q,'치던 목록으로 안 돌아옴',v)
+            elif nz(v['v'])!=nz(q): bad('뒤로',q,f"치던 말이 아님: '{v['v']}'")
             elif not v['n']: bad('뒤로',q,'목록이 비어 있음')
-        # 엔터 = 결과 화면(12-31 20:35 사용자 — 하나를 대신 골라 열지 않는다): 맞는 칸에 그 이름이 있나, 뒤로 = 치던 목록인가
-        query(a,q,1800); a.js("()=>searchSubmit()"); a.wait(2800)
-        r=a.js("()=>_srRes&&{q:_srRes.q,tab:_srRes.tab,pl:(_srRes.places||[]).map(x=>[x.type,x.label||x.name]),us:(_srRes.people||[]).map(x=>x.name),bad:_srRes.posts.filter(p=>!(_nz(p.txt)+_nz(p.place)).includes(_nz(_srRes.q))).length}")
-        if not r: bad('엔터',q,'결과 화면이 안 뜸')
-        else:
-            if kind=='사람' and nz(q) not in [nz(x) for x in r['us']]: bad('엔터',q,'계정 칸에 그 사람이 없음')
-            if kind=='축제' and not any(t=='fests' and nz(l)==nz(q) for t,l in r['pl']): bad('엔터',q,'장소 칸에 그 축제가 없음')
-            if kind=='지역' and (not r['pl'] or r['pl'][0][0]!='region'): bad('엔터',q,'장소 칸 맨 위가 둘러보기가 아님')
-            if kind in('명소','앱 장소','장소') and not r['pl']: bad('엔터',q,'장소 칸이 비어 있음')
-            if r['bad']: bad('엔터',q,f"게시물 칸에 상관없는 글 {r['bad']}개")
-            a.js("()=>history.back()"); a.wait(1200)
-            if not a.js("()=>document.querySelectorAll('#srchAc .sac-item').length&&!_srRes"): bad('엔터',q,'뒤로 갔는데 치던 목록이 없음')
+        # ③ 엔터 = 같은 결과 화면. 맞는 칸에 그 이름이 있나, 같은 곳이 두 줄인가
+        typeq(a,q,1800); a.js("()=>searchSubmit()"); a.wait(3200)
+        r=a.js(RES)
+        if not r: bad('엔터',q,'결과 화면이 안 뜸'); a.js("()=>{ try{ clearSearch(); }catch(e){} }"); a.wait(500); continue
+        pl=r['pl']; seen={}
+        for x in pl:
+            if x['type'] not in('place','fests'): continue
+            for o in seen.get(nz(x['label']),[]):
+                if x['lat'] is not None and o['lat'] is not None and abs(x['lat']-o['lat'])<0.002 and abs(x['lng']-o['lng'])<0.002: bad('결과',q,f"같은 곳이 두 줄: '{x['label']}' ({o['type']}·{x['type']})")
+            seen.setdefault(nz(x['label']),[]).append(x)
+        if kind=='사람' and nz(q) not in [nz(u['name']) for u in r['us']]: bad('결과',q,'계정 칸에 그 사람이 없음')
+        if kind=='축제' and not any(x['type']=='fests' and nz(x['label'])==nz(q) for x in pl): bad('결과',q,'장소 칸에 그 축제가 없음')
+        if kind=='지역' and (not pl or pl[0]['type']!='region'): bad('결과',q,'장소 칸 맨 위가 둘러보기가 아님')
+        if kind in('명소','앱 장소','장소'):
+            if not pl: bad('결과',q,'장소 칸이 비어 있음')
+            elif q!='부평역' and any(x['type']=='region' and not x['cat'] for x in pl[:2]): bad('결과',q,f"장소 이름인데 둘러보기 줄이 뜸: '{pl[0]['label']}'")
+        if r['bad']: bad('결과',q,f"게시물 칸에 상관없는 글 {r['bad']}개")
+        # ④ 결과 줄을 눌러 본다: 그 이름의 화면·주인공 핀, 뒤로 = 보던 결과 칸·높이
+        picks=[]
+        if kind=='축제': picks=[i for i,x in enumerate(pl) if x['type']=='fests' and nz(x['label'])==nz(q)][:1]
+        elif kind=='지역': picks=[0] if pl and pl[0]['type']=='region' else []
+        elif kind in('명소','앱 장소','장소'): picks=[i for i,x in enumerate(pl) if x['type']=='place'][:2]
+        for i in picks:
+            y=res_tap(a,f'#srBody [data-sr="{i}"]'); n+=1
+            d=a.js(DEST); row=dict(pl[i]); 
+            chk_dest(a,q,row,d,('명소 ' if kind=='명소' and i==picks[0] else '')+'결과 줄')
+            a.js("()=>history.back()"); a.wait(1300)
+            v=a.js(RES)
+            if not v or a.js("()=>_placeOpen||!!_srchSubG||!!_srchRegion"): bad('뒤로',q,f"'{pl[i]['label']}'에서 결과 화면으로 안 돌아옴")
+            elif v['tab']!='place' or nz(v['q'])!=nz(r['q']): bad('뒤로',q,'보던 칸·말이 아님',v['tab'],v['q'])
+            elif abs(v['y']-y)>40: bad('뒤로',q,f"보던 높이가 아님 {y}→{v['y']}")
+        if kind=='사람':
+            us=[u for u in r['us'] if nz(u['name'])==nz(q) and not u['me']][:1]
+            if us:
+                a.tap('#srTabs button', 2, wait=900, quiet=True)
+                res_tap(a,f'#srBody .sr-user[data-sr="{us[0]["uid"]}"]'); n+=1
+                d=a.js(DEST)
+                if d['kind']!='user' or nz(d['name'])!=nz(q): bad('결과 줄',q,f"사람 줄 → 열린 것은 {d['kind']} '{d['name']}'")
+                a.js("()=>history.back()"); a.wait(1200)
+                v=a.js(RES)
+                if not v or v['tab']!='user' or a.js("()=>document.body.classList.contains('uprof-open')"): bad('뒤로',q,'프로필에서 계정 칸으로 안 돌아옴')
+        # ⑤ 결과 화면에서 뒤로 = 치던 목록
+        a.js("()=>history.back()"); a.wait(1200)
+        if not a.js("()=>document.querySelectorAll('#srchAc .sac-item').length&&!_srRes"): bad('엔터',q,'뒤로 갔는데 치던 목록이 없음')
         a.js("()=>{ try{ clearSearch(); }catch(e){} }"); a.wait(500)
     print(f'   눌러 본 줄 {n}개', flush=True)
 def part_da(a):

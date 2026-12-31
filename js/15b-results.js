@@ -22,7 +22,7 @@ function _srOpen(q){
 function _srMount(r){
   _srRes=r; _srchBackList=r.back; _srchRegion=null; _srchSubG=null; _srchOvOn=false; _srchRegionPin=''; _srchSubUI(null); _srchDrawRegionCircle(null);
   if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }
-  const inp=document.getElementById('srchInp'); _srchQ=r.back.q; _srchPicked=true; if(inp){ inp.value=r.back.q; try{ inp.blur(); }catch(e){} }
+  const inp=document.getElementById('srchInp'), shown=r.qs||r.back.q; _srchQ=shown; _srchPicked=true; if(inp){ inp.value=shown; try{ inp.blur(); }catch(e){} }
   document.getElementById('srchClear').style.display='inline-flex'; _hideSrchAc(); _closeMapOpt();
   const sc=_srScr(); sc.classList.remove('near'); sc.classList.add('has-place','res'); sc.classList.toggle('res-user',r.tab==='user'); sc.scrollTop=0;
   let t=document.getElementById('srTabs');
