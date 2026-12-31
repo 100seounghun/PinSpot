@@ -218,7 +218,7 @@ function pvGridTap(k, pid){
 }
 
 // 지도 — 그 사람의 글 + 체크인(+ 내 프로필이면 핀마크, 저장 칸 '북마크'면 북마크한 글)
-function pvInitMap(k){
+function pvInitMap(k, keep){   // keep = 표시만 다시 그리고 지도 자리·넓이는 그대로(점 세 개의 켜고 끄기 — 12-31 사용자 '저장 끄면 지도가 갑자기 움직인다')
   const c=_pvC(k), el=_pvEl(c,'MapEl'); if(!el) return;
   const mine=_pvMine(c);
   _whenKakao(function(){
@@ -247,6 +247,8 @@ function pvInitMap(k){
     else if(c.mode==='mine') pts=mpOf(c.uid).map(x=>({lat:+x.lat,lng:+x.lng}));
     else if(c.mode==='saved') pts=(_svTab==='post'?_myBookmarkPosts():savedPlaces()).filter(x=>_validLatLng(x.lat,x.lng)).map(x=>({lat:+x.lat,lng:+x.lng}));
     if(mine) _profFitPts=pts;
+    if(keep && _pvMap(c)===m && arr.length>=0 && m.__drawn) return;
+    m.__drawn=1;
     centerMapOnRecent(m, pts, {level:_profMapLevel, fallback:LOC, emptyLevel:Math.max(_profMapLevel,6), label:mine?'내 프로필':'상대 프로필'});
   });
 }
@@ -364,7 +366,7 @@ function profMapMarkerTap(pid){
 function setProfMode(m){ pvSetMode('me',m); }
 function setProfFilter(f){ pvSetMode('me',f); }
 function setUprofMode(m){ pvSetMode('other',m); }
-function initProfMapAll(){ pvInitMap('me'); }
+function initProfMapAll(keep){ pvInitMap('me', keep); }
 function initProfMap(){ pvInitMap('me'); }
 function initProfMapCheckins(){ pvInitMap('me'); }
 function initProfMapSaved(){ pvInitMap('me'); }
@@ -434,7 +436,7 @@ function _renderMapOptRow(){
   const row=document.getElementById('mapOptRow'); if(!row) return;
   const b=(k,ic,l)=>`<button class="mo-rb${_mapShow[k]!==false?' on':''}" onclick="setMapShow('${k}')" title="${l}" aria-label="${l}" aria-pressed="${_mapShow[k]!==false}">${ic}</button>`;
   // 다른 사람 프로필: 그 사람 체크인만 켜고 끔(핀마크는 본인만 보는 것이라 없음)
-  if(row.dataset.w==='uprof'){ row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button><button class="mo-rb${_uprofCkShow?' on':''}" onclick="_uprofCkShow=!_uprofCkShow;_renderMapOptRow();pvInitMap('other')" title="체크인" aria-label="체크인">${IC_CKPIN}</button>`; return; }
+  if(row.dataset.w==='uprof'){ row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button><button class="mo-rb${_uprofCkShow?' on':''}" onclick="_uprofCkShow=!_uprofCkShow;_renderMapOptRow();pvInitMap('other',true)" title="체크인" aria-label="체크인">${IC_CKPIN}</button>`; return; }
   row.innerHTML=`<button class="mo-rb set" onclick="toggleMapOptPanel()" title="지도 설정" aria-label="지도 설정">${IC_SLIDERS}</button>`
     + b('checkins',IC_CKPIN,'내 체크인') + b('saved',IC_PM,'핀마크');
 }
@@ -474,7 +476,7 @@ function setMapShow(k){
   try{ refreshHomeMapPins(true); }catch(e){}
   try{ _srchDrawMyMarks(); }catch(e){}
   try{ _placeDrawMyMarks(); _placeRepin(); }catch(e){}   // 장소 화면의 핀도(핀마크를 숨기면 보통 핀으로 — 12-31 사용자 '숨겼는데 계속 보인다')
-  try{ if(document.getElementById('s-profile').classList.contains('active')){ initProfMapAll(); if(k==='saved' && _PV.me && _PV.me.mode==='saved') renderProfSaved(document.getElementById('profTimeline')); } }catch(e){}
+  try{ if(document.getElementById('s-profile').classList.contains('active')){ initProfMapAll(true); if(k==='saved' && _PV.me && _PV.me.mode==='saved') renderProfSaved(document.getElementById('profTimeline')); } }catch(e){}
 }
 function setMapOptLevel(v){
   const el=document.getElementById('mapOptPanel'); if(!el) return; const w=el.dataset.w; v=Math.max(1,Math.min(9,+v||4));
