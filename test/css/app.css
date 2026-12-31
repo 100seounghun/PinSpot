@@ -2280,6 +2280,9 @@ body.uprof-open.uprof-down .tbar{transform:translateY(calc(100% + 30px))}
 .pc-fw.on{background:none;color:var(--text2);padding:0 4px}
 .pc-fw[hidden],#userProf .pc-fw,#mo-mkprev .pc-fw{display:none}
 .pc-fw:not([hidden])+.pc-own{margin-left:-8px}
+.pc-vis{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--text2);white-space:nowrap}
+.pc-vis+.pc-own{margin-left:2px}
+#mo-mkprev .pc-vis{display:none}
 
 /* 내 명소(12-30, js/18d-mine.js) */
 .ih-mp .ic-mp{width:22px;height:22px}
