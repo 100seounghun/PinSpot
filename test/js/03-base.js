@@ -780,7 +780,28 @@ function openPlaceCard(data){ openPlacePage(data); }   // 예전 장소 창은 �
 function openSavedPlaceDetail(id){
   const s=savedPlaces().find(x=>x.id===id);
   if(!s) return;
-  openPlaceCard({name:s.name, lat:s.lat, lng:s.lng, placeId:s.placeId||null, cat:s.cat||null, savedId:s.id});
+  _openSaved(s);
+}
+// 저장한 것을 여는 길은 하나(12-31 사용자 '끝난 축제라고 알려줘' — 지도의 저장 표시·프로필 핀마크 줄·알림 모두): 저장한 그것의 화면이 열려야 한다.
+//  축제 = 하는 중·곧 시작이면 축제 화면, 끝났으면 `끝난 축제예요`라고 알리고 그 자리의 장소 화면 / 지역(둘러보기에서 핀마크) = 그 지역 둘러보기 / 그 밖 = 장소 화면
+function _savedIsFest(s){ return s.cat==='축제' || (s.cat==='지역' && /(축제|페스티벌|빛초롱|해맞이|불꽃|트리|일출제)/.test(s.name||'')); }
+// 끝난 축제인가 — 진짜 축제 목록을 받은 뒤에만 말한다(못 받은 날 하는 중인 축제를 끝났다고 하지 않게)
+function _savedFestEnded(s){ return _savedIsFest(s) && typeof _evtSrc!=='undefined' && _evtSrc && _evtSrc.length>0 && !(typeof _festOfPlace==='function' && _festOfPlace(s)); }
+function _openSaved(s){
+  const d={name:s.name, lat:s.lat, lng:s.lng, placeId:s.placeId||null, cat:s.cat||null, savedId:s.id};
+  const fv=(typeof _festOfPlace==='function')?_festOfPlace(s):null;
+  if(fv && typeof openFest==='function'){
+    // 내 프로필에서 열었으면 뒤로 = 보던 프로필 [저장] 칸 그대로(12-31 점검 ⑮ — 홈에 남았다)
+    const pe=document.getElementById('s-profile'), from=(CURTAB==='profile'&&pe)?{y:pe.scrollTop, mode:(_PV.me&&_PV.me.mode)||'saved'}:null;
+    window._festBackTo=from; openFest(fv.id);
+    if(from) setTimeout(()=>{ window._festBackTo=null; const t=_backStack[_backStack.length-1]; if(t&&t.type==='homeSub'&&!t.after&&CURTAB==='home'){
+      t.after=()=>{ goTab('profile',false); try{ if(_PV.me.mode!==from.mode) pvSetMode('me',from.mode); pe.scrollTop=from.y; }catch(e){} }; } },450);
+    return; }
+  if(_savedFestEnded(s)){ toast('끝난 축제예요'); d.cat='끝난 축제'; openPlacePage(d); return; }
+  if(s.cat==='지역' && typeof _renderSearchRegion==='function'){
+    _closeOverlaysThen(()=>{ if(CURTAB!=='search') goTab('search'); setTimeout(()=>_renderSearchRegion({name:s.name, lat:s.lat, lng:s.lng, cat:null, radius:10000, key:'rg:'+s.name, mode:null, one:null}),80); });
+    return; }
+  openPlacePage(d);
 }
 // 프로필 지도에 저장 장소 마커 추가(🔖 앰버 물방울 — 체크인 민트 티어와 시각적으로 구분)
 function _addSavedPlaceOverlays(mapObj, markersArr, mapKey, underCk){

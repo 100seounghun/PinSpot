@@ -359,6 +359,17 @@ function _openRegionFeed(it){
 }
 let _srchPicked=false, _srchSubmitQ=null;
 // 그 장소가 지금 하는(곧 하는) 축제 자체인가 — 이름이 축제 이름과 같고(띄어쓰기 무시) 2km 안. '○○축제 주차장'·'매표소'는 아니다. 끝난 축제는 목록에 없으니 저절로 보통 장소가 된다.
+// 그 장소가 직접 고른 명소(모두의 명소) 자체인가 — 검색·글의 위치 글자·저장으로 열어도 명소 묶음의 [게시물 더보기]와 같은 곳으로 알아보게(12-31 점검 ⑮:
+//  명소 이름을 검색해 들어가면 해돋이 핀도 없고 `게시물 0개`인 보통 장소 화면이었다). 이름이 같거나, 카카오 이름의 낱말이 모두 명소 이름 안에 있거나(`모산재` ⊂ `황매산 모산재`),
+//  카카오 이름이 명소 이름으로 끝날 때(`서대문 홍제폭포`) + 그 명소 반경 안. `○○공원 주차장` 같은 딸린 시설은 아니다.
+function _t100Of(pl){
+  if(!pl||pl.spot||!_validLatLng(pl.lat,pl.lng)||typeof TOUR100==='undefined') return null;
+  const nz=x=>String(x||'').replace(/\s+/g,'').toLowerCase(), n=nz(pl.name); if(n.length<3) return null;
+  const toks=String(pl.name||'').toLowerCase().split(/\s+/).filter(Boolean);
+  return TOUR100.find(e=>{ const en=nz(e.n); if(!en) return false;
+    if(dist(pl.lat,pl.lng,e.lat,e.lng)>Math.max(e.r||0,600)) return false;
+    return n===en || n.endsWith(en) || (n.length>=en.length*0.4 && toks.every(t=>en.includes(t))); })||null;
+}
 function _festOfPlace(pl){
   if(!pl||!_validLatLng(pl.lat,pl.lng)) return null;
   const nz=x=>String(x||'').replace(/\s+/g,'').toLowerCase(), n=nz(pl.name||pl.label); if(n.length<3) return null;
@@ -368,7 +379,8 @@ function _festOfPlace(pl){
 function _pickFirstOrNone(){
   const qn=String(_srchQ||'').replace(/\s+/g,'').toLowerCase();
   // 엔터: 지역 줄 → 친 말이 이름에 들어 있는 축제 줄 → 장소 줄(12-31 — 축제 이름을 치고 엔터를 누르면 축제 줄을 건너뛰고 장소로 갔다)
-  const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='fests'&&i.one&&qn.length>=3&&String(i.label||'').replace(/\s+/g,'').toLowerCase().includes(qn))||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0];
+  const first=_srchAcItems.find(i=>i.type==='region')||_srchAcItems.find(i=>i.type==='fests'&&i.one&&qn.length>=3&&String(i.label||'').replace(/\s+/g,'').toLowerCase().includes(qn))||_srchAcItems.find(i=>i.type==='user'&&String(i.name||i.label||'').replace(/\s+/g,'').toLowerCase()===qn)   // 닉네임을 그대로 치고 엔터 = 그 사람(12-31 점검 ⑮ — 이름이 비슷한 가게가 열렸다)
+    ||_srchAcItems.find(i=>i.type==='place')||_srchAcItems[0];
   // 엔터로 바로 들어간 장소·사람도 뒤로 = 치던 목록 그대로(12-27 — 목록을 누르면 남는데 엔터로 들어가면 돌아왔을 때 목록이 비어 있었다)
   if(first && (first.type==='place'||first.type==='user')){ _srchPicked=false; _renderSrchAc(_srchAcItems); }
   if(first) pickSrchAc(_srchAcItems.indexOf(first)); else toast('찾는 곳이 없어요. 다른 이름으로 검색해 보세요');
@@ -635,7 +647,13 @@ function _srchRegionFollow(){
     return;
   }
   if(_srchOvOn){ _srchOvOn=false; if(!_mapOptEditing('srch')) _srchDrawRegionCircle(null); }
-  const el=els.find(e=>e.getBoundingClientRect().bottom>lim) || els[0]; if(!el) return;
+  const el=els.find(e=>e.getBoundingClientRect().bottom>lim) || els[0];
+  if(!el){   // 더보기로 들어간 묶음에 글이 하나도 없어도 그 자리 핀은 그린다(12-31 점검 ⑮)
+    const sg=_srchSubG; if(!sg||_srchRegionPin==='__sub:'+sg.key) return; _srchRegionPin='__sub:'+sg.key;
+    srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0; if(_srchBubble){ try{ _srchBubble.setMap(null); }catch(e){} _srchBubble=null; }
+    _drawMyLoc(srchMapObj, srchMapMarkers); _srchDrawMyMarks([{lat:sg.lat,lng:sg.lng,name:sg.name||'',placeId:sg.placeId||null}]);
+    srchMapMarkers.push(_placePin(srchMapObj,sg.lat,sg.lng,String(sg.key||'').startsWith('fest:')?'festival':'pin',{active:true,title:esc(sg.name||''),star:!!sg.t100},6));
+    if(srchMapObj.getLevel()>_focusLevel()) srchMapObj.setLevel(_focusLevel()); srchMapObj.panTo(kll(sg.lat,sg.lng)); return; }
   const k=(el.dataset.pid||el.dataset.hot||el.dataset.popular||'')+'';
   if(k===_srchRegionPin) return; _srchRegionPin=k;
   srchMapMarkers.forEach(m=>{ try{m.setMap(null);}catch(e){} }); srchMapMarkers.length=0;
@@ -802,7 +820,7 @@ function _placeRender(){
   });
   const sc=document.getElementById('s-place'); if(sc) sc.scrollTop=0;
 }
-function _rgSaveObj(rg){ return {placeId:null, lat:rg.lat, lng:rg.lng, name:rg.name, cat:'지역'}; }
+function _rgSaveObj(rg){ return {placeId:null, lat:rg.lat, lng:rg.lng, name:rg.name, cat:rg.one?'축제':'지역'}; }   // 축제 하나를 찾아 들어온 화면의 핀마크는 축제로 적는다(묶음의 핀마크와 같게)
 function toggleSaveRegion(btn){ const rg=_srchRegion; if(!rg) return; _ihPmPaint(btn, togglePlaceSave(_rgSaveObj(rg))); }
 function shareRegion(){ const rg=_srchRegion; if(rg) _sharePlace(rg.name, rg.lat, rg.lng); }
 function shareSearchPlace(){ const pl=_placeCur; if(pl) _sharePlace(pl.name,pl.lat,pl.lng); }
