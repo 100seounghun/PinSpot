@@ -733,7 +733,7 @@ function _placeRepin(){
   // 내 표시가 여럿이면 하나만: 내 명소 → 내 체크인 → 저장 → 보통 핀(12-31 17:14 사용자)
   const at={lat:pl.lat,lng:pl.lng,name:pl.name||'',place:pl.name||'',placeId:pl.placeId||null};
   const ck=_mapShow.checkins!==false && ME ? checkinsOf(ME.id).find(c=>_ckSame(c,at,50)) : null;
-  const mine=(typeof mpHas==='function' && mpHas(at)) || _placeMainPop;   // 모두의 명소도 명소 핀이 먼저
+  const mine=_placeMainPop;   // 12-31 '가': 해돋이는 모두의 명소만(내 명소로 넣은 곳은 체크인 핀)   // 모두의 명소도 명소 핀이 먼저
   const sv=!ck && _mapShow.saved!==false ? savedPlaces().find(x=>_samePlaceSave(x,pl)) : null;   // 점 세 개 › 핀마크를 꺼 두면 저장 표시로 그리지 않는다
   const o={title:esc(pl.name||''),active:true};
   placeMapMarkers.push(_placeMainPin = mine ? _placePin(placeMapObj,pl.lat,pl.lng,'spot',o,7)

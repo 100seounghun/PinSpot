@@ -421,7 +421,7 @@ function _addCheckinOverlays(mapObj, markersArr, userId, mapKey, posts, skip){
   checkinsOf(userId).forEach(c=>{
     if(posts && _nearCkPost(c.lat,c.lng,posts)) return;
     if(skip && skip(c)) return;
-    const ov=_placePin(mapObj,c.lat,c.lng,mps.some(m=>_mpSame(m,c))?'spot':'checkin',
+    const ov=_placePin(mapObj,c.lat,c.lng,'checkin',   /* 12-31 사용자 '가': 내 명소도 보통 지도에선 체크인 핀 — 해돋이는 모두의 명소와 [내 명소] 칸에만 */
       {onclick:`checkinTapProf('${c.id}','${mapKey}')`, title:`${esc(c.place||'여기')} 체크인`, ring:mine?'mine':null},4);
     markersArr.push({ov,pid:null,lat:c.lat,lng:c.lng});
   });
