@@ -679,6 +679,7 @@ textarea.pta:focus{border-color:var(--primary)}
 .sv-place{background:#fff;border-bottom:1px solid var(--border);padding:10px 14px}
 .sv-place .hp-sec-head{padding:0 0 6px}
 .sv-sub-mng{flex:none;border:none;background:none;padding:0 2px 0 6px;font:inherit;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap}
+.bmk-colbtn{flex:none;border:none;background:var(--soft);color:var(--text);border-radius:13px;height:26px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .bmk-newnm{font-size:16px;font-weight:800;text-align:center;padding:6px 0 12px}
 .bmk-cols{display:flex;justify-content:space-between;padding:0 4px}
 .bmk-col{width:40px;height:40px;padding:0;border:2px solid transparent;border-radius:50%;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
