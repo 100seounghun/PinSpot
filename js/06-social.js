@@ -804,18 +804,18 @@ function _heroGoCss(){
   document.head.appendChild(st);
 }
 function _festHeroDots(el){
-  const hero=el.closest ? el.closest('.hp-fest-hero') : null, sec=hero&&hero.closest('.hp-sec'); if(!sec) return;
+  const hero=el.closest ? el.closest('.hp-fest-hero') : null, sec=hero&&hero.closest('.hp-sec,.sub-hero'); if(!sec) return;
   const sc=hero.querySelector('.hfh-sc'), n=sc?sc.querySelectorAll('.hfh-sl').length:0;
   if(sc && sc._go) _heroGoMark(sc);
   _heroGoCss();
   let dots=sec.querySelector('.hp-dots.fh');
   if(n<2){ if(dots) dots.remove(); return; }
-  if(!dots){ dots=document.createElement('div'); dots.className='hp-dots fh'; if(hero.closest('.hp-hero-slide')) hero.appendChild(dots); else hero.insertAdjacentElement('afterend',dots); }
+  if(!dots){ dots=document.createElement('div'); dots.className='hp-dots fh'; if(hero.closest('.hp-hero-slide,.sub-hero')) hero.appendChild(dots); else hero.insertAdjacentElement('afterend',dots); }
   dots.innerHTML=Array.from({length:n},(_,i)=>`<span class="hpd${i===0?' on':''}"></span>`).join('');
   _festHeroScroll(sc);
 }
 function _festHeroScroll(sc){
-  const sec=sc.closest('.hp-sec'); if(!sec) return;
+  const sec=sc.closest('.hp-sec,.sub-hero'); if(!sec) return;
   const n=sc.querySelectorAll('.hfh-sl').length, w=sc.clientWidth||1, i=Math.max(0,Math.min(n-1,Math.round(sc.scrollLeft/w)));
   sec.querySelectorAll('.hp-dots.fh .hpd').forEach((d,j)=>d.classList.toggle('on',j===i));
 }
@@ -1321,6 +1321,34 @@ function _popAllPosts(g){
   (g.posts||[]).concat(at).forEach(p=>{ if(!seen.has(p.id) && !(p.kind==='moment'&&(now-p.ts)>DAY) && !(!DEMO_REAL&&g.t100&&_isDemoPost(p))){ seen.add(p.id); all.push(p); } });
   return all;
 }
+// 더보기로 들어간 축제·명소 화면의 맨 위 사진 줄(12-31 21:17 사용자 — '홈에서 나온 그 사진들을 여기서 보여 주고, 밑에 게시물들').
+//  홈 묶음은 사진 → 옆으로 밀어 글 → 끝 칸 [홈페이지]였지만, 여기서는 사진만 옆으로 넘기고 글은 그 아래로 이어진다.
+//  이름·핀마크·공유·홈페이지는 바로 위 정보 머리에 있어서 사진 안에는 기간·장소·시간·요금(명소는 위치·시간·쉬는 날)만.
+function _subHero(g, type){
+  const fest=type==='fest', img=fest ? (g.ev&&g.ev.img) : (g.t100&&g.tour&&g.tour.img), cid=fest ? (g.ev&&g.ev.contentid) : (g.tour&&g.tour.cid);
+  if(!img) return null;
+  _festHeroCss(); _heroGoCss();
+  if(!document.getElementById('subHeroCss')){ const st=document.createElement('style'); st.id='subHeroCss';
+    st.textContent='.sub-hero .hp-dots.fh{position:absolute;left:0;right:0;bottom:10px;margin:0;padding:0;z-index:2;pointer-events:none}.sub-hero .hp-dots.fh .hpd{background:rgba(255,255,255,.5)}.sub-hero .hp-dots.fh .hpd.on{background:#fff}.sub-hero .hfh-bar{padding-bottom:26px}.empty.sub-none{padding:20px 16px 34px;background:#fff}';
+    document.head.appendChild(st); }
+  const first=fest ? (g.ev.date?`<span class="hf-row"><b>기간</b>${esc(g.ev.date)}</span>`:'') : (g.tour.addr?`<span class="hf-row"><b>위치</b>${esc(g.tour.addr.split(' ').slice(0,3).join(' '))}</span>`:'');
+  const el=document.createElement('div'); el.className='sub-hero';
+  el.innerHTML=`<div class="hp-fest-hero"><div class="hfh-sc" onscroll="_festHeroScroll(this)"><div class="hfh-sl"><img src="${esc(img)}" alt="" onerror="this.closest('.sub-hero').remove()"><div class="hfh-bar"><span class="hf-wrap"><span class="hf-info">${first}</span></span></div></div></div><span class="hfh-src">사진 한국관광공사</span></div>`;
+  if(cid){
+    const fill=rows=>{ const box=el.querySelector('.hf-info'); rows=rows.filter(r=>r[1]); if(box&&rows.length) box.innerHTML=rows.map(r=>`<span class="hf-row"><b>${r[0]}</b>${esc(String(r[1]).slice(0,60))}</span>`).join(''); };
+    try{ (fest ? _festIntro(cid).then(d=>{ if(d) fill([['기간',g.ev.date],['장소',d.place],['시간',d.time],['요금',d.fee]]); })
+               : _spotIntro(cid, g.tour.tid).then(d=>{ if(d) fill([['위치',g.tour.addr?g.tour.addr.split(' ').slice(0,3).join(' '):''],['시간',d.hours],['쉬는 날',d.rest]]); })).catch(()=>{}); }catch(e){}
+    try{ _festImages(cid).then(list=>{
+      const sc=el.querySelector('.hfh-sc'); if(!sc || !list || !list.length) return;
+      const key=u=>String(u||'').replace(/^https?:/,'').split('/').pop();
+      const more=list.filter(im=>key(im.u)!==key(img)).slice(0,5); if(!more.length) return;
+      sc.insertAdjacentHTML('beforeend', more.map(im=>`<div class="hfh-sl x${im.poster?' poster':''}"><img src="${esc(im.u)}" alt="" loading="lazy" onerror="const h=this.closest('.hfh-sc');this.parentElement.remove();_festHeroDots(h)"></div>`).join(''));
+      _festHeroDots(sc);
+    }).catch(()=>{}); }catch(e){}
+  }
+  return el;
+}
+function _subNone(msg, onWrite){ const e=document.createElement('div'); e.innerHTML=`<div class="empty sub-none"><h4>${msg}</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="${onWrite}">+ 첫 글 쓰기</button></div></div>`; return e; }
 function _renderSubModeFeed(wrap){
   const sub=_homeSub, g=sub.g;
   wrap.innerHTML='';
@@ -1336,9 +1364,13 @@ function _renderSubModeFeed(wrap){
   if(sub.type==='popular'){
     posts=_popAllPosts(g).sort((a,b)=>_decayRank(b,30)-_decayRank(a,30)||b.ts-a.ts);   // 묶음의 글 + 그 장소의 글
     head.innerHTML=_popHead(g, posts); wrap.appendChild(head);
+    const ph=_subHero(g,'popular'); if(ph) wrap.appendChild(ph);
+    if(!posts.length && ph){ wrap.appendChild(_subNone('아직 이 장소의 글이 없어요', `popWrite('${escJs(g.key)}')`)); return; }
     if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">${IC_EI_PIN}</div><h4>아직 이 장소의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="popWrite('${escJs(g.key)}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
     posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
   if(sub.type==='fest'){ head.innerHTML=_festHead(g, posts.length); wrap.appendChild(head);
+    const fh=_subHero(g,'fest'); if(fh) wrap.appendChild(fh);
+    if(!posts.length && fh){ wrap.appendChild(_subNone('아직 이 축제의 글이 없어요', `_festWrite('${escJs(g.key)}')`)); return; }
     if(!posts.length){ const e=document.createElement('div'); e.innerHTML=`<div class="empty" style="padding:26px 16px"><div class="ei">🎪</div><h4>아직 이 축제의 글이 없어요</h4><p>첫 번째로 이곳의 지금을 남겨보세요</p><div class="eacts"><button class="ebtn pri" onclick="_festWrite('${escJs(g.key)}')">+ 첫 글 쓰기</button></div></div>`; wrap.appendChild(e); return; }
     posts.forEach(p=>wrap.appendChild(mkCard(p))); return; }
   head.className='hp-sub-head';
