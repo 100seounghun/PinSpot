@@ -21,8 +21,10 @@ function _abOpen(v){
   else if(v.k==='user') openUserProf(v.id,v.d);
 }
 { const f=_auFinish; window._auFinish=(...a)=>{ const r=f(...a), b=S.g('auBack',null); localStorage.removeItem('ps_auBack'); if(!b || Date.now()-b.at>600000) return r;
-  let n=0; const t=setInterval(()=>{ const lp=document.getElementById('locPrompt'), ready=ME&&LOC&&lp&&lp.style.display==='none'&&!document.querySelector('.overlay.on')&&(b.v.k!=='fest'||(_evtSrc&&_evtSrc.length))&&(b.v.k!=='post'||S.visiblePosts().some(p=>p.id===b.v.id));
-    if(ready){ clearInterval(t); if(CURTAB==='home' && !_backStack.length) setTimeout(()=>_abOpen(b.v),300); } else if(++n>60) clearInterval(t); },500);
+  let n=0; const t=setInterval(()=>{ const lp=document.getElementById('locPrompt'), ready=ME&&LOC&&homeMapReady&&lp&&lp.style.display==='none'&&!document.querySelector('.overlay.on')&&(b.v.k!=='fest'||(_evtSrc&&_evtSrc.length))&&(b.v.k!=='post'||S.visiblePosts().some(p=>p.id===b.v.id));
+    if(ready){ clearInterval(t); if(CURTAB==='home' && !_backStack.length) setTimeout(()=>{ _abOpen(b.v); if(b.v.k==='fest') setTimeout(()=>{ try{ if(_homeSub) _homeSyncFirst(); }catch(e){} },900); },700); /* 지도가 막 켜진 참이라 내 자리로 한 번 더 돌아간다 → 그 뒤에 축제 자리로 */ } else if(++n>60) clearInterval(t); },500);
   return r; }; }
 // 로그인한 회원에게는 '데이터 초기화' 줄을 보이지 않는다 — 서버에 올린 글은 그대로 남아서 '모두 지워져요'가 틀린 말이 된다. 지우려면 계정 삭제
 { const f=openSettingsModal; window.openSettingsModal=(...a)=>{ const r=f(...a), row=document.querySelector('#setDemo [onclick="clearAll()"]'), x=_auAcct(); if(row) row.style.display=x&&!x.practice?'none':''; return r; }; }
+// 탈퇴한 뒤 처음 화면에서도 '계정이 삭제됐어요'를 한 번 더 — 앱이 바로 다시 열려 글을 볼 틈이 없었고 로그아웃과 똑같아 보였다
+if(S.g('bye',0)){ localStorage.removeItem('ps_bye'); setTimeout(()=>toast('계정과 글이 모두 삭제됐어요'),700); }

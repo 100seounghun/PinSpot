@@ -16,8 +16,8 @@ let _ckPick=null, _ckBusy=false;
 const _ckOpenNote=()=>getVis('account')==='all'?'<p style="font-size:12.5px;color:var(--text2);margin:12px 2px 0">공개 계정이라 팔로워만은 누구나 팔로우하면 볼 수 있어요</p>':'';
 function _ckAskVis(o){
   _ckPick=o; _ckWatchStop();
-  // 위 = 내 명소에 넣기(켜고 끄기), 회색 띠 아래 = 누가 볼지(누르면 바로 끝) — 서로 다른 일이라 나눈다(12-29 21:12 사용자). 아파트·주소로 하는 체크인도 넣을 수 있다(1-2 사용자)
-  const mp=_mpOk({name:o.place,lat:o.lat,lng:o.lng,placeId:o.placeId,cat:o.cat}); o.on=!!mp && (!!o.mine || mpHas({name:o.place,lat:o.lat,lng:o.lng,placeId:o.placeId}));
+  // 위 = 내 명소에 넣기(켜고 끄기), 회색 띠 아래 = 누가 볼지(누르면 바로 끝) — 서로 다른 일이라 나눈다(12-29 21:12 사용자). 집·주소로 하는 체크인엔 명소 줄이 없다
+  const mp=o.placeId && _mpOk({name:o.place,lat:o.lat,lng:o.lng,placeId:o.placeId,cat:o.cat}); o.on=!!mp && (!!o.mine || mpHas({name:o.place,lat:o.lat,lng:o.lng,placeId:o.placeId}));
   o.wait=1440;   // 지난번에 고른 것을 기억하지 않는다 — 집에서 실수로 '지금'이 되지 않게
   document.querySelector('#mo-ckvis .m-title').textContent=_josaCk(o);
   document.getElementById('ckVisBody').innerHTML=(mp?`<button type="button" class="ck-mp${o.on?' on':''}" role="switch" aria-checked="${o.on}" onclick="ckMpTog(this)"><span class="tx"><b>내 명소에 넣기</b><small>추천하는 곳으로 내 프로필에 남겨요</small></span><i></i></button><div class="ck-band"></div>`:'')

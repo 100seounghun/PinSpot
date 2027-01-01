@@ -15,18 +15,15 @@ function _mpSame(a,b){
   const n=_nmKey(a.name||a.place); return !!n && n===_nmKey(b.name||b.place) && d<=Math.max(300,a.r||0,b.r||0);
 }
 const mpHas=o=>!!o && myPlaces().some(m=>_mpSame(m,o));
-// 내 명소에 넣을 수 있는 곳인가: 체크인한 곳이면 다 된다 — 아파트·주소로 한 체크인도(1-2 01:56 사용자 '내 명소는 들어갈 수 있게'. 그 전엔 집·주소를 막았다).
-//  남에게는 그 체크인과 똑같이 보인다(주소는 동 이름과 흐린 자리). 모두의 명소(POPULAR)에서 집을 빼는 것은 그대로(_plKind), 집은 몇 명이 넣었는지도 세지 않는다(서버 023).
-const _mpOk=o=>{ const n=String(o&&(o.name||o.place)||'').trim(); return !!o && !o.spot && _validLatLng(o.lat,o.lng) && !!n && !/근처$/.test(n) && n!=='저장한 장소'; };
-// 데모 사람의 명소로 고를 만한 곳(이름 있는 장소, 집이 아님)
-const _mpPub=o=>_mpOk(o) && _realPlaceName(o.name||o.place||'') && _isHomePlace(o.name||o.place,o.placeId||null,o.lat,o.lng,!!o.demo)!==true && !_HOME_CAT.test(o.cat||'');
+// 넣을 수 있는 곳인가(이름 있는 장소, 집이 아님). 집인지 아직 모르면(카카오에 묻는 중) 되는 곳으로 두고, 알게 되면 다시 그릴 때 빠진다
+const _mpOk=o=>!!o && !o.spot && _validLatLng(o.lat,o.lng) && _realPlaceName(o.name||o.place||'') && _isHomePlace(o.name||o.place,o.placeId||null,o.lat,o.lng,!!o.demo)!==true && !_HOME_CAT.test(o.cat||'');
 // 그 사람의 명소. 데모 사람 = 24시간 지난 '모두' 체크인 중 셋에 둘
 let _mpMemo={t:0,m:{}};
 function mpOf(uid){
   if(ME && uid===ME.id) return myPlaces().slice().sort((a,b)=>b.ts-a.ts);
   if(!DEMO_PEOPLE[uid]) return [];
   if(Date.now()-_mpMemo.t>5000) _mpMemo={t:Date.now(),m:{}};
-  return _mpMemo.m[uid]=_mpMemo.m[uid]||S.g('checkins',[]).filter(c=>c.uid===uid && c.pick && (c.vis||'all')==='all' && Date.now()-c.ts>=DAY && _mpPub({name:c.place,lat:c.lat,lng:c.lng,demo:1}) && _hashStr(uid+'|'+c.place)%3)
+  return _mpMemo.m[uid]=_mpMemo.m[uid]||S.g('checkins',[]).filter(c=>c.uid===uid && c.pick && (c.vis||'all')==='all' && Date.now()-c.ts>=DAY && _mpOk({name:c.place,lat:c.lat,lng:c.lng,demo:1}) && _hashStr(uid+'|'+c.place)%3)
     .sort((a,b)=>b.ts-a.ts).map(c=>({id:'mpd_'+c.id,name:c.place,lat:c.lat,lng:c.lng,placeId:c.placeId||null,ts:c.ts})).filter((x,i,l)=>l.findIndex(y=>_mpSame(x,y))===i);
 }
 function mpOthers(o){ return Object.keys(DEMO_PEOPLE).filter(u=>!isBlocked(u) && mpOf(u).some(m=>_mpSame(m,o))).length; }   // 이 장소를 명소로 넣은 다른 사람 수
