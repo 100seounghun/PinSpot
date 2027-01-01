@@ -5,12 +5,15 @@ const HDR_TITLES={home:'PinSpot',map:'지도',post:'글 쓰기',notifications:'�
 // 쓰던 글 — 글자나 사진이 있으면 '쓰던 글', 없으면 고른 위치·체크인만 있는 빈 상태
 function _postDraftHas(){ const t=document.getElementById('pta'); return !!((t&&t.value||'').trim()) || (typeof selImgs!=='undefined' && selImgs.length>0 && !(selEdit.length===selImgs.length && selEdit.every(m=>m&&m.card&&!_stHasT(m)&&!(m.stks||[]).length&&!m.pov))); }   // 미리 깔린 빈 글 카드만 있으면 쓰던 글이 아니다(12-29)
 function _postDraftClear(){
-  const t=document.getElementById('pta'); if(t) t.value='';
+  const t=document.getElementById('pta'); if(t){ if(t.value) localStorage.removeItem('ps_ptaKeep'); t.value=''; }
   const c=document.getElementById('charC'); if(c) c.textContent='0 / 500';
   try{ rmImg(); }catch(e){}
   postLoc=null; postScope='spot'; _ckPreviewId=null;
   try{ _collapseCkPlaceList(); updateLocTxt(); _updateSubBtn(); }catch(e){}
 }
+// 앱이 꺼지기 전에 쓰던 글자를 되살린다(사흘까지, 핀만 — 모먼트는 글 칸이 없다)
+function _ptaBack(){ const t=document.getElementById('pta'), k=S.g('ptaKeep',null); if(!t || t.value || !k || !k.t || (typeof _ed!=='undefined'&&_ed) || Date.now()-k.at>3*DAY) return;
+  setTimeout(()=>{ if(CURTAB!=='post' || postKind!=='pin' || t.value || (typeof _ed!=='undefined'&&_ed)) return; t.value=k.t; onPta(); toast('쓰던 글을 그대로 살려 두었어요'); },60); }
 function goTab(tab, _pushHist=true){
   // 글쓰기 화면을 떠날 때: 쓰던 글(글자·사진)이 있으면 남겨둘지 묻고, 없으면 고른 위치·체크인을 조용히 처음 상태로
   if((CURTAB==='post')!==(tab==='post') && typeof _mkStep!=='undefined' && _mkStep!==1){ _mkStep=1; if(typeof _mkStepUI==='function') _mkStepUI(); }   // 글쓰기는 들어올 때 항상 ① 위치부터
@@ -37,7 +40,7 @@ function goTab(tab, _pushHist=true){
   if(tab==='search'){ enterSearchTab(); }
   if(tab==='messages'){ renderMessages(); }
   if(tab==='profile'){ renderProfile(); setTimeout(fitProfMapToPins,120); }
-  if(tab==='post'){ setAvatar(document.getElementById('pfAv'),ME,'s'); document.getElementById('pfName').textContent=ME.name; setPostScope('spot'); updateLocTxt(); setPostKind(postKind||'moment'); toggleKindPick(false); _ckAutoOpen(); _ckPreviewId=null; setTimeout(_initPostMap,80); }
+  if(tab==='post'){ _ptaBack(); setAvatar(document.getElementById('pfAv'),ME,'s'); document.getElementById('pfName').textContent=ME.name; setPostScope('spot'); updateLocTxt(); setPostKind(postKind||'moment'); toggleKindPick(false); _ckAutoOpen(); _ckPreviewId=null; setTimeout(_initPostMap,80); }
 }
 
 // 로고/홈 탭 탭 → 새로고침 + 피드 맨 위로 스크롤(앱 처음 켠 화면처럼 지도+피드 최상단).

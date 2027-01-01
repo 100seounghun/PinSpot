@@ -513,9 +513,10 @@ window.addEventListener('error', function(ev){
         <!-- 내 계정 -->
         <div class="s-label">내 계정</div>
         <div class="s-card">
-          <div class="s-row" style="cursor:default">
+          <div class="s-row" onclick="setGoProf('posts')">
             <div class="s-ico grad" id="setAcctAv">👤</div>
             <div class="s-txt"><div class="t" id="setAcctName">사용자</div><div class="sub" id="setAcctId" style="display:none"></div></div>
+            <span class="s-arr">›</span>
           </div>
           <div class="s-row" onclick="openEditProf()">
             <div class="s-ico" style="background:var(--primary-l)">✏️</div>
@@ -619,7 +620,7 @@ window.addEventListener('error', function(ev){
         <!-- 저장된 것들 -->
         <div class="s-label">저장된 것들</div>
         <div class="s-card">
-          <div class="s-row" onclick="history.back();setTimeout(()=>{goTab('profile');setProfMode('saved');},80)">
+          <div class="s-row" onclick="setGoProf('saved')">
             <div class="s-ico" style="background:var(--primary-l)">🔖</div>
             <div class="s-txt"><div class="t">핀마크·북마크</div><div class="sub" id="setSavedSub">목록별로 모아보기</div></div>
             <span class="s-arr">›</span>
@@ -689,7 +690,7 @@ window.addEventListener('error', function(ev){
         </div>
 
         <!-- 데모(아직 데모니까) -->
-        <div class="s-label">데모</div>
+        <div id="setDemo"><div class="s-label">데모</div>
         <div class="s-card">
           <div class="s-row" onclick="addDemo()">
             <div class="s-ico" style="background:var(--primary-l)">✨</div>
@@ -701,7 +702,7 @@ window.addEventListener('error', function(ev){
             <div class="s-txt"><div class="t" style="color:var(--red)">데이터 초기화</div><div class="sub">모든 게시물·알림·설정 삭제</div></div>
             <span class="s-arr">›</span>
           </div>
-        </div>
+        </div></div>
 
         <!-- 약관·정책 — 출시 필수. 위치기반서비스 이용약관은 위치정보법상 일반 약관과 별도 문서·별도 동의. -->
         <div class="s-label">약관 및 정책</div>
@@ -890,7 +891,7 @@ window.addEventListener('error', function(ev){
 
 <!-- ═══════════ 알림 모달(헤더 🔔) — 좋아요·댓글·새 팔로워 + 내 활동 ═══════════ -->
 <div class="overlay" id="mo-alerts" onclick="if(event.target===this)history.back()">
-  <div class="modal" style="max-height:82vh">
+  <div class="modal" style="height:82vh;max-height:82vh">
     <div class="m-handle"></div>
     <div class="m-head">
       <span class="m-title">알림</span>

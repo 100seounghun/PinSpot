@@ -63,10 +63,11 @@ function _popShut(e){
   _lpGuard(); return true;
 }
 // 길게 누르기(0.5초) — 카드 ⋯ 메뉴 등. 스크롤/드래그 중이면 취소.
+let _lpScAt=0; document.addEventListener('scroll',()=>{ _lpScAt=Date.now(); },{capture:true,passive:true});   // 글을 내리는 중에 메뉴(신고·삭제)가 저절로 뜨지 않게(1-2 사용자 시험 — 느린 휴대폰에서 두 명)
 function _bindLongPress(el, cb){
-  let t=null, sx=0, sy=0;
+  let t=null, sx=0, sy=0, at=0;
   const clear=()=>{ if(t){ clearTimeout(t); t=null; } };
-  el.addEventListener('touchstart',e=>{ const p=e.touches[0]; sx=p.clientX; sy=p.clientY; clear(); t=setTimeout(()=>{ t=null; if(navigator.vibrate) try{navigator.vibrate(10);}catch(_){ } _lpGuard(); cb(); },520); },{passive:true});
+  el.addEventListener('touchstart',e=>{ const p=e.touches[0]; sx=p.clientX; sy=p.clientY; clear(); at=Date.now(); t=setTimeout(()=>{ if(_lpScAt>=at){ t=null; return; } t=setTimeout(()=>{ t=null; if(_lpScAt>=at) return; if(navigator.vibrate) try{navigator.vibrate(10);}catch(_){ } _lpGuard(); cb(); },60); },460); },{passive:true});
   el.addEventListener('touchmove',e=>{ const p=e.touches[0]; if(Math.abs(p.clientX-sx)>8||Math.abs(p.clientY-sy)>8) clear(); },{passive:true});
   el.addEventListener('touchend',clear,{passive:true}); el.addEventListener('touchcancel',clear,{passive:true});
   el.addEventListener('contextmenu',e=>{ e.preventDefault(); cb(); });   // 데스크톱: 우클릭
@@ -628,6 +629,8 @@ function _mkHotSection(g, type, home){   // home: 홈 피드에 넣는 묶음인
       _festHeroDots(sc);
     }).catch(()=>{}).finally(()=>_heroGoAdd(sec, null, g.name, 'more'));
   }
+  // 관광공사 사진을 누르면 [더보기]와 같은 화면(1-2 사용자 시험 — 사진을 눌러도 아무 일이 없어 '자세히'를 못 찾았다). 앱 글 사진 칸은 그 글이 열리는 그대로
+  if(fImg||tImg){ const h=sec.querySelector('.hp-fest-hero'); if(h) h.addEventListener('click',e=>{ if(e.target.closest('button,a,[onclick]')) return; const b=sec.querySelector('.hp-more'); if(b) b.click(); }); }
   // 카드는 DOM 노드라 슬롯에 끼운다. 캐러셀 안 카드의 data-lat은 섹션 대표가 되도록 제거(스크롤 스파이 혼동 방지).
   sec.querySelectorAll('.hp-slide:not(.hp-hero-slide)').forEach((sl,i)=>{
     const card=mkCard(posts[i]); delete card.dataset.lat; delete card.dataset.lng;
@@ -1411,7 +1414,7 @@ function _computeFestivals(base, radius, opt){
   const src=opt.id?(src0||[]).concat(typeof _evtFar!=='undefined'?_evtFar:[]):src0;   // 이름으로 찾은 축제 하나(opt.id)는 30일 넘게 남았어도
   const now=Date.now();
   const isFest=ev=> ev.dday!=null || ev.typeId==='15';
-  return (src||[]).filter(ev=>_validLatLng(ev.lat,ev.lng) && isFest(ev) && (opt.id ? ev.id===opt.id : (ev.dday==null || ev.dday<=30))   // opt.id = 그 축제 하나만(12-31 — 이름으로 찾은 축제 화면에 날짜가 가장 가까운 다른 축제가 떴다)
+  return (src||[]).filter(ev=>_validLatLng(ev.lat,ev.lng) && isFest(ev) && !(ev.endT && now>ev.endT) && (opt.id ? ev.id===opt.id : (ev.dday==null || ev.dday<=30))   // opt.id = 그 축제 하나만(12-31 — 이름으로 찾은 축제 화면에 날짜가 가장 가까운 다른 축제가 떴다)
       && ((!base || dist(base.lat,base.lng,ev.lat,ev.lng)<=radius) || _festByName(ev, nm, base)))
     .sort((a,b)=>(base?dist(base.lat,base.lng,a.lat,a.lng)-dist(base.lat,base.lng,b.lat,b.lng):0)||((a.dday??99)-(b.dday??99)))
     .slice(0,opt.limit||2).map(ev=>{
@@ -1671,15 +1674,16 @@ function _homeFeedItemAt(){
   const hs=document.getElementById('s-home'); if(hs && hs.scrollTop<12){ const f=[...items].find(c=>!(c.closest('.hp-cards') && !c.classList.contains('hp-sec'))); if(f) return f; }
   const mapWrap=document.querySelector('#s-home .home-map-wrap');
   const refY=(mapWrap?mapWrap.getBoundingClientRect().bottom:0)+70;
-  let best=null,bd=1e9;
+  let best=null,bd=1e9,on=null;
   items.forEach(c=>{
     if(c.closest('.hp-cards') && !c.classList.contains('hp-sec')) return;   // 섹션 캐러셀 안의 카드는 섹션이 대표
     const r=c.getBoundingClientRect();
+    if(r.top<=refY && r.bottom>refY) on=c;   // 지도 바로 아래에 걸쳐 있는 것 = 지금 보는 것(1-2 사용자 시험 — 일산호수공원 사진을 보는데 지도는 그 아래 화천 축제였다)
     if(r.bottom<refY-60||r.top>refY+360) return;
     const d=Math.abs(r.top-refY);
     if(d<bd){bd=d;best=c;}
   });
-  return best;
+  return on||best;
 }
 function _activeFromEl(el){
   if(!el) return null;

@@ -1249,7 +1249,8 @@ function _ckLoadNearby(){
     if(st===kakao.maps.services.Status.OK && data) data.forEach(p=>{ const k=p.id||_nmKey(p.place_name), d0=_aptDist(g.lat,g.lng,p); if(seen[k]){ if(d0<seen[k]._d){ seen[k]._d=d0; } return; }
       if(_CK_SKIP.test(p.category_name||'') || _CK_SKIP_NM.test((p.place_name||'').trim())) return;   // 우체통·화장실 같은 시설물은 근처 목록에서 뺀다(이름으로 찾으면 나온다)
       p._d=d0; if(p._d<=g.r){ seen[k]=p; all.push(p); } });
-    _checkinNearby=all.slice().sort((a,b)=>(a._d-b._d)||(dist(g.lat,g.lng,+a.y,+a.x)-dist(g.lat,g.lng,+b.y,+b.x))).slice(0,10);
+    const _ld=p=>p._d+((p.category_group_code==='AD5'&&p._d>15)?60:0);   // 숙박은 바로 그 안(15m)이 아니면 다른 가게 뒤로(1-2 사용자 시험 — 카페 거리에서 모텔부터 줄줄이 나왔다)
+    _checkinNearby=all.slice().sort((a,b)=>(_ld(a)-_ld(b))||(dist(g.lat,g.lng,+a.y,+a.x)-dist(g.lat,g.lng,+b.y,+b.x))).slice(0,10);
     if(typing()) return;
     if(_checkinNearby.length || left<=0) _renderCheckinPlaces(_checkinNearby);   // 받는 대로 바로(사용자 — '누르자마자'), 다 찾기 전엔 '없어요'를 띄우지 않는다
   };
@@ -1348,7 +1349,7 @@ function _ckRunSearch(q){
       data=data.filter(p=>!hit(p) || !_CK_SKIP.test(p.category_name||''));                       // 충전소·주차장 같은 시설은 그 이름을 쳤을 때만
       if(g) data.forEach(p=>{ p._d=_aptDist(g.lat,g.lng,p); });
       if(g) data.sort((a,b)=>(hit(a)-hit(b)) || (a._d-b._d));                                      // 친 이름이 들어 있는 곳 먼저, 그 안에서 가까운 순
-      _renderCheckinPlaces(data, `"${q}" 검색 결과예요`, true);
+      _renderCheckinPlaces(data, `"${q}" 검색 결과예요`, true); { const b=document.getElementById('ckBody'), m=b&&b.closest('.m-body,.modal'); [b,m].forEach(x=>{ if(x && b._q!==q) x.scrollTop=0; }); if(b) b._q=q; }   // 새로 찾으면 맨 위부터
     } else {
       _renderCheckinPlaces([], `"${q}" 검색 결과가 없어요`, true);
     }

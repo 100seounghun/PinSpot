@@ -46,13 +46,13 @@ function _edShow(fill){ goTab('post'); setTimeout(()=>{ if(!_ed||CURTAB!=='post'
 function _edStep(n, back){
   _mkStep=n; _mkStepUI(); const sc=document.getElementById('s-post'); if(sc) sc.scrollTop=0;
   if(n===1 && postMapObj) setTimeout(()=>{ try{ postMapObj.relayout(); postMapObj._ctrKey=null; _updatePostMap(); }catch(e){} },60);
-  if(n===2) _renderImgPreview();
+  if(n===2){ if(_ed.at!=null && selImgs[_ed.at]) _st.i=_ed.at; _ed.at=null; _renderImgPreview(); }
   if(n===3){ _mkRenderSum(); _updateSubBtn(); }
   if(!back) pushScreen(()=>{ if(CURTAB!=='post'||!_ed) return; if(_st.edit) stEditEnd(); if(n===2 && _edSig()!==_ed.seen){ _stCommit(()=>{ if(_ed) _edStep(3,true); }); return; } _edStep(3,true); });
 }
-async function _edGo(n){
+async function _edGo(n, at){   // at = 누른 사진(둘째 사진을 눌러도 첫 사진이 열려, 엉뚱한 사진을 지웠다 — 1-2 사용자 시험)
   if(!_ed || _ed.busy) return;
-  if(n===2){ const ok=await _ed.ready; if(!_ed||_mkStep!==3) return; if(!ok){ toast('사진을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); return; } _ed.seen=_edSig(); }
+  if(n===2){ const ok=await _ed.ready; if(!_ed||_mkStep!==3) return; if(!ok){ toast('사진을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); return; } _ed.seen=_edSig(); _ed.at=at==null?null:at; }
   _edStep(n);
 }
 mkGoStep=(function(f){ return function(n,back){ if(_ed) return n===3?_edStep(3,true):_edGo(n); return f(n,back); }; })(mkGoStep);
@@ -62,7 +62,7 @@ stNext=(function(f){ return function(){ if(!_ed) return f(); if(_st.edit){ stEdi
 _mkStepUI=(function(f){ return function(){ f(); const sc=document.getElementById('s-post'); if(sc) sc.classList.toggle('ed',!!_ed); const sb=document.getElementById('subBtn'); if(sb) sb.textContent=_ed?(_ed.busy?'저장하는 중':'저장'):'게시'; if(!_ed) return;
   const l=document.getElementById('mkStepLbl'), nx=document.getElementById('mkNext'); if(l) l.textContent={1:'위치 고치기',2:'사진 고치기',3:'수정'}[_mkStep]; if(nx) nx.textContent='완료'; }; })(_mkStepUI);
 _mkRenderSum=(function(f){ return function(){ f(); if(!_ed) return; const el=document.getElementById('mkSum'), b=el&&el.querySelector('.mk-sum-prev'); if(b){ b.textContent=!selImgs.length?'사진 넣기':selEdit.length&&selEdit.every(m=>m.card)?'글 카드 고치기':'사진 고치기'; b.setAttribute('onclick','_edGo(2)'); }
-  document.querySelectorAll('#mkBig button,#mkSum .mk-sum-ph').forEach(x=>x.setAttribute('onclick','_edGo(2)'));
+  document.querySelectorAll('#mkBig button').forEach((x,i)=>x.setAttribute('onclick',`_edGo(2,${i})`)); document.querySelectorAll('#mkSum .mk-sum-ph').forEach(x=>x.setAttribute('onclick','_edGo(2)'));
   const loc=el&&el.querySelector('.mk-sum-loc'); if(loc && !loc.querySelector('.go')) loc.insertAdjacentHTML('beforeend','<b class="go" aria-hidden="true">›</b>'); }; })(_mkRenderSum);
 
 _stHead=(function(f){ return function(){ f(); if(!_ed) return; document.getElementById('stStep').textContent='사진 고치기'; document.getElementById('stProg').innerHTML=''; document.getElementById('stNextBtn').textContent='완료'; }; })(_stHead);
