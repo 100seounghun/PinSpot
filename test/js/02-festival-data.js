@@ -131,6 +131,14 @@ function _festPrep(list, far){
 
 
 
+// 마지막 날 시간이 지난 축제는 '진행 중'이 아니다(1-2 사용자 시험 — 새벽 해맞이가 저녁에도 '진행 중 · 오늘 마지막 날'). 시간이 '18:00~23:00' 한 가지로 시작할 때만 셈한다
+//  밤을 넘기는 시간(21:00~00:10)은 이틀짜리면 끝나는 날 그 시각, 더 긴 축제면 끝나는 날 다음 날 그 시각
+function _festEndT(e){
+  const m=/^\s*(\d{1,2}):(\d{2})\s*[~∼～\-–]\s*(\d{1,2}):(\d{2})/.exec(((e.x&&e.x.i)||{}).time||''), d=_parseYMD(e.edRaw||e.sdRaw); if(!m||!d) return 0;
+  const a=+m[1]*60+ +m[2], b=+m[3]*60+ +m[4], s=_parseYMD(e.sdRaw)||d, days=Math.round((d-s)/864e5);
+  return d.getTime()+b*60000+((b<=a && days!==1)?864e5:0);
+}
+
 // 병합 결과를 화면용 이벤트 객체로 변환(id/이모지/그라데이션/D-day/이미지)
 function finalizeEvents(parsed){
   const today=new Date(); today.setHours(0,0,0,0);
@@ -138,7 +146,7 @@ function finalizeEvents(parsed){
     const h=_hashStr(e.title+e.place);
     return {
       id:'fst'+(e.contentid||i), title:e.title, place:e.place||'장소 미정',
-      date:_fmtEvtDate(e.sdRaw,e.edRaw),
+      date:_fmtEvtDate(e.sdRaw,e.edRaw), endT:_festEndT(e),
       sd:e.sdRaw||'', ed:e.edRaw||'',   // 시작·끝 날짜(YYYYMMDD) — '12월 22일까지' 같은 기간 한 줄(_festWhen)에 쓴다
       emoji:EVT_EMOJIS[h%EVT_EMOJIS.length],
       grad:EVT_GRADS[h%EVT_GRADS.length],

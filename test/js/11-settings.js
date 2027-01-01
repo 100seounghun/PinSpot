@@ -25,7 +25,14 @@ function openSettingsModal(){
   document.getElementById('locPrecApprox').classList.toggle('active',lp!=='exact');
   // 공개 범위 세그먼트 반영
   _paintVis('moment'); _paintVis('checkin');
+  const dm=document.getElementById('setDemo'); if(dm) dm.style.display=DEMO_REAL?'':'none';   // 데모를 끄면 데모 줄도 없다
   openM('settings');
+}
+// 설정에서 프로필로 가는 줄: 뒤로 = 보던 설정(높이까지). 예전엔 홈으로 나갔다
+function setGoProf(mode){
+  const b=()=>document.querySelector('#mo-settings .m-body'), y=b()?b().scrollTop:0, n=_backStack.length-1;
+  const again=()=>setTimeout(()=>{ openSettingsModal(); const e=b(); if(e) e.scrollTop=y; },120);
+  _closeOverlaysThen(()=>{ if(CURTAB!=='profile'){ goTab('profile'); const t=_backStack[_backStack.length-1]; if(t&&t.type==='tab') t.after=again; } else pushScreen(again); setProfMode(mode); });
 }
 // 알림 토글 저장(UI 상태 보존용)
 function saveToggle(key,val){ S.s('set_'+key,val?1:0); }
@@ -73,7 +80,7 @@ function _refreshPermLabels(){
 function requestLocPermission(){
   if(!navigator.geolocation){ toast('이 기기에선 위치를 쓸 수 없어요'); return; }
   toast('현재 위치를 가져오는 중…');
-  navigator.geolocation.getCurrentPosition(pos=>{ LOC={lat:pos.coords.latitude,lng:pos.coords.longitude}; _gpsReal=true; toast('위치를 갱신했어요'); _refreshPermLabels(); try{ renderFeed(); }catch(e){} }, err=>{ toast('위치 권한이 없어요. 브라우저 설정에서 허용해주세요'); _refreshPermLabels(); }, {enableHighAccuracy:true, timeout:8000});
+  navigator.geolocation.getCurrentPosition(pos=>{ LOC={lat:pos.coords.latitude,lng:pos.coords.longitude}; _gpsReal=true; toast('위치를 갱신했어요'); _refreshPermLabels(); try{ renderFeed(); }catch(e){} }, err=>{ toast(err&&err.code===1?'위치 권한이 없어요. 브라우저 설정에서 허용해주세요':'지금 위치를 못 잡았어요. 잠시 뒤에 다시 눌러 주세요'); _refreshPermLabels(); }, {enableHighAccuracy:true, timeout:8000});
 }
 function requestNotifPermission(){
   if(!('Notification' in window)){ toast('이 브라우저는 푸시 알림을 지원하지 않아요'); return; }
@@ -91,7 +98,7 @@ function openLegal(kind){
   const d=_LEGAL[kind]; if(!d) return;
   document.getElementById('legalTitle').textContent=d.t;
   document.getElementById('legalBody').innerHTML=d.body;
-  openM('legal');
+  openM('legal'); document.getElementById('legalBody').scrollTop=0;   // 앞서 읽던 약관의 높이가 남아 중간부터 보였다
 }
 // 계정 삭제 — 앱스토어 심사 요건. 지금(로컬 전용)은 전체 초기화와 동일하게 동작, 백엔드 붙으면 서버 계정 삭제 API 호출로 교체.
 async function deleteAccount(){

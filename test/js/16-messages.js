@@ -190,7 +190,7 @@ window.addEventListener('popstate', e=>{
     // 공통 내비게이션(pushScreen)으로 쌓인 화면 — 등록된 닫기 콜백 호출
     if(typeof entry.close==='function') entry.close();
   } else if(entry.type==='tab'){
-    goTab(entry.tab, false);
+    goTab(entry.tab, false); if(entry.after) entry.after();   // 설정에서 온 프로필: 뒤로 = 보던 설정
   }
   _syncScr();
   setTimeout(()=>{
