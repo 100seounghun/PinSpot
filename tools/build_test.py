@@ -36,7 +36,9 @@ h=rep(h,'<meta charset="UTF-8">\n','<meta charset="UTF-8">\n'+ISO)
 h=re.sub(r'(<div id="appVer"[^>]*>[^<]*</div>)',r'\1\n        <div id="srvState" style="text-align:center;font-size:11px;color:var(--text3);padding:0 0 4px">시험용 핀스팟</div>',h,count=1); assert 'srvState' in h
 v=re.search(r'js/17-studio\.js\?v=(\d+)',h).group(1)
 h=rep(h,'</body>',''.join('<script src="js/%s?v=%s"></script>\n'%(f,v) for f in sorted(os.listdir(os.path.join(R,'server'))) if f.endswith('.js'))+'</body>')
+h=rep(h,'<title>시험용 핀스팟</title>','<title>시험용 핀스팟</title>\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="icon" href="icon-192.png">\n<meta name="apple-mobile-web-app-title" content="핀스팟">')   # 홈 화면 아이콘(server/36-comeback.js)
 wr('index.html',h); wr('css/app.css',rd('css/app.css'))
+for f in os.listdir(os.path.join(R,'server','pwa')): shutil.copy(os.path.join(R,'server','pwa',f),T)
 for f in sorted(os.listdir(os.path.join(R,'js'))):
     s=rd('js/'+f)
     if f=='03-base.js': s=rep(rep(s,"indexedDB.open('ps_img',1)","indexedDB.open('TEST_ps_img',1)"),"const used=new Set(); S.posts().forEach","const used=new Set(); S.g('posts',[]).forEach")   # 로그아웃한 사람의 글 사진은 '안 쓰는 사진'이 아니다(server/19-login.js의 box)

@@ -36,9 +36,10 @@ class Duo:
     def one(s, q, args=None, **kw):
         r=s.sql(q,args,**kw); return (list(r[0].values())[0] if r else None)
     def log(s, since=0): return json.loads(urllib.request.urlopen(f'http://127.0.0.1:{s.port}/__admin/log?since={since}',timeout=10).read())
-    def user(s, name, loc=HOME, acc=20, dpr=2, tour='cache', w=None, h=None):
+    def user(s, name, loc=HOME, acc=20, dpr=2, tour='cache', w=None, h=None, ua=None):
         a=App.__new__(App); a.mode='real'; a.w=w or s.w; a.h=h or s.h; a.loc=loc; a.errs=[]; a.logs=[]; a.pw=s.pw; a.b=s.b; a.name=name; a.sb=[]
-        kw=dict(viewport={'width':a.w,'height':a.h},has_touch=True,is_mobile=True,device_scale_factor=dpr,locale='ko-KR',timezone_id='Asia/Seoul',geolocation={'latitude':loc[0],'longitude':loc[1],'accuracy':acc},permissions=['geolocation'])
+        kw=dict(service_workers='block',viewport={'width':a.w,'height':a.h},has_touch=True,is_mobile=True,device_scale_factor=dpr,locale='ko-KR',timezone_id='Asia/Seoul',geolocation={'latitude':loc[0],'longitude':loc[1],'accuracy':acc},permissions=['geolocation'])
+        if ua: kw['user_agent']=ua
         a.ctx=s.b.new_context(**kw); a.p=a.ctx.new_page(); a.cdp=a.ctx.new_cdp_session(a.p)
         a.p.on('pageerror',lambda e: a.errs.append((getattr(e,'stack',None) or str(e))[:700]))
         a.p.on('console',lambda m: a.logs.append(m.type+': '+m.text[:300]) if m.type in('error','warning') else None)
