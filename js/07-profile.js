@@ -147,6 +147,7 @@ function pvSetMode(k, mode){
   if(mode==='moment'||mode==='pin'||mode==='all') mode='posts';
   if(mode==='saved' && !_pvMine(c)) mode='posts';
   if(!['posts','checkin','mine','saved'].includes(mode)) mode='posts';
+  if(mode==='saved' && c.mode!=='saved' && _svTab==='place' && !savedPlaces().length && _myBookmarkPosts().length) _svTab='post';   // 저장한 글만 있으면 북마크 칸부터(글을 저장하고 왔는데 '핀마크한 장소가 없어요'가 떴다)
   c.mode=mode; if(_pvMine(c)) _profMode=mode;
   if(c.feedOn){ c.feedOn=false; try{ history.back(); }catch(e){} }   // 글을 이어 보다가 다른 칸을 누르면 쌓아둔 뒤로가기 한 칸 정리
   const seg=_pvEl(c,'Seg'); if(seg) seg.querySelectorAll('.ps-opt').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));

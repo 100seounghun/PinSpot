@@ -21,7 +21,7 @@ function _dmPeople(){
     const d=all[id]||{}; return {id, name:d.name||'알 수 없는 사용자', col:d.col||'c0'}; };
   Object.keys(all).filter(id=>(all[id].msgs||[]).length).sort((a,b)=>{ const la=all[a].msgs, lb=all[b].msgs; return (lb[lb.length-1].ts||0)-(la[la.length-1].ts||0); })
     .forEach(id=>{ seen.add(id); out.push(who(id)); });
-  DEMO_CONTACTS.forEach(c=>{ if(!seen.has(c.id)) out.push(c); });
+  if(DEMO_REAL) DEMO_CONTACTS.forEach(c=>{ if(!seen.has(c.id)) out.push(c); });   // 데모를 끄면 모르는 데모 사람도 없다
   return out;
 }
 function renderMessages(){
