@@ -2434,3 +2434,5 @@ div.svs-row .svs-chev{margin-right:12px}
 /* 알림 글이 길면 두 줄로(1-2 사용자 시험 — 폭 375에서 오른쪽이 잘려 바짝 붙어 보였다) */
 #toast{white-space:normal;width:max-content;max-width:calc(100vw - 40px);box-sizing:border-box;text-align:center;line-height:1.45;word-break:keep-all}
 .pc-name .pc-ago{margin-left:6px;font-size:12px;font-weight:500;color:var(--text3)}
+/* 내 위치 점을 담은 지도 칸(46px)이 그 자리 핀을 덮어 핀이 안 눌렸다(1-2 사용자 시험 — 내가 서 있는 곳의 글) */
+:has(> .my-loc-marker){pointer-events:none!important}

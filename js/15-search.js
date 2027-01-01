@@ -692,8 +692,12 @@ function _srchRegionFollow(){
       _srchOvOn=false; _srchDrawRegionCircle(null);
       try{ srchMapObj.relayout(); }catch(e){} srchMapObj.setLevel(_focusLevel()); srchMapObj.setCenter(kll(rg.lat,rg.lng)); return; }
     _drawMyLoc(srchMapObj, srchMapMarkers); _srchRgPins(rg); _srchDrawMyMarks(_srchRgPts.map(g=>({lat:g.lat,lng:g.lng,name:g.name||'',placeId:g.placeId||null})));
+    // 맨 위에서도 바로 아래 보이는 첫 글의 핀은 지도에 있다(1-2 사용자 시험 — 아래는 부평공원 글인데 지도엔 해돋이 핀만 있었다)
+    const fe=els[0], fp=fe&&fe.dataset.pid?S.posts().find(x=>x.id===fe.dataset.pid):null, fok=fp&&_validLatLng(fp.lat,fp.lng);
+    if(fok) srchMapMarkers.push(_placePostPin(srchMapObj,fp,true,`openDetail('${fp.id}')`,7));
     _srchOvOn=true; _srchDrawRegionCircle(rg);
     _srchFitRange(rg);
+    if(fok) for(let i=0;i<3 && srchMapObj.getLevel()<8;i++){ const b=srchMapObj.getBounds&&srchMapObj.getBounds(); if(!b || !b.contain || b.contain(kll(fp.lat,fp.lng))) break; srchMapObj.setLevel(srchMapObj.getLevel()+1); }
     return;
   }
   if(_srchOvOn){ _srchOvOn=false; if(!_mapOptEditing('srch')) _srchDrawRegionCircle(null); }
