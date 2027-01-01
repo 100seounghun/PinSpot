@@ -4,7 +4,7 @@ $dir=Join-Path $env:USERPROFILE 'PinSpotBackup'; $ps=Join-Path $dir 'backup.ps1'
 Write-Host ''; Write-Host '  핀스팟 백업 준비'; Write-Host ''
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 [IO.File]::WriteAllText($ps,$code,$utf)
-[IO.File]::WriteAllText((Join-Path $dir '읽어 주세요.txt'),"핀스팟 백업 폴더예요. 날마다 낮 12시 40분(못 받은 날은 밤 9시 40분)에 저절로 받아요.`r`n컴퓨터가 꺼져 있었으면 켜진 뒤에 받아요. 30일이 지난 것은 저절로 지워져요.`r`n`r`n다른 사람의 글과 메시지가 들어 있어요. 이 폴더를 누구에게 보내거나 인터넷에 올리지 마세요.`r`n그만두려면: 시작 버튼 > '작업 스케줄러' > PinSpotBackup 을 지우고 이 폴더를 지우면 돼요.",$utf)
+[IO.File]::WriteAllText((Join-Path $dir '읽어 주세요.txt'),"핀스팟 백업 폴더예요. 날마다 낮 12시 40분(못 받은 날은 밤 9시 40분)에 저절로 받아요.`r`n컴퓨터가 꺼져 있었으면 켜진 뒤에 받아요. 30일이 지난 것은 저절로 지워져요.`r`n`r`n다른 사람의 글과 메시지가 들어 있어서 파일을 잠가 두었어요(.lock). 이 컴퓨터의 이 윈도우 계정에서만 열려요.`r`nkey.dat 을 지우면 아무도 못 열게 되니 지우지 마세요. 윈도우를 새로 깔거나 계정을 바꾸기 전에는 먼저 대화창에 알려 주세요.`r`n이 폴더를 누구에게 보내거나 인터넷에 올리지 마세요.`r`n그만두려면: 시작 버튼 > '작업 스케줄러' > PinSpotBackup 을 지우고 이 폴더를 지우면 돼요.",$utf)
 # 열쇠: 이 컴퓨터에서 만들고 이 윈도우 계정에서만 풀리게 잠가 둔다. 서버와 대화창에는 '지문'만 간다(지문으로는 열쇠를 알아낼 수 없다)
 if(!(Test-Path -LiteralPath $kf)){ $b=New-Object byte[] 32; $rng=[Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($b); $rng.Dispose(); $key=-join($b | ForEach-Object { $_.ToString('x2') })
   [IO.File]::WriteAllText($kf,(ConvertTo-SecureString $key -AsPlainText -Force | ConvertFrom-SecureString)) }
