@@ -116,7 +116,7 @@ const AU_VIEW={
     <button type="button" class="au-ck all" role="checkbox" data-a="all" onclick="auAgree('all')"><i>${_auCkSvg}</i>모두 동의해요</button>
     ${AU_AGREE.map(([k,t])=>`<div class="au-row"><button type="button" class="au-ck" role="checkbox" data-a="${k}" onclick="auAgree('${k}')"><i>${_auCkSvg}</i>${t}<small>(필수)</small></button>${k==='age'?'':`<button type="button" class="au-go" onclick="openLegal('${k}')" aria-label="${t} 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`}</div>`).join('')}
     </div><div class="au-foot"><button type="button" class="au-ok" id="auOk" onclick="auAgreeNext()">다음</button></div>`,
-  nick:()=>`${_auTop('프로필')}<div class="au-main"><h3>핀스팟에서 쓸<br>닉네임을 정해 주세요</h3>
+  nick:()=>`${_auTop('프로필')}<div class="au-main"><h3>핀스팟에서 쓸<br>닉네임과 이름을 정해 주세요</h3>
     <div class="au-av"><button type="button" class="av l c0" id="auAv" onclick="document.getElementById('auPicIn').click()" aria-label="프로필 사진 고르기"></button><div><button type="button" class="au-t" id="auPicBtn" onclick="document.getElementById('auPicIn').click()"></button><button type="button" class="au-t gray" id="auPicRm" onclick="_auD.pic=null;_auPaint()">빼기</button></div>
     <input type="file" id="auPicIn" accept="image/*" style="display:none" onchange="auPic(event)"></div>
     <div class="au-lb"><label for="auName">닉네임</label><span id="auCnt"></span></div>
@@ -240,7 +240,7 @@ async function auNickDone(){
   _auFinish(a,false);
 }
 function _auFinish(a, again){
-  if(_auBusy) return; _auBusy=true;
+  if(_auBusy) return; _auBusy=true; _tapShield(900);   // [핀스팟 시작하기]를 두 번 누르면 다음 화면의 '위치 직접 고르기'까지 눌렸다
   const sw=_auSwap(a.practice?'p:'+a.kind:a.uid); if(again && !a.practice) a.pic=S.g('acctPic',null);
   if(a.practice){ const all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); } else S.s('acctPic',a.pic||null);   // 서버로 올리는 일은 server/29-avatar.js
   S.s('lastLogin',a.kind); S.s('guest',0);
@@ -302,7 +302,7 @@ function _auNoMine(){
 //  예전엔 로그아웃하고 다른 사람이 가입하면 앞사람의 글·체크인·저장·메시지가 그 사람 것으로 보였다.
 //  owner = 지금 이 휴대폰에 펼쳐 둔 사람(없으면 ''), box = 로그아웃한 사람들의 것(그 사람이 다시 로그인하면 그대로 돌아온다). 글은 사진 때문에 'posts'에 둔 채 S.posts·S.visiblePosts에서만 가린다.
 //  글과 나머지가 서버로 옮겨 가면 이 묶음은 없앤다.
-const _AU_MINE=['helloDay','savedPosts','savedPlaces','myPlaces','savedLists','savedDefCol','savedDefName','following','notifs','dms','dmAllow','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
+const _AU_MINE=['ptaKeep','helloDay','savedPosts','savedPlaces','myPlaces','savedLists','savedDefCol','savedDefName','following','notifs','dms','dmAllow','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
 const _auHid=()=>new Set(Object.values(S.g('box',{})).map(b=>b.id));
 { const vp=S.visiblePosts, sp=S.setPosts, raw=()=>S.g('posts',[]);
   S.posts=()=>{ const h=_auHid(); return h.size?raw().filter(p=>!h.has(p.uid)):raw(); };

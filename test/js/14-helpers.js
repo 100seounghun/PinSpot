@@ -128,6 +128,8 @@ function _josaP(word, pair){
   return jong?a:b;
 }
 function _josa(word, pair){ return String(word||'')+_josaP(word,pair); }
+// 급하게 두 번 누르면 새로 나온 화면의 버튼까지 눌리지 않게, 잠깐 누름을 삼킨다
+function _tapShield(ms){ const t=Date.now()+(ms||500), f=e=>{ if(Date.now()>t){ document.removeEventListener('click',f,true); return; } e.stopPropagation(); e.preventDefault(); }; document.addEventListener('click',f,true); }
 function toast(msg){
   const el=document.getElementById('toast');
   el.textContent=msg; el.classList.add('on');

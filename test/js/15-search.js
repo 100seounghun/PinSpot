@@ -227,7 +227,7 @@ function _fetchKakaoPlaces(q, cb0){
       //  지역 이름(강남·부평)은 그래도 그 지역 장소가 나오고, 가게·업종 이름은 내 근처가 먼저 나온다.
       const opts=LOC?{location:kll(LOC.lat,LOC.lng), size:15}:{size:15};
       const OK=kakao.maps.services.Status.OK, base=q.replace(/(카페|맛집)\s*$/,'').trim();
-      ps.keywordSearch(q,(data,status,pg)=>{
+      const on=(data,status,pg)=>{
         const d=(status===OK&&data)?data:[];
         // 한 번에 15개뿐 — 첫 쪽으로 먼저 보여 주고, 다음 쪽(최대 3쪽 = 45개)을 이어 받아 뒤에 붙여 한 번 더 넘긴다(12-27 사용자 — '다 나타나야지')
         const more=(head)=>{ if(!(pg && pg.hasNextPage)){ return; } let n=1, extra=[];
@@ -245,6 +245,14 @@ function _fetchKakaoPlaces(q, cb0){
           const all=st.concat(d.filter(p=>!st.some(x=>x.id===p.id))); _markRegion(q,d,st); if(LOC) all._lk=_locKey();
           _regionByAddr(q, ()=>done(all));   // 장소 결과로는 지역인지 못 알아봤을 때 한 번 더(주소 찾기)
         },{size:5});
+      };
+      // 동네에서 줄여 부르는 이름(부평역에서 '문화의거리')은 정확도순이면 먼 곳만 나온다(1-2 사용자 시험 — 여덟 줄 다 울산 316km).
+      //  첫 결과가 모두 30km 밖이면 20km 안에서 한 번 더 찾아, 친 말로 끝나는 곳(부평문화의거리)만 맨 앞에. '해운대'처럼 먼 곳을 찾은 말에 '해운대국밥 부평점'이 앞서지 않게
+      ps.keywordSearch(q,(data,status,pg)=>{
+        const d0=(status===OK&&data)?data:[], nn=s=>(s||'').replace(/\s+/g,''), far=p=>dist(LOC.lat,LOC.lng,+p.y,+p.x)>30000;
+        if(!LOC || cat || !d0.length || !d0.every(far)){ on(data,status,pg); return; }
+        ps.keywordSearch(q,(d2,s2)=>{ const nr=((s2===OK&&d2)?d2:[]).filter(p=>nn(p.place_name).endsWith(nn(q))).slice(0,3);
+          on(nr.concat(d0.filter(p=>!nr.some(x=>x.id===p.id))),status,pg); },{location:kll(LOC.lat,LOC.lng),radius:20000,size:15});
       }, opts);
     }catch(e){ cb([]); }
   });

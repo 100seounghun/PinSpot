@@ -34,6 +34,7 @@ function updateLocTxt(){
 }
 function onPta(){
   const v=document.getElementById('pta').value;
+  if(!(typeof _ed!=='undefined' && _ed)){ if(v.trim()) S.s('ptaKeep',{t:v,at:Date.now()}); else localStorage.removeItem('ps_ptaKeep'); }   // 앱이 꺼져도 쓰던 글자는 남게(1-2 사용자 시험 — 500자를 쓰다 앱을 다시 여니 통째로 사라졌다)
   const cc=document.getElementById('charC');
   cc.textContent=v.length+' / 500';
   cc.className='char-c'+(v.length>430?' warn':'');
@@ -748,8 +749,8 @@ function _writeAtGo(k,l,ck){
 function onMakeTab(at,btn){
   const pop=document.getElementById('mkPop'); if(!pop) return;
   at=(at&&at.lat!=null)?at:null;
-  if(pop.style.display!=='none'){ pop.style.display='none'; return; }
-  pop.style.display='flex'; _mkPopAt=at; pop.classList.toggle('at',!!(at&&btn)); pop.style.left=pop.style.top=pop.style.bottom=pop.style.transform='';
+  if(pop.style.display!=='none'){ if(Date.now()-(pop._at||0)<450) return; pop.style.display='none'; return; }   // + 를 톡톡 두 번 눌러도 열린 채로(열렸다 바로 닫혀 고장처럼 보였다)
+  pop._at=Date.now(); pop.style.display='flex'; _mkPopAt=at; pop.classList.toggle('at',!!(at&&btn)); pop.style.left=pop.style.top=pop.style.bottom=pop.style.transform='';
   if(at&&btn){ const r=btn.getBoundingClientRect(), o=(pop.offsetParent||document.body).getBoundingClientRect(), h=pop.offsetHeight, w=pop.offsetWidth;   // 누른 버튼 바로 아래(자리가 없으면 위)
     const dn=r.bottom+8+h<o.bottom-70; pop.style.bottom='auto'; pop.style.transform='none'; pop.style.top=(dn?r.bottom+8:r.top-8-h)-o.top+'px'; pop.style.left=Math.max(12,Math.min(r.left-o.left,o.width-w-12))+'px'; }
   setTimeout(()=>{ const close=(e)=>{ if(pop.style.display==='none'){ document.removeEventListener('pointerdown',close,true); return; } if(!e.target.closest('#mkPop,#tb-post')){ pop.style.display='none'; document.removeEventListener('pointerdown',close,true); _popShut(e); } }; document.addEventListener('pointerdown',close,true); },0);
@@ -945,7 +946,7 @@ function _doPostNow(){
     if(window._mkAutoCardPost){ window._mkAutoCardPost=false; selImgs=[]; selEdit=[]; _postRatio=1; _renderImgPreview(); }
     return;
   }
-  document.getElementById('pta').value='';
+  document.getElementById('pta').value=''; localStorage.removeItem('ps_ptaKeep');
   document.getElementById('charC').textContent='0 / 500';
   window._mkAutoCardPost=false;
   rmImg();
