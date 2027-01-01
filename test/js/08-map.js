@@ -506,6 +506,9 @@ function _resetBars(){
   _hideNewPostsBtn();
 }
 // 홈/소식 두 피드에 스크롤 UX(바 숨김 + 새 글 버튼) 연결
+// 앱이 저절로 굴릴 때는 이것으로 — 굴러가는 도중에 위 줄을 숨기거나 꺼내며 높이를 고치면 그 자리에서 멈춘다(1-2 — 프로필 지도에서 핀을 눌러도 그 글까지 안 갔다)
+function _autoScroll(sc, top){ sc._auto=performance.now()+1500; const off=()=>{ sc._auto=0; }; ['touchstart','wheel'].forEach(k=>sc.addEventListener(k,off,{once:true,passive:true}));
+  try{ sc.scrollTo({top:Math.max(0,top),behavior:'smooth'}); }catch(e){ sc.scrollTop=top; } }
 let _feedUXReady=false;
 function _setupFeedScrollUX(){
   if(_feedUXReady) return; _feedUXReady=true;
@@ -529,6 +532,7 @@ function _attachFeedScrollUX(scroller, which, setFn){
     if(now-lastT>300){ upAcc=0; hist=[]; }   // 손을 멈췄다 다시 올리면 처음부터 센다(조금씩 여러 번 올려도 안 나오게)
     lastT=now;
     if(_barsAdjusting){ last=scroller.scrollTop; return; }
+    if(now<(scroller._auto||0) && scroller.scrollTop>=8){ last=scroller.scrollTop; return; }   // 앱이 저절로 굴리는 중(_autoScroll)
     // 홈 지도 전체확장 중엔 바를 건드리지 않음(스크롤은 지도 축소용)
     if(which==='home' && typeof homeMapExpanded!=='undefined' && homeMapExpanded){ last=scroller.scrollTop; _refreshNewPostsBtn(); return; }
     const y=scroller.scrollTop;

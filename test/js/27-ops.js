@@ -52,7 +52,7 @@ function _opRender(){ const w=document.getElementById('opBody'), b=_op.bak, bak=
 async function opAct(i,a){ const x=_opL&&_opL[i]; if(!x||_opBusy) return; _opBusy=true;
   try{ if(a==='stop'&&!await uiAsk(`${x.nick}님의 계정을 멈출까요?\n글쓰기와 보기가 모두 막히고 글도 남에게 안 보여요. 이유는 ‘${_opWhy(x)}’로 알려 줘요. 언제든 다시 풀 수 있어요.`,{ok:'멈추기',danger:true})) return;
     const r=await _svRpc('ops_act',{p_kind:x.kind,p_target:x.target,p_act:a,p_memo:a==='stop'?_opWhy(x):''}); if(!r.ok) return _svBad(); if(r.v!=='ok') toast('이미 없어졌거나 할 수 없는 일이에요'); else toast(_opDid[a]);
-    _opAt=0; await _opLoad(true); await _opList(); _svLoad().then(c=>{ if(c) _svPaint(); }); }finally{ _opBusy=false; } }
+    _opAt=0; await _opLoad(true); await _opList(); if(document.getElementById('mo-alerts').classList.contains('on')) renderNotifs();   /* 밑에 깔린 알림 창에 '처리할 신고 1개'가 남지 않게 */ _svLoad().then(c=>{ if(c) _svPaint(); }); }finally{ _opBusy=false; } }
 
 // ── 가려진 내 글 ──
 { const f=mkCard; window.mkCard=(p,o)=>{ const el=f(p,o); if(p._sv&&p.uid===ME.id&&(_op.hid||[]).includes(p.id)){ const s=el.querySelector('.pc-sub'); if(s&&!s.querySelector('.op-hid')) s.insertAdjacentHTML('beforeend','<span class="sv-up op-hid">운영자가 가렸어요 · 나만 보여요</span>'); } return el; }; }
