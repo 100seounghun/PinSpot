@@ -716,6 +716,7 @@ function toggleKindPick(force){
 // 하단 탭을 누르면 항상 그 탭의 '처음 화면'이 나온다(홈 탭 재탭과 같은 규칙).
 //  예전엔 장소 페이지(검색 탭 안)를 보고 있을 때 검색 탭을 눌러도 아무 일이 없었음.
 function tabTap(tab){
+  _locAgain();   // 걸어온 사이 바뀐 내 위치
   if(tab==='search'){
     const sc=document.getElementById('s-search'), onRoot=CURTAB==='search' && !_srchDeep() && !_srchSubOpen() && !_placeOpen && sc.scrollTop<5;
     if(onRoot){ _hideSrchAc(); return; }   // 이미 검색 첫 화면이면 그대로(키보드 안 띄움, 12-22 사용자)

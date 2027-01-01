@@ -1226,9 +1226,9 @@ function startCheckin(mode){
   let first=true;
   // 앱이 이미 알고 있는 내 위치(_locRefine이 다듬는 중)로 바로 찾기 시작 — GPS를 새로 기다리면 몇 초씩 비어 있었다(12-27)
   if(_gpsReal && LOC){ first=false; got(LOC.lat,LOC.lng,Math.min(typeof _locAcc==='number'?_locAcc:CK_PICK_M,CK_PICK_MAX)); }
-  try{ navigator.geolocation.getCurrentPosition(p=>{ first=false; got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },()=>{},{enableHighAccuracy:true,timeout:10000,maximumAge:0}); }catch(e){}
+  try{ navigator.geolocation.getCurrentPosition(p=>{ first=false; _locTake(p.coords); got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },()=>{},{enableHighAccuracy:true,timeout:10000,maximumAge:0}); }catch(e){}
   try{
-    _ckWatch=navigator.geolocation.watchPosition(p=>{ first=false; got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },
+    _ckWatch=navigator.geolocation.watchPosition(p=>{ first=false; _locTake(p.coords); got(p.coords.latitude,p.coords.longitude,p.coords.accuracy); },
       ()=>{ if(first){ _ckWatchStop(); if(!demo()){ history.back(); toast('실제 위치를 확인할 수 없어 체크인할 수 없어요. 위치 권한을 허용해 주세요'); } } },
       {enableHighAccuracy:true, timeout:10000, maximumAge:0});
     setTimeout(_ckWatchStop, 9000);                                        // 처음 몇 초만 위치를 다듬는다
