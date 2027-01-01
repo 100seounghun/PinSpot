@@ -195,7 +195,7 @@ function openReport(type,targetId,targetUid,parentId){
   _rpCtx={type,targetId,targetUid,parentId:parentId||null};
   document.getElementById('rpBody').innerHTML=REPORT_REASONS.map(r=>
     `<div class="s-row" onclick="submitReport('${r.k}')"><div class="s-txt"><div class="t">${r.t}</div>${r.s?`<div class="sub">${r.s}</div>`:''}</div><span class="s-arr">›</span></div>`
-  ).join('');
+  ).join('')+`<div style="padding:13px 15px 14px;font-size:13px;line-height:1.5;color:#55555D">지금 위험하거나 협박을 받고 있다면 <a href="tel:112" style="color:#17171A;font-weight:700">112</a>에 먼저 전화해 주세요.</div>`;   // 1-2: 핀스팟은 신고를 바로 못 볼 수 있다
   openM('report');
 }
 function submitReport(reason){

@@ -100,7 +100,8 @@
   // 내 명소(12-30, js/18d-mine.js): 체크인한 곳만 · 집·주소는 안 됨 · 수 = 넣은 사람 수
   { const U = Object.keys(DEMO_PEOPLE), all = U.flatMap(u => mpOf(u).map(m => [u, m]));
     ok('데모 사람의 명소는 모두 그 사람이 체크인한 곳', all.length && all.every(([u, m]) => checkinsOf(u).some(c => _mpSame(m, c))), all.length + '곳');
-    ok('집·주소·이름 없는 자리는 명소에 못 넣음', !_mpOk({ name: '부평금호타운아파트', lat: 37.5, lng: 126.7, demo: 1 }) && !_mpOk({ name: '인천 부평구 마장로 334', lat: 37.5, lng: 126.7, demo: 1 }) && !_mpOk({ name: '산곡동 근처', lat: 37.5, lng: 126.7, demo: 1 }));
+    { const h = [{ name: '부평금호타운아파트', lat: 37.5, lng: 126.7, demo: 1 }, { name: '인천 부평구 마장로 334', lat: 37.5, lng: 126.7, demo: 1 }], no = { name: '산곡동 근처', lat: 37.5, lng: 126.7, demo: 1 };   // 1-2: 내 명소에는 집·주소도 된다
+      ok('집·주소는 내 명소에만 되고 모두의 명소에는 안 됨, 이름 없는 자리는 둘 다 안 됨', h.every(o => _mpOk(o) && !_mpPub(o)) && !_mpOk(no) && !_mpPub(no)); }
     const m0 = all[0][1], n0 = mpCount(m0), was = myPlaces(); S.s('myPlaces', [...was, { id: 'mp_t', name: m0.name, lat: m0.lat, lng: m0.lng, placeId: m0.placeId, ts: now }]); const n1 = mpCount(m0); S.s('myPlaces', was);
     ok('내가 넣으면 명소 수가 1 늘어남', n1 === n0 + 1, n0 + '→' + n1);
     ok('명소 핀은 해돋이 핀 하나(⭐ 딱지 없음)', !/mk-star/.test(_brandPinHtml('pin', { star: true })) && /psK/.test(_brandPinHtml('pin', { star: true }))); }
