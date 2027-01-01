@@ -17,8 +17,15 @@ function _imgTap(img,ev){
   _imgTapEl=img; clearTimeout(_imgTapT);
   _imgTapT=setTimeout(()=>{ _imgTapT=null;
     if(img.closest('#mo-detail')) return;
-    const card=img.closest('.post-card'), pid=card&&(card.dataset.pid||card.id.replace(/^pc-/,'')); if(pid) openDetail(pid);
+    const card=img.closest('.post-card'), pid=card&&(card.dataset.pid||card.id.replace(/^pc-/,'')); if(!pid) return;
+    const row=img.closest('.pc-imgs'), at=row?Math.max(0,[...row.querySelectorAll('img')].indexOf(img)):0;   // 둘째 사진을 보다 누르면 상세도 둘째 사진부터(1-2 — 늘 첫 사진으로 열렸다)
+    openDetail(pid); if(at) _detailAt(pid,at);
   },260);
+}
+function _detailAt(pid,at,n){
+  const row=document.querySelector('#detailBody .pc-imgs-scroll'), im=row&&row.querySelectorAll('img')[at];
+  if(activeDetailPid!==pid||(n||0)>20) return; if(!im||!row.clientWidth){ setTimeout(()=>_detailAt(pid,at,(n||0)+1),40); return; }
+  const sm=row.style.scrollBehavior; row.style.scrollBehavior='auto'; row.scrollLeft=at*row.clientWidth; row.style.scrollBehavior=sm;
 }
 function toggleLike(id,ev){
   if(ev&&ev.stopPropagation) ev.stopPropagation();

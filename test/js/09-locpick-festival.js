@@ -67,15 +67,18 @@ function initLPMap(){
     const c = postLoc || feed || LOC;
     if(!lpMap){
       lpMap = new kakao.maps.Map(document.getElementById('locPickMap'),{center:kll(c.lat,c.lng),level:3});
-      kov(LOC.lat,LOC.lng,'<div style="width:14px;height:14px;background:#A843D7;border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.35)"></div>',lpMap,0.5,0.5,5);
-      // 롱프레스(0.5초)로 그 위치에 핀 꽂기. 더블탭은 카카오 기본 확대만.
-      kakao.maps.event.addListener(lpMap,'rightclick',function(mouseEvent){
-        lpMap.relayout();   // 혹시 지도 크기가 어긋나 있으면 먼저 보정 → 핀이 보이는 영역에 정확히 찍힘
-        placeLPPin(mouseEvent.latLng.getLat(),mouseEvent.latLng.getLng());
-      });
+      kov(LOC.lat,LOC.lng,myLocDot(),lpMap,0.5,0.5,5);
+      // 길게 누르면 그 자리에 핀(찾은 목록·'없어요' 글은 치운다). 카카오의 'rightclick'은 아이폰에서 안 와서 손가락은 직접 잰다(1-2 — 가게가 지도에 없는 사람이 꾹 눌러도 아무 일이 없었다)
+      const drop=ll=>{ _lpBlurSearch(); lpHideResults(); document.getElementById('lpSearchInp').value='';   /* 핀을 옮겼는데 위 칸에 앞의 가게 이름이 남지 않게 */ lpMap.relayout(); placeLPPin(ll.getLat(),ll.getLng(),false); };
+      kakao.maps.event.addListener(lpMap,'rightclick',e=>{ if(Date.now()-(drop.at||0)>900) drop(e.latLng); });
+      { const el=document.getElementById('locPickMap'); let t=null,x=0,y=0; const off=()=>{ clearTimeout(t); t=null; };
+        el.addEventListener('touchstart',e=>{ off(); if(e.touches.length>1) return; x=e.touches[0].clientX; y=e.touches[0].clientY;
+          t=setTimeout(()=>{ t=null; const b=el.getBoundingClientRect(), ll=lpMap.getProjection().coordsFromContainerPoint(new kakao.maps.Point(x-b.left,y-b.top)); drop.at=Date.now(); try{ navigator.vibrate&&navigator.vibrate(15); }catch(_){} drop(ll); },500); },{passive:true,capture:true});
+        el.addEventListener('touchmove',e=>{ const p=e.touches[0]; if(e.touches.length>1||Math.hypot(p.clientX-x,p.clientY-y)>8) off(); },{passive:true,capture:true});
+        ['touchend','touchcancel'].forEach(k=>el.addEventListener(k,off,{passive:true,capture:true})); }
       // 검색 입력 중 지도를 탭하거나 드래그하면 키보드를 내려 지도를 넓게 본다.
       kakao.maps.event.addListener(lpMap,'dragstart',_lpBlurSearch);
-      kakao.maps.event.addListener(lpMap,'click',_lpBlurSearch);
+      kakao.maps.event.addListener(lpMap,'click',()=>{ _lpBlurSearch(); if(!_lpResults.length) lpHideResults(); });
       // 컨테이너 크기가 바뀔 때마다(모달 열림 완료·키보드 내려감·화면 회전 등) relayout →
       // 지도 하단이 회색(반쪽)으로 남지 않고 항상 컨테이너 전체에 타일이 다시 채워진다.
       _lpObserveResize(document.getElementById('locPickMap'));
@@ -134,7 +137,7 @@ function placeLPPin(lat, lng, panTo=true, name=null, placeId=null){
     lpMarker=new kakao.maps.Marker({position:kll(lat,lng),map:lpMap,draggable:true,image:img});
     kakao.maps.event.addListener(lpMarker,'dragend',function(mouseEvent){
       const p=mouseEvent.latLng;
-      lpSelected={lat:p.getLat(),lng:p.getLng()}; // 직접 옮기면 장소명은 해제
+      lpSelected={lat:p.getLat(),lng:p.getLng()}; document.getElementById('lpSearchInp').value=''; // 직접 옮기면 장소명은 해제
       _lpSearchPlace=null; _lpPlaceRid=null;
       updateLPUI(p.getLat(),p.getLng());
     });
@@ -166,10 +169,10 @@ function lpSearchPlaces(){
 }
 function lpRenderResults(list){
   const box=document.getElementById('lpResults');
-  const mo=document.getElementById('mo-locpick'); if(mo) mo.classList.add('lp-searching');  // 검색 모드: 하단 UI 숨기고 결과에 공간 할애
+  const mo=document.getElementById('mo-locpick'); if(mo) mo.classList.toggle('lp-searching',!!list.length);  // 검색 모드: 하단 UI 숨기고 결과에 공간 할애. 찾은 것이 없으면 아래 [현재 위치][이 위치로 설정]은 그대로 보인다
   _lpResults=list;
   if(!list.length){
-    box.innerHTML='<div class="lp-res-empty">검색 결과가 없어요. 다른 이름으로 시도해보세요.</div>';
+    box.innerHTML='<div class="lp-res-empty">찾는 곳이 없어요<br>지도를 길게 누르면 그 자리에 핀을 꽂아요</div>';
     box.classList.add('on'); return;
   }
   box.innerHTML=list.map((pl,i)=>`<div class="lp-res-item" onclick="lpPickPlace(${i})">
