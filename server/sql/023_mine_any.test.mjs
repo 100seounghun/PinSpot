@@ -38,7 +38,7 @@ t('나는 내 주소 명소의 진짜 이름·자리를 봄',(await q('authentic
   t('남에게 주소 명소는 동 이름과 흐린 자리만',[a.place,a.lat,a.lng],['산곡동 근처',37.52,126.73]);
   t('남에게 가는 것 어디에도 주소 글자·진짜 자리가 없음',/안남로|272|37\.5234|126\.7345/.test(JSON.stringify(r)),false);
   t('아파트는 체크인처럼 단지 이름으로 보임',r.map(x=>x.place).sort(),[APT,'다락 카페','산곡동 근처'].sort()); }
-t('몇 명이 넣었나: 가게만 세고 아파트·주소는 0',await cnt(B,CAFE,{id:'333',name:APT,lat:37.5111,lng:126.7222},{id:null,name:ADR,lat:37.5234,lng:126.7345},{id:null,name:'산곡동 근처',lat:37.52,lng:126.73}),[1,0,0,0]);
+t('몇 명이 넣었나: 가게·아파트는 세고 주소는 0',await cnt(B,CAFE,{id:'333',name:APT,lat:37.5111,lng:126.7222},{id:null,name:ADR,lat:37.5234,lng:126.7345},{id:null,name:'산곡동 근처',lat:37.52,lng:126.73}),[1,1,0,0]);
 t('체크인한 적 없는 주소·아파트는 못 넣음',[await set(B,null,ADR,37.5234,126.7345),await set(B,'333',APT,37.5111,126.7222),await set(A,null,'인천 부평구 다른길 1',37.5234,126.7345)],['none','none','none']);
 // 볼 사람·때는 체크인과 같게
 await AT(C,37.54,126.74,'인천 서구 비밀로 9',null,'me',0); await set(C,null,'인천 서구 비밀로 9',37.54,126.74);
