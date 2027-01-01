@@ -750,7 +750,9 @@ function onMakeTab(at,btn){
   const pop=document.getElementById('mkPop'); if(!pop) return;
   at=(at&&at.lat!=null)?at:null;
   if(pop.style.display!=='none'){ if(Date.now()-(pop._at||0)<450) return; pop.style.display='none'; return; }   // + 를 톡톡 두 번 눌러도 열린 채로(열렸다 바로 닫혀 고장처럼 보였다)
-  pop._at=Date.now(); pop.style.display='flex'; _mkPopAt=at; pop.classList.toggle('at',!!(at&&btn)); pop.style.left=pop.style.top=pop.style.bottom=pop.style.transform='';
+  { const t=document.getElementById('toast'); if(t) t.classList.remove('on'); }   // '새로고침했어요'가 [핀] 칸을 가렸다
+  pop._at=Date.now(); pop.style.zIndex=document.body.classList.contains('uprof-open')?900:'';   // 다른 사람 프로필 판(820) 위에서도 보이게 — 그 판 뒤에 열려 + 가 먹통처럼 보였다
+  pop.style.display='flex'; _mkPopAt=at; pop.classList.toggle('at',!!(at&&btn)); pop.style.left=pop.style.top=pop.style.bottom=pop.style.transform='';
   if(at&&btn){ const r=btn.getBoundingClientRect(), o=(pop.offsetParent||document.body).getBoundingClientRect(), h=pop.offsetHeight, w=pop.offsetWidth;   // 누른 버튼 바로 아래(자리가 없으면 위)
     const dn=r.bottom+8+h<o.bottom-70; pop.style.bottom='auto'; pop.style.transform='none'; pop.style.top=(dn?r.bottom+8:r.top-8-h)-o.top+'px'; pop.style.left=Math.max(12,Math.min(r.left-o.left,o.width-w-12))+'px'; }
   setTimeout(()=>{ const close=(e)=>{ if(pop.style.display==='none'){ document.removeEventListener('pointerdown',close,true); return; } if(!e.target.closest('#mkPop,#tb-post')){ pop.style.display='none'; document.removeEventListener('pointerdown',close,true); _popShut(e); } }; document.addEventListener('pointerdown',close,true); },0);

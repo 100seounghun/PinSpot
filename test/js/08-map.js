@@ -1187,7 +1187,7 @@ let _ckLot='';
 const _BIG_CAT=/> (대학교|종합병원|대학병원|공항|고궁,궁|테마파크|도시근린공원|국립공원|전시관|박물관|복합쇼핑몰|백화점|기차역|시장|수목원,식물원|골프장|호수|동물원)( >|$)|경기장|야구장/;
 const _aptMine=p=>!!_ckLot && p.address_name===_ckLot && (/주거시설/.test(p.category_name||'') || !!p._big);
 const _aptDist=(lat,lng,p)=>_aptMine(p)?0:Math.min(dist(lat,lng,+p.y,+p.x), ...(p._dongs||[]).map(a=>dist(lat,lng,a[0],a[1])));   // 단지까지 거리 = 가장 가까운 동까지
-const CHECKIN_CATS=['FD6','CE7','CS2','MT1','SW8','CT1','AT4','PS3','SC4','HP8','PM9','AD5']; // 음식점/카페/편의점/마트/지하철역/문화/관광/어린이집/학교/병원/약국/숙박 — 하나씩 따로 묻는 거라 많을수록 늦다
+const CHECKIN_CATS=['SW8','AT4','CE7','FD6','CT1','CS2','MT1','PS3','SC4','HP8','PM9','AD5']; // 음식점/카페/편의점/마트/지하철역/문화/관광/어린이집/학교/병원/약국/숙박 — 하나씩 따로 묻는 거라 많을수록 늦다
 // 업종 분류가 없는 곳(아파트·건물·공원 등)은 낱말로 한 번 더 찾는다(12-27 사용자 — 아파트에 있는데 아무것도 안 떴다)
 const CHECKIN_KWS=['아파트','공원'];
 // 통일된 장소 선택 화면 상태
@@ -1252,7 +1252,7 @@ function _ckLoadNearby(){
     const _ld=p=>p._d+((p.category_group_code==='AD5'&&p._d>15)?60:0);   // 숙박은 바로 그 안(15m)이 아니면 다른 가게 뒤로(1-2 사용자 시험 — 카페 거리에서 모텔부터 줄줄이 나왔다)
     _checkinNearby=all.slice().sort((a,b)=>(_ld(a)-_ld(b))||(dist(g.lat,g.lng,+a.y,+a.x)-dist(g.lat,g.lng,+b.y,+b.x))).slice(0,10);
     if(typing()) return;
-    if(_checkinNearby.length || left<=0) _renderCheckinPlaces(_checkinNearby);   // 받는 대로 바로(사용자 — '누르자마자'), 다 찾기 전엔 '없어요'를 띄우지 않는다
+    if(_checkinNearby.length || left<=0) _renderCheckinPlaces(_checkinNearby, left>0?'가까운 곳을 더 찾고 있어요':null);   // 받는 대로 바로(사용자 — '누르자마자'), 다 찾기 전엔 '없어요'를 띄우지 않는다
   };
   _ckNearTake=(data)=>{ left++; take(data,kakao.maps.services.Status.OK); left--; };   // 건물 이름으로 찾은 것(_ckLoadAddr)
   jobs.forEach(j=>j((d,st)=>_aptResolve(d,d2=>{ left--; take(d2,st); })));
@@ -1301,7 +1301,7 @@ function _renderCheckinPlaces(list, subOverride, isSearch){
   }
   if(sub) sub.textContent = (subOverride!=null) ? subOverride : `지금 위치에서 가까운 순이에요 (${R}m 안)`;
   const row=(p,i,top)=>{ const far=g && p._d!=null && p._d>R;
-    return `<button class="ck-item${top?' ck-top':''}${far?' ck-far':''}" ${far?'disabled':''} onclick="confirmCheckinPlace(${i})">
+    return `<button class="ck-item${top?' ck-top':''}${far?' ck-far':''}" ${far?'disabled':''} onclick="_ckTap(${i})">
        <div class="ck-main">
          <div class="ck-name">${esc(p.place_name||'이름 없는 장소')}</div>
          <div class="ck-meta">${esc(_placeCategory(p)||'장소')}${p._d!=null?' · '+(_aptMine(p)?'지금 여기':fmtDist(Math.round(p._d))):''}</div>
@@ -1309,8 +1309,12 @@ function _renderCheckinPlaces(list, subOverride, isSearch){
        <div class="ck-go">${far?'여기서 너무 멀어요':'체크인'}</div>
      </button>`; };
   const topI = isSearch ? -1 : 0;
+  const sig=_checkinCand.slice(0,8).map(p=>p.id||p.place_name).join(); if(_ckSig && _ckSig!==sig) _ckMovedAt=Date.now(); _ckSig=sig;
   _renderCheckinState(_checkinCand.map((p,i)=>row(p,i,i===topI)).join(''));
 }
+// 근처 장소는 찾는 대로 끼어들어 줄이 밀린다 → 막 바뀐 순간(0.7초)에 누른 것은 받지 않는다(1-2 사용자 시험 — 카페를 눌렀는데 그 자리에 들어온 지하철역 체크인이 열렸다)
+let _ckSig='', _ckMovedAt=0;
+function _ckTap(i){ if(Date.now()-_ckMovedAt<700) return; confirmCheckinPlace(i); }
 // ── 장소 직접 검색(근처에 없을 때) ──
 function ckSearchInput(v){
   const clr=document.getElementById('ckSearchClr'); if(clr) clr.style.display = v ? 'flex' : 'none';

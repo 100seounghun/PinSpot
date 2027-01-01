@@ -68,7 +68,7 @@ function uiAsk(msg, opt){
 }
 // 나중에 연 창이 항상 맨 위에 온다. (예전엔 창들이 같은 높이라, 알림 창에서 글을 열면 글이 알림 창 '뒤'에 열려 아무 일도 없는 것처럼 보였음)
 let _moZ=1002;
-function openM(id){ const el=document.getElementById('mo-'+id); if(!document.querySelector('.overlay.on')) _moZ=1002; el.style.zIndex=++_moZ; /* 1002부터: 옆에서 밀려 나오는 화면(남의 프로필 820·채팅)보다도 위 */ el.classList.add('on'); _pushHistory({type:'modal',id}); }
+function openM(id){ const el=document.getElementById('mo-'+id); if(!document.querySelector('.overlay.on')) _moZ=1002; const _was=el.classList.contains('on'); el.style.zIndex=++_moZ; /* 1002부터: 옆에서 밀려 나오는 화면(남의 프로필 820·채팅)보다도 위 */ el.classList.add('on'); if(!_was) el.querySelectorAll('.m-body').forEach(b=>{ b.scrollTop=0; });   /* 창은 늘 맨 위부터 — 앞서 본 글의 높이가 남아 글쓴이·글이 위로 밀려 안 보였다(1-2 사용자 시험) */ _pushHistory({type:'modal',id}); }
 function closeM(id){
   document.getElementById('mo-'+id)&&document.getElementById('mo-'+id).classList.remove('on');
   if(id==='comment') document.getElementById('cmtInp').value='';
