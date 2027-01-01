@@ -186,7 +186,7 @@ function _auPaint(){
     if(_auD.pic) av.innerHTML=`<img src="${esc(_auD.pic)}" alt="">`; else av.textContent=n?ini(n):'?';
     document.getElementById('auPicBtn').textContent=_auD.pic?'사진 바꾸기':'사진 넣기'; document.getElementById('auPicRm').style.display=_auD.pic?'':'none';
     const red=n&&(bad&&!soft&&!(n.length<2)||st==='taken');
-    m.textContent=!n||soft||(bad&&n.length<2)?'한글, 영어, 숫자로 2~20자':bad?bad:st==='taken'?'이미 다른 사람이 쓰고 있어요':st==='wait'?'확인하고 있어요':st==='err'?'인터넷이 불안해서 아직 확인하지 못했어요':'쓸 수 있는 닉네임이에요';
+    m.textContent=!n||soft||(bad&&n.length<2)?'띄어쓰기 없이 한글, 영어, 숫자로 2~20자':bad?bad:st==='taken'?'이미 다른 사람이 쓰고 있어요':st==='wait'?'확인하고 있어요':st==='err'?'인터넷이 불안해서 아직 확인하지 못했어요':'쓸 수 있는 닉네임이에요';
     m.className='au-msg'+(red?' bad':'');
     m2.textContent=_auD.real&&_auN(_auD.real)&&rb?rb:'프로필에 보이고 이름으로도 찾을 수 있어요 · 활동명도 괜찮아요'; m2.className='au-msg'+(_auN(_auD.real)&&rb?' bad':'');
     ok.textContent=_auD.busy?'잠시만요':'핀스팟 시작하기'; dim(!bad&&st!=='taken'&&!rb&&!_auD.busy);

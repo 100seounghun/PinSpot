@@ -224,6 +224,8 @@ function _stRoot(){
   r.addEventListener('pointerdown', e=>{ _st._od=(_st.edit && !e.target.closest('textarea,#stNextBtn,#stPvBtn'))?{x:e.clientX,y:e.clientY,t:Date.now()}:null; }, true);
   r.addEventListener('pointerup', e=>{ const d=_st._od; _st._od=null; if(!d || !_st.edit) return;
     if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10 || Date.now()-d.t>500 || Date.now()-_st._edT<400) return;
+    // 아직 아무것도 안 쓴 글 카드를 누르는 건 '쓰겠다'는 뜻 — 쓰기를 끄지 않는다(1-2)
+    { const m=_stCur(), ta=document.getElementById('stTa'); if(m&&m.card&&ta&&!ta.value.trim()&&e.target.closest('#stTrack')) return; }
     stEditEnd(); }, true);
   const vv=window.visualViewport;
   if(vv) vv.addEventListener('resize', ()=>{ if(!_stOn()) return;
