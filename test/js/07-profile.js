@@ -33,8 +33,9 @@ function openDetail(id, rerender){
   _visCmts(p).forEach(c=>{
     const el=document.createElement('div');
     el.className='cmt-item';
-    el.innerHTML=`${avHtml(c.uid,c.uname,c.col,'s')}
-      <div class="cmt-body"><div class="cmt-name">${esc(c.uname)}${_demoTag(c.uid)}${c.here?'<span class="here-badge sm">체크인</span>':''}</div>
+    const who=`onclick="openUserProf('${escJs(c.uid)}',{uname:'${escJs(c.uname)}',col:'${escJs(c.col||'')}'})"`;   // 댓글 쓴 사람의 사진·이름 = 그 사람 프로필(눌러도 아무 일이 없었다)
+    el.innerHTML=`<span ${who} style="cursor:pointer;flex:none">${avHtml(c.uid,c.uname,c.col,'s')}</span>
+      <div class="cmt-body"><div class="cmt-name" ${who} style="cursor:pointer">${esc(c.uname)}${_demoTag(c.uid)}${c.here?'<span class="here-badge sm">체크인</span>':''}</div>
         <div class="cmt-text">${esc(c.txt)}</div>
         <div class="cmt-time">${fmtTime(c.ts)}</div></div>
       <button class="more-btn" style="align-self:flex-start" onclick="openCmtMenu('${id}','${c.id}')" aria-label="더보기">⋯</button>`;
