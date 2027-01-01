@@ -369,7 +369,8 @@ function profMapMarkerTap(pid){
   // 체크인·저장 칸을 보던 중이면 게시물 칸으로 바꿔 그 글을 보여 준다(12-25 점검: 그 칸들에선 글 핀을 눌러도 아무 일이 없었다)
   if(!card && c.mode!=='posts'){ pvSetMode(c.k,'posts'); _pvActivate(c,pid); card=find(); }
   if(!card) return;
-  card.scrollIntoView({behavior:'smooth',block:'center'});
+  const mw=_pvEl(c,'MapWrap'), top=(mw?mw.offsetHeight+(parseFloat(getComputedStyle(mw).top)||0):0)+(parseFloat(getComputedStyle(root).paddingTop)||0);   // 글 머리가 지도 바로 아래에 오게(가운데로 맞추면 이름이 지도 밑에 들어갔다)
+  _autoScroll(root, root.scrollTop+card.getBoundingClientRect().top-root.getBoundingClientRect().top-top);
   card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
   setTimeout(()=>card.classList.remove('flash'),1700);
 }
