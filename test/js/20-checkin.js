@@ -97,6 +97,6 @@ window._mkVisCur=()=>{ const v=_mkVis||_ckVisHere()||'all'; return MK_VIS.some(x
 window._mkVisBody=()=>{ const cur=_mkVisCur(); return MK_VIS.map(([k,t,s])=>`<button class="mk-pick${k===cur?' on':''}" onclick="mkVisSet('${k}')"><span class="tx"><b>${t}</b><small>${s}</small></span>${_mkChk}</button>`).join('')+_ckOpenNote(); };
 { const f=_mkOptsRender; window._mkOptsRender=()=>{ f(); const n=document.querySelector('#mkOpts .mk-opt-note'); if(n && typeof _svOn==='function' && _svOn()) n.textContent='함께한 사람에게 알려 주는 기능은 아직 준비하고 있어요'; if(n && _ckState()==='done' && _mkVisCur()!=='me') n.insertAdjacentHTML('beforebegin','<p class="mk-opt-note" style="color:var(--text);font-weight:600">'+_ckWillShow()+'</p>'); }; }
 // 글에는 정확한 장소가 바로 나온다(1-2 사용자 — 글은 그 자리에서 쓰는 것이라 보여도 된다). 체크인 기록만 늦게 보인다는 것과 헷갈리지 않게 그 장소 이름을 적는다. 주소·이름 없는 자리는 남에게 동 이름만 나간다
-function _ckWillShow(){ const n=postLoc&&postLoc.name; return n&&!_isAddrName(n)?`올리면 ${esc(_josaP(n,'이/가'))} 바로 보여요`:'올리면 동네 이름이 바로 보여요'; }
+function _ckWillShow(){ const n=postLoc&&postLoc.name; return n&&!_isAddrName(n)?`올리면 ${esc(_josa(n,'이/가'))} 바로 보여요`:'올리면 동네 이름이 바로 보여요'; }
 // 설정의 [모먼트][체크인] 공개 범위 줄은 뺀다 — 이제 체크인할 때·글 올릴 때마다 고른다
 ['visMomentSeg','visCheckinSeg'].forEach(id=>{ const r=document.getElementById(id).closest('.s-row'); r.style.display='none'; });
