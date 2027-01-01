@@ -125,6 +125,9 @@ const AU_VIEW={
     <div class="au-lb" style="margin-top:20px"><label for="auReal">이름</label></div>
     <input class="au-in" id="auReal" maxlength="20" autocomplete="off" placeholder="친구가 알아볼 이름" value="${esc(_auD.real||'')}" oninput="_auD.real=this.value;_auPaint()" onkeydown="if(event.key==='Enter'&&!event.isComposing)auNickDone()">
     <p class="au-msg" id="auMsg2"></p></div><div class="au-foot"><button type="button" class="au-ok" id="auOk" onclick="auNickDone()">핀스팟 시작하기</button></div>`,
+  inv:()=>`${_auTop('초대')}<div class="au-main"><h3>지금은 초대받은 분만<br>가입할 수 있어요</h3>
+    <input class="au-in" id="auInv" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="초대 코드" value="${esc(_auD.inv||'')}" oninput="_auD.inv=this.value;_auPaint()" onkeydown="if(event.key==='Enter')auInvGo()">
+    <p class="au-msg" id="auMsg">초대 링크를 받았다면 그 링크를 눌러 다시 들어와 주세요</p></div><div class="au-foot"><button type="button" class="au-ok" id="auOk" onclick="auInvGo()">확인</button></div>`,
   wait:()=>`<div class="au-mid"><h2>로그인하고 있어요</h2></div>`,
 };
 function _auCur(){ return _auSt.length?_auSt[_auSt.length-1]:(_auNeedWel()?'wel':''); }
@@ -171,6 +174,7 @@ function _auNickAsk(mine){
 function _auPaint(){
   const v=_auCur(), ok=document.getElementById('auOk'), m=document.getElementById('auMsg'), dim=b=>ok&&ok.classList.toggle('dim',!b);
   if(v==='email') dim(_auEmailOk());
+  if(v==='inv') dim(_auInvKey(_auD.inv).length>=6);
   if(v==='code'){ dim((_auD.code||'').length===6); m.className='au-msg'; m.textContent='시험용이라 아직 메일은 안 가요 · 연습 번호 123456'; }
   if(v==='agree'){ document.querySelectorAll('#au .au-ck').forEach(b=>b.setAttribute('aria-checked', String(b.dataset.a==='all'?_auAllOk():!!_auD.agree[b.dataset.a]))); dim(_auAllOk()); }
   if(v==='nick'){
@@ -185,6 +189,15 @@ function _auPaint(){
     m2.textContent=_auD.real&&_auN(_auD.real)&&rb?rb:'프로필에 보이고 이름으로도 찾을 수 있어요 · 활동명도 괜찮아요'; m2.className='au-msg'+(_auN(_auD.real)&&rb?' bad':'');
     ok.textContent=_auD.busy?'잠시만요':'핀스팟 시작하기'; dim(!bad&&st!=='taken'&&!rb&&!_auD.busy);
   }
+}
+// 초대(1-1): 서버의 문이 켜져 있으면 쓸 수 있는 초대 코드가 있어야 가입된다(server/sql/019_invite.sql). 링크 ?inv=코드 로 들어오면 휴대폰에 적어 두었다가 가입할 때 같이 보낸다
+const _auInvKey=c=>(c||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase().slice(0,12);
+async function _auInvNeed(){ try{ const r=await SB().rpc('invite_state',{p_code:S.g('inv','')||''}); return !r.error && r.data!=='open' && r.data!=='ok'; }catch(e){ return false; } }
+async function auInvGo(){
+  const c=_auInvKey(_auD.inv); if(_auD.busy) return; if(c.length<6){ _auSay('초대 코드를 적어 주세요'); return; }
+  _auD.busy=true; let st='err'; try{ const r=await SB().rpc('invite_state',{p_code:c}); if(!r.error) st=r.data; }catch(e){} _auD.busy=false; if(_auCur()!=='inv') return;
+  if(st==='ok'||st==='open'){ S.s('inv',c); _auPush('agree'); return; }
+  _auSay({none:'없는 초대 코드예요. 다시 확인해 주세요',old:'끝난 초대예요',full:'이 초대는 자리가 다 찼어요'}[st]||'서버에 연결하지 못했어요. 다시 눌러 주세요');
 }
 function _auSay(t,id){ const m=document.getElementById(id||'auMsg'); if(m){ m.textContent=t; m.className='au-msg bad'; } }
 
@@ -203,7 +216,7 @@ function auCheckCode(){ if((_auD.code||'').length!==6){ _auSay('숫자 6자리�
 async function _auSigned(){
   if(_auD.live){ let r=null; try{ _auD.uid=(await SB().auth.getSession()).data.session.user.id; r=await SB().from('profiles').select('nick,name,bio').maybeSingle(); }catch(e){}
     if(!r||r.error){ toast('서버에 연결하지 못했어요. 다시 눌러 주세요'); return false; }
-    if(r.data) _auFinish({kind:_auD.kind,uid:_auD.uid,name:r.data.nick,real:r.data.name,bio:r.data.bio,pic:S.g('acctPic',null)},true); else _auPush('agree');
+    if(r.data) _auFinish({kind:_auD.kind,uid:_auD.uid,name:r.data.nick,real:r.data.name,bio:r.data.bio,pic:S.g('acctPic',null)},true); else _auPush(await _auInvNeed()?'inv':'agree');
     return true; }
   const old=S.g('acctSaved',{})[_auD.kind]; if(old) _auFinish(old,true); else _auPush('agree'); return true;
 }
@@ -218,10 +231,11 @@ async function auNickDone(){
   const a={kind:_auD.kind, name:n, real, pic:_auD.pic||null, agreedAt:_auD.agreedAt, practice:!_auD.live, uid:_auD.uid};
   if(_auD.live){   // 진짜 가입은 서버가 정한다 — 실패해도 적은 것은 그대로 남는다
     _auD.busy=true; _auPaint(); let st='err';
-    try{ const r=await SB().rpc('sign_up',{p_nick:n,p_name:real,p_agreed:AU_AGREE.map(x=>x[0]).filter(k=>_auD.agree[k]),p_ver:AU_VER}); if(!r.error) st=r.data; }catch(e){}
+    try{ const r=await SB().rpc('sign_up',{p_nick:n,p_name:real,p_agreed:AU_AGREE.map(x=>x[0]).filter(k=>_auD.agree[k]),p_ver:AU_VER,p_inv:S.g('inv','')||null}); if(!r.error) st=r.data; }catch(e){}
     _auD.busy=false; if(st==='taken') _auNk={n,st}; if(_auCur()!=='nick') return; _auPaint();
     if(st==='exists'){ _auSigned(); return; }
-    if(st!=='ok'){ const w={taken:'이미 다른 사람이 쓰고 있어요',bad:'쓸 수 없는 닉네임이에요',agree:'약관 동의를 다시 확인해 주세요'}[st]; if(st==='badname') _auSay('쓸 수 없는 이름이에요','auMsg2'); else _auSay(w||'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; }
+    if(st==='ok') S.s('inv',null);
+    if(st!=='ok'){ const w={taken:'이미 다른 사람이 쓰고 있어요',bad:'쓸 수 없는 닉네임이에요',agree:'약관 동의를 다시 확인해 주세요',invite:'초대가 끝났거나 자리가 다 찼어요. 초대한 분에게 물어봐 주세요'}[st]; if(st==='badname') _auSay('쓸 수 없는 이름이에요','auMsg2'); else _auSay(w||'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; }
   }
   _auFinish(a,false);
 }
@@ -375,6 +389,7 @@ async function _auBack(got,go){
   }catch(e){ end(nm+' 로그인을 마치지 못했어요. 다시 눌러 주세요'); return; }
   _auSt=[]; if(!await _auSigned()) end();
 }
+{ const c=_auInvKey(new URLSearchParams(location.search).get('inv')); if(c.length>=6){ S.s('inv',c); history.replaceState(history.state,'',location.pathname); if(!_auAcct()) setTimeout(()=>toast('초대받았어요 · 카카오나 구글로 시작해 주세요'),500); } }   // 초대 링크로 들어옴
 { const q=new URLSearchParams(location.search), f=new URLSearchParams(location.hash.slice(1)), go=S.g('auGo',null);
   const g=f.has('state')&&(f.has('id_token')||f.has('error')), b=g?f:q, st=b.get('state'), got=b.get(g?'id_token':'code');
   if(st && (got||b.has('error'))){ history.replaceState(history.state,'',location.pathname); S.s('auGo',null);   // 주소에 남은 확인 값을 바로 지운다
