@@ -4,7 +4,7 @@
 //  · 남에게 언제부터 보일지도 고른다(1-1 사용자): 지금·1시간 뒤·24시간 뒤(늘 이것에서 시작). 내 명소도 같은 때·같은 사람에게. 같은 곳에 다시 가도 새 것이 열릴 때까지 옛 기록이 그대로 보인다 — 진짜로 막는 것은 서버다(server/sql/002_checkins.sql·021_ck_when.sql).
 //  · 체크인하고 쓴 글은 체크인에서 고른 값으로 시작한다. 글은 24시간을 기다리지 않으므로 그 사실을 한 줄로 알린다.
 const CK_SERVER=true;   // 002_checkins.sql이 서버에 있어야 한다
-const CK_WHEN=false;   // 시간 고르기 — 021_ck_when.sql이 서버에 들어간 뒤에 true로(먼저 켜면 체크인이 안 된다)
+const CK_WHEN=true;   // 시간 고르기 — 서버 규칙 021_ck_when.sql과 짝(1-1 시험용 서버에 넣음)
 const _ckSv=()=>CK_SERVER && _svOn();
 const CK_VIS=[['all','모두'],['followers','팔로워만'],['me','나만']], CK_WAIT=[[0,'지금'],[60,'1시간 뒤'],[1440,'24시간 뒤']];
 document.head.insertAdjacentHTML('beforeend','<style>.ck-when{display:flex;gap:8px;padding:8px 2px 0}.ck-when button{flex:1;height:42px;border:none;border-radius:12px;background:var(--soft);color:#111;font:500 14px inherit;font-family:inherit;cursor:pointer}.ck-when button[aria-checked=true]{background:#111;color:#fff;font-weight:700}.ck-note{height:18px;line-height:18px;box-sizing:content-box;font-size:12.5px;color:var(--text2);padding:8px 2px 12px}</style>');
