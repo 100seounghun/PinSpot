@@ -1163,7 +1163,7 @@ function _feedMoreSetup(feed, st){
 }
 function _feedToTop(btn){
   const sc=btn.closest('.scr')||document.getElementById('s-home');
-  try{ sc.scrollTo({top:0,behavior:'smooth'}); }catch(e){ sc.scrollTop=0; }
+  _autoScroll(sc,0);
 }
 // 서브모드 피드(핫플/명소 '게시물 더보기'): 그 범위 안 게시물만, 일반 카드로. 상단에 작은 헤더(이름 · N개).
 // 장소·축제 공용 정보 머리 — 장소 페이지와 축제 피드가 같은 모양을 쓴다.
