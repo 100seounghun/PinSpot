@@ -81,7 +81,9 @@ const _fwPriv=()=>_svOn()&&_fw.private;
 { const f=_mkVisCur; window._mkVisCur=()=>{ const v=f(); return _fwPriv()&&v==='all'?'followers':v; }; }
 { const f=_mkVisBody; window._mkVisBody=()=>{ const h=f(); if(!_fwPriv()) return h; const d=document.createElement('div'); d.innerHTML=h; const b=d.querySelector(`[onclick="mkVisSet('all')"]`); if(b) b.remove(); return d.innerHTML; }; }
 { const f=_ckAskVis; window._ckAskVis=o=>{ f(o); if(_fwPriv()){ const b=document.querySelector(`#ckVisBody [onclick="ckVisPick('all')"]`); if(b) b.remove(); } }; }
-{ const f=_mkPeople; window._mkPeople=()=>f().filter(u=>!_isUuid(u.id)); }   // 함께한 사람: 진짜 사람은 그 사람이 허락하는 길이 생긴 뒤에
+{ const f=_mkPeople; window._mkPeople=()=>f().filter(u=>!_isUuid(u.id)); }
+// 팔로우한 사람이 있는데 '아직 팔로우한 사람이 없어요'라고 하지 않는다(1-2)
+{ const f=_mkWithBody; window._mkWithBody=()=>_svOn()&&!_mkPeople().length?'<div class="empty" style="padding:28px 12px"><h4>함께한 사람은 아직 준비하고 있어요</h4></div>':f(); }   // 함께한 사람: 진짜 사람은 그 사람이 허락하는 길이 생긴 뒤에
 
 // ── 사람 찾기: 닉네임을 서버에 묻는다(비공개 계정도 찾아야 요청할 수 있다) ──
 const _fpC={}; const _fpKey=q=>/^@/.test(q)||!/\s/.test(q.trim())?q.replace(/^@+/,'').replace(/\s+/g,'').toLowerCase():'';

@@ -160,6 +160,9 @@ window.addEventListener('popstate', e=>{
   // 확인·입력 창(uiAsk)이 떠 있을 때 뒤로가기 = 그 창만 취소. 밑의 화면·창은 그대로 둔다
   // (12-25 점검: 예전엔 확인 창은 남고 그 밑의 창이 닫혔다) — 브라우저는 이미 한 칸 뒤로 갔으니 기록을 한 칸 다시 채워 둔다
   { const ask=document.querySelector('.ui-ask'); if(ask && typeof ask._cancel==='function'){ try{ history.pushState({depth:_backStack.length},''); }catch(_){ } ask._cancel(); return; } }
+  // 작은 창(모먼트·핀 고르기, 사진 넣기 메뉴, [지도 설정])이 떠 있을 때 뒤로가기 = 그 창만 닫기(1-2 — 창은 남고 밑의 장소 화면이 닫혔다)
+  { const mk=document.getElementById('mkPop'), ad=document.getElementById('mkAddPop'), mp=document.getElementById('mapOptPanel'), a=mk&&mk.style.display==='flex', b=ad&&ad.classList.contains('on');
+    if((a||b||mp) && _backStack.length){ if(a) mk.style.display='none'; if(b) ad.classList.remove('on'); if(mp) _closeMapOpt(); try{ history.pushState({depth:_backStack.length},''); }catch(_){ } return; } }
   const entry = _backStack.pop();
   if(!entry) return;
   _poppingHistory = true;

@@ -919,12 +919,10 @@ function _doPostNow(){
   if(!LOC){toast('내 위치를 알아야 올릴 수 있어요');return;}
   if(_momentLocked()){ toast('모먼트는 먼저 체크인해야 올릴 수 있어요'); return; }
   // 핀도 체크인 없이 작성 가능. 체크인은 작성 조건이 아니라 '방문 인증' 배지의 근거(아래 here 판정).
-  // 마커가 정확히 겹치지 않게 살짝만 흔든다. ±~33m로 작게 → 100m 반경 필터 안에 항상 들어옴.
-  // (예전 ±166m는 100m 반경으로 보면 새 글이 필터 밖으로 나가 피드에 안 보이는 원인이었다.)
-  const off=()=>(Math.random()-.5)*.0006;
+  // 내 위치로 올린 글은 지금 내 자리 그대로(12-24 사용자 '그냥 내 자리 그 위치에 꽂는 게'). 예전엔 33m까지 일부러 흔들어서, 파란 점과 핀이 어긋나고 동 경계에선 쓸 때와 다른 동네 이름이 붙었다(1-2)
   const area = postScope==='area';
-  const baseLat = (!area && postLoc) ? postLoc.lat : LOC.lat+off();
-  const baseLng = (!area && postLoc) ? postLoc.lng : LOC.lng+off();
+  const baseLat = (!area && postLoc) ? postLoc.lat : LOC.lat;
+  const baseLng = (!area && postLoc) ? postLoc.lng : LOC.lng;
   const p={
     id:uid(), uid:ME.id, uname:ME.name, col:ME.col,
     txt, imgs:selImgs.slice(), kind:postKind, tcard:window._mkAutoCardPost?true:undefined,
@@ -1033,19 +1031,24 @@ function _tcOpt(opt){
   return {x:opt.x!=null?opt.x:0.5, y, k, al:opt.al==='l'?'l':opt.al==='r'?'r':'c'};
 }
 // 글 덩어리 배치 계산(그리기·누르기 판정이 같은 값을 쓴다)
+// 줄 나누기는 늘 폭 1080으로 셈한 뒤 크기만 줄인다 — 화면 폭마다 글자 크기를 반올림해 따로 셈하면, 꾸밀 때 두 줄이던 글이 올린 그림에선 한 줄이 됐다(1-2)
+const TC_REF=1080;
 function _tcLayout(c, txt, W, H, opt){
-  const o=_tcOpt(opt), maxW=W*0.84;
-  let fs=Math.round(W*0.088*o.k), f;
+  const o=_tcOpt(opt), RW=TC_REF, RH=H*RW/W, z=W/RW, maxW=RW*0.84;
+  let fs=Math.round(RW*0.088*o.k), f;
+  c.save(); c.setTransform(1,0,0,1,0,0);
   for(;;){
     c.font=`800 ${fs}px ${TC_FONT}`;
     const lines=_tcWrap(c, (txt||'').replace(/\s+$/,'')||' ', maxW), lh=Math.round(fs*1.32);
     f={fs, lh, lines, h:lines.length*lh, w:Math.max(...lines.map(l=>c.measureText(l).width),1)};
-    if(f.h<=H*0.92 || fs<=Math.round(W*0.03)) break;
-    fs=Math.max(Math.round(W*0.03), Math.round(fs*0.92));   // 카드보다 길면 저절로 줄인다
+    if(f.h<=RH*0.92 || fs<=Math.round(RW*0.03)) break;
+    fs=Math.max(Math.round(RW*0.03), Math.round(fs*0.92));   // 카드보다 길면 저절로 줄인다
   }
-  const bw=o.al==='l'?Math.min(maxW,f.w):f.w;
+  c.restore();
+  ['fs','lh','h','w'].forEach(k=>{ f[k]*=z; });
+  const mw=W*0.84, bw=o.al==='l'?Math.min(mw,f.w):f.w;
   let cx=o.x*W, cy=o.y*H;
-  const m=Math.round(W*0.05); cx=Math.min(W-m-bw/2, Math.max(m+bw/2, cx)); cy=Math.min(H-m-f.h/2, Math.max(m+f.h/2, cy));   // 카드 밖으로 나가지 않게
+  const m=W*0.05; cx=Math.min(W-m-bw/2, Math.max(m+bw/2, cx)); cy=Math.min(H-m-f.h/2, Math.max(m+f.h/2, cy));   // 카드 밖으로 나가지 않게
   return Object.assign(f,{cx, cy, bw, left:cx-bw/2, top:cy-f.h/2, al:o.al});
 }
 function _tcDraw(cv, txt, bg, opt, noText){
