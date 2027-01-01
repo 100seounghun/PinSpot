@@ -135,13 +135,17 @@ document.querySelector('#opSet .s-card').insertAdjacentHTML('beforeend',`<div cl
 try{ _lineIcons(document.getElementById('opSet')); }catch(e){}
 let _cr=null;
 function openCare(){ if(!_opStaff()) return; _cr=null; openM('care'); _crRender(); _crLoad(); }
-async function _crLoad(){ const r=await _svRpc('ops_care'); _cr=r.ok&&r.v&&Array.isArray(r.v.days)?r.v:'bad'; _crRender(); }
+async function _crLoad(){ const [r,m]=await Promise.all([_svRpc('ops_care'),_svRpc('ops_more')]); _cr=r.ok&&r.v&&Array.isArray(r.v.days)?r.v:'bad'; if(_cr!=='bad') _cr.more=m.ok&&m.v&&m.v.did?m.v:null; _crRender(); }
 function _crRender(){ const w=document.getElementById('crBody');
   if(_cr===null){ w.innerHTML='<div class="op-bak">불러오는 중</div>'; return; }
   if(_cr==='bad'){ w.innerHTML='<div class="empty"><h4>불러오지 못했어요</h4><div class="eacts"><button class="ebtn" onclick="_cr=null;_crRender();_crLoad()">다시 불러오기</button></div></div>'; return; }
   const pct=x=>x&&x.of?Math.round(x.n/x.of*100)+'%':'–', of=x=>x&&x.of?`${x.of}명 중 ${x.n}명`:'아직 셀 사람이 없어요', md=d=>{ const a=String(d).split('-'); return (+a[1])+'.'+(+a[2]); }, tm=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
   w.innerHTML=`<div class="cr-n"><div><b>${_cr.members}</b><span>회원</span></div><div><b>${pct(_cr.next)}</b><span>다음 날 다시 옴</span></div><div><b>${pct(_cr.week)}</b><span>한 주 뒤에도 옴</span></div></div>
     <div class="iv-s" style="font-size:12.5px;color:var(--text3);line-height:1.6">다음 날 다시 옴: 가입한 다음 날 앱을 연 사람(${of(_cr.next)})<br>한 주 뒤에도 옴: 가입한 지 7일이 지난 사람 가운데 최근 7일 안에 연 사람(${of(_cr.week)})<br>누가 언제 열었는지는 이 화면에 나오지 않아요</div>
+    ${(m=>{ if(!m) return ''; const d=m.did, n=d.members||0, row=(t,v,sub)=>`<tr><td>${t}${sub?`<br><span style="color:var(--text3);font-size:12px">${sub}</span>`:''}</td><td><b>${v}</b></td></tr>`, ofN=v=>`${v}명${n?` · ${Math.round(v/n*100)}%`:''}`;
+      return `<div class="cr-h">해 본 사람 (회원 ${n}명 가운데)</div><table class="cr-t">${row('글을 올려 본 사람',ofN(d.post))}${row('체크인해 본 사람',ofN(d.ck))}${row('팔로우를 눌러 본 사람',ofN(d.fw))}</table>
+      <div class="cr-h">최근 7일</div><table class="cr-t">${row('글 쓴 사람',m.week.who+'명')}${row('올라온 글','핀 '+m.week.pin+' · 모먼트 '+m.week.moment)}</table>
+      <div class="cr-h">반응</div><table class="cr-t">${row('남에게서 하트나 댓글을 받은 글',m.react.of?`${m.react.of}개 중 ${m.react.n}개 · ${Math.round(m.react.n/m.react.of*100)}%`:'아직 글이 없어요','자기 글에 자기가 누른 것은 빼요')}${row('로그인만 하고 가입을 못 끝낸 사람',m.half+'명','약관이나 닉네임 화면에서 나간 사람이에요')}</table>`; })(_cr.more)}
     <div class="cr-h">최근 14일</div><table class="cr-t"><tr><th>날짜</th><th>연 사람</th><th>새 가입</th><th>새 글</th></tr>${_cr.days.map(d=>`<tr><td>${md(d.d)}</td><td>${d.open}</td><td>${d.join}</td><td>${d.posts}</td></tr>`).join('')}</table>
     <div class="cr-h">앱에서 난 고장${_cr.err_new?` · 하루 사이 ${_cr.err_new}가지`:''}</div>`+(_cr.errs.length?_cr.errs.map(e=>`<div class="cr-e"><b>${esc(e.msg)}</b><span>${e.n}번 · 마지막 ${tm(e.last)}${e.src?' · '+esc(e.src):''}${e.ver?' · 버전 '+esc(e.ver):''}<br>${esc(e.ua)}</span></div>`).join(''):'<div class="op-bak">모인 고장이 없어요</div>')+
     `<div class="iv-s" style="font-size:12.5px;color:var(--text3);margin-top:12px">고장 기록은 30일 뒤에 지워져요. 이 글을 Claude에게 그대로 보여 주면 고칠 수 있어요</div>`; }
