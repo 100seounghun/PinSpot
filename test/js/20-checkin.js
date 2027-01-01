@@ -4,6 +4,7 @@
 //  · 남에게 언제부터 보일지도 고른다(1-1 사용자): 지금·1시간 뒤·24시간 뒤(늘 이것에서 시작). 내 명소도 같은 때·같은 사람에게. 같은 곳에 다시 가도 새 것이 열릴 때까지 옛 기록이 그대로 보인다 — 진짜로 막는 것은 서버다(server/sql/002_checkins.sql·021_ck_when.sql).
 //  · 체크인하고 쓴 글은 체크인에서 고른 값으로 시작한다. 글은 24시간을 기다리지 않으므로 그 사실을 한 줄로 알린다.
 const CK_SERVER=true;   // 002_checkins.sql이 서버에 있어야 한다
+const CK_WHEN=false;   // 시간 고르기 — 021_ck_when.sql이 서버에 들어간 뒤에 true로(먼저 켜면 체크인이 안 된다)
 const _ckSv=()=>CK_SERVER && _svOn();
 const CK_VIS=[['all','모두'],['followers','팔로워만'],['me','나만']], CK_WAIT=[[0,'지금'],[60,'1시간 뒤'],[1440,'24시간 뒤']];
 document.head.insertAdjacentHTML('beforeend','<style>.ck-when{display:flex;gap:8px;padding:8px 2px 0}.ck-when button{flex:1;height:42px;border:none;border-radius:12px;background:var(--soft);color:#111;font:500 14px inherit;font-family:inherit;cursor:pointer}.ck-when button[aria-checked=true]{background:#111;color:#fff;font-weight:700}.ck-note{height:18px;line-height:18px;box-sizing:content-box;font-size:12.5px;color:var(--text2);padding:8px 2px 12px}</style>');
@@ -20,21 +21,21 @@ function _ckAskVis(o){
   o.wait=1440;   // 지난번에 고른 것을 기억하지 않는다 — 집에서 실수로 '지금'이 되지 않게
   document.querySelector('#mo-ckvis .m-title').textContent=_josaCk(o);
   document.getElementById('ckVisBody').innerHTML=(mp?`<button type="button" class="ck-mp${o.on?' on':''}" role="switch" aria-checked="${o.on}" onclick="ckMpTog(this)"><span class="tx"><b>내 명소에 넣기</b><small>추천하는 곳으로 내 프로필에 남겨요</small></span><i></i></button><div class="ck-band"></div>`:'')
-    +`<div class="ck-q">언제부터 보여 줄까요?</div><div class="ck-when" role="radiogroup" aria-label="언제부터 보여 줄까요?">${CK_WAIT.map(([w,t])=>`<button type="button" role="radio" data-w="${w}" aria-checked="${w===o.wait}" onclick="ckWaitSet(${w})">${t}</button>`).join('')}</div><div class="ck-note" id="ckNote"></div><div class="ck-band"></div><div class="ck-q">누가 볼 수 있나요?</div>`
+    +`${CK_WHEN?`<div class="ck-q">언제부터 보여 줄까요?</div><div class="ck-when" role="radiogroup" aria-label="언제부터 보여 줄까요?">${CK_WAIT.map(([w,t])=>`<button type="button" role="radio" data-w="${w}" aria-checked="${w===o.wait}" onclick="ckWaitSet(${w})">${t}</button>`).join('')}</div><div class="ck-note" id="ckNote"></div><div class="ck-band"></div>`:''}<div class="ck-q">누가 볼 수 있나요?</div>${CK_WHEN?'':`<div class="ck-note" id="ckNote" style="padding-top:0"></div>`}`
     +CK_VIS.map(([k,t])=>`<button class="mk-pick" onclick="ckVisPick('${k}')"><span class="tx"><b>${t}</b></span><svg class="go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('');
   _ckNote();
   openM('ckvis');
 }
 const _josaCk=o=>(o.place||'지금 이 자리')+'에 체크인';
 //  작은 글은 한 줄만: '지금'이면 내가 여기 있는 게 드러난다는 것, 주소로 하는 체크인이면 동 이름까지만 나간다는 것. 없어도 자리는 비워 두어 아래 줄이 안 움직인다
-function _ckNote(){ const o=_ckPick, e=document.getElementById('ckNote'); if(!o||!e) return; e.textContent=o.placeId?(o.wait===0?'내가 지금 여기 있는 걸 볼 수 있어요':''):o.wait===0?'내가 지금 이 동네에 있는 걸 볼 수 있어요':'동 이름까지만 보여요'; }
+function _ckNote(){ const o=_ckPick, e=document.getElementById('ckNote'); if(!o||!e) return; e.textContent=!CK_WHEN?'다른 사람에게는 24시간 뒤부터 '+(o.placeId?'':'동 이름까지만 ')+'보여요':o.placeId?(o.wait===0?'내가 지금 여기 있는 걸 볼 수 있어요':''):o.wait===0?'내가 지금 이 동네에 있는 걸 볼 수 있어요':'동 이름까지만 보여요'; }
 function ckWaitSet(w){ if(!_ckPick) return; _ckPick.wait=w; document.querySelectorAll('#ckVisBody .ck-when button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.w===w)); _ckNote(); }
 function ckMpTog(b){ if(!_ckPick) return; _ckPick.on=!_ckPick.on; b.classList.toggle('on',_ckPick.on); b.setAttribute('aria-checked',_ckPick.on); }
 async function ckVisPick(vis){
   const o=_ckPick; if(!o || _ckBusy) return;
   let sid=null; const wait=vis==='me'?1440:o.wait;
   if(_ckSv()){   // 서버에 적힌 뒤에만 '체크인했어요'
-    _ckBusy=true; const r=await _svRpc('check_in',{p_lat:o.lat,p_lng:o.lng,p_place:o.place||'',p_place_id:o.placeId||null,p_area:o.area||null,p_vis:vis,p_wait:wait}); _ckBusy=false;
+    _ckBusy=true; const r=await _svRpc('check_in',{p_lat:o.lat,p_lng:o.lng,p_place:o.place||'',p_place_id:o.placeId||null,p_area:o.area||null,p_vis:vis,...(CK_WHEN?{p_wait:wait}:{})}); _ckBusy=false;
     if(!r.ok) return _svBad(); if(!_isUuid(r.v)) return toast(r.v==='many'?'오늘은 체크인을 너무 많이 했어요':'이 자리는 체크인할 수 없어요');
     sid=r.v; _ckT++; _ckCnt={};   // 받아 오던 옛 목록은 버린다
   }
