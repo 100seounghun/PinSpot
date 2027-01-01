@@ -362,7 +362,7 @@ function _auWipe(){ const box=S.g('box',{}), k=S.g('owner',''), id=ME&&ME.id; if
   if(!await uiAsk('정말 계정을 삭제할까요?\n내 글과 정보가 서버에서 지워지고 되돌릴 수 없어요. 신고나 차단을 받은 계정은 알아볼 수 있는 표시만 6개월 남아요.',{ok:'삭제',danger:true})) return;
   let ok=false; try{ ok=await _svWipeFiles() && !(await SB().rpc('delete_me')).error; }catch(e){}   // 사진 창고부터 비운다(server/21-posts.js)
   if(!ok){ toast('서버에 연결하지 못해 아직 지우지 않았어요'); return; }
-  try{ await SB().auth.signOut({scope:'local'}); }catch(e){} _auWipe(); toast('계정이 삭제됐어요'); setTimeout(()=>location.reload(),600); }; }
+  try{ await SB().auth.signOut({scope:'local'}); }catch(e){} _auWipe(); S.s('bye',1); toast('계정이 삭제됐어요'); setTimeout(()=>location.reload(),600); }; }
 
 // ── 진짜 로그인 ──
 //  카카오: 갔다가 ?code=…&state=… 로 돌아오면 서버 함수가 확인서로 바꿔 준다.
