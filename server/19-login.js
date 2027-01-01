@@ -3,7 +3,7 @@
 //  `ready:false`인 방법은 아직 연결 전이라 '연습'으로 넘어간다(물어보고 넘어감). 카카오는 KAKAO_KEY, 구글은 GOOGLE_ID(둘 다 로그인 주소에 원래 보이는 값, 비밀 아님)가 있으면 진짜다.
 //  닉네임(a.name) = 글·댓글·프로필 맨 위, 한글·영어·숫자, 중복 안 됨 / 이름(a.real) = 프로필에 들어갔을 때만, 실명이든 활동명이든 자유(12-28 사용자)
 //  저장: S 'acct'(지금 로그인) · 'acctSaved'(연습용 — 방법마다 가입해 둔 것) · 'lastLogin'(지난번 방법, 로그아웃해도 남음) · 'guest'(둘러보는 중)
-const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK=location.hostname==='pinspotkr.pages.dev'?'https://pinspotkr.pages.dev/test/':'https://100seounghun.github.io/PinSpot/test/', AU_VER='2026-12-31',
+const KAKAO_KEY='1bec22d5400e8ce68bd4c33f64702098', KAKAO_BACK=location.hostname==='pinspotkr.pages.dev'?'https://pinspotkr.pages.dev/test/':'https://100seounghun.github.io/PinSpot/test/', AU_VER='2027-01-01',
   GOOGLE_ID='613852635339-j93ubmoe0ka7tmf746c0ee39q2gialnf.apps.googleusercontent.com';   // 구글이 앱에 준 공개 번호(비밀 아님). 이 방식은 비밀 키를 쓰지 않는다
 // AU_VER: 동의받은 약관 판
 const AU_ICO={
@@ -231,11 +231,11 @@ async function auNickDone(){
   const a={kind:_auD.kind, name:n, real, pic:_auD.pic||null, agreedAt:_auD.agreedAt, practice:!_auD.live, uid:_auD.uid};
   if(_auD.live){   // 진짜 가입은 서버가 정한다 — 실패해도 적은 것은 그대로 남는다
     _auD.busy=true; _auPaint(); let st='err';
-    try{ const r=await SB().rpc('sign_up',{p_nick:n,p_name:real,p_agreed:AU_AGREE.map(x=>x[0]).filter(k=>_auD.agree[k]),p_ver:AU_VER,p_inv:S.g('inv','')||null}); if(!r.error) st=r.data; }catch(e){}
+    try{ const r=await SB().rpc('sign_up',{p_nick:n,p_name:real,p_agreed:AU_AGREE.map(x=>x[0]).filter(k=>_auD.agree[k]),p_ver:AU_VER,p_inv:S.g('inv','')||null}); if(!r.error) st=r.data; else if(/badword/.test(r.error.message||'')) st='badword'; }catch(e){}
     _auD.busy=false; if(st==='taken') _auNk={n,st}; if(_auCur()!=='nick') return; _auPaint();
     if(st==='exists'){ _auSigned(); return; }
     if(st==='ok') S.s('inv',null);
-    if(st!=='ok'){ const w={taken:'이미 다른 사람이 쓰고 있어요',bad:'쓸 수 없는 닉네임이에요',agree:'약관 동의를 다시 확인해 주세요',invite:'초대가 끝났거나 자리가 다 찼어요. 초대한 분에게 물어봐 주세요'}[st]; if(st==='badname') _auSay('쓸 수 없는 이름이에요','auMsg2'); else _auSay(w||'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; }
+    if(st!=='ok'){ const w={taken:'이미 다른 사람이 쓰고 있어요',bad:'쓸 수 없는 닉네임이에요',agree:'약관 동의를 다시 확인해 주세요',invite:'초대가 끝났거나 자리가 다 찼어요. 초대한 분에게 물어봐 주세요',badword:'쓸 수 없는 말이 들어 있어요. 닉네임과 이름을 고쳐 주세요'}[st]; if(st==='badname') _auSay('쓸 수 없는 이름이에요','auMsg2'); else _auSay(w||'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; }
   }
   _auFinish(a,false);
 }
@@ -302,7 +302,7 @@ function _auNoMine(){
 //  예전엔 로그아웃하고 다른 사람이 가입하면 앞사람의 글·체크인·저장·메시지가 그 사람 것으로 보였다.
 //  owner = 지금 이 휴대폰에 펼쳐 둔 사람(없으면 ''), box = 로그아웃한 사람들의 것(그 사람이 다시 로그인하면 그대로 돌아온다). 글은 사진 때문에 'posts'에 둔 채 S.posts·S.visiblePosts에서만 가린다.
 //  글과 나머지가 서버로 옮겨 가면 이 묶음은 없앤다.
-const _AU_MINE=['savedPosts','savedPlaces','myPlaces','savedLists','savedDefCol','savedDefName','following','notifs','dms','dmAllow','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
+const _AU_MINE=['helloDay','savedPosts','savedPlaces','myPlaces','savedLists','savedDefCol','savedDefName','following','notifs','dms','dmAllow','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
 const _auHid=()=>new Set(Object.values(S.g('box',{})).map(b=>b.id));
 { const vp=S.visiblePosts, sp=S.setPosts, raw=()=>S.g('posts',[]);
   S.posts=()=>{ const h=_auHid(); return h.size?raw().filter(p=>!h.has(p.uid)):raw(); };
@@ -336,8 +336,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>.prof-cnt[onclick*="'checki
   window.saveProf=async()=>{ if(busy) return;
     const el=document.getElementById('epName'), n=_auN(el.value), real=_auN(document.getElementById('epReal').value), bio=document.getElementById('epBio').value.trim(), a=_auAcct();
     const bad=_auNickBad(el.value)||(_auDemoTaken(n)?'이미 다른 사람이 쓰는 닉네임이에요':'')||_auRealBad(real); if(bad){ toast(bad); return; }
-    if(!a.practice){ busy=true; let st='err'; try{ const r=await SB().rpc('save_profile',{p_nick:n,p_name:real,p_bio:bio}); if(!r.error) st=r.data; }catch(e){} busy=false;
-      if(st!=='ok'){ toast({taken:'이미 다른 사람이 쓰는 닉네임이에요',bad:'쓸 수 없는 닉네임이에요',badname:'쓸 수 없는 이름이에요'}[st]||'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; } }
+    if(!a.practice){ busy=true; let st='err'; try{ const r=await SB().rpc('save_profile',{p_nick:n,p_name:real,p_bio:bio}); if(!r.error) st=r.data; else if(/badword/.test(r.error.message||'')) st='badword'; }catch(e){} busy=false;
+      if(st!=='ok'){ toast({taken:'이미 다른 사람이 쓰는 닉네임이에요',bad:'쓸 수 없는 닉네임이에요',badname:'쓸 수 없는 이름이에요',badword:'쓸 수 없는 말이 들어 있어요. 고쳐서 다시 저장해 주세요'}[st]||'서버에 연결하지 못했어요. 다시 눌러 주세요'); return; } }
     el.value=n; ME.real=real; s();
     Object.assign(a,{name:ME.name,real,pic:ME.pic||null,bio:ME.bio||''}); if(a.practice){ const all=S.g('acctSaved',{}); all[a.kind]=a; S.s('acctSaved',all); } else S.s('acctPic',a.pic); S.s('acct',a); }; }
 { const row=[...document.querySelectorAll('#mo-settings .s-row')].find(r=>/로그아웃/.test(r.textContent)); row.id='auSetRow'; row.setAttribute('onclick','auSetTap()');

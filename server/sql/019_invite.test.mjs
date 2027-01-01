@@ -9,7 +9,7 @@ await db.exec(`create role anon nologin; create role authenticated nologin; crea
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,created_at timestamptz default now(),unique(bucket_id,name)); alter table storage.objects enable row level security; grant all on storage.objects to anon,authenticated;
  alter default privileges in schema public grant all on tables to anon,authenticated,service_role; alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`);
-for(const f of ['001_members.sql','003_posts.sql','004_safety.sql','004_edit.sql','005_follow.sql','002_checkins.sql','006_saves.sql','007_ops.sql','008_messages.sql','009_keep.sql','011_cmt.sql','012_mine.sql','013_avatar.sql','014_fest.sql','015_find_name.sql','016_more.sql','017_report_year.sql','018_report_again.sql','019_invite.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
+for(const f of ['001_members.sql','003_posts.sql','004_safety.sql','004_edit.sql','005_follow.sql','002_checkins.sql','006_saves.sql','007_ops.sql','008_messages.sql','009_keep.sql','011_cmt.sql','012_mine.sql','013_avatar.sql','014_fest.sql','015_find_name.sql','016_more.sql','017_report_year.sql','018_report_again.sql','019_invite.sql','020_care.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
 const id=n=>`00000000-0000-4000-8000-0000000000${n}`, S=id('0f'), U=['01','02','03','04','05','06','07','08'].map(id);
 await db.exec(`insert into auth.users(id) values('${S}'),${U.map(u=>`('${u}')`).join(',')}`);
 let bad=0;
