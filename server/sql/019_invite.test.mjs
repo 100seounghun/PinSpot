@@ -1,0 +1,42 @@
+// 초대 링크 시험: npm i @electric-sql/pglite 한 폴더에 모든 .sql과 같이 두고 node 019_invite.test.mjs
+import {PGlite} from '@electric-sql/pglite'; import fs from 'fs';
+const db=new PGlite();
+await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+ create schema auth; create table auth.users(id uuid primary key,aud text,role text,raw_app_meta_data jsonb,raw_user_meta_data jsonb,created_at timestamptz default now(),last_sign_in_at timestamptz); create table auth.identities(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id) on delete cascade,provider text,provider_id text,identity_data jsonb default '{}',created_at timestamptz default now()); grant usage on schema auth to anon,authenticated;
+ create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub',true),'')::uuid $$; grant execute on function auth.uid() to anon,authenticated;
+ grant usage on schema public to anon,authenticated;
+ create schema storage; grant usage on schema storage to anon,authenticated;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,created_at timestamptz default now(),unique(bucket_id,name)); alter table storage.objects enable row level security; grant all on storage.objects to anon,authenticated;
+ alter default privileges in schema public grant all on tables to anon,authenticated,service_role; alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`);
+for(const f of ['001_members.sql','003_posts.sql','004_safety.sql','004_edit.sql','005_follow.sql','002_checkins.sql','006_saves.sql','007_ops.sql','008_messages.sql','009_keep.sql','011_cmt.sql','012_mine.sql','013_avatar.sql','014_fest.sql','015_find_name.sql','016_more.sql','017_report_year.sql','018_report_again.sql','019_invite.sql']) await db.exec(fs.readFileSync(new URL('./'+f,import.meta.url),'utf8'));
+const id=n=>`00000000-0000-4000-8000-0000000000${n}`, S=id('0f'), U=['01','02','03','04','05','06','07','08'].map(id);
+await db.exec(`insert into auth.users(id) values('${S}'),${U.map(u=>`('${u}')`).join(',')}`);
+let bad=0;
+async function q(role,uid,sql){ return db.transaction(async tx=>{ await tx.exec(`set local role ${role}; set local "request.jwt.sub"='${uid||''}'`); return (await tx.query(sql)).rows[0]?.r; }).catch(e=>'막힘: '+e.message.slice(0,60)); }
+const one=(u,s)=>q('authenticated',u,`select ${s} r`), val=async s=>(await db.query(s)).rows[0].r;
+function t(name,got,want){ const g=JSON.stringify(got), ok=want instanceof RegExp?want.test(g):g===JSON.stringify(want); if(!ok) bad++; console.log(ok?'맞음':'★틀림',name,'→',String(g).slice(0,170)); }
+const AG=`array['age','terms','privacy','location'],'2026-12-31'`, join=(u,n,c)=>one(u,`public.sign_up('${n}','이름',${AG}${c===undefined?'':`,${c===null?'null':`'${c}'`}`})`), st=(u,c)=>one(u,`public.invite_state('${c}')`);
+t('문이 꺼져 있으면 예전처럼 가입(운영자 될 사람)',[await join(S,'사장'),await st(S,'')],['ok','open']); await db.exec(`insert into private.staff(uid) values('${S}')`);
+t('운영자가 아니면 초대를 만들지도, 보지도, 끝내지도, 문을 켜지도 못 함',[await join(U[0],'하나'),await one(U[0],`public.inv_make(3,'',7)`),await one(U[0],'public.inv_list()'),await one(U[0],`public.inv_end('A')`),await one(U[0],'public.gate_set(true)')],/\["ok","막힘: staff","막힘: staff","막힘: staff","막힘: staff"\]/);
+t('로그인 안 한 사람은 아무것도 못 부름',[await q('anon','',`select public.invite_state('A') r`),await q('anon','',`select public.sign_up('영영','이름',${AG},'A') r`),await q('anon','','select public.inv_list() r'),await q('anon','','select public.gate_set(false) r')],/^\["막힘: permission denied[^"]*","막힘: permission denied[^"]*","막힘: permission denied[^"]*","막힘: permission denied[^"]*"\]$/);
+t('로그인한 사람도 안쪽 함수와 표는 직접 못 만짐',[await one(U[1],`private.sign_up('둘둘','이름',${AG})`),await one(U[1],`private.inv_check('A')`),await q('authenticated',U[1],'select count(*) r from private.invites'),await q('authenticated',U[1],'insert into private.gate default values returning is_on r')],/^\["막힘: permission denied[^"]*","막힘: permission denied[^"]*","막힘: permission denied[^"]*","막힘: permission denied[^"]*"\]$/);
+t('문 켜기',[await one(S,'public.gate_set(true)'),(await one(S,'public.inv_list()')).only],[true,true]);
+t('초대 없이는 가입 안 됨(예전 길·빈 코드·틀린 코드)',[await join(U[1],'둘둘'),await join(U[1],'둘둘',null),await join(U[1],'둘둘',''),await join(U[1],'둘둘','ABCDEF123456'),await st(U[1],'ABCDEF123456'),await val('select count(*)::int r from public.profiles')],['invite','invite','invite','invite','none',2]);
+const C=await one(S,`public.inv_make(2,'대학 친구',7)`); t('초대 만들기: 12글자',[/^[0-9A-F]{12}$/.test(C),await st(U[1],C)],[true,'ok']);
+t('잘못된 수·날짜·긴 메모는 안 만듦',[await one(S,`public.inv_make(0,'',7)`),await one(S,`public.inv_make(501,'',7)`),await one(S,`public.inv_make(1,'',0)`),await one(S,`public.inv_make(1,'${'가'.repeat(41)}',7)`)],[null,null,null,null]);
+t('가입이 안 되면(겹치는 닉네임·나쁜 닉네임·동의 빠짐) 자리는 그대로',[await join(U[1],'하나',C),await join(U[1],'ㅋㅋ',C),await one(U[1],`public.sign_up('둘둘','이름',array['age'],'v','${C}')`),await val(`select used r from private.invites where code='${C}'`)],['taken','bad','agree',0]);
+t('초대로 가입: 소문자·띄어쓰기·줄표가 섞여도 같은 코드',[await join(U[1],'둘둘',` ${C.slice(0,4).toLowerCase()}-${C.slice(4,8)} ${C.slice(8)} `),await val(`select used r from private.invites where code='${C}'`),await join(U[1],'둘둘',C)],['ok',1,'exists']);
+t('두 번째 자리까지, 세 번째는 꽉 참',[await join(U[2],'셋셋',C),await st(U[3],C),await join(U[3],'넷넷',C),await val(`select used r from private.invites where code='${C}'`)],['ok','full','invite',2]);
+t('운영자 목록에 누가 들어왔는지',(await one(S,'public.inv_list()')).list.map(x=>[x.memo,x.max,x.used,x.who,x.over]),[['대학 친구',2,2,['둘둘','셋셋'],false]]);
+await one(U[2],'public.delete_me()'); t('탈퇴해도 자리는 돌아오지 않고, 다시 오려면 새 초대가 필요',[await st(U[2],C),await join(U[2],'셋셋',C),(await one(S,'public.inv_list()')).list[0].who],['full','invite',['둘둘']]);
+const D=await one(S,`public.inv_make(5,'',1)`); await db.exec(`update private.invites set ends_at=now()-interval '1 minute' where code='${D}'`); t('날짜가 지난 초대',[await st(U[3],D),await join(U[3],'넷넷',D)],['old','invite']);
+const E=await one(S,`public.inv_make(5,'',null)`); t('기한 없는 초대를 운영자가 끝냄',[await st(U[3],E),await one(S,`public.inv_end('${E.toLowerCase()}')`),await st(U[3],E),await join(U[3],'넷넷',E),await one(S,`public.inv_end('${E}')`),await one(S,`public.inv_end('없는코드')`)],['ok','ok','old','invite','none','none']);
+const F=await one(S,`public.inv_make(1,'한 자리',7)`); const both=await Promise.all([join(U[3],'넷넷',F),join(U[4],'다섯',F)]); t('한 자리에 둘이 같이 들어와도 한 명만',[both.sort(),await val(`select used r from private.invites where code='${F}'`)],[['invite','ok'],1]);
+t('이미 가입한 사람은 문과 상관없이 그대로 씀',[await join(U[0],'하나'),await one(U[0],'(public.my_state()->>\'staff\')')],['exists','false']);
+t('문 끄면 다시 누구나, 맞는 코드를 같이 내면 세어 줌',[await one(S,'public.gate_set(false)'),await st(U[5],'x'),await join(U[5],'여섯'),await one(S,`public.inv_make(3,'',7)`).then(async c=>[await join(U[6],'일곱',c),await val(`select used r from private.invites where code='${c}'`)]),await join(U[7],'여덟','틀린코드')],[false,'open','ok',['ok',1],'ok']);
+t('로그인 안 한 사람이 부를 수 있는 함수는 여전히 fest 하나',await val(`select coalesce(json_agg(p.proname order by p.proname),'[]') r from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in('public','private') and has_function_privilege('anon',p.oid,'execute')`),['fest']);
+const {TABLES,restore}=await import('../backup/backup.mjs'); const dump=await q('service_role','','select public.srv_dump() r');
+t('백업에 새 표 셋이 들어가고 TABLES와 같음',Object.keys(dump).filter(k=>k.includes('.')).sort(),[...TABLES].sort());
+t('백업에 초대와 쓴 사람이 담김',[dump['private.gate'].length,dump['private.invites'].length>=4,dump['private.invite_uses'].length],[0,true,3]);
+console.log('틀린 것',bad); process.exit(bad?1:0);
