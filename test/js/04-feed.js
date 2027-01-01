@@ -580,6 +580,7 @@ function mkCard(p, opts){
   const areaBadge = '';   // '동네 글' 뱃지 없앰(12-16)
   // 방문 인증 뱃지: 실제 GPS 현장(HERE_RADIUS 내)에서 올린 글. 핀도 원격 작성이 가능해졌으므로 종류 무관하게 표시.
   //  → 체크인 없이 검색으로 위치만 지정해 쓴 글과 구분하는 신뢰 신호.
+  // 핀은 이름 옆에 작은 회색으로 올린 때(1-2 사용자 — '오늘 시장에 사람 많네요'가 언제 글인지 몰랐다). 일주일이 지나면 날짜
   const hereBadge = p.here ? `<span class="here-badge sm">체크인</span>` : '';
   // 모먼트의 '몇 시간 전'은 사진·글 카드 왼쪽 위에 작게(12-30 사용자). 이름 아래 장소 옆자리는 비워 둔다 — 나중에 '광고' 표시가 들어갈 자리.
   //  사진이 없는 모먼트(사진을 아직 못 받은 때)만 예전처럼 장소 옆에 적는다.
@@ -590,7 +591,7 @@ function mkCard(p, opts){
       <div class="pc-user" onclick="openUserProf('${p.uid}')">
         ${avHtml(p.uid,p.uname,p.col,'m')}
         <div class="pc-meta">
-          <div class="pc-name"><span class="pc-nm">${esc(p.uname)}</span>${_demoTag(p.uid)}${(own&&p.uname!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''} ${kindBadge}${areaBadge}${hereBadge}${typeof _withBadge==='function'?_withBadge(p):''}</div>
+          <div class="pc-name"><span class="pc-nm">${esc(p.uname)}</span>${_demoTag(p.uid)}${(own&&p.uname!=='나')?' <span style="font-size:10px;color:var(--text2);font-weight:700">나</span>':''} ${kindBadge}${areaBadge}${hereBadge}${kind==='moment'?'':`<span class="pc-time pc-ago" data-ts="${p.ts}">${fmtTime(p.ts)}</span>`}${typeof _withBadge==='function'?_withBadge(p):''}</div>
           <div class="pc-sub${timeSub?'':' no-time'}">${timeSub}</div>
         </div>
       </div>

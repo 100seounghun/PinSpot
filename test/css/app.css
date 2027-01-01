@@ -2433,3 +2433,4 @@ div.svs-row .svs-chev{margin-right:12px}
 .sr-me{font-size:13px;color:var(--text2);padding-right:8px}
 /* 알림 글이 길면 두 줄로(1-2 사용자 시험 — 폭 375에서 오른쪽이 잘려 바짝 붙어 보였다) */
 #toast{white-space:normal;width:max-content;max-width:calc(100vw - 40px);box-sizing:border-box;text-align:center;line-height:1.45;word-break:keep-all}
+.pc-name .pc-ago{margin-left:6px;font-size:12px;font-weight:500;color:var(--text3)}
