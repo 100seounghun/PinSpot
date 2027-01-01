@@ -2436,3 +2436,4 @@ div.svs-row .svs-chev{margin-right:12px}
 .pc-name .pc-ago{margin-left:6px;font-size:12px;font-weight:500;color:var(--text3)}
 /* 내 위치 점을 담은 지도 칸(46px)이 그 자리 핀을 덮어 핀이 안 눌렸다(1-2 사용자 시험 — 내가 서 있는 곳의 글) */
 :has(> .my-loc-marker){pointer-events:none!important}
+#srchBody:has(> .empty),#srchBody:has(.empty:only-child){background:#fff}   /* 찾은 지역에 아무것도 없을 때도 흰 화면(1-2) */

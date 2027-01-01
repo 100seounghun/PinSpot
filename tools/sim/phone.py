@@ -6,8 +6,8 @@ name,port,lat,lng=sys.argv[1],int(sys.argv[2]),float(sys.argv[3]),float(sys.argv
 REPO='/home/claude/pinspot-next'; REAL='https://100seounghun.github.io/PinSpot/'; SB='https://gvdhlsuhnvwgbrirgodw.supabase.co'; SRV='http://127.0.0.1:8787'; K=1.5
 CORS={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'*'}
 Q=queue.Queue(); places=json.load(open('/tmp/pu/places.json')) if os.path.exists('/tmp/pu/places.json') else {}
-pw=sync_playwright().start(); b=pw.chromium.launch()
-ctx=b.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=True,device_scale_factor=K,locale='ko-KR',timezone_id='Asia/Seoul',geolocation={'latitude':lat,'longitude':lng,'accuracy':18},permissions=['geolocation'])
+pw=sync_playwright().start(); IOS=os.environ.get('ENG')=='ios'; b=(pw.webkit if IOS else pw.chromium).launch()
+ctx=b.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=True,device_scale_factor=K,**({'user_agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'} if os.environ.get('ENG')=='ios' else {}),locale='ko-KR',timezone_id='Asia/Seoul',geolocation={'latitude':lat,'longitude':lng,'accuracy':18},permissions=['geolocation'])
 notes=[]; fc=[None]; n=[0]
 lg=open(f'/tmp/pu/log/{name}.log','a',buffering=1)
 def patch(rel,s):
@@ -53,7 +53,7 @@ def newpage(pg):
     if p is None or pg==p: return
     try: pg.wait_for_timeout(600); notes.append('앱 밖의 새 창이 열렸다: '+pg.url[:160]+' (닫고 앱으로 돌아옴)'); pg.close()
     except Exception: pass
-p=ctx.new_page(); cdp=ctx.new_cdp_session(p); hook(p); ctx.on('page',lambda pg: notes.append('__new__') if pg!=p else None)
+p=ctx.new_page(); cdp=None if IOS else ctx.new_cdp_session(p); hook(p); ctx.on('page',lambda pg: notes.append('__new__') if pg!=p else None)
 def tidy():
     if '__new__' in notes:
         notes[:]=[x for x in notes if x!='__new__']
@@ -61,7 +61,19 @@ def tidy():
             if pg!=p: newpage(pg)
 def shot():
     n[0]+=1; f=f'/tmp/pu/shots/{name}_{n[0]:03d}.png'; p.screenshot(path=f); return f
-def touch(t,pts): cdp.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':pts})
+IOSJS='''([t,pts])=>{const W=window;const ids=pts.map((p,i)=>p.id||i);
+ const mk=(el,p,i)=>{const o={identifier:ids[i],target:el,clientX:p.x,clientY:p.y,pageX:p.x,pageY:p.y,screenX:p.x,screenY:p.y,radiusX:5,radiusY:5,force:1};try{return new Touch(o)}catch(e){return document.createTouch?document.createTouch(window,el,ids[i],p.x,p.y,p.x,p.y):o}};
+ const fire=(el,ty,l)=>{let e;const c={bubbles:true,cancelable:true,composed:true,touches:l,targetTouches:l,changedTouches:l.length?l:(W.__tl||[])};try{e=new TouchEvent(ty,c)}catch(_){e=new Event(ty,c);for(const k of ['touches','targetTouches','changedTouches'])Object.defineProperty(e,k,{value:c[k]})}el.dispatchEvent(e);return e.defaultPrevented};
+ const pe=(el,ty,p,i)=>el.dispatchEvent(new PointerEvent(ty,{bubbles:true,cancelable:true,composed:true,pointerId:10+i,pointerType:'touch',isPrimary:i===0,clientX:p.x,clientY:p.y,button:0,buttons:ty==='pointerup'?0:1}));
+ if(t==='touchStart'){W.__te=document.elementFromPoint(pts[0].x,pts[0].y)||document.body;W.__lp=pts;W.__ax=null;W.__pc=false;pts.forEach((p,i)=>pe(W.__te,'pointerdown',p,i));W.__tl=pts.map((p,i)=>mk(W.__te,p,i));fire(W.__te,'touchstart',W.__tl);return}
+ const el=W.__te; if(!el) return;
+ if(t==='touchMove'){const l=pts.map((p,i)=>mk(el,p,i));const dx=W.__lp[0].x-pts[0].x,dy=W.__lp[0].y-pts[0].y;if(!W.__ax&&(Math.abs(dx)+Math.abs(dy)>3))W.__ax=Math.abs(dx)>Math.abs(dy)?'x':'y';if(!W.__pc)pts.forEach((p,i)=>pe(el,'pointermove',p,i));const no=fire(el,'touchmove',l);W.__tl=l;
+  if(!no&&pts.length===1&&W.__ax){let q=el;while(q&&q!==document.documentElement){const c=getComputedStyle(q);if(c.touchAction==='none')break;const v=W.__ax==='x'?c.overflowX:c.overflowY;const big=W.__ax==='x'?q.scrollWidth>q.clientWidth+2:q.scrollHeight>q.clientHeight+2;if(/auto|scroll/.test(v)&&big){if(!W.__pc){W.__pc=true;pe(el,'pointercancel',pts[0],0)}q.style.scrollSnapType='none';W.__sc=q;q.scrollBy(W.__ax==='x'?dx:0,W.__ax==='y'?dy:0);break}q=q.parentElement}}
+  W.__lp=pts;return}
+ if(!W.__pc)W.__lp.forEach((p,i)=>pe(el,'pointerup',p,i));fire(el,'touchend',[]);if(W.__sc){W.__sc.style.scrollSnapType='';W.__sc=null}W.__te=null}'''
+def touch(t,pts):
+    if IOS: p.evaluate(IOSJS,[t,pts]); return
+    cdp.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':pts})
 def do(c):
     a=c['a']; x=c.get('x',0)/K; y=c.get('y',0)/K
     if a=='open': p.goto(c['url']); p.wait_for_timeout(3500)

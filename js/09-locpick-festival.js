@@ -69,7 +69,7 @@ function initLPMap(){
       lpMap = new kakao.maps.Map(document.getElementById('locPickMap'),{center:kll(c.lat,c.lng),level:3});
       kov(LOC.lat,LOC.lng,myLocDot(),lpMap,0.5,0.5,5);
       // 길게 누르면 그 자리에 핀(찾은 목록·'없어요' 글은 치운다). 카카오의 'rightclick'은 아이폰에서 안 와서 손가락은 직접 잰다(1-2 — 가게가 지도에 없는 사람이 꾹 눌러도 아무 일이 없었다)
-      const drop=ll=>{ _lpBlurSearch(); lpHideResults(); lpMap.relayout(); placeLPPin(ll.getLat(),ll.getLng(),false); };
+      const drop=ll=>{ _lpBlurSearch(); lpHideResults(); document.getElementById('lpSearchInp').value='';   /* 핀을 옮겼는데 위 칸에 앞의 가게 이름이 남지 않게 */ lpMap.relayout(); placeLPPin(ll.getLat(),ll.getLng(),false); };
       kakao.maps.event.addListener(lpMap,'rightclick',e=>{ if(Date.now()-(drop.at||0)>900) drop(e.latLng); });
       { const el=document.getElementById('locPickMap'); let t=null,x=0,y=0; const off=()=>{ clearTimeout(t); t=null; };
         el.addEventListener('touchstart',e=>{ off(); if(e.touches.length>1) return; x=e.touches[0].clientX; y=e.touches[0].clientY;
@@ -137,7 +137,7 @@ function placeLPPin(lat, lng, panTo=true, name=null, placeId=null){
     lpMarker=new kakao.maps.Marker({position:kll(lat,lng),map:lpMap,draggable:true,image:img});
     kakao.maps.event.addListener(lpMarker,'dragend',function(mouseEvent){
       const p=mouseEvent.latLng;
-      lpSelected={lat:p.getLat(),lng:p.getLng()}; // 직접 옮기면 장소명은 해제
+      lpSelected={lat:p.getLat(),lng:p.getLng()}; document.getElementById('lpSearchInp').value=''; // 직접 옮기면 장소명은 해제
       _lpSearchPlace=null; _lpPlaceRid=null;
       updateLPUI(p.getLat(),p.getLng());
     });
