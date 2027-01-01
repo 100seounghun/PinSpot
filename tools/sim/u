@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+# 사용법은 /tmp/pu/휴대폰쓰는법.txt
+import sys,json,urllib.request
+P=json.load(open('/tmp/pu/ports.json')); a=sys.argv[1:]; who,cmd,r=a[0],a[1],a[2:]
+c={'a':cmd}
+if cmd in('tap','dtap','long'): c.update(x=float(r[0]),y=float(r[1]))
+elif cmd in('drag','slowdrag'): c.update(a='drag',x=float(r[0]),y=float(r[1]),x2=float(r[2]),y2=float(r[3]),slow=cmd=='slowdrag')
+elif cmd=='down': c.update(a='drag',x=300,y=900,x2=300,y2=250)
+elif cmd=='up': c.update(a='drag',x=300,y=560,x2=300,y2=1040)
+elif cmd=='pinch': c.update(x=float(r[0]),y=float(r[1]),d=float(r[2]))
+elif cmd=='type': c['t']=' '.join(r).replace('\\n','\n')
+elif cmd=='erase': c['n']=int(r[0])
+elif cmd=='photo': c['f']=r
+elif cmd=='go': c['to']=' '.join(r)
+elif cmd=='wait': c['s']=float(r[0])
+elif cmd=='open': c['url']=r[0]
+elif cmd=='js': c['c']=' '.join(r)
+d=json.loads(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{P[who]}/',data=json.dumps(c).encode(),method='POST'),timeout=130).read())
+print(json.dumps(d,ensure_ascii=False) if 'shot' not in d else '화면: '+d['shot']+('\n알림: '+' / '.join(d['note']) if d['note'] else ''))
