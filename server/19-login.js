@@ -31,7 +31,9 @@ const AU_WHY={
   prof:   ['내 글과 체크인이 여기에 모여요', _auP('<circle cx="12" cy="8" r="4"/><path d="M4 20.500c0-4.400 3.600-6.500 8-6.500s8 2.100 8 6.500"/>')],
 };
 const _auAcct=()=>S.g('acct',null);
-const _auNeedWel=()=>!_auAcct() && !S.g('guest',0);
+// 로그인하지 않고 둘러보기는 없앴다(1-2 사용자 — '우리도 그냥 로그인하라고 하면 되지 않나'). 둘러보면 사람 글이 안 보여 관광 안내 앱처럼 보였다. 점검 도구(주소 ?r=qa)에만 남긴다
+const AU_GUEST=/[?&]r=qa(&|$)/.test(location.search);
+const _auNeedWel=()=>!_auAcct() && !(AU_GUEST && S.g('guest',0));
 { // 진짜 로그인이 된 방법의 연습 계정은 치우고 처음 화면부터 다시(쓴 글은 그대로). 진짜로 바뀐 뒤 처음 한 번은 '둘러보기' 기억도 지운다
   const a=S.g('acct',null), k=a&&AU_KINDS.find(x=>x.k===a.kind);
   if(a&&a.practice&&(!a.real||!k||k.ready)){ S.s('acct',null); S.s('acctSaved',{}); S.s('guest',0); const me=S.g('me',null); if(me){ me.name='나'; me.pic=null; me.real=''; me.bio=''; S.s('me',me); } }
@@ -105,7 +107,7 @@ const AU_AGREE=[['age','만 14세 이상이에요'],['terms','이용약관'],['p
 const _auTop=t=>`<div class="au-top"><button type="button" onclick="history.back()" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>${t}</div>`;
 const AU_VIEW={
   wel:()=>`<div class="au-mid">${document.querySelector('#locPrompt .loc-logo').outerHTML.replace(/locPinG/g,'auPinG')}<h2>${S.g('lastLogin','')?'다시 오셨네요':'지금 거기는<br>무슨 일이 있을까요?'}</h2></div>
-    <div class="au-foot">${_auBtns('<button type="button" class="au-t gray" onclick="auGuest()">먼저 둘러볼게요</button>')}</div>`,
+    <div class="au-foot">${_auBtns(AU_GUEST?'<button type="button" class="au-t gray" onclick="auGuest()">먼저 둘러볼게요</button>':'')}</div>`,
   email:()=>`${_auTop('이메일')}<div class="au-main"><h3>이메일로<br>인증번호를 보내 드려요</h3>
     <input class="au-in" id="auEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="이메일 주소" value="${esc(_auD.email||'')}" oninput="_auD.email=this.value;_auPaint()" onkeydown="if(event.key==='Enter')auSendCode()">
     <p class="au-msg" id="auMsg">비밀번호는 만들지 않아도 돼요</p></div><div class="au-foot"><button type="button" class="au-ok" id="auOk" onclick="auSendCode()">인증번호 받기</button></div>`,
@@ -282,7 +284,7 @@ Object.entries({toggleLike:'like',_bunLike:'like',sendCmt:'cmt',sendDetailCmt:'c
   window.boot=()=>{ if(_auNeedWel()||_auSt.length&&!ME){ _auPend=()=>b(); return; } b(); _auRender(); }; }
 { const lp=document.getElementById('locPrompt'), logo=lp.querySelector('.loc-logo').outerHTML;
   lp.querySelectorAll('.loc-logo,h2,p,[onclick="demoLoc()"]').forEach(e=>e.remove());
-  lp.insertAdjacentHTML('afterbegin',`<div class="au-mid">${logo}<h2>내 위치를 켜면<br>주변 글부터 보여 줘요</h2></div>`); }
+  lp.insertAdjacentHTML('afterbegin',`<div class="au-mid">${logo}</div>`); }
 ['s-profile','s-messages'].forEach(id=>document.getElementById(id).insertAdjacentHTML('afterbegin',`<div class="au-cover" id="auc-${id}"></div>`));
 function _auCovers(){ [['s-profile','prof'],['s-messages','msg']].forEach(([id,w])=>{ document.getElementById('auc-'+id).innerHTML=`<div class="au-why">${AU_WHY[w][1]}</div><h3>로그인하면<br>${AU_WHY[w][0]}</h3>${_auBtns()}`; }); }
 _auCovers();
