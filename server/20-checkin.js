@@ -24,6 +24,7 @@ function _ckAskVis(o){
     +`${CK_WHEN?`<div class="ck-q">체크인 기록은 언제부터 보여 줄까요?</div><div class="ck-when" role="radiogroup" aria-label="체크인 기록은 언제부터 보여 줄까요?">${CK_WAIT.map(([w,t])=>`<button type="button" role="radio" data-w="${w}" aria-checked="${w===o.wait}" onclick="ckWaitSet(${w})">${t}</button>`).join('')}</div><div class="ck-note" id="ckNote"></div><div class="ck-band"></div>`:''}<div class="ck-q">누가 볼 수 있나요?</div>${CK_WHEN?'':`<div class="ck-note" id="ckNote" style="padding-top:0"></div>`}`
     +CK_VIS.map(([k,t])=>`<button class="mk-pick" onclick="ckVisPick('${k}')"><span class="tx"><b>${t}</b></span><svg class="go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('');
   _ckNote();
+  if(o.placeId&&_ckSv()) _kpKeep(o.placeId,{name:o.place,lat:o.lat,lng:o.lng});   // 고르는 동안 미리 해 두어 누르면 바로 끝나게
   openM('ckvis');
 }
 const _josaCk=o=>(o.place||'지금 이 자리')+'에 체크인';
@@ -35,7 +36,9 @@ async function ckVisPick(vis){
   const o=_ckPick; if(!o || _ckBusy) return;
   let sid=null; const wait=vis==='me'?1440:o.wait;
   if(_ckSv()){   // 서버에 적힌 뒤에만 '체크인했어요'
-    _ckBusy=true; const r=await _svRpc('check_in',{p_lat:o.lat,p_lng:o.lng,p_place:o.place||'',p_place_id:o.placeId||null,p_area:o.area||null,p_vis:vis,...(CK_WHEN?{p_wait:wait}:{})}); _ckBusy=false;
+    _ckBusy=true; const at=await _kpBody(o); if(!at){ _ckBusy=false; return _svBad(); }   // 카카오 장소면 번호만
+    if(at.place_id&&at.lat==null){ const g=_checkinGps||LOC; at.lat=_r2(g.lat); at.lng=_r2(g.lng); }
+    const r=await _svRpc('check_in',{p_lat:at.lat,p_lng:at.lng,p_place:at.place||'',p_place_id:at.place_id,p_own:!!at.own,p_area:o.area||null,p_vis:vis,...(CK_WHEN?{p_wait:wait}:{})}); _ckBusy=false;
     if(!r.ok) return _svBad(); if(!_isUuid(r.v)) return toast(r.v==='many'?'오늘은 체크인을 너무 많이 했어요':'이 자리는 체크인할 수 없어요');
     sid=r.v; _ckT++; _ckCnt={};   // 받아 오던 옛 목록은 버린다
   }
