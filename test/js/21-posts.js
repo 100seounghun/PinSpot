@@ -19,22 +19,23 @@ const _svBad=()=>toast('서버에 연결하지 못했어요. 다시 눌러 주�
 
 // ── 받기 ──
 function _svMap(r){ const mine=x=>x.me?{uid:ME.id,uname:ME.name,col:ME.col}:{uid:x.uid,uname:x.nick,col:_svCol(x.uid)};
-  return Object.assign(mine(r),{id:r.id,txt:r.txt,imgs:Array.from({length:r.n},(_,i)=>(_svUrl[_svK(r.uid,r.id,r.rev,i)]||{}).u).filter(Boolean),kind:r.kind,tcard:r.tcard||undefined,ir:r.ir||undefined,
-    lat:+r.lat,lng:+r.lng,place:r.place,placeId:r.place_id,_locLabel:r.area||undefined,here:r.here,_h:r.here,ckOff:r.me&&!r.here&&r.kind==='moment'?1:undefined,vis:r.vis&&r.vis!=='all'?r.vis:undefined,withIds:(r.with||[]).length?r.with:undefined,
-    ts:r.ts,editedAt:r.edited||undefined,likes:r.likes,likedBy:r.liked?[ME.id]:[],cmts:(r.cmts||[]).map(c=>Object.assign(mine(c),{id:c.id,txt:c.txt,ts:c.ts})),views:0,_sv:1,_rev:r.rev||0,_n:r.n,_sfz:r.fz==null?undefined:r.fz}); }
+  return _kpH(Object.assign(mine(r),{id:r.id,txt:r.txt,imgs:Array.from({length:r.n},(_,i)=>(_svUrl[_svK(r.uid,r.id,r.rev,i)]||{}).u).filter(Boolean),kind:r.kind,tcard:r.tcard||undefined,ir:r.ir||undefined,
+    ..._kpRow(r,'place'),_locLabel:r.area||undefined,here:r.here,_h:r.here,ckOff:r.me&&!r.here&&r.kind==='moment'?1:undefined,vis:r.vis&&r.vis!=='all'?r.vis:undefined,withIds:(r.with||[]).length?r.with:undefined,
+    ts:r.ts,editedAt:r.edited||undefined,likes:r.likes,likedBy:r.liked?[ME.id]:[],cmts:(r.cmts||[]).map(c=>Object.assign(mine(c),{id:c.id,txt:c.txt,ts:c.ts})),views:0,_sv:1,_rev:r.rev||0,_n:r.n,_sfz:r.fz==null?undefined:r.fz})); }
+const _svPids=rows=>rows.filter(r=>r.place_id&&!r.place).map(r=>r.place_id), _svSeen=p=>!p.kp||_KP[String(p.placeId)]||_validLatLng(p.lat,p.lng);
 async function _svUrls(rows){   // 닫힌 창고라 6시간짜리 주소를 받아 쓴다. 볼 수 없는 사진은 서버가 주소를 안 준다
   const now=Date.now(), need=[]; rows.forEach(r=>{ for(let i=0;i<r.n;i++){ const k=_svK(r.uid,r.id,r.rev,i), o=_svUrl[k]; if(!o||o.t<now+36e5) need.push(k); } });
   for(let i=0;i<need.length;i+=200){ const r=await SB().storage.from('posts').createSignedUrls(need.slice(i,i+200),21600); if(r.error) throw r.error; r.data.forEach(d=>{ if(d.signedUrl) _svUrl[d.path]={u:d.signedUrl,t:now+216e5}; else delete _svUrl[d.path]; }); }
 }
-const _svSig=l=>l.map(p=>[p.id,p.txt,p.likes,p.cmts.length,p.imgs.length,p.editedAt||0,p.place||''].join('|')).join('\n');
+const _svSig=l=>l.map(p=>[p.id,p.txt,p.likes,p.cmts.length,p.imgs.length,p.editedAt||0,p.kp?p.placeId:p.place||''].join('|')).join('\n');
 function _svLoad(){
   if(!_svOn()) return Promise.resolve(false); if(_svBusy) return _svBusy;
   const who=_svUid(), t0=Date.now();
   return _svBusy=(async()=>{ try{
-    const r=await _svRpc('feed'); if(!r.ok||!Array.isArray(r.v)) return false; await _svUrls(r.v); if(!_svOn()||_svUid()!==who) return false;
+    const r=await _svRpc('feed'); if(!r.ok||!Array.isArray(r.v)) return false; await Promise.all([_svUrls(r.v),_kpFill(_svPids(r.v))]); if(!_svOn()||_svUid()!==who) return false;
     const old=_svSig(_sv), n=r.v.map(_svMap); n.unshift(..._sv.filter(p=>p._new>t0 && !n.some(x=>x.id===p.id))); n.push(...await _mrKeep(n,r.v)); if(!_svOn()||_svUid()!==who) return false; _sv=n; _svAt=Date.now();   // 더 받아 둔 오래된 글(server/31-more.js)도 이어서 갖고 있는다
     S.s('svCache',{who,rows:r.v.slice(0,80),urls:Object.fromEntries(Object.entries(_svUrl).filter(([k])=>r.v.slice(0,80).some(x=>k.includes(x.id))))});   // 다음에 열 때 바로, 끊겼을 때도 보이게
-    return _svSig(n)!==old;
+    _kpPaint(); return _svSig(n)!==old;
   }catch(e){ return false; }finally{ _svBusy=null; } })();
 }
 // 받은 것이 달라졌을 때: 맨 위를 보고 있을 때만 다시 그린다(읽던 글이 튀지 않게)
@@ -78,7 +79,8 @@ async function _svUp(p){
   try{
     const im=_postImgs(p); if(im.length<(p.imgs||[]).length) return fail();
     const area=p._fz?await new Promise(r=>_dongName(p.lat,p.lng,r)):null;
-    const a=await _svRpc('add_post',{p:{id,kind:p.kind,txt:p.txt||'',lat:p.lat,lng:p.lng,place:p.place||null,place_id:p.placeId||null,fuzzy:!!p._fz,area,here:!!p.here,vis:p.vis||'all',with:p.withIds||[],ir:p.ir||null,tcard:!!p.tcard,n:im.length}});
+    const at=await _kpBody(p); if(!at) return fail();   // 카카오 장소면 번호만(server/20b-kplace.js)
+    const a=await _svRpc('add_post',{p:{id,kind:p.kind,txt:p.txt||'',...at,fuzzy:!!p._fz,area,here:!!p.here,vis:p.vis||'all',with:p.withIds||[],ir:p.ir||null,tcard:!!p.tcard,n:im.length}});
     if(!a.ok) return fail(a.stop); if(a.v==='many'){ toast('오늘은 글을 너무 많이 올렸어요. 내일 다시 올릴게요'); return fail(); } if(a.v!=='ok') return fail(true);
     for(let i=0;i<im.length;i++){ if(!_svLocal(id)) break; const r=await SB().storage.from('posts').upload(`${me}/${id}/${i}.jpg`,await _svBlob(im[i]),{contentType:'image/jpeg'}); if(r.error && !/exist|duplicate/i.test(r.error.message+r.error.error)) return fail(); }
     if(!_svLocal(id)){ _svRemove(id,me,im.length); return; }   // 올리는 중에 지운 글
@@ -104,7 +106,8 @@ _edSend=async(p,v,im,x)=>{ if(!p._sv) return true; if(!_svOn()){ _svBad(); retur
   const id=p.id, me=_svUid(), fuzzy=x.loc?(v.place?_isAddrName(v.place):x.raw):(p._sfz!==undefined?p._sfz:!v.place);   // 주소·이름 없는 내 자리면 남에게는 동 이름까지만
   const area=fuzzy?await new Promise(r=>{ setTimeout(()=>r(null),4000); _dongName(v.lat,v.lng,r); }):null;
   const beg=async g=>{ try{ const r=await SB().rpc('edit_begin',g); return r.error?{ok:false,none:/PGRST202|42883/.test(r.error.code||'')}:{ok:true,v:r.data}; }catch(e){ return {ok:false}; } };
-  const a=await beg({p:{id,txt:v.txt,lat:v.lat,lng:v.lng,place:v.place||null,place_id:v.placeId||null,fuzzy,area,here:v.here,vis:v.vis||'all',with:v.withIds||[],ir:v.ir||null,n:im?im.length:undefined}});
+  const at=x.loc?await _kpBody(v):{keep:true}; if(!at){ _svBad(); return false; }
+  const a=await beg({p:{id,txt:v.txt,...at,fuzzy,area,here:v.here,vis:v.vis||'all',with:v.withIds||[],ir:v.ir||null,n:im?im.length:undefined}});
   if(a.none){   // 서버에 아직 004_edit.sql이 없을 때: 글자만 바꾼 것은 예전 길로, 나머지는 안내
     if(im||x.loc||(v.vis||'all')!==(p.vis||'all')||(v.withIds||[]).join()!==(p.withIds||[]).join()){ toast('지금은 글자만 고칠 수 있어요. 사진·위치·공개 범위는 서버를 준비하고 있어요'); return false; }
     const r=await _svRpc('edit_post',{p_id:id,p_txt:v.txt,p_here_off:false}); if(!r.ok||r.v!=='ok'){ _svBad(); return false; } setTimeout(_svLoad,1500); return true; }
