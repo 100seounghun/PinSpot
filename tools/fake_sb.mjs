@@ -8,7 +8,7 @@
 import http from 'http'; import fs from 'fs'; import crypto from 'crypto';
 const {PGlite}=await import(process.env.PGLITE||'@electric-sql/pglite');
 const PORT=+(process.argv[2]||8787), DIR=new URL('../server/sql/',import.meta.url);
-const FILES=['001_members.sql','003_posts.sql','004_safety.sql','004_edit.sql','005_follow.sql','002_checkins.sql','006_saves.sql','007_ops.sql','008_messages.sql','009_keep.sql','011_cmt.sql','012_mine.sql','013_avatar.sql','014_fest.sql','015_find_name.sql','016_more.sql','017_report_year.sql','018_report_again.sql','019_invite.sql','020_care.sql','021_ck_when.sql','022_care_more.sql','023_mine_any.sql','024_kplace.sql','025_place_ids.sql'];
+const FILES=['001_members.sql','003_posts.sql','004_safety.sql','004_edit.sql','005_follow.sql','002_checkins.sql','006_saves.sql','007_ops.sql','008_messages.sql','009_keep.sql','011_cmt.sql','012_mine.sql','013_avatar.sql','014_fest.sql','015_find_name.sql','016_more.sql','017_report_year.sql','018_report_again.sql','019_invite.sql','020_care.sql','021_ck_when.sql','022_care_more.sql','023_mine_any.sql','024_kplace.sql'];
 const db=new PGlite();
 await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
  create schema auth; create table auth.users(id uuid primary key,aud text,role text,raw_app_meta_data jsonb,raw_user_meta_data jsonb,created_at timestamptz default now(),last_sign_in_at timestamptz);
@@ -20,12 +20,6 @@ await db.exec(`create role anon nologin; create role authenticated nologin; crea
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,created_at timestamptz default now(),unique(bucket_id,name)); alter table storage.objects enable row level security; grant all on storage.objects to anon,authenticated;
  alter default privileges in schema public grant all on tables to anon,authenticated,service_role; alter default privileges in schema public grant all on functions to anon,authenticated,service_role;`);
 for(const f of FILES) await db.exec(fs.readFileSync(new URL(f,DIR),'utf8'));
-
-// 장소 이름 묻기(server/functions/place): 진짜 함수를 그대로 돌린다. 카카오는 진짜, 열쇠는 이 연습 서버에
-let placeFn=null; { const rf=globalThis.fetch; globalThis.Deno={env:{get:k=>k==='SUPABASE_URL'?'http://sb':'svc'},serve:h=>{ placeFn=h; }};
-  globalThis.fetch=async(u,o)=>{ const m=/^http:\/\/sb\/rest\/v1\/rpc\/(srv_kp_\w+)$/.exec(String(u)); if(!m) return rf(u,o); const a=JSON.parse(o.body), ks=Object.keys(a);
-    const r=(await db.query(`select public.${m[1]}(${ks.map((k,i)=>`${k} => $${i+1}`).join(', ')}) r`,ks.map(k=>a[k]))).rows[0].r; return new Response(JSON.stringify(r)); };
-  await import('../server/functions/place/index.ts'); }
 
 // ── 함수 목록(이름 → 받는 값·돌려주는 꼴) ──
 const FN={};
@@ -75,7 +69,6 @@ http.createServer(async (req,res)=>{
     // ── 로그인 ──
     if(path==='/auth/v1/settings') return send(res,200,{external:{kakao:true,google:true}});
     if(path==='/functions/v1/kakao-login'){ const c=json().code; if(!c||/^bad/.test(c)) return send(res,400,{error:'bad code'}); return send(res,200,{id_token:'kakao:'+c}); }
-    if(path==='/functions/v1/place'){ const r=await placeFn(new Request('http://f/place',{method:'POST',headers:{authorization:req.headers.authorization||'',origin:'https://pinspotkr.pages.dev'},body:body.toString()})); return send(res,r.status,await r.json()); }
     if(path==='/auth/v1/token'){ const g=u.searchParams.get('grant_type'), j=json(); let row;
       if(g==='id_token'){ const prov=j.provider, pid=String(j.id_token||j.token||'').replace(/^kakao:/,''); if(!pid) return send(res,400,{error:'invalid_request',error_description:'no token'});
         row=(await db.query(`select u.* from auth.identities i join auth.users u on u.id=i.user_id where i.provider=$1 and i.provider_id=$2`,[prov,pid])).rows[0];

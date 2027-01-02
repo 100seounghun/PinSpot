@@ -11,12 +11,12 @@ async function _mrKeep(n,rows){
   const has=new Set(n.map(p=>p.id)); _sv.forEach(p=>{ if(!p._ex&&!has.has(p.id)&&p.ts<(p.uid===ME.id?_mrT.me:_mrT.oth)) p._ex=Date.now(); });   // 새 글이 올라와 최근 것의 끝에서 밀려난 글(지워진 글이 아니다)도 이어서 갖고 있는다
   const left=()=>_sv.filter(p=>p._ex&&!has.has(p.id)); let l=left(); if(!l.length) return l;
   if(Date.now()-_mrAt>3e5){ const g=_mrGen, ids=l.sort((a,b)=>b._ex-a._ex).slice(0,1000).map(p=>p.id), got=new Map(); let ok=true;
-    for(let i=0;i<ids.length&&ok;i+=200){ const v=_mrUp(await _svRpc('posts_more',{p:{ids:ids.slice(i,i+200)}})); if(!v){ ok=false; break; } try{ await Promise.all([_svUrls(v.rows),_kpFill(_svPids(v.rows))]); }catch(e){ ok=false; } v.rows.forEach(r=>got.set(r.id,r)); }
+    for(let i=0;i<ids.length&&ok;i+=200){ const v=_mrUp(await _svRpc('posts_more',{p:{ids:ids.slice(i,i+200)}})); if(!v){ ok=false; break; } try{ await _svUrls(v.rows); }catch(e){ ok=false; } v.rows.forEach(r=>got.set(r.id,r)); }
     if(g!==_mrGen) return []; if(ok){ _mrAt=Date.now(); const asked=new Set(ids); return left().filter(p=>got.has(p.id)||!asked.has(p.id)).map(p=>got.has(p.id)?Object.assign(_svMap(got.get(p.id)),{_ex:p._ex,saves:p.saves}):p); } }
   return left(); }
 // 서버에 묻고 받은 글을 합친다. 새로 생긴 글 수, 못 물었으면 -1
 async function _mrAsk(p){
-  if(!_svOn()) return -1; const g=_mrGen, v=_mrUp(await _svRpc('posts_more',{p})); if(!v||g!==_mrGen||!_svOn()) return -1; try{ await Promise.all([_svUrls(v.rows),_kpFill(_svPids(v.rows))]); }catch(e){ return -1; } if(g!==_mrGen) return -1;
+  if(!_svOn()) return -1; const g=_mrGen, v=_mrUp(await _svRpc('posts_more',{p})); if(!v||g!==_mrGen||!_svOn()) return -1; try{ await _svUrls(v.rows); }catch(e){ return -1; } if(g!==_mrGen) return -1;
   const has=new Set(_sv.map(x=>x.id)), add=v.rows.filter(r=>!has.has(r.id)); _sv.push(...add.map(_mrEx)); if(add.length) _ssCounts();
   _mrAsk.last=v; return add.length; }
 // 이어 받기: 같은 물음(key)은 앞에서 멈춘 곳부터. 새 글이 하나라도 생기거나 끝날 때까지(겹치는 쪽만 오면 다음 쪽) 묻는다. 새로 생긴 글 수
