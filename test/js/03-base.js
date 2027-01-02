@@ -419,11 +419,11 @@ function _markUnderCk(s, cks){
 }
 function _addCheckinOverlays(mapObj, markersArr, userId, mapKey, posts, skip){
   if(!mapObj) return;
-  const mine = userId===(ME&&ME.id), mps=mpOf(userId);   // 명소로 넣은 곳은 체크인 핀 대신 명소 핀
+  const mine = userId===(ME&&ME.id);
   checkinsOf(userId).forEach(c=>{
     if(posts && _nearCkPost(c.lat,c.lng,posts)) return;
     if(skip && skip(c)) return;
-    const ov=_placePin(mapObj,c.lat,c.lng,'checkin',   /* 12-31 사용자 '가': 내 명소도 보통 지도에선 체크인 핀 — 해돋이는 모두의 명소와 [내 명소] 칸에만 */
+    const ov=_placePin(mapObj,c.lat,c.lng,'checkin',   /* 명소로 넣은 곳은 부르는 쪽(pvInitMap)이 해돋이 핀으로 그리고 skip으로 뺀다 */
       {onclick:`checkinTapProf('${c.id}','${mapKey}')`, title:`${esc(c.place||'여기')} 체크인`, ring:mine?'mine':null},4);
     markersArr.push({ov,pid:null,lat:c.lat,lng:c.lng});
   });
@@ -563,7 +563,7 @@ function _profSavedSync(){
   _sweepSoon();   // 저장이 바뀌면 묶음·카드의 저장 수도
   try{ if(typeof _placeVisible==='function' && _placeVisible()) _placeRepin(); }catch(e){}   // 장소 화면의 핀도 저장 표시로(12-31)
   try{
-    if(typeof _profMode==='undefined' || (_profMode!=='saved' && _profMode!=='mine')) return;
+    if(typeof _profMode==='undefined' || (_profMode!=='saved' && _profMode!=='mine')){ if(typeof pvInitMap==='function' && profMapObj) pvInitMap('me',true); return; }   // 다른 칸을 보고 있어도 지도에는 명소·핀마크가 나온다
     if(document.getElementById('s-profile').classList.contains('active') && _profMode==='saved' && typeof _svTab!=='undefined' && _svTab==='post' && document.querySelector('#profTimeline .post-card')){
       const n=document.querySelectorAll('#profTimeline .sv-sub-opt .n')[1]; if(n) n.textContent=_myBookmarkPosts().length;   // 읽던 글이 사라지며 튀지 않게 숫자만 — 칸을 다시 열면 빠진다
       return;
@@ -806,13 +806,14 @@ function _openSaved(s){
   openPlacePage(d);
 }
 // 프로필 지도에 저장 장소 마커 추가(🔖 앰버 물방울 — 체크인 민트 티어와 시각적으로 구분)
-function _addSavedPlaceOverlays(mapObj, markersArr, mapKey, underCk){
+function _addSavedPlaceOverlays(mapObj, markersArr, mapKey, underCk, skip){
   if(!mapObj) return;
   const cks=underCk?checkinsOf(ME&&ME.id):null;
   savedPlaces().forEach(s=>{
     if(!_validLatLng(s.lat,s.lng)) return;
+    if(skip && skip(s)) return;
     if(cks && _markUnderCk(s,cks)) return;   // 체크인(명소) 표시가 있는 곳엔 저장 표시를 겹쳐 그리지 않는다
-    const ov=_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},6);
+    const ov=_placePin(mapObj,s.lat,s.lng,'saved',{col:_svListCol(s.list),onclick:`openSavedPlaceDetail('${s.id}')`,title:esc(s.name||'')},3);
     markersArr.push({ov,pid:null,lat:s.lat,lng:s.lng});
   });
 }
