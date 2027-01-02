@@ -231,7 +231,7 @@ function _verCheck(){
       const m=h&&h.match(/id="appVer"[^>]*>([^<]*)/); if(!m) return;
       const nv=m[1].trim(); if(!nv || nv===cur.trim()) return;
       if(sessionStorage.getItem('verTried')===nv) return;
-      const busy=(typeof CURTAB!=='undefined'&&CURTAB==='post') || document.querySelector('.overlay.on,#au.on:not([data-v=wel])');
+      const busy=(typeof CURTAB!=='undefined'&&CURTAB==='post') || document.querySelector('.overlay.on,.ui-ask,body[data-augo],#au.on:not([data-v=wel])');
       if(busy){ if(typeof toast==='function') toast('새 버전이 있어요 · 앱을 다시 열면 바뀌어요'); return; }
       sessionStorage.setItem('verTried',nv);
       location.replace(location.pathname+'?r='+Date.now()+location.hash);
