@@ -20,7 +20,7 @@ function _cbRow(){ const r=document.getElementById('cbRow'); if(r) r.style.displ
 document.querySelector('#mo-settings [onclick="requestNotifPermission()"]').insertAdjacentHTML('afterend','<div class="s-row" id="cbRow" onclick="cbAdd()"><div class="s-ico" style="background:var(--primary-l)">📲</div><div class="s-txt"><div class="t">홈 화면에 추가</div><div class="sub">아이콘을 눌러 바로 열어요</div></div><span class="s-arr">›</span></div>');
 _cbRow(); try{ _lineIcons(document.getElementById('cbRow').parentNode); }catch(e){}
 { const f=_auFinish; window._auFinish=(a,again)=>{ const r=f(a,again); if(again||a.practice||_cbApp()||!_cbPhone()||_cbIn()||S.g('cbDone',0)) return r;
-  let n=0; const t=setInterval(async()=>{ const lp=document.getElementById('locPrompt'), ok=ME&&LOC&&lp.style.display==='none'&&CURTAB==='home'&&!_backStack.length&&!document.querySelector('.overlay.on,.ui-ask');
+  let n=0; const t=setInterval(async()=>{ const lp=document.getElementById('locPrompt'), ok=ME&&LOC&&lp.style.display==='none'&&CURTAB==='home'&&!_backStack.length&&!document.querySelector('.overlay.on,.ui-ask,#guidePg.on');
     if(!ok){ if(++n>240) clearInterval(t); return; } clearInterval(t); if(S.g('cbDone',0)) return; S.s('cbDone',1);   // 한 번만 묻는다
     if(await uiAsk('홈 화면에 핀스팟을 둘까요?\n내일도 아이콘만 누르면 열려요.',{ok:'추가하기',no:'나중에'})) cbAdd(); },1500);
   return r; }; }
