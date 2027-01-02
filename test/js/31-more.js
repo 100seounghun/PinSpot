@@ -31,9 +31,9 @@ async function _mrIds(ids,force){ const now=Date.now(), has=new Set(S.posts().ma
 
 // ── ① 프로필 ── (끊겨서 못 받았으면 6초 뒤, 아직 끝 가까이에 있을 때 다시 묻는다)
 const _pvKey=c=>c.k==='me'?'u:me':'u:'+c.uid+':'+_fwSt(c.uid), _pvFrom=c=>c.k==='me'?_mrT.me:_isUuid(c.uid)?_mrT.oth:0, _pvQ=c=>({uid:c.k==='me'?_svUid():c.uid});
-{ const f=_pvCounts; window._pvCounts=c=>{ f(c); const o=_mrSt.get(_pvKey(c)), a=document.getElementById(c.st+'Posts'); if(a&&o&&!o.end&&o.n>c.list.length) a.textContent=fmtCount(o.n); }; }   // 아직 다 못 받았어도 진짜 글 수를 보여 준다
+{ const f=_pvCounts; window._pvCounts=c=>{ f(c); const o=_mrSt.get(_pvKey(c)), a=document.getElementById(c.st+'Posts'); if(a&&o&&!o.end&&o.n>_pvAll(c).length) a.textContent=fmtCount(o.n); }; }   // 아직 다 못 받았어도 진짜 글 수를 보여 준다
 async function _pvMore(c){ const k=_pvKey(c), u=c.uid; if(!_svOn()||c.mode!=='posts'||!_pvOpenNow(c)||_mrBusy(k)||!_mrOpen(k,_pvFrom(c))) return;
-  const n=await _mrNext(k,_pvQ(c),_pvFrom(c)); if(c.uid!==u) return; if(n<0){ setTimeout(()=>{ if(c.uid===u) _mrNear(document.getElementById(c.root),()=>_pvMore(c)); },6000); return; } const had=new Set(c.list.map(p=>p.id)), list=_pvPosts(c), add=list.filter(p=>!had.has(p.id)); if(!add.length||c.mode!=='posts'){ if(c.mode==='posts') _pvCounts(c); return; }
+  const n=await _mrNext(k,_pvQ(c),_pvFrom(c)); if(c.uid!==u) return; if(n<0){ setTimeout(()=>{ if(c.uid===u) _mrNear(document.getElementById(c.root),()=>_pvMore(c)); },6000); return; } const had=new Set(c.list.map(p=>p.id)), list=_pvPosts(c), add=list.filter(p=>!had.has(p.id)); if(!add.length||c.mode!=='posts'){ if(c.mode==='posts'){ _pvCounts(c); _mrNear(document.getElementById(c.root),()=>_pvMore(c)); } return; }   // 받은 것이 모두 다른 칸(핀/모먼트) 글이면 이어서 더 받는다
   const tl=_pvEl(c,'Timeline'), root=document.getElementById(c.root); if(!had.size){ pvSetMode(c.k,'posts'); return; }
   c.list=c.list.concat(add); _pvCounts(c);   // 보던 글이 튀지 않게 뒤에만 붙인다(오래된 글이라 늘 맨 뒤다)
   if(tl.querySelector('.pgrid')){ const y=root.scrollTop, bar=tl.querySelector('.pv-viewbar'); _pvGrid(c); if(bar) tl.insertBefore(bar,tl.firstChild); root.scrollTop=y; }

@@ -979,7 +979,7 @@ function _placePin(mapRef, lat, lng, kind, opts, z){
   return kov(lat,lng,_brandPinHtml(kind,opts),mapRef,ax,ay,z);
 }
 // 게시물 → 핀/모먼트 형태. 24h 이내 모먼트만 'moment', 그 외/만료는 'pin'.
-function _postPinKind(p){ return (p.kind==='moment' && (Date.now()-p.ts)<=DAY) ? 'moment' : 'pin'; }
+function _postPinKind(p){ return p.kind==='moment' ? 'moment' : 'pin'; }   // 24시간 지난 내 모먼트도 번개 — 프로필의 모먼트 칸에서 핀 모양으로 보이지 않게(2027-1-2)
 // 소유 판정 — 내 글이면 흰 테두리 바깥에 민트 링(--brand-mine)을 한 겹 더 두른다.
 function _isMinePost(p){ return !!(ME && p && p.uid===ME.id); }
 // 가볼만한 곳: 문화시설(contentTypeId 14)=실내, 그 외(축제 15·관광지 12·데모)=실외.
