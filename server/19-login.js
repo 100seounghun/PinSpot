@@ -395,7 +395,9 @@ async function _auBack(got,go){
 { const q=new URLSearchParams(location.search), f=new URLSearchParams(location.hash.slice(1)), go=S.g('auGo',null);
   const g=f.has('state')&&(f.has('id_token')||f.has('error')), b=g?f:q, st=b.get('state'), got=b.get(g?'id_token':'code');
   if(st && (got||b.has('error'))){ history.replaceState(history.state,'',location.pathname); S.s('auGo',null);   // 주소에 남은 확인 값을 바로 지운다
-    if(go && go.state===st && (go.k==='google')===g && Date.now()-go.ts<600000 && !_auAcct()){ if(got) _auBack(got,go); else setTimeout(()=>toast(AU_KINDS.find(x=>x.k===(go.k||'kakao')).name+' 로그인을 그만뒀어요'),300); } } }
+    if(go && go.state===st && (go.k==='google')===g && Date.now()-go.ts<600000 && !_auAcct()){ if(got) _auBack(got,go); else setTimeout(()=>toast(AU_KINDS.find(x=>x.k===(go.k||'kakao')).name+' 로그인을 그만뒀어요'),300); }
+    else if(!_auAcct()) setTimeout(()=>uiAsk('로그인하고 돌아왔는데 앞 화면과 이어지지 않았어요.\n한 번 더 눌러 주세요.\n계속 안 되면 비공개(시크릿) 창이 아닌 보통 창에서 열어 주세요.',{only:true}),400);   // 돌아온 창이 떠난 창의 기억을 못 볼 때(1-2 아이폰 사파리) — 예전엔 아무 말 없이 처음 화면이었다
+  } }
 // 다시 연 진짜 회원: 서버에서 계정이 없어졌으면 로그아웃(인터넷이 끊긴 것뿐이면 그대로 둔다)
 if(_auAcct()&&!S.g('owner','')){ const a=_auAcct(); if(a.practice) S.s('owner','p:'+a.kind); else SB().auth.getSession().then(({data})=>{ if(data.session&&!S.g('owner','')){ a.uid=data.session.user.id; S.s('acct',a); S.s('owner',a.uid); } }).catch(()=>{}); }
 if(_auAcct()&&!_auAcct().practice) SB().auth.getUser().then(({error})=>{ if(error && (error.status===401||error.status===403||error.name==='AuthSessionMissingError')) _auOut(); }).catch(()=>{});
