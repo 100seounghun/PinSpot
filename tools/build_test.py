@@ -4,7 +4,7 @@
 #  사용: python3 tools/build_test.py  (버전 시각은 시험용에만 지금 시각으로 찍는다 — 실제 앱의 index.html은 건드리지 않는다)
 import os, re, shutil, subprocess, sys
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); T=os.path.join(R,'test')
-DEMO='off'   # 데모 글: 'off' = 시험용에서 안 보인다, 'on' = 다시 보인다(1-2 사용자 — 지우지 않고 끄기만. 하는 일은 server/37-demo-off.js)
+DEMO='on'   # 데모 글: 'off' = 시험용에서 안 보인다, 'on' = 다시 보인다(1-2 사용자 — 지우지 않고 끄기만. 하는 일은 server/37-demo-off.js)
 rd=lambda p: open(os.path.join(R,p),encoding='utf-8').read()
 def wr(p,s):
     p=os.path.join(T,p); os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'w',encoding='utf-8').write(s)
