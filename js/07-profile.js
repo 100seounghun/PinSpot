@@ -107,7 +107,12 @@ function _pvBuild(c){
 
 // 그 사람의 글: 핀·모먼트 가리지 않고 올린 시간 순서(새것이 맨 위) — 내 프로필·다른 사람 프로필 같다
 //  (12-21 사용자: 방금 올린 핀이 살아 있는 모먼트들 밑에 있어 안 보였다). 지난 모먼트는 본인 프로필에만 남는다(콘텐츠 규칙).
-function _pvPosts(c){
+// 게시물 칸은 핀과 모먼트로 나눈다(2027-1-2 사용자 — '그냥 핀하고 모먼트를 나누면 좋겠다': 24시간 지난 내 모먼트가 보통 글처럼 섞여 있어 남도 보는 줄 알았다).
+//  _pvAll = 그 사람 글 전부(숫자는 이것으로), _pvPosts = 지금 고른 칸의 글. 고른 적이 없으면 핀부터, 핀이 하나도 없고 모먼트만 있으면 모먼트부터.
+function _pvKind(c,all){ if(c.kind) return c.kind; all=all||_pvAll(c); return all.length && !all.some(p=>p.kind!=='moment') ? 'moment' : 'pin'; }
+function _pvPosts(c){ const all=_pvAll(c); if(c.mode!=='posts') return all; const mo=_pvKind(c,all)==='moment'; return all.filter(p=>(p.kind==='moment')===mo); }
+function pvSetKind(k,v){ const c=_pvC(k), r=document.getElementById(c.root), y=r?r.scrollTop:0; c.kind=v; pvSetMode(k,'posts'); if(r) r.scrollTop=y; }
+function _pvAll(c){
   const now=Date.now(), mine=_pvMine(c), hid=new Set(mine?[]:S.g('hidePosts',[]));   // '관심 없음'으로 숨긴 글은 그 사람 프로필에서도 안 보인다(12-29 점검)
   return S.posts().filter(p=>p.uid===c.uid && !hid.has(p.id) && !p.area && (mine || !(p.kind==='moment' && now-p.ts>DAY))).sort((a,b)=>b.ts-a.ts);
 }
@@ -133,7 +138,7 @@ function _pvFillHead(c){
 }
 function _pvCounts(c){
   const a=document.getElementById(c.st+'Posts'), b=document.getElementById(c.st+'Cks');
-  if(a) a.textContent=fmtCount(c.list.length);
+  if(a) a.textContent=fmtCount(_pvAll(c).length);
   if(b) b.textContent=fmtCount(checkinsOf(c.uid).length);
 }
 function pvFollowList(k,type){
@@ -169,14 +174,22 @@ function pvSetMode(k, mode){
 function _pvView(){ return S.g('profView','feed')==='grid'?'grid':'feed'; }
 function pvSetView(k,v){ S.s('profView', v==='grid'?'grid':'feed'); pvSetMode(k, _pvC(k).mode==='saved'?'saved':'posts'); }
 function _pvViewBar(c){
-  const tl=_pvEl(c,'Timeline'); if(!tl || !c.list.length) return;
-  const v=_pvView(), bar=document.createElement('div'); bar.className='pv-viewbar';
-  bar.innerHTML=`<button class="${v==='feed'?'on':''}" onclick="pvSetView('${c.k}','feed')" aria-label="글로 보기" title="글로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="10" rx="2"/><path d="M4 17.5h16M4 20.5h10"/></svg></button><button class="${v==='grid'?'on':''}" onclick="pvSetView('${c.k}','grid')" aria-label="격자로 보기" title="격자로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg></button>`;
+  const tl=_pvEl(c,'Timeline'), all=_pvAll(c); if(!tl || !all.length) return;
+  const v=_pvView(), kd=_pvKind(c,all), bar=document.createElement('div'); bar.className='pv-viewbar';
+  const o=(k,em,t)=>`<button class="sv-sub-opt${kd===k?' on':''}" onclick="pvSetKind('${c.k}','${k}')">${uiIcon(_LI[em],15)}${t}</button>`;
+  bar.innerHTML=`<div class="pv-kinds">${o('pin','📌','핀')}${o('moment','⚡','모먼트')}</div>`+(c.list.length?`<button class="${v==='feed'?'on':''}" onclick="pvSetView('${c.k}','feed')" aria-label="글로 보기" title="글로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="10" rx="2"/><path d="M4 17.5h16M4 20.5h10"/></svg></button><button class="${v==='grid'?'on':''}" onclick="pvSetView('${c.k}','grid')" aria-label="격자로 보기" title="격자로 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg></button>`:'');
   tl.insertBefore(bar, tl.firstChild);
 }
 // 사진 격자
 function _pvGrid(c){
   const tl=_pvEl(c,'Timeline'), list=c.list;
+  if(!list.length && _pvAll(c).length){   // 다른 칸에는 글이 있는데 이 칸만 빈 것
+    const mo=_pvKind(c)==='moment';
+    tl.innerHTML=`<div class="empty"><div class="ei">${mo?'⚡':'📌'}</div>`+(_pvMine(c)
+      ? `<h4>아직 ${mo?'모먼트가':'핀이'} 없어요</h4><p>${mo?'모먼트는 24시간 동안 보여 주고,<br>그 뒤엔 여기서 나만 볼 수 있어요':'핀은 지도에 계속 남는 글이에요'}</p><div class="eacts"><button class="ebtn pri" onclick="_mkPopAt=null;pickMakeKind('${mo?'moment':'pin'}')">+ ${mo?'모먼트':'핀'} 남기기</button></div></div>`
+      : `<h4>${mo?'지금 올라온 모먼트가 없어요':'아직 올린 핀이 없어요'}</h4></div>`);
+    return;
+  }
   if(!list.length){
     tl.innerHTML = _pvMine(c)
       ? `<div class="empty"><div class="ei">📸</div><h4>아직 게시물이 없어요</h4><p>핀은 지도에 꽂아두는 영구 기록,<br>모먼트는 24시간 보여주고 내 프로필엔 남아요.</p><div class="eacts"><button class="ebtn pri" onclick="goTab('post')">+ 첫 글 남기기</button></div></div>`
@@ -184,10 +197,10 @@ function _pvGrid(c){
     return;
   }
   tl.innerHTML=`<div class="pgrid">`+list.map(p=>{
-    const imgs=_postImgs(p), kind=(p.kind==='moment')?'⚡':'📌';
+    const imgs=_postImgs(p);
     const inner = imgs.length ? `<img src="${imgs[0]}" loading="lazy" alt="">${imgs.length>1?`<span class="pg-multi">${imgs.length}</span>`:''}`
                               : `<div class="pg-txt" style="background:${_spTextBg(p.id)}">${esc(p.txt||'')}</div>`;
-    return `<div class="pgrid-item" data-pid="${p.id}" onclick="pvGridTap('${c.k}','${p.id}')">${inner}<span class="pg-kind">${kind}</span></div>`;
+    return `<div class="pgrid-item" data-pid="${p.id}" onclick="pvGridTap('${c.k}','${p.id}')">${inner}</div>`;
   }).join('')+`</div>`;
 }
 // 게시물 칸: 그 사람 글이 홈 피드처럼 죽 이어지고, 위 지도가 보고 있는 글을 따라간다(12-21 사용자 결정 — 격자 대신 기본)
@@ -322,7 +335,7 @@ function openUserProf(uid, fallback){
   // 격자에서 글을 이어 보던 중이면 그때 쌓은 뒤로가기 한 칸을 먼저 걷는다(안 그러면 새 프로필이 뜨자마자 닫힌다)
   if(open && _PV.other.feedOn){ _PV.other.feedOn=false; const t=_backStack[_backStack.length-1]; if(t && t.type==='screen'){ _backStack.pop(); _histDrop(1, ()=>openUserProf(uid,fallback)); return; } }
   // 프로필에서 다른 사람 프로필로 넘어갈 때: 돌아올 자리(보던 높이·칸)를 적어 둔다 — 뒤로 = 보던 프로필 그대로(12-25 점검: 예전엔 한 번에 홈으로 가고 뒤로가기가 두 번 헛돌았다)
-  if(open){ const top=_backStack[_backStack.length-1]; if(top && top.type==='userProf'){ top.y=el.scrollTop; top.mode=_PV.other.mode; } }
+  if(open){ const top=_backStack[_backStack.length-1]; if(top && top.type==='userProf'){ top.y=el.scrollTop; top.mode=_PV.other.mode; top.kind=_PV.other.kind; } }
   if(!_uprofShow(uid,fallback)){ toast('이 사용자의 게시물이 없어요'); return; }
   const fl=(typeof _flRet!=='undefined' && _flRet && _flRet.to===uid)?_flRet:null; if(fl) _flRet=null;
   _pushHistory({type:'userProf', uid, fb:fallback||null, fl});   // fl = 팔로우 목록에서 열었으면 돌아갈 목록(js/13-people.js)
@@ -332,7 +345,7 @@ function _uprofShow(uid, fallback){
   const posts=S.posts().filter(p=>p.uid===uid).sort((a,b)=>b.ts-a.ts);
   if(!posts.length && !fallback) return false;
   const u=posts[0]||{uname:fallback.uname, col:fallback.col};
-  const c=_PV.other; c.uid=uid; c.user={uid, uname:u.uname, col:u.col}; c.active=null; c.mode='posts';
+  const c=_PV.other; c.uid=uid; c.user={uid, uname:u.uname, col:u.col}; c.active=null; c.mode='posts'; c.kind=null;
   _curUserProf=c.user;
   _pvBuild(c);
   document.getElementById('uprofHdrName').innerHTML=esc(u.uname)+_demoTag(uid);   // 이름은 위 머리줄에(내 프로필은 숫자 줄 앞에)
@@ -347,7 +360,8 @@ function _uprofShow(uid, fallback){
 function _uprofBack(at){
   const prev=at||_backStack[_backStack.length-1];
   if(!(prev && prev.type==='userProf' && prev.uid && _uprofShow(prev.uid, prev.fb))){ closeUserProf(); return; }
-  if(prev.mode && prev.mode!=='posts') pvSetMode('other', prev.mode);
+  if(prev.kind) _PV.other.kind=prev.kind;
+  if(prev.kind || prev.mode && prev.mode!=='posts') pvSetMode('other', prev.mode||'posts');
   const el=document.getElementById('userProf'), y=prev.y||0; el.scrollTop=y; requestAnimationFrame(()=>{ el.scrollTop=y; });
 }
 function closeUserProf(){
@@ -367,7 +381,7 @@ function profMapMarkerTap(pid){
   const find=()=>(root&&root.querySelector('#pc-'+CSS.escape(pid))) || (root&&root.querySelector(`.pgrid-item[data-pid="${pid}"]`));
   let card=find();
   // 체크인·저장 칸을 보던 중이면 게시물 칸으로 바꿔 그 글을 보여 준다(12-25 점검: 그 칸들에선 글 핀을 눌러도 아무 일이 없었다)
-  if(!card && c.mode!=='posts'){ pvSetMode(c.k,'posts'); _pvActivate(c,pid); card=find(); }
+  if(!card){ const p=S.posts().find(x=>x.id===pid); if(p) c.kind=p.kind==='moment'?'moment':'pin'; pvSetMode(c.k,'posts'); _pvActivate(c,pid); card=find(); }
   if(!card) return;
   const mw=_pvEl(c,'MapWrap'), top=(mw?mw.offsetHeight+(parseFloat(getComputedStyle(mw).top)||0):0)+(parseFloat(getComputedStyle(root).paddingTop)||0);   // 글 머리가 지도 바로 아래에 오게(가운데로 맞추면 이름이 지도 밑에 들어갔다)
   _autoScroll(root, root.scrollTop+card.getBoundingClientRect().top-root.getBoundingClientRect().top-top);

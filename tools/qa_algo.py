@@ -45,6 +45,7 @@ def check_home(s, name='홈'):
         else: break
     if lead>5: bad.append(f'맨 앞 내 주변 글이 {lead}개 넘게(5개까지여야 함)')
     if lead<min(2,s.get('liveNear',0)) and not any(x.get('mine') for x in posts[:1]): info.append(f"맨 앞 내 주변 글 {lead}개 — 반경 안 글은 {s.get('liveNear')}개(묶음에 실린 글은 빠짐)")
+    while lead<5 and lead<len(posts) and not posts[lead].get('gone') and posts[lead].get('dist',9e9)<=s['nearM'] and not posts[lead]['fol']: lead+=1   # 반경 안 글이 모자라면 10km 안 글로 채운다(1-2 사용자)
     rest=posts[lead:]; firstNear=None; late=0
     for i,x in enumerate(rest):
         if x.get('gone'): bad.append(('없는 글 카드',x['id'])); continue

@@ -1011,7 +1011,10 @@ function renderNewsFeed(targetEl, opts){
   const nearRecent = localPosts();
   // 홈(12-27 저녁 사용자 결정): 내 주변 글은 맨 앞에 조금만(HOME_NEAR_N) → 그다음은 팔로우한 사람 글 + 전국 인기 글을 섞어서. 내 주변 것은 검색 첫 화면이 맡는다.
   //  지역 피드는 예전 그대로 그 범위 글(최근·인기)만.
-  const nearList=RG ? lead.concat(_feedArrange(nearRecent.filter(p=>!leadIds.has(p.id)),'near',true)) : _feedArrange(nearRecent,'near',false).slice(0,_homeNearN());
+  //  내 반경 안 글이 모자라면 내 가까이(10km) 글로 채운다(2027-1-2 사용자 — 반경이 1km라 글이 적은 동네에선 이웃 글이 홈 맨 끝에 묻히고 관광지만 보였다)
+  const _nearFill=l=>{ const left=_homeNearN()-l.length; if(left<=0 || !hBase) return l; const has=new Set(nearRecent.map(p=>p.id));
+    return l.concat(_feedArrange(S.visiblePosts().filter(p=>!p.area && _validLatLng(p.lat,p.lng) && !has.has(p.id) && !inSec.has(p.id) && !(p.kind==='moment'&&now-p.ts>DAY) && dist(hBase.lat,hBase.lng,p.lat,p.lng)<=farM).sort((a,b)=>b.ts-a.ts).slice(0,30),'near2',false).slice(0,left)); };
+  const nearList=RG ? lead.concat(_feedArrange(nearRecent.filter(p=>!leadIds.has(p.id)),'near',true)) : _nearFill(_feedArrange(nearRecent,'near',false).slice(0,_homeNearN()));
   const nearIds=new Set((RG?nearRecent:nearList).map(p=>p.id));
   const followed=RG?[]:_newsFollowedPosts().filter(p=>_validLatLng(p.lat,p.lng) && !inSec.has(p.id) && !nearIds.has(p.id)).slice(0,10);
   const used=new Set([...nearIds, ...followed.map(p=>p.id), ...inSec]);
