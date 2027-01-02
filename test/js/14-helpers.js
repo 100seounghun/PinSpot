@@ -131,10 +131,11 @@ function _josa(word, pair){ return String(word||'')+_josaP(word,pair); }
 // 급하게 두 번 누르면 새로 나온 화면의 버튼까지 눌리지 않게, 잠깐 누름을 삼킨다
 function _tapShield(ms){ const t=Date.now()+(ms||500), f=e=>{ if(Date.now()>t){ document.removeEventListener('click',f,true); return; } e.stopPropagation(); e.preventDefault(); }; document.addEventListener('click',f,true); }
 let _toastAt=0;
-function toast(msg){
+function toast(msg, act){   // act = {t:'되돌리기', fn} — 알림 글 오른쪽에 누를 수 있는 글자 하나(5초)
   const el=document.getElementById('toast');
-  el.textContent=msg; el.classList.add('on'); _toastAt=Date.now();
+  el.textContent=msg; el.classList.toggle('act',!!act); el.classList.add('on'); _toastAt=Date.now();
+  if(act){ const b=document.createElement('button'); b.textContent=act.t; b.onclick=e=>{ e.stopPropagation(); el.classList.remove('on','act'); act.fn(); }; el.appendChild(b); }
   clearTimeout(_toastT);
-  _toastT=setTimeout(()=>el.classList.remove('on'),2600);
+  _toastT=setTimeout(()=>el.classList.remove('on','act'),act?5000:2600);
 }
 

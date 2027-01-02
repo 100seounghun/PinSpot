@@ -47,7 +47,7 @@ async function _dmPush(){ if(_dmPushing||!_svOn()) return; _dmPushing=true; cons
     _dmKeep(); on(); _dmPaint(); } } }finally{ _dmPushing=false; } }
 window.addEventListener('online',()=>{ if(_svOn()) _dmPush(); });
 { const f=blockUser; window.blockUser=async(u,n)=>{ await f(u,n); if(_isUuid(u)&&isBlocked(u)){ delete _dm[u]; _dmKeep(); _dmPaint(); _nt.list=_nt.list.filter(x=>x.uid!==u); _ntKeep(); updateNtfBadge(); } }; }
-{ const f=setDmAllow; window.setDmAllow=async v=>{ if(!_auAcct()){ _closeOverlaysThen(()=>auNeed('prof')); return; } if(!_svOn()) return f(v); const r=await _svRpc('set_dm_allow',{p_v:v}); if(!r.ok||r.v!=='ok') return _svBad(); f(v); }; }
+{ const f=setDmAllow; window.setDmAllow=async v=>{ if(!_auAcct()){ _closeOverlaysThen(()=>auNeed('prof')); return; } if(!_svOn()) return f(v); const r=await _svRpc('set_dm_allow',{p_v:v}); if(!r.ok||r.v!=='ok') return _svBad(); S.s('dmAuto',0); f(v); }; }
 
 // ── 알림 ──
 const _ntKeep=()=>S.s('ntSv',_nt), _ntId=x=>x.t+x.uid+(x.pid||'')+x.ts;

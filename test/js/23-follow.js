@@ -75,7 +75,11 @@ async function fwAnswer(u,yes){ if(_fwBusy) return; const n=_fwNick[u]||''; _fwB
   document.querySelector('#mo-settings [onclick="openCloseFriends()"]').style.display='none'; }           // 친한 친구는 공개 범위에서 뺐다(12-28 사용자)
 { const f=setVis; window.setVis=async(k,v)=>{ if(k!=='account') return f(k,v); if(!_auAcct()){ _closeOverlaysThen(()=>auNeed('prof')); return; } if(!_svOn()) return f(k,v); const on=v==='followers'; if(on===_fw.private||_fwBusy) return;
   if(!on&&!await uiAsk(`공개 계정으로 바꿀까요?\n누구나 내 '모두' 글을 보고 바로 팔로우할 수 있어요.${_fw.asks.length?` 기다리던 요청 ${_fw.asks.length}개도 바로 팔로워가 돼요.`:''}`,{ok:'공개로 바꾸기'})) return;
-  _fwBusy=true; const r=await _svRpc('set_private',{p_on:on}); _fwBusy=false; if(!r.ok||r.v!=='ok') return _svBad(); _fw.private=on; _fwKeep(); _paintVis('account'); toast(on?'비공개 계정으로 바꿨어요. 지금 팔로워는 그대로예요':'공개 계정으로 바꿨어요'); _fwLoad(); }; }
+  _fwBusy=true; const r=await _svRpc('set_private',{p_on:on}); _fwBusy=false; if(!r.ok||r.v!=='ok') return _svBad(); _fw.private=on; _fwKeep(); _paintVis('account'); 
+  // 비공개로 바꾸면 메시지도 팔로워만(2027-1-2 사용자) — 저절로 바꾼 것만 공개로 돌릴 때 되돌린다. 직접 고른 '받지 않음'은 건드리지 않는다
+  let dm=''; const cur=S.g('dmAllow','all'), to=on?(cur==='all'?'followers':''):(S.g('dmAuto',0)&&cur==='followers'?'all':'');
+  if(to){ const q=await _svRpc('set_dm_allow',{p_v:to}); if(q.ok&&q.v==='ok'){ S.s('dmAllow',to); _paintSeg('dmAllowSeg',to); dm=to; } } S.s('dmAuto',on&&dm?1:0);
+  toast(on?'비공개 계정으로 바꿨어요. '+(dm?'메시지도 팔로워만 보낼 수 있어요':'지금 팔로워는 그대로예요'):'공개 계정으로 바꿨어요'+(dm?'. 메시지도 다시 누구나 보낼 수 있어요':'')); _fwLoad(); }; }
 // 비공개 계정은 '팔로워만'과 '나만' 중에서 고른다. 처음 값은 '팔로워만'
 const _fwPriv=()=>_svOn()&&_fw.private;
 { const f=_mkVisCur; window._mkVisCur=()=>{ const v=f(); return _fwPriv()&&v==='all'?'followers':v; }; }

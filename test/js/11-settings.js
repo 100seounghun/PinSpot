@@ -212,8 +212,19 @@ function submitReport(reason){
 function hidePost(pid){
   const h=S.g('hidePosts',[]); if(!h.includes(pid)) h.push(pid); S.s('hidePosts',h);
   try{ const mo=document.getElementById('mo-detail'); if(mo && mo.classList.contains('on') && activeDetailPid===pid) history.back(); }catch(e){}
+  const was=_cardSpots(pid);
   if(typeof _postGone==='function') _postGone(pid); else _rerenderAfterBlock();
-  toast('이 글을 숨겼어요');
+  toast('이 글을 숨겼어요',{t:'되돌리기',fn:()=>unhidePost(pid,was)});   // 되돌리는 곳(설정 › 차단)을 아무도 못 찾았다(2027-1-2)
+}
+// 숨긴 글 하나만 되돌리기 — 있던 그 자리에 그대로(피드를 다시 그리지 않는다)
+function _cardSpots(pid){ return _cardsOf(pid).filter(c=>!c.closest('#mo-detail,#s-place,#s-profile,#userProf')).map(c=>{ const el=c.closest('.hp-slide')||c; return {el,sec:c.closest('.hp-sec'),par:el.parentNode,prev:el.previousSibling,next:el.nextSibling}; }); }
+function unhidePost(pid,was){
+  S.s('hidePosts',S.g('hidePosts',[]).filter(x=>x!==pid));
+  (was||[]).forEach(w=>{ if(!w.par || w.el.parentNode) return; w.par.insertBefore(w.el, w.next&&w.next.parentNode===w.par ? w.next : w.prev&&w.prev.parentNode===w.par ? w.prev.nextSibling : null); if(w.sec) try{ _hpFitH(w.sec); }catch(e){} });
+  try{ if(_placeOpen && _placeCur){ const sc=document.getElementById('s-place'), y=sc.scrollTop; _placeRender(); sc.scrollTop=y; } }catch(e){}
+  try{ if(_curUserProf){ const c=_PV.other, el=document.getElementById('userProf'), y=el.scrollTop; _pvFillHead(c); if(c.mode==='posts' && !c.feedOn){ pvSetMode('other','posts'); el.scrollTop=y; } } }catch(e){}
+  try{ _profSavedSync(); refreshHomeMapPins(true); _srchRegion && (_srchRegionPin='',_srchRegionFollow()); }catch(e){}
+  _sweepSoon();
 }
 function unhidePosts(){ S.s('hidePosts',[]); toast('숨긴 글을 다시 보여요'); openBlockedList(true); _rerenderAfterBlock(); }
 async function blockUser(uid_, name){

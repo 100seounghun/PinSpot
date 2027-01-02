@@ -2437,3 +2437,14 @@ div.svs-row .svs-chev{margin-right:12px}
 /* 내 위치 점을 담은 지도 칸(46px)이 그 자리 핀을 덮어 핀이 안 눌렸다(1-2 사용자 시험 — 내가 서 있는 곳의 글) */
 :has(> .my-loc-marker){pointer-events:none!important}
 #srchBody:has(> .empty),#srchBody:has(.empty:only-child){background:#fff}   /* 찾은 지역에 아무것도 없을 때도 흰 화면(1-2) */
+/* 프로필 게시물 칸: 핀 | 모먼트 + 보기 버튼 한 줄(2027-1-2) — 저장 칸의 핀마크 | 북마크와 같은 모양 */
+.pv-viewbar{align-items:center}
+.pv-viewbar .pv-kinds{flex:1;display:flex;gap:8px;padding:6px 4px 4px 6px}
+.pv-viewbar .pv-kinds .sv-sub-opt{width:auto;height:auto;border-radius:18px;color:var(--text2)}
+.pv-viewbar .pv-kinds .sv-sub-opt.on{color:var(--text)}
+.pv-viewbar .pv-kinds .sv-sub-opt svg{width:15px;height:15px}
+/* 누를 수 있는 글자가 있는 알림 글 */
+#toast.act{pointer-events:auto;padding-right:8px}
+#toast button{margin-left:10px;padding:8px 12px;border:none;background:none;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+#toast.act{padding-top:3px;padding-bottom:3px}
+.au-locp{margin:22px 0 0;font-size:14px;line-height:1.55;color:var(--text2);text-align:center}
