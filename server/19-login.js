@@ -371,14 +371,26 @@ function _auWipe(){ const box=S.g('box',{}), k=S.g('owner',''), id=ME&&ME.id; if
 //  구글: 비밀 키 없이 확인서를 바로 받는다 — 주소 뒤 #id_token=…&state=… 로 돌아오므로 읽자마자 주소에서 지운다.
 //  state = 내가 보낸 사람이 맞는지, nonce = 그때 받은 확인서가 맞는지(확인서는 한 번만 쓸 수 있다). 둘 다 신분 확인(openid)만 받는다.
 let _sb=null; const SB=()=>_sb||(_sb=supabase.createClient(SRV.url,SRV.key,{auth:{detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}}));
+const _auIosWeb=()=>/iPhone|iPad|iPod/.test(navigator.userAgent) && !/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp/i.test(navigator.userAgent);
 const _auRnd=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function _auGo(k){
   _auD.live=true;
   try{ const {data}=await SB().auth.getSession(); if(data.session && (data.session.user.app_metadata||{}).provider===k && await _auSigned()) return; }catch(e){}   // 로그인은 끝냈는데 가입을 마치지 않은 사람
-  const state=_auRnd(), nonce=_auRnd(), h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(k==='kakao' && _auIosWeb() && !await uiAsk('카카오톡이 열리면 로그인한 뒤,\n화면 맨 위의 작은 [◀ '+(/CriOS/.test(navigator.userAgent)?'Chrome':'Safari')+'] 글자를 눌러\n이 화면으로 돌아와 주세요.',{ok:'카카오톡 열기'})) return;
+  // 카카오는 확인 값(nonce)을 state에서 만든다 — 아이폰은 카카오톡에 갔다가 기억이 없는 다른 창으로 돌아올 수 있어서, 주소만으로도 이어 갈 수 있어야 한다(초대 코드도 같이)
+  const inv=_auInvKey(S.g('inv','')||''), state=_auRnd()+(k==='kakao'&&inv?'.'+inv:''), nonce=k==='kakao'?state:_auRnd(), h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');
   S.s('auGo',{k,state,nonce,ts:Date.now()});
+  document.body.dataset.augo=1; setTimeout(()=>delete document.body.dataset.augo,8000);   // 넘어가는 순간에 '새 버전 받기'가 화면을 다시 열지 않게(build_test.py)
   if(k==='google'){ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({response_type:'id_token',client_id:GOOGLE_ID,redirect_uri:KAKAO_BACK,scope:'openid',state,nonce:h,prompt:'select_account'}); return; }
   location.href='https://kauth.kakao.com/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id:KAKAO_KEY,redirect_uri:KAKAO_BACK,scope:'openid',state,nonce:h});
+}
+// 떠난 창의 기억이 없는 창으로 돌아왔을 때(1-2 아이폰 사파리). 남이 보낸 로그인 주소일 수도 있으니 저절로 잇지 않고 꼭 한 번 묻는다
+async function _auCont(code,st){
+  const m=/^[0-9a-f]{48}(?:\.([A-Z0-9]{6,20}))?$/.exec(st||'');
+  if(!code||!m){ uiAsk('로그인이 끝까지 이어지지 않았어요.\n한 번 더 눌러 주세요.',{only:true}); return; }
+  if(!await uiAsk('방금 카카오로 로그인하셨나요?\n이어서 로그인할게요.\n\n직접 누른 것이 아니라면 [아니요]를 눌러 주세요.',{ok:'이어서 로그인',no:'아니요'}) || _auAcct()) return;
+  if(m[1] && !S.g('inv','')) S.s('inv',m[1]);
+  _auBack(code,{k:'kakao',nonce:st,cont:1});
 }
 async function _auBack(got,go){
   const k=go.k||'kakao', nm=AU_KINDS.find(x=>x.k===k).name;
@@ -386,7 +398,7 @@ async function _auBack(got,go){
   const end=t=>{ _auSt=[]; _auRender(); _auIdle(); if(t) toast(t); };
   try{
     let token=got;
-    if(k==='kakao'){ const r=await fetch(SRV.url+'/functions/v1/kakao-login',{method:'POST',headers:{apikey:SRV.key,'Content-Type':'application/json'},body:JSON.stringify({code:got})}), j=await r.json(); if(!r.ok||!j.id_token) throw 0; token=j.id_token; }
+    if(k==='kakao'){ const r=await fetch(SRV.url+'/functions/v1/kakao-login'+(go.cont?'?from=cont':''),{method:'POST',headers:{apikey:SRV.key,'Content-Type':'application/json'},body:JSON.stringify({code:got})}), j=await r.json(); if(!r.ok||!j.id_token) throw 0; token=j.id_token; }
     const x=await SB().auth.signInWithIdToken({provider:k,token,nonce:go.nonce}); if(x.error) throw 0;
   }catch(e){ end(nm+' 로그인을 마치지 못했어요. 다시 눌러 주세요'); return; }
   _auSt=[]; if(!await _auSigned()) end();
@@ -396,7 +408,7 @@ async function _auBack(got,go){
   const g=f.has('state')&&(f.has('id_token')||f.has('error')), b=g?f:q, st=b.get('state'), got=b.get(g?'id_token':'code');
   if(st && (got||b.has('error'))){ history.replaceState(history.state,'',location.pathname); S.s('auGo',null);   // 주소에 남은 확인 값을 바로 지운다
     if(go && go.state===st && (go.k==='google')===g && Date.now()-go.ts<600000 && !_auAcct()){ if(got) _auBack(got,go); else setTimeout(()=>toast(AU_KINDS.find(x=>x.k===(go.k||'kakao')).name+' 로그인을 그만뒀어요'),300); }
-    else if(!_auAcct()) setTimeout(()=>uiAsk('로그인하고 돌아왔는데 앞 화면과 이어지지 않았어요.\n한 번 더 눌러 주세요.\n계속 안 되면 비공개(시크릿) 창이 아닌 보통 창에서 열어 주세요.',{only:true}),400);   // 돌아온 창이 떠난 창의 기억을 못 볼 때(1-2 아이폰 사파리) — 예전엔 아무 말 없이 처음 화면이었다
+    else if(!_auAcct()) setTimeout(()=>_auCont(g?null:got,st),400);
   } }
 // 다시 연 진짜 회원: 서버에서 계정이 없어졌으면 로그아웃(인터넷이 끊긴 것뿐이면 그대로 둔다)
 if(_auAcct()&&!S.g('owner','')){ const a=_auAcct(); if(a.practice) S.s('owner','p:'+a.kind); else SB().auth.getSession().then(({data})=>{ if(data.session&&!S.g('owner','')){ a.uid=data.session.user.id; S.s('acct',a); S.s('owner',a.uid); } }).catch(()=>{}); }
