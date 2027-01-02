@@ -155,6 +155,7 @@ function pvSetMode(k, mode){
   if(!['posts','checkin','mine','saved'].includes(mode)) mode='posts';
   if(mode==='saved' && c.mode!=='saved' && _svTab==='place' && !savedPlaces().length && _myBookmarkPosts().length) _svTab='post';   // 저장한 글만 있으면 북마크 칸부터(글을 저장하고 왔는데 '핀마크한 장소가 없어요'가 떴다)
   c.mode=mode; if(_pvMine(c)) _profMode=mode;
+  if(mode!=='posts'){ c.active=null; if(_pvMine(c)) _profActivePid=null; }   // 글을 보는 칸이 아니면 '보는 중' 핀도 없다(앞 칸에서 보던 글 핀만 커진 채 남았다)
   if(c.feedOn){ c.feedOn=false; try{ history.back(); }catch(e){} }   // 글을 이어 보다가 다른 칸을 누르면 쌓아둔 뒤로가기 한 칸 정리
   const seg=_pvEl(c,'Seg'); if(seg) seg.querySelectorAll('.ps-opt').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
   const tl=_pvEl(c,'Timeline'); if(!tl) return;
@@ -234,10 +235,19 @@ function pvGridTap(k, pid){
   _pvSpyOn(c);
 }
 
+// 체크인 표시를 꺼 둔 채 체크인·명소 칸을 보면: 지도에 왜 없는지와 다시 켜는 버튼(핀마크 칸과 같은 줄)
+function _pvHidNote(c){
+  const tl=_pvEl(c,'Timeline'); if(!tl) return; const old=tl.querySelector('.sv-hid.ck'); if(old) old.remove();
+  if((c.mode!=='checkin' && c.mode!=='mine') || (_pvMine(c)?_mapShow.checkins!==false:_uprofCkShow) || !tl.querySelector('.ck-row')) return;
+  const h=document.createElement('div'); h.className='sv-hid ck'; h.style.marginTop='10px';
+  h.innerHTML=`<span>체크인과 명소를 지도에서 숨겨 두었어요</span><button onclick="${_pvMine(c)?"setMapShow('checkins')":"_uprofCkShow=true;_renderMapOptRow();pvInitMap('other',true)"}">지도에 보이기</button>`;
+  tl.insertBefore(h,tl.firstChild);
+}
 // 지도 — 그 사람의 글 + 체크인(+ 내 프로필이면 핀마크, 저장 칸 '북마크'면 북마크한 글)
 function pvInitMap(k, keep){   // keep = 표시만 다시 그리고 지도 자리·넓이는 그대로(점 세 개의 켜고 끄기 — 12-31 사용자 '저장 끄면 지도가 갑자기 움직인다')
   const c=_pvC(k), el=_pvEl(c,'MapEl'); if(!el) return;
   const mine=_pvMine(c);
+  _pvHidNote(c);
   _whenKakao(function(){
     let m=_pvMap(c);
     if(!m){ const s=LOC||{lat:37.5172,lng:127.0473}; m=new kakao.maps.Map(el,{center:kll(s.lat,s.lng),level:_profMapLevel}); if(mine) profMapObj=m; else uprofMapObj=m; }
@@ -245,19 +255,22 @@ function pvInitMap(k, keep){   // keep = 표시만 다시 그리고 지도 자�
     _pvMarkers(c).forEach(x=>{ try{ x.ov.setMap(null); }catch(e){} });
     const arr=[]; _pvSetMarkers(c,arr);
     if(LOC) arr.push({ov:kov(LOC.lat,LOC.lng, myLocDot(), m,0.5,0.5,5),pid:null,lat:LOC.lat,lng:LOC.lng});
-    const posts=c.list.filter(p=>_validLatLng(p.lat,p.lng));
-    posts.forEach(p=>{
-      const on=p.id===c.active;
-      const ov=_placePostPin(m,{...p,lat:+p.lat,lng:+p.lng},on,`profMapMarkerTap('${p.id}')`,on?5:3);
-      arr.push({ov,pid:p.id,lat:+p.lat,lng:+p.lng,p});
+    // 어느 칸을 보든 지도에 나오는 것은 같다(1-2 사용자 '통일되어야 한다'): 글(핀·모먼트) 전부 + 명소 + 체크인 + 핀마크. 칸은 아래 목록과 '처음 보이는 곳'만 바꾼다.
+    //  북마크한 남의 글만 [저장] › 북마크를 보는 동안 더해진다(보고 있는 글은 지도에 있어야 해서).
+    //  같은 장소에 여럿이면 하나만 — 지금 보는 글 → 명소 → 체크인(체크 표시 붙은 글) → 핀마크
+    const ok=p=>_validLatLng(p.lat,p.lng), all=_pvAll(c).filter(ok), ids=new Set(all.map(p=>p.id)), posts=c.list.filter(ok);
+    const shown=all.concat(posts.filter(p=>!ids.has(p.id)));
+    const ckOn = mine ? _mapShow.checkins!==false : _uprofCkShow, mps=ckOn?mpOf(c.uid).filter(ok):[];
+    const atMp=o=>mps.some(x=>dist(+o.lat,+o.lng,+x.lat,+x.lng)<25 || _mpSame(x,o));
+    shown.forEach(p=>{
+      const on=p.id===c.active, under=atMp({name:p.place||'',placeId:p.placeId||null,lat:+p.lat,lng:+p.lng});
+      const ov=_placePostPin(m,{...p,lat:+p.lat,lng:+p.lng},on,`profMapMarkerTap('${p.id}')`,on?7:4);
+      if(under && !on) ov.setMap(null);
+      arr.push({ov,pid:p.id,lat:+p.lat,lng:+p.lng,p,under});
     });
-    const ckOn = mine ? _mapShow.checkins!==false : _uprofCkShow;
-    if(c.mode==='mine') mpOf(c.uid).forEach(x=>arr.push({ov:_placePin(m,x.lat,x.lng,'spot',{active:true,onclick:`mpOpen('${c.k}','${x.id}')`,title:esc(x.name)},6),pid:null,lat:x.lat,lng:x.lng}));   // [내 명소] 칸에선 그 사람 명소를 모두 위에
-    const svTab = mine && c.mode==='saved' && _svTab!=='post' && _mapShow.saved!==false;   // [저장] › 핀마크 칸을 보는 동안만 저장 표시가 먼저(보고 있는 것이 저장이라)
-    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, posts, svTab ? (ck=>savedPlaces().some(s=>_markUnderCk(s,[ck]))) : c.mode==='mine' ? (ck=>mpOf(c.uid).some(x=>_mpSame(x,ck))) : null);   // [내 명소] 칸에선 위에서 명소 핀을 이미 그렸다(같은 자리에 두 번 그리지 않게)
-    if(mine){
-      if(_mapShow.saved!==false) _addSavedPlaceOverlays(m, arr, c.key, ckOn && !svTab);
-    }
+    mps.forEach(x=>arr.push({ov:_placePin(m,x.lat,x.lng,'spot',{cks:mine?checkinsOf(c.uid).filter(k=>_mpSame(x,k)).map(k=>k.id):null,onclick:`mpOpen('${c.k}','${x.id}')`,title:esc(x.name)},5),pid:null,lat:+x.lat,lng:+x.lng}));
+    if(ckOn) _addCheckinOverlays(m, arr, c.uid, c.key, shown.filter(p=>!atMp({name:p.place||'',placeId:p.placeId||null,lat:+p.lat,lng:+p.lng})), atMp);
+    if(mine && _mapShow.saved!==false) _addSavedPlaceOverlays(m, arr, c.key, ckOn, atMp);
     // 처음 보이는 곳: 지금 보는 칸의 가장 최근 것
     let pts=posts.map(p=>({lat:+p.lat,lng:+p.lng}));
     if(c.mode==='checkin') pts=checkinsOf(c.uid).slice().sort((a,b)=>b.ts-a.ts).map(x=>({lat:+x.lat,lng:+x.lng}));
@@ -284,7 +297,7 @@ function pvCenter(k){
 // 글 하나를 '보는 중'으로: 지도 핀 강조 + 지도 이동 + 격자 칸 강조
 function _pvActivate(c, pid){
   c.active=pid; if(_pvMine(c)) _profActivePid=pid;
-  _pvMarkers(c).forEach(x=>{ if(!x.pid||!x.p) return; x.ov.setContent(_profPinHtml(x.p,x.pid===pid)); x.ov.setZIndex(x.pid===pid?5:3); });
+  _pvMarkers(c).forEach(x=>{ if(!x.pid||!x.p) return; const on=x.pid===pid; x.ov.setContent(_profPinHtml(x.p,on)); x.ov.setZIndex(on?7:4); if(x.under) x.ov.setMap(on?_pvMap(c):null); });   // under = 명소 자리의 글: 보는 동안만 글 핀
   const root=document.getElementById(c.root);
   if(root) root.querySelectorAll('.pgrid-item').forEach(el=>{ const on=el.dataset.pid===pid; el.style.outline=on?'3px solid var(--primary)':''; el.style.outlineOffset=on?'-3px':''; el.style.opacity=on?'1':'0.8'; });
   const mk=_pvMarkers(c).find(x=>x.pid===pid), m=_pvMap(c);

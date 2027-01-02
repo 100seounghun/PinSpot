@@ -74,7 +74,8 @@ document.head.insertAdjacentHTML('beforeend','<style>.pinmk.ck-new{opacity:.6}</
 { const f=_brandPinHtml, g=_placePin; let fresh=false;
   window._brandPinHtml=(k,o)=>{ const h=f(k,o); return fresh&&typeof h==='string'?h.replace('class="pinmk','class="pinmk ck-new'):h; };
   window._placePin=(m,la,ln,k,o,z)=>{ const id=k==='checkin'&&o&&o.onclick&&(o.onclick.match(/'([^']+)'/)||[])[1], c=id?S.g('checkins',[]).find(x=>x.id===id):null;
-    fresh=!!c && c.uid===(ME&&ME.id) && (c.vis==='me' || !_ckOld(c) || _ckSv() && !c.sv); try{ return g(m,la,ln,k,o,z); }finally{ fresh=false; } }; }
+    const hid=c=>!!c && c.uid===(ME&&ME.id) && (c.vis==='me' || !_ckOld(c) || _ckSv() && !c.sv);
+    fresh=k==='spot'&&o&&o.cks&&o.cks.length ? o.cks.every(i=>hid(S.g('checkins',[]).find(x=>x.id===i))) : hid(c); try{ return g(m,la,ln,k,o,z); }finally{ fresh=false; } }; }
 //  내 목록: 누가 보는지, 남에게 언제부터 보이는지
 const _ckToday=c=>/^cks_/.test(c.id)&&new Date(c.ts).toDateString()===new Date().toDateString();
 function _ckWhen(t){ const d=new Date(t), h=d.getHours(), day=d.toDateString()===new Date().toDateString()?'오늘':'내일'; return `${day} ${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`; }

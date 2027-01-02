@@ -81,5 +81,6 @@ function _mpRenderList(tl,c){
       :`<div class="empty"><div class="ei">${IC_MP}</div><h4>아직 명소가 없어요</h4></div>`; return; }
   tl.innerHTML=l.map(m=>`<div class="ck-row" onclick="mpOpen('${c.k}','${m.id}')"><div class="ck-badge mp">${IC_MP}</div><div class="ck-txt"><div class="ck-place">${esc(m.name)}</div><div class="ck-time" data-mp="${m.id}">&nbsp;</div></div>${mine?`<button class="more-btn" onclick="event.stopPropagation();mpRowMenu('${m.id}')" aria-label="더보기">⋯</button>`:''}</div>`).join('');
   l.forEach(m=>_dongName(m.lat,m.lng,n=>{ const e=tl.querySelector(`[data-mp="${CSS.escape(m.id)}"]`), k=mpCount(m); if(e) e.textContent=[n,k>1?`${k}명의 명소`:''].filter(Boolean).join(' · ')||' '; }));
+  _pvHidNote(c);
 }
 function mpOpen(k,id){ const m=mpOf(_pvC(k).uid).find(x=>x.id===id); if(m) openPlacePage({name:m.name,lat:m.lat,lng:m.lng,placeId:m.placeId}); }
