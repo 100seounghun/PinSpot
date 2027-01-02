@@ -70,6 +70,14 @@ const _kpRow=(r,f)=>{ const kp=r.place_id&&!r.place; return {[f]:r.place||null,p
 // 글·화면이 켜지자마자(지도와 위치를 기다리는 동안) 미리 묻는다 — 첫 화면에 이름이 같이 나오게
 let _kpBoot=Promise.resolve(), _kpWait=true;   // 첫 화면: 글은 바로 나오고 이름 자리만 비어 있다가 그 자리에 채워진다(카드가 움직이지 않는다)
 function _kpPaint(){ _sv.forEach(p=>{ if(p.kp) Object.assign(p,_kpH(p)); }); const by=new Map(S.posts().filter(p=>p.kp).map(p=>['pc-'+p.id,p])); if(!by.size) return;
-  document.querySelectorAll('[id^="pc-"]').forEach(c=>{ const p=by.get(c.id), o=p&&c.querySelector('.pc-sub'), n=o&&mkCard(p).querySelector('.pc-sub'); if(n&&n.textContent!==o.textContent) o.replaceWith(n); }); try{ refreshHomeMapPins(true); }catch(e){} }
+  const mv=new Set(); document.querySelectorAll('[id^="pc-"]').forEach(c=>{ const p=by.get(c.id), o=p&&c.querySelector('.pc-sub'), n=o&&mkCard(p).querySelector('.pc-sub'); if(n&&n.textContent!==o.textContent) o.replaceWith(n);
+    // 지도가 따라갈 자리도 정확한 자리로(1-2 지인 '핀 위치하고 지도가 살짝 안 맞아' — 이름과 핀만 바뀌고 카드에는 1km쯤 뭉갠 자리가 남아 지도가 엉뚱한 곳을 비췄다). 묶음 안 글은 묶음이 대표라 자리를 안 단다
+    if(p&&_validLatLng(p.lat,p.lng)&&(c.dataset.lat||!c.closest('.hp-cards'))&&(+c.dataset.lat!==+p.lat||+c.dataset.lng!==+p.lng)){ c.dataset.lat=p.lat; c.dataset.lng=p.lng; c.dataset.pid=p.id; mv.add(p.id); } });
+  if(mv.size) _kpMoved(mv,by); else try{ refreshHomeMapPins(true); }catch(e){} }
+// 자리가 바뀐 글을 지금 지도가 비추고 있으면 그 자리로 옮긴다(홈·검색·두 프로필)
+function _kpMoved(mv,by){
+  try{ const h=_homeActive; if(h&&h.p&&mv.has(h.p.id)&&homeMapObj){ const p=by.get('pc-'+h.p.id); _homeActiveKey=null; if(typeof _meHold!=='undefined'&&_meHold){ h.p=p; refreshHomeMapPins(true); } else _setHomeActive(Object.assign({},h,{p}),true); } else refreshHomeMapPins(true); }catch(e){}
+  try{ if(_srchRegion&&srchMapObj){ _srchRegionPin=null; _srchRegionFollow(); } }catch(e){}
+  try{ ['me','other'].forEach(k=>{ const c=_pvC(k); if(c&&_pvMap(c)&&_pvOpenNow(c)) pvInitMap(k,true); }); }catch(e){} }
 { const f=_dongName; window._dongName=(la,lo,cb)=>la==null||lo==null?cb&&cb(''):f(la,lo,cb); }
 setTimeout(()=>{ try{ const c=S.g('svCache',null); _kpBoot=_kpFill(_kpLocalIds().concat(((c&&c.rows)||[]).filter(r=>r.place_id&&!r.place).map(r=>r.place_id))); _kpBoot.finally(()=>{ _kpWait=false; try{ _kpPaint(); }catch(e){} }); }catch(e){ _kpWait=false; } },0);
