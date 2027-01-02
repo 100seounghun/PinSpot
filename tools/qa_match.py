@@ -6,6 +6,7 @@
  라. 저장한 것 = 열리는 화면: 저장 줄(장소·하는 축제·끝난 축제·지역)을 누르면 그것이 열리나
  마. 글의 위치 글자 = 장소 화면: 누르면 그 이름의 장소가 열리고 그 글이 거기 있나
  바. 축제 날짜 말 = 자료: `D-8`·`진행 중` 말이 날짜와 맞나
+사. 프로필 지도 = 칸과 상관없이 같은 것(핀·모먼트·명소·체크인·핀마크, 한 장소에 하나)
 쓰는 법: python3 tools/qa_match.py [가 나 …]   시험용: 먼저 python3 tools/build_test.py, 앞에 QA_TEST=login (끝나면 git checkout -- test)"""
 import sys, os, json; sys.path.insert(0, os.path.dirname(__file__))
 from qa_user import App
@@ -232,6 +233,18 @@ def part_ba(a):
       return {n:src.length,out}; }""")
     print(f"   축제 {r['n']}개", flush=True)
     for o in r['out']: bad('축제 날짜',*o)
+def part_sa(a):
+    print('■ 사. 프로필 지도 = 어느 칸이든 같다', flush=True)   # 1-2 사용자 '명소 탭을 눌러야 명소가 보인다'
+    a.js("""()=>{ const t=Date.now()-3*864e5, L=i=>37.51+i*.003, o=(i,x)=>Object.assign({id:'sq'+x+i,name:'점검'+i,place:'점검'+i,placeId:'9990'+i,lat:L(i),lng:126.71,ts:t},x==='c'?{uid:ME.id,pick:1,vis:'all',sv:1}:x==='s'?{list:'default'}:{sv:1});
+      S.s('checkins',[1,2,3].map(i=>o(i,'c'))); S.s('myPlaces',[1,3].map(i=>o(i,'m'))); S.s('savedPlaces',[1,2,4].map(i=>o(i,'s')));
+      const p=(i,k,h)=>({id:'sqp'+i,uid:ME.id,uname:ME.name,kind:k,txt:'점검 글',place:'점검'+i,placeId:'9990'+i,lat:L(i),lng:126.71,ts:t+i,likes:0,cmts:[],imgs:[],here:h});
+      S.setPosts(S.posts().filter(x=>!x._sv).concat([p(3,'pin',true),p(5,'moment',true),p(6,'pin',false)])); tabTap('profile'); }"""); a.wait(3000)
+    PINS="""()=>{ const r={}; profMapMarkers.forEach(x=>{ if(!x.ov.getMap()) return; const h=x.ov.getContent(), s=typeof h==='string'?h:h.outerHTML; if(/my-loc/.test(s)) return; const q=(+x.lat).toFixed(4);
+      (r[q]=r[q]||[]).push(x.pid?x.p.kind:/mpOpen/.test(s)?'명소':/openSaved/.test(s)?'핀마크':'체크인'); }); return Object.keys(r).sort().map(k=>k+' '+r[k].join('+')); }"""
+    want=['37.5130 명소','37.5160 체크인','37.5190 명소','37.5220 핀마크','37.5250 moment','37.5280 pin']
+    for n,c in (('핀',"pvSetKind('me','pin')"),('모먼트',"pvSetKind('me','moment')"),('체크인',"pvSetMode('me','checkin')"),('명소',"pvSetMode('me','mine')"),('핀마크',"_svTab='place';pvSetMode('me','saved')"),('북마크',"_svTab='post';pvSetMode('me','saved')")):
+        a.js("()=>{"+c+"}"); a.wait(1300); g=a.js(PINS)
+        if g!=want: bad('프로필 지도',n,f'나온 것 {g}')
 if __name__=='__main__':
     only=sys.argv[1:]; on=lambda k: not only or k in only
     a=App('real',393,742); a.open(); a.wait(3000)
@@ -241,6 +254,7 @@ if __name__=='__main__':
         if on('다'): part_da(a)
         if on('라'): part_ra(a)
         if on('마'): part_ma(a)
+        if on('사'): part_sa(a)
     finally:
         print('오류:',a.errs[:5]); print(f'■ 끝 — 어긋난 것 {len(BAD)}가지', flush=True)
         try: a.close()

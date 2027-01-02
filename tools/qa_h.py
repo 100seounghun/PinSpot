@@ -31,6 +31,8 @@ class App:
             def serve(route, req=None):
                 u=route.request.url.split('?')[0]; rel=u[len(REAL):] or 'index.html'
                 f=os.path.join(REPO,rel)
+                if rel.endswith('19-login.js') and os.path.isfile(f):   # 둘러보기는 점검할 때만(1-2에 앱에서 없앰) — 주소의 ?r=qa는 js/16-messages.js가 먼저 지워서 여기서 켠다
+                    return route.fulfill(body=re.sub(r'const AU_GUEST=[^;]+;','const AU_GUEST=true;',open(f,encoding='utf-8').read()), content_type='text/javascript; charset=utf-8')
                 if os.path.isfile(f): route.fulfill(path=f, content_type=mimetypes.guess_type(f)[0] or 'text/plain')
                 else: route.continue_()
             s.p.route(re.compile(r'^https://100seounghun\.github\.io/PinSpot/.*'), serve)
