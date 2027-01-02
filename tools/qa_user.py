@@ -40,6 +40,8 @@ class App:
                 f=os.path.join(REPO,rel)
                 if rel.endswith('19-login.js') and os.path.isfile(f):   # 둘러보기는 점검할 때만(1-2에 앱에서 없앰) — 주소의 ?r=qa는 js/16-messages.js가 먼저 지워서 여기서 켠다
                     return route.fulfill(body=re.sub(r'const AU_GUEST=[^;]+;','const AU_GUEST=true;',open(f,encoding='utf-8').read()), content_type='text/javascript; charset=utf-8')
+                if rel.endswith('test/js/10-demo.js') and os.environ.get('QA_DEMO')!='off' and os.path.isfile(f):   # 시험용은 데모를 꺼 두었다(1-2) — 점검은 켠 채로
+                    return route.fulfill(body=open(f,encoding='utf-8').read().replace('const DEMO_REAL=false;','const DEMO_REAL=true;'), content_type='text/javascript; charset=utf-8')
                 if os.path.isfile(f): route.fulfill(path=f, content_type=mimetypes.guess_type(f)[0] or 'text/plain')
                 else: route.continue_()
             s.p.route(re.compile(r'^https://100seounghun\.github\.io/PinSpot/.*'), serve)

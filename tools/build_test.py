@@ -4,6 +4,7 @@
 #  사용: python3 tools/build_test.py  (버전 시각은 시험용에만 지금 시각으로 찍는다 — 실제 앱의 index.html은 건드리지 않는다)
 import os, re, shutil, subprocess, sys
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); T=os.path.join(R,'test')
+DEMO='off'   # 데모 글: 'off' = 시험용에서 안 보인다, 'on' = 다시 보인다(1-2 사용자 — 지우지 않고 끄기만. 하는 일은 server/37-demo-off.js)
 rd=lambda p: open(os.path.join(R,p),encoding='utf-8').read()
 def wr(p,s):
     p=os.path.join(T,p); os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'w',encoding='utf-8').write(s)
@@ -43,6 +44,7 @@ for f in sorted(os.listdir(os.path.join(R,'js'))):
     s=rd('js/'+f)
     if f=='03-base.js': s=rep(rep(s,"indexedDB.open('ps_img',1)","indexedDB.open('TEST_ps_img',1)"),"const used=new Set(); S.posts().forEach","const used=new Set(); S.g('posts',[]).forEach")   # 로그아웃한 사람의 글 사진은 '안 쓰는 사진'이 아니다(server/19-login.js의 box)
     if f=='06-social.js': s=rep(rep(s,"fetch('data/spot-imgs","fetch('../data/spot-imgs"),"fetch('data/spot-intro","fetch('../data/spot-intro")
+    if f=='10-demo.js' and DEMO=='off': s=rep(s,'const DEMO_REAL=true;','const DEMO_REAL=false;')
     if f=='16-messages.js': s=rep(s,"document.querySelector('.overlay.on');\n      if(busy)","document.querySelector('.overlay.on,#au.on:not([data-v=wel])');\n      if(busy)")   # 가입하는 중에 새 버전으로 다시 열리지 않게
     assert "indexedDB.open('ps_img'" not in s and "fetch('data/" not in s, f
     wr('js/'+f,s)

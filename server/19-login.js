@@ -304,7 +304,7 @@ function _auNoMine(){
 //  예전엔 로그아웃하고 다른 사람이 가입하면 앞사람의 글·체크인·저장·메시지가 그 사람 것으로 보였다.
 //  owner = 지금 이 휴대폰에 펼쳐 둔 사람(없으면 ''), box = 로그아웃한 사람들의 것(그 사람이 다시 로그인하면 그대로 돌아온다). 글은 사진 때문에 'posts'에 둔 채 S.posts·S.visiblePosts에서만 가린다.
 //  글과 나머지가 서버로 옮겨 가면 이 묶음은 없앤다.
-const _AU_MINE=['ptaKeep','helloDay','savedPosts','savedPlaces','myPlaces','savedLists','savedDefCol','savedDefName','following','notifs','dms','dmAllow','dmAuto','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
+const _AU_MINE=['demoOff','ptaKeep','helloDay','savedPosts','savedPlaces','myPlaces','savedLists','savedDefCol','savedDefName','following','notifs','dms','dmAllow','dmAuto','blocked','hidePosts','bunLikes','likeTs','favLog','favEvents','closeFriends','recentSearch','recentSearches','vis_account','vis_moment','vis_checkin','acctPic','reports','seenPosts','manualLoc','tcLast','ovLast'];
 const _auHid=()=>new Set(Object.values(S.g('box',{})).map(b=>b.id));
 { const vp=S.visiblePosts, sp=S.setPosts, raw=()=>S.g('posts',[]);
   S.posts=()=>{ const h=_auHid(); return h.size?raw().filter(p=>!h.has(p.uid)):raw(); };
