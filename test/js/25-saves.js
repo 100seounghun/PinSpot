@@ -4,7 +4,7 @@
 //  · 저장 수·핀마크 수 = 데모 글의 수 + 서버가 센 다른 사람 수 + 나. 진짜 글에는 지어낸 수(하트의 35%)를 쓰지 않는다.
 _AU_MINE.push('svsBase');
 const _SS_K=['savedPosts','savedPlaces','savedLists','savedDefCol','savedDefName','hidePosts'], _ssP=s=>({pid:String(s.pid),list:s.list||'default',ts:+s.ts||0}),
-  _ssS=s=>({id:s.id,name:String(s.name||'').slice(0,80),lat:+s.lat,lng:+s.lng,placeId:s.placeId?String(s.placeId):null,cat:s.cat||null,list:s.list||'default',ts:+s.ts||0}), _ssL=s=>({id:s.id,name:String(s.name||'').slice(0,60),col:s.col||0,ts:+s.ts||0});
+  _ssS=s=>s.kp?{id:s.id,placeId:String(s.placeId),list:s.list||'default',ts:+s.ts||0,kp:1}:({id:s.id,name:String(s.name||'').slice(0,80),lat:+s.lat,lng:+s.lng,placeId:s.placeId?String(s.placeId):null,cat:s.cat||null,list:s.list||'default',ts:+s.ts||0,...(s.w?{w:1}:{})}), _ssL=s=>({id:s.id,name:String(s.name||'').slice(0,60),col:s.col||0,ts:+s.ts||0});
 function _ssPack(){ const o={}; savedPosts().forEach(s=>{ if(!s._demo) o[`p:${s.pid}:${s.list||'default'}`]=_ssP(s); }); savedPlaces().forEach(s=>{ if(!s._demo&&s.id) o['s:'+s.id]=_ssS(s); });
   S.g('savedLists',[]).forEach(l=>{ if(l.id!=='default') o['l:'+l.id]=_ssL(l); }); const c=S.g('savedDefCol',0), dn=S.g('savedDefName',''); if(c||dn) o['l:default']=dn?{col:c,name:String(dn).slice(0,60)}:{col:c}; S.g('hidePosts',[]).forEach(p=>o['h:'+p]={ts:1}); return o; }
 const _ssNorm=rows=>Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,k[0]==='p'?_ssP(v):k[0]==='s'?_ssS(v):k==='l:default'?(v.name?{col:v.col||0,name:String(v.name).slice(0,60)}:{col:v.col||0}):k[0]==='l'?_ssL(v):{ts:1}]));
@@ -16,9 +16,10 @@ async function _ssSync(){
   clearTimeout(_ssTm); if(!_svOn()) return; if(_ssBusy){ _ssAgain=true; return; } _ssBusy=true; _ssAgain=false; const who=_svUid();
   try{
     let base=S.g('svsBase',null)||{}; if(S.g('savedPosts',null)===null&&S.g('savedPlaces',null)===null) base={};   // 휴대폰 것이 통째로 비워졌으면 '다 지웠다'로 읽지 않는다
-    const cur=_ssPack(), put={}; Object.keys(cur).forEach(k=>{ if(!base[k]||!_ssEq(cur[k],base[k])) put[k]=cur[k]; });
+    const cur=_ssPack(), put={}; Object.keys(cur).forEach(k=>{ if(!cur[k].w&&(!base[k]||!_ssEq(cur[k],base[k]))) put[k]=cur[k]; });
     const r=await _svRpc('sync_saves',{p_put:put,p_del:Object.keys(base).filter(k=>!cur[k])}); if(!r.ok||!r.v||!r.v.rows||r.v.st==='none'||!_svOn()||_svUid()!==who) return;
-    const sv=_ssNorm(r.v.rows), now=_ssPack(), m=Object.assign({},sv);   // 보내는 사이에 휴대폰에서 바뀐 것은 그대로 살린다
+    await _kpFill(Object.values(r.v.rows).filter(x=>x&&x.kp).map(x=>x.placeId)); if(!_svOn()||_svUid()!==who) return;
+    const sv=_ssNorm(r.v.rows), now=_ssPack(), m=Object.assign({},sv); Object.keys(now).forEach(k=>{ if(now[k].w) m[k]=now[k]; });   // 보내는 사이에 휴대폰에서 바뀐 것은 그대로 살린다
     Object.keys(now).forEach(k=>{ if(!cur[k]||!_ssEq(now[k],cur[k])) m[k]=now[k]; }); Object.keys(cur).forEach(k=>{ if(!now[k]) delete m[k]; });
     if(r.v.st!=='ok') Object.keys(put).forEach(k=>{ if(!sv[k]) m[k]=now[k]||put[k]; });   // 서버가 안 받은 줄은 휴대폰에 남긴다
     if(r.v.st==='many') toast('저장은 5,000개까지 할 수 있어요');
