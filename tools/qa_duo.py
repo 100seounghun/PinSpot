@@ -95,6 +95,9 @@ class Duo:
         a.tap('#auOk',wait=2500)
         st=a.js("()=>({cur:typeof _auCur==='function'?_auCur():'', msg:(document.getElementById('auMsg')||{}).textContent||'', msg2:(document.getElementById('auMsg2')||{}).textContent||''})")
         if st['cur']=='nick': return st
+        if shot: a.shot(shot+'_3guide')
+        for _ in range(2):   # 핀스팟 사용법 두 장(server/38-guide.js)
+            if a.p.query_selector('#guidePg.on'): a.tap('#guidePg .au-ok',wait=700)
         b=a.p.query_selector('#locPrompt .btn-pri')
         if b and b.is_visible(): a.tap('#locPrompt .btn-pri',wait=6000)
         else: a.wait(3000)
